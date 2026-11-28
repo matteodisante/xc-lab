@@ -2,8 +2,9 @@
 
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
-**Where we are** (kept current; read first on resume): 2026-11-28, decisions closed; step 0 (moves) starting.
-Running: nothing. Resume: start step 0 of "Order".
+**Where we are** (kept current; read first on resume): 2026-11-28, step 0 done (e82838b, 61574b8); waiting for the
+user's ok to start step 1. Running: nothing. Resume: start step 1 of "Order". Note for step 2: the laws in
+`common/laws.py` are three codes (from x = 0, conditional on x > x0, Lomax profile) and none is censored.
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
 
