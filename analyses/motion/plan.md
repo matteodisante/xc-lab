@@ -68,12 +68,17 @@ Models:
 
 ## Glide and break
 
-A **break** is everything between two glides: searches and climbs in any order. A break cut by a gap or the end of
-a segment stops there.
+A **break** is everything between two glides: searches and climbs in any order. If the track has a gap or ends
+during a break, the break ends at its last fix; nothing is joined across a gap.
 
-The break is flown along its **chord** (start of its first run to end of its last) at constant speed. Why: time and
-net displacement stay exact, spirals and drift inside are dropped, and the motion stays continuous. A stasis + jump
-would add an MSD growing as $\tau$ at lags shorter than a break, an artefact right in the fit window.
+The break is flown along its **chord**, the straight line from where it starts (end of the glide before) to where it
+ends (start of the glide after), at constant speed. Why: time and net displacement stay exact, spirals and drift
+inside are dropped, and the motion stays continuous. Why not a stasis + jump (still for the break duration $T_b$,
+then a jump of the chord $d$): for $\tau < T_b$ the displacement is 0, or $d$ when the jump falls in the window
+(probability $\approx \tau/T_b$), so $\mathrm{MSD} \approx d^2\tau/T_b \propto \tau$, a diffusive-looking artefact;
+the chord gives $(d/T_b)^2\tau^2$. Breaks last minutes and the fit starts at 60 s: the artefact would sit in the fit
+window. In the note, one figure: $\alpha^*(\tau)$ of route + clock with chords, with stasis + jump, and of the
+flight.
 
 First measure (logbook 2026-11-26, 2961 flights in approximate boxes): net speed 8.5 m/s in glide, 2.2 m/s in break;
 at equal duration the glide goes 2.0 times farther at 30–60 s, 7.6 times at 10–20 min. Breaks hold 17% of the chord
@@ -90,7 +95,6 @@ duration of the piece, $S(t)$ the arc length reached at time $t$.
 | route + clock | $R(S(t))$: glides at their real speed, breaks along their chord | topology + dynamics |
 | clock | $S(t)$ on a straight line | dynamics |
 | flight | the real trajectory | + the motion inside the breaks |
-| route + other clock | $R(S'(t))$, $S'$ the clock of another flight | interaction check |
 
 $v = L/T$ gives route and route + clock the same duration, ends and mean speed. In arc length they are the same
 curve: their difference in time comes only from the clock.
@@ -98,12 +102,14 @@ curve: their difference in time comes only from the clock.
 Reading, on the $\alpha^*(\tau)$ curves:
 
 - route: how far the topology bends the path from a straight line;
-- route + clock against route: the effect of the clock. Composing the two multiplies the exponents
-  ($\alpha^*_\mathrm{route+clock} \approx \alpha^*_\mathrm{route} \times h$, $h$ the scaling of the arc length
-  flown), so the effect is read as a ratio, not a difference;
-- clock: $h$ directly. It tends to 1 at long lags (the clock only moves forward), so the clock acts at intermediate
-  lags;
-- route + other clock against route + clock: if equal, route and clock are independent;
+- route + clock against route: the effect of the clock, read as a ratio, not a difference. Why: with
+  $X(t) = R(S(t))$, $|R(s+\Delta s) - R(s)|^2 \sim \Delta s^{2H_R}$ gives $\mathrm{MSD}_X(\tau) \sim
+  \langle \Delta S(\tau)^{2H_R} \rangle$; if $\langle \Delta S^q \rangle \propto \tau^{qh}$, then
+  $\mathrm{MSD}_X \propto \tau^{2H_R h}$: the exponents multiply, $\alpha^*_\mathrm{route+clock} \approx
+  \alpha^*_\mathrm{route} \times h$. Its conditions (local power laws, route independent of the clock, a
+  monofractal clock) in an appendix;
+- clock: $\alpha^*_\mathrm{clock} = 2h$. $h$ tends to 1 at short lags (inside one glide) and at long ones (the clock
+  only moves forward), so the clock acts at intermediate lags;
 - flight against route + clock: the error of the chords, as a share.
 
 **Beyond $H$.** The same objects, on the increments $|\Delta r|$ at 60 s, 5 min, 20 min, 1 h:
@@ -184,7 +190,12 @@ that keeps the OSM crests in one piece. Why: tuning it on the route lengths woul
 comparisons, each with the method behind its number: basin perimeters, $D \approx 1.06$–$1.12$ by the divider (Breyer
 & Snow 1992, Geomorphology 5, 143); main river channels, $d_l \approx 1.1$ (Tarboton, Bras & Rodriguez-Iturbe 1988,
 Water Resour. Res. 24, 1317; Rodriguez-Iturbe & Rinaldo 1997, Fractal River Basins, Cambridge UP). Rivers are the
-dual of the divides. References and values from memory: checked on the papers when this section is written.
+dual of the divides. Also from the earlier `ridges` work: Fehr 2009 (Alps, 1.10) and Rak 2019 (crest network, 1.20;
+a network, not a single path). A divider value from the literature is compared with our $1/H_s$ (see "Fractal
+dimension"). References and values from memory: checked on the papers when this section is written.
+
+Earlier result (`ridges`, 2026-11-16, paths $\ge$ 32 km, fixed population): $D_\mathrm{box} = 1/H$ within 0.01 for
+crests and routes; crests and routes equal on 1–10 km, routes rougher below 1 km. To redo on the new crests.
 
 ## Flights against crests (fourth step)
 
@@ -240,6 +251,11 @@ The simplified motion, written as a model:
 - What the model ignores: the motion inside the breaks (spirals, drift off the chord). Zoomed out, a break is one
   slow straight stretch.
 - Name: a Lévy walk only if the duration laws come out power-law; otherwise "intermittent correlated random walk".
+- Test of independence, without the model: route + other clock, $R(S''(t))$ with $S''(t) = (L/L')\,S'(tT'/T)$ the
+  clock of another flight of length $L'$ and duration $T'$, rescaled to the length and duration of this one (it keeps
+  the shape of the clock: the alternation of fast and slow). Equal to route + clock: route and clock independent, as
+  the model assumes. Why: if the model fails, this says whether a coupling of route and clock is the cause (long
+  breaks before long crossings, say).
 
 Can the model say where $H$ goes as $\tau \to \infty$, beyond the length of real flights?
 
@@ -320,6 +336,10 @@ One LaTeX note, `motion/story/motion_story.tex`, in the line of `groups/story`, 
 - Short, plain sentences: one idea each.
 - Numbers only from generated tables and macros (`generated/`), never typed.
 - Closing: one bullet per question with its answer. Details and checks in appendices.
+- An appendix on the composition $X(t) = R(S(t))$: why the exponents multiply, and its three conditions. Local power
+  laws. Route increments independent of the clock (tested by route + other clock). A monofractal clock: otherwise
+  the exponent is $\zeta_S(2H_R)$, the moment $q = 2H_R$ of the clock, while "clock" measures $q = 2$; they agree only
+  if $\zeta_S(q) = qh$ (Q2, Q3).
 - An appendix on the gyration tensor: definition, $G_{ij} = \langle (x_i - \bar x_i)(x_j - \bar x_j) \rangle$ over
   the points of a stretch; eigenvalues as the extents along the principal axes and across; radius of gyration
   $R_g^2 = \lambda_1 + \lambda_2$; shape ratio $\lambda_2/\lambda_1$ and asphericity; why a constant shape ratio
@@ -334,14 +354,14 @@ One LaTeX note, `motion/story/motion_story.tex`, in the line of `groups/story`, 
 
 ## Order
 
-1. Decomposition (route, route + clock, clock, flight, route + other clock), with "Beyond $H$". First section.
+1. Decomposition (route, route + clock, clock, flight), with "Beyond $H$". First section.
 2. Durations.
 3. Crests: method, test on tiles, paths, $D$.
 4. Flights against crests: geometry, fractal dimension, pairing, clock on the crests.
 5. Move what `groups` imports from `phases/durations.py` (`ccdf`, `fit`, `hill`, `log_resample`, `trim`) to `common/`;
    then `git mv` of `ridges` and `phases`. The caches on disk keep their folder names.
 6. `families.py`, `lomax.py` and the laws of `pauses.py` into one module of `common/`.
-7. Model (intermittent correlated random walk) and asymptotic motion, if the crest + clock model reproduces the
+7. Model (intermittent correlated random walk), route + other clock, and asymptotic motion, if the crest + clock model reproduces the
    flights.
 8. Group: the model with the parameters of S, A, G.
 9. "Later, only if needed", as the results ask.
