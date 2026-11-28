@@ -1,6 +1,10 @@
 # Plan: the motion of a mountain flight, topology and dynamics
 
-Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension. Nothing moved yet. This topic replaces `analyses/ridges/` and
+Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
+
+**Where we are** (kept current; read first on resume): 2026-11-28, decisions closed; step 0 (moves) starting.
+Running: nothing. Resume: start step 0 of "Order".
+ This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
 
 ## Questions
@@ -354,19 +358,23 @@ One LaTeX note, `motion/story/motion_story.tex`, in the line of `groups/story`, 
 
 ## Order
 
+0. Moves first (were steps 5–6, moved by decision of 2026-11-28): what `groups` imports from `phases/durations.py`
+   (`ccdf`, `fit`, `hill`, `log_resample`, `trim`) to `common/`; `families.py`, `lomax.py` and the laws of
+   `pauses.py` into one module of `common/`; then `git mv` of `ridges` and `phases` into the parts of `motion/`. The
+   caches on disk keep their folder names.
 1. Decomposition (route, route + clock, clock, flight), with "Beyond $H$". First section.
 2. Durations.
 3. Crests: method, test on tiles, paths, $D$.
 4. Flights against crests: geometry, fractal dimension, pairing, clock on the crests.
-5. Move what `groups` imports from `phases/durations.py` (`ccdf`, `fit`, `hill`, `log_resample`, `trim`) to `common/`;
-   then `git mv` of `ridges` and `phases`. The caches on disk keep their folder names.
-6. `families.py`, `lomax.py` and the laws of `pauses.py` into one module of `common/`.
-7. Model (intermittent correlated random walk), route + other clock, and asymptotic motion, if the crest + clock model reproduces the
-   flights.
-8. Group: the model with the parameters of S, A, G.
-9. "Later, only if needed", as the results ask.
+5. Model (intermittent correlated random walk), route + other clock, and asymptotic motion, if the crest + clock model
+   reproduces the flights.
+6. Group: the model with the parameters of S, A, G; with ch. 7–8 of the group story moved here.
+7. "Later, only if needed", as the results ask.
 
-## Open decisions
+## Decisions (2026-11-28)
 
-- Layout: code by part and one document in parts, or flat code and one document per part.
-- Ch. 7 and 8 of the group story: stay in `groups`, or move here and the story cites them.
+- Layout: code by part, one subfolder each (`decomposition/`, `durations/`, `crests/`, `against/`, `model/`,
+  `group/`), and one document, `story/motion_story.tex`. An exception to the flat rule of the lab, stated in the
+  README. Why: the crest pipeline alone is some thirty files.
+- Ch. 7 and 8 of the group story ("How: the dynamics", "How: the geometry") move here, into the step "Group"; the
+  group story keeps a short summary and cites this note.
