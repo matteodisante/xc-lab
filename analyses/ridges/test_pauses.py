@@ -16,25 +16,6 @@ def sample(name, params, n, seed):
     return pa.Law(name, params, 4.5).sample(np.random.default_rng(seed), n).astype(float)
 
 
-def test_every_law_is_recovered_and_the_right_one_wins_by_aic():
-    for name, params in (("lomax", (4.0, 900.0)), ("exponential", (150.0,)), ("weibull", (0.7, 120.0)), ("gamma", (2.5, 60.0))):
-        x = sample(name, params, 60_000, 1)
-        x0 = x.min() - 0.5
-        u, c = pa.histogram(x)
-        fits = pa.fit_all(u, c, x0)
-        best = min(fits, key=lambda k: fits[k][1])
-        assert best == name or (name == "exponential" and fits[name][1] - fits[best][1] < 3), (name, best)
-        assert np.allclose(fits[best][0], params, rtol=0.15), (name, fits[best][0])
-
-
-def test_law_survival_mean_and_quantiles_agree():
-    for law in (pa.Law("lomax", (4.0, 700.0), 4.5), pa.Law("weibull", (0.7, 120.0), 4.5), pa.Law("gamma", (2.5, 60.0), 4.5), pa.Law("exponential", (90.0,), 4.5)):
-        u = np.array([1.0, 0.5, 0.1, 0.01])
-        assert np.allclose(law.surv(law.isf(u)), u, atol=1e-9), law.name
-        x = law.isf(np.random.default_rng(0).random(300_000))
-        assert abs(x.mean() - law.mean()) / law.mean() < 0.03, law.name
-
-
 def test_bootstrap_interval_holds_the_truth_and_names_the_best_law():
     rng = np.random.default_rng(2)
     x = sample("weibull", (0.7, 120.0), 6000, 3)

@@ -13,8 +13,6 @@ pilots, blocks and cells for every number.
 """
 
 import json
-import sys
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -30,11 +28,9 @@ import survival
 import tamsd
 import twoway
 from blocks import with_takeoffs
+from common.tails import trim
 from phase_msd import PHASES
 from tamsd import COLORS, LABELS, OUT, SEED, read_flights, save
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "phases"))
-from durations import trim  # noqa: E402
 
 POPS = {"solo": "S", "group_solo": "A", "group": "G"}  # drawn in this order
 NAMES = {"solo": "S, solo flights", "group_solo": "A, group flights alone", "group": "G, group time"}
@@ -117,7 +113,7 @@ def phase_statistics(tables, defs, pieces, block, counts, names=STATISTICS):
 
 def survival_curves(runs, pieces, block, counts):
     """Per phase: the survival of the counted runs whose middle lies in the pieces, trimmed as
-    durations.trim, with its bands; and the number of runs."""
+    tails.trim, with its bands; and the number of runs."""
     mine = runs[in_pieces(runs, *pieces)]
     out = {}
     for phase in PHASES:

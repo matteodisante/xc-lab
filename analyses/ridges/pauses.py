@@ -15,8 +15,8 @@ The law of a group is the one with the lowest AIC. Confidence intervals: bootstr
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
-from scipy.special import gammainc, gammaincc, gammaincinv, gammainccinv, gammaln
+
+from common.laws import LAWS, N_PARAMS, Law, fit_all, histogram
 
 RUNS = "derived/segmentation/vilpellet/phase_segments.parquet"
 DISK = "/Volumes/SSD_DISANTE"
@@ -44,119 +44,6 @@ def blocks(runs, pause_phases=PAUSE_PHASES):
     out = df.groupby("b").agg(flight_id=("flight_id", "first"), segment_id=("segment_id", "first"), kind=("kind", "first"),
                               t_start=("t_start", "first"), duration_s=("n", "sum"), cens=("cens", "any"))
     return out[~out["cens"]].drop(columns="cens").reset_index(drop=True)
-
-
-LAWS = ("lomax", "exponential", "weibull", "gamma")
-N_PARAMS = {"lomax": 2, "exponential": 1, "weibull": 2, "gamma": 2}
-PARAM_NAMES = {"lomax": ("mu", "tau0"), "exponential": ("theta",), "weibull": ("k", "lam"), "gamma": ("a", "theta")}
-
-
-class Law:
-    """A duration law conditional on exceeding x0: survival, quantiles, sampling, mean, equilibrium residual."""
-
-    def __init__(self, name, params, x0):
-        self.name, self.p, self.x0 = name, tuple(float(v) for v in params), float(x0)
-
-    def isf(self, u):
-        """Duration whose survival is u (0 < u <= 1; u = 1 gives x0)."""
-        u, x0, p = np.asarray(u, float), self.x0, self.p
-        if self.name == "lomax":
-            return (p[1] + x0) * u ** (-1 / p[0]) - p[1]
-        if self.name == "exponential":
-            return x0 - p[0] * np.log(u)
-        if self.name == "weibull":
-            return p[1] * ((x0 / p[1]) ** p[0] - np.log(u)) ** (1 / p[0])
-        return p[1] * gammainccinv(p[0], u * gammaincc(p[0], x0 / p[1]))
-
-    def surv(self, t):
-        """P(duration > t) given that it exceeds x0 (1 below x0)."""
-        t, x0, p = np.maximum(np.asarray(t, float), self.x0), self.x0, self.p
-        if self.name == "lomax":
-            return ((p[1] + t) / (p[1] + x0)) ** -p[0]
-        if self.name == "exponential":
-            return np.exp(-(t - x0) / p[0])
-        if self.name == "weibull":
-            return np.exp(-((t / p[1]) ** p[0] - (x0 / p[1]) ** p[0]))
-        return gammaincc(p[0], t / p[1]) / gammaincc(p[0], x0 / p[1])
-
-    def sample(self, rng, n):
-        """n durations in whole seconds, at least ceil(x0)."""
-        return np.maximum(np.round(self.isf(rng.random(n))), np.ceil(self.x0)).astype(int)
-
-    def _table(self):
-        """The survival on a grid of levels, as (t, u) from u = 1 down to 1e-12."""
-        if not hasattr(self, "_t"):
-            u = np.geomspace(1, 1e-12, 3000)
-            self._u, self._t = u, self.isf(u)
-        return self._t, self._u
-
-    def mean(self):
-        t, u = self._table()
-        return self.x0 + float(np.sum(0.5 * (u[1:] + u[:-1]) * np.diff(t)))
-
-    def residual(self, rng):
-        """Time left in the phase in progress at a random instant: density S(t) / E[T]."""
-        t, u = self._table()
-        area = np.r_[self.x0, self.x0 + np.cumsum(0.5 * (u[1:] + u[:-1]) * np.diff(t))]  # integral of S from 0 to t
-        target = rng.random() * area[-1]
-        if target <= self.x0:
-            return target
-        return float(np.interp(target, area, t))
-
-    def to_dict(self):
-        return {"name": self.name, "params": list(self.p), "x0": self.x0}
-
-    @staticmethod
-    def from_dict(d):
-        return Law(d["name"], d["params"], d["x0"])
-
-
-def loglik(name, p, x, c, x0):
-    """Log likelihood of the values x with multiplicities c under the law conditional on exceeding x0."""
-    n = np.sum(c)
-    if name == "lomax":
-        mu, tau0 = p
-        return n * (np.log(mu) - np.log(tau0 + x0)) - (mu + 1) * np.sum(c * np.log((tau0 + x) / (tau0 + x0)))
-    if name == "exponential":
-        return -n * np.log(p[0]) - np.sum(c * (x - x0)) / p[0]
-    if name == "weibull":
-        k, lam = p
-        return (n * (np.log(k) - np.log(lam)) + (k - 1) * np.sum(c * np.log(x / lam)) - np.sum(c * (x / lam) ** k) + n * (x0 / lam) ** k)
-    a, th = p
-    return np.sum(c * ((a - 1) * np.log(x) - x / th)) - n * (gammaln(a) + a * np.log(th)) - n * np.log(gammaincc(a, x0 / th))
-
-
-def fit_law(name, x, c, x0, start=None):
-    """Maximum likelihood parameters of one law for the values x with multiplicities c."""
-    m = np.sum(c * x) / np.sum(c)
-    if name == "exponential":
-        return (np.sum(c * (x - x0)) / np.sum(c),)
-    first = {"lomax": [3.0, max(m - x0, 1.0)], "weibull": [1.0, m], "gamma": [1.0, m]}[name]
-    s0 = np.log(start if start is not None else first)
-    lo, hi = np.log([1e-2, 1e-1]), np.log([3e3, 1e6])
-
-    def nll(q):
-        with np.errstate(all="ignore"):
-            v = -loglik(name, np.exp(np.clip(q, lo, hi)), x, c, x0)
-        return v if np.isfinite(v) else 1e300
-
-    r = minimize(nll, s0, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-9, "maxiter": 2000})
-    return tuple(np.exp(np.clip(r.x, lo, hi)))
-
-
-def histogram(x, w=None):
-    """Distinct values and their (weighted) multiplicities."""
-    u, inv = np.unique(x, return_inverse=True)
-    return u, np.bincount(inv, weights=w, minlength=len(u))
-
-
-def fit_all(u, c, x0, start=None):
-    """All four laws on the histogram (u, c): {name: (params, aic)}."""
-    out = {}
-    for name in LAWS:
-        p = fit_law(name, u, c, x0, None if start is None else start.get(name))
-        out[name] = (p, 2 * N_PARAMS[name] - 2 * loglik(name, p, u, c, x0))
-    return out
 
 
 def fit_phase(x, flight, n_boot=N_BOOT, seed=0):

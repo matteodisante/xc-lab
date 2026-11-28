@@ -3,7 +3,7 @@ class, as phase_gaps.py does for the durations.
 
 The runs, their population and their class are those of phase_gaps.py (a run belongs whole to the piece that holds its
 middle; the draws are the shared two-way draws of contrasts.py). The glides are the runs of phase `transition` whose
-ends are fixes of the flight (phase_terms.py: chord_m > 0), trimmed as the durations are (durations.trim). Per class and
+ends are fixes of the flight (phase_terms.py: chord_m > 0), trimmed as the durations are (tails.trim). Per class and
 "all" and per population: the number of glides, their mean and median length, the gaps G - A and A - S of both, the
 survival P(X > x) and the Hill exponent mu above the common Kolmogorov-Smirnov threshold of S, A, G (tail_ks.py,
 chosen again in every draw) with the gap mu_G - mu_A; bands are those of twoway.band. The scan of tail_ks.py runs on
@@ -15,7 +15,6 @@ the lengths in metres (one bin per metre below 200 m); the outputs are in km. mu
 
 import json
 import sys
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -26,11 +25,9 @@ import phase_terms
 import raw
 import tail
 import twoway
+from common.tails import trim
 from phase_gaps import CLASS_KEYS, DRAWS, POPS, rows_of, stratum, tail_statistics
 from tamsd import COLORS, N_BOOT, save
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "phases"))
-from durations import trim  # noqa: E402
 
 NAME = "glide_length" + (f"_draws{DRAWS}" if DRAWS != N_BOOT else "")
 KM = 1000.0

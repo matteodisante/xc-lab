@@ -4,7 +4,7 @@ contact, with a maximum likelihood fit.
 Durations as in ../survival.py: Vilpellet's runs on 1-Hz tracks (a duration is
 its number of fixes, in seconds), a search only when a climb follows, each run whole in the
 population of the stretch that holds its middle, the 0.0001 and 99.9999 percentiles cut. Per
-case: mean, median and empirical variance. Every family of families.py is fitted to every case and
+case: mean, median and empirical variance. Every family of common/laws.py is fitted to every case and
 scored by its AIC (the bulk of the durations) and by the root-mean-square of log10(model / empirical
 survival) at the plotted points that have at least MIN_ABOVE runs above them (the whole range, the tail
 included). The law of a phase is the same for its four cases: the family with the lowest log error summed
@@ -23,12 +23,12 @@ import numpy as np
 import pandas as pd
 from matplotlib.ticker import NullFormatter
 
+from common.laws import FAMILIES, aic, bands
+from common.tails import ccdf, log_resample
 from population import COLORS, LEVELS, LABELS, OUT, POPULATIONS, SEED, keep, load, save
-from families import FAMILIES, aic, bands
 from phase_msd import RUNS
 from survival import assign, counted
 from tamsd import N_BOOT, stretches
-from durations import ccdf, log_resample  # noqa: E402  (survival puts analyses/phases on the path)
 
 PHASES = {"climb": "climb", "search": "search", "transition": "glide"}  # in the runs -> shown
 MIN_ABOVE = 20  # runs above a point of the survival for it to enter the log error
@@ -36,7 +36,7 @@ STYLES = {"experienced": ("-", None), "beginners": ("--", "white")}  # line styl
 
 
 def inside(x):
-    """Which durations lie strictly inside the 0.0001 and 99.9999 percentiles (durations.trim)."""
+    """Which durations lie strictly inside the 0.0001 and 99.9999 percentiles (tails.trim)."""
     lo, hi = np.percentile(x, [0.0001, 99.9999])
     return (x > lo) & (x < hi)
 

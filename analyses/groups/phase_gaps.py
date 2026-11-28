@@ -24,7 +24,6 @@ as a check of the scan.
 
 import json
 import sys
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -41,10 +40,8 @@ import tail_ks
 import twoway
 from blocks import with_takeoffs
 from contrasts import ALL_COLOR, CLASS_COLORS, CLASSES
+from common.tails import fit, hill, trim
 from tamsd import COLORS, LABELS, N_BOOT, OUT, SEED, read_flights, save
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "phases"))
-from durations import fit, hill, trim  # noqa: E402
 
 PLAIN = phase_terms.PLAIN  # "_plain" for --rule plain, the old rule: the outputs carry the suffix
 # name: numerator, denominator (columns of phase_terms.table), scale, decimals shown
@@ -186,7 +183,7 @@ def phase_statistics(runs, code, counts):
 
 def counted(rows, phase):
     """The durations and the cell code (flight) of the runs of `phase` that the survival counts (with the rule `plain` a
-    search only when it ends in a climb, with `context` the found, refound and failed ones), trimmed as durations.trim."""
+    search only when it ends in a climb, with `context` the found, refound and failed ones), trimmed as tails.trim."""
     if PLAIN:
         r = rows[(rows["phase"] == phase) & ((phase != "search") | (rows["found"] == 1))]
     else:

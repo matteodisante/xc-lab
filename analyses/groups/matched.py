@@ -434,7 +434,7 @@ def duration_counts(unit, x, n_units, grid=SURVIVAL_GRID):
 
 
 def phase_counts(ctx, win, phases=PHASES):
-    """The duration_counts of each phase (trimmed as durations.trim) for the windows `win`, side by side."""
+    """The duration_counts of each phase (trimmed as tails.trim) for the windows `win`, side by side."""
     unit, idx = window_runs(ctx, *win)
     x, phase = ctx.runs["n_fixes"].to_numpy(float)[idx], ctx.runs["phase"].to_numpy()[idx]
     out = []

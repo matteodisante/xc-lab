@@ -203,7 +203,7 @@ of any length (`population.py`); not in a document yet.
 | beginners, glide ratio | 12.4 | 8.9 | | |
 
 `count.py`, `glide.py`, `msd.py` (with `route_level.py` for the comparisons columns),
-`phase_survival.py` (phase durations fitted by `families.py` and `lomax.py`).
+`phase_survival.py` (phase durations fitted by `common/laws.py`).
 
 ## To do
 

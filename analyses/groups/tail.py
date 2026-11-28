@@ -1,7 +1,7 @@
 """The tail of the glide (transition) durations of paragliders, in a group against alone, on the open flights.
 
 Populations and runs as in raw.py: S, A, G on the pieces of dataset 1000 (pieces of at least 1250 s), each
-counted run (survival.counted, trimmed as durations.trim) whole in the population of the piece that holds its
+counted run (survival.counted, trimmed as tails.trim) whole in the population of the piece that holds its
 middle; a duration is the number of fixes of the run, s. Bands: twoway.py, the draws of raw.py.
 
 1. Hill mu of P(tau > t) ~ t^-mu above a threshold xmin, mu = sum 1 / sum ln(x / xmin) over x >= xmin: against
@@ -23,7 +23,6 @@ middle; a duration is the number of fixes of the run, s. Bands: twoway.py, the d
 
 import json
 import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import matplotlib.pyplot as plt
@@ -40,11 +39,9 @@ import survival
 import twoway
 from blocks import with_takeoffs
 from common.legacy import stream_flights
+from common.tails import fit, trim
 from phase_msd import PHASES, RUNS
 from tamsd import CACHE, COLORS, FIXES, GRID_S, LABELS, OUT, SEED, folders, read_flights, save
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "phases"))
-from durations import fit, trim  # noqa: E402
 
 XMIN_GRID = np.geomspace(300, 4000, 16)  # s
 LONG = (0, 1000, 2000)  # s: the glides described (0: all)
@@ -57,7 +54,7 @@ FIX_COLUMNS = ["segment_id", "t", "E", "N", "z"]
 
 
 def trimmed(x):
-    """The durations of `x` that durations.trim keeps (all of them when there are none)."""
+    """The durations of `x` that tails.trim keeps (all of them when there are none)."""
     return np.isin(x, trim(x)) if len(x) else np.zeros(0, bool)
 
 

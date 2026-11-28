@@ -16,18 +16,14 @@ flight the labels do not see at every instant) are left out. Paragliders only.
 """
 
 import json
-import sys
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from common.tails import ccdf, fit, hill, log_resample, trim
 from phase_msd import PHASES, RUNS
 from tamsd import COLORS, LABELS, N_BOOT, OUT, POPULATIONS, SEED, read_flights, save, stretches
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "phases"))
-from durations import ccdf, fit, hill, log_resample, trim  # noqa: E402
 
 
 def counted(runs):
