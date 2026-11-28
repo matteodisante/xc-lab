@@ -58,11 +58,11 @@ Results in `vs-solo/general/group_vs_solo.pdf @ 6e45daf`.
   H varies from group to group well beyond the band of each; the three hang gliders of
   2013-04-24 give 0.861 [0.821, 0.890].
 - **`phase_msd.py`**: MSD of transitions, searches and climbs by the method of
-  [`analyses/phases/msd.py`](../phases/), a phase run cut to the stretches of its population;
+  [`analyses/motion/durations/msd.py`](../motion/durations/msd.py), a phase run cut to the stretches of its population;
   1 Hz flights only. Transitions slightly more ballistic in G and A (1.977) than in S (1.962);
   search slopes overlap.
 - **`survival.py`**: phase durations by the method of
-  [`analyses/phases/durations.py`](../phases/), a run whole in the population of its middle; μ
+  [`analyses/motion/durations/durations.py`](../motion/durations/durations.py), a run whole in the population of its middle; μ
   above the x_min of S. Only the tail of transitions in G is heavier: μ 3.52 against 4.54 (S)
   and 4.37 (A).
 - **`budget.py`**: shares of time in each phase. In G more time in climb (33.0% against 30.8% S,

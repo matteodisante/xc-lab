@@ -209,7 +209,7 @@ one module each, reusing what exists.
 | M3 | Phase statistics and tails per population × class, both label sets | `raw.py`, `budget`, `tail.py`, `tail_designs.py` | Ch. 7 |
 | M4 | Same pilot | M1 | Ch. 5 |
 | M5 | Timeline per class | `prepost.py` | Ch. 6, 9 |
-| M6 | Route exponent per population | `ridges/decompose.py` | Ch. 8 |
+| M6 | Route exponent per population | `motion/model/decompose.py` | Ch. 8 |
 | M7 | Grouping with our labels, sample of days | group-identification `contacts.py` | Appendix |
 | M8 | Viewer: the refit next to Vilpellet's on a track, agreement, switch (repo xc-viewer) | `data.load_vilpellet_phases`, `core/vilpellet` | Checks by eye |
 
