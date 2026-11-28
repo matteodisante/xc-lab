@@ -1,0 +1,223 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[sc]{mathpazo}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.1cm,top=1.9cm,bottom=1.9cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[font=footnotesize,labelfont=bf,labelsep=colon,skip=3pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{float}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=4pt, topsep=6pt, parsep=0pt, leftmargin=1.3em}
+\setlength{\parskip}{6pt}
+\linespread{1.08}
+\setlength{\parindent}{0pt}
+\input{generated/decomposition_macros}
+
+% One block per step: Q, Tool (each with its Why), Result, Observation, Take home.
+% Colors: questions in purple (whole text); answer labels in green; the rest black.
+\definecolor{question}{HTML}{7B2D8E}
+\definecolor{answer}{HTML}{1E7B34}
+\newcommand{\Q}{\item[\textcolor{question}{\textbf{Q.}}]\color{question}}
+\newcommand{\Res}{\item[\textcolor{answer}{\textbf{Result.}}]\color{black}}
+\newcommand{\Home}{\item[\textcolor{answer}{\textbf{Take home.}}]\color{black}}
+\newcommand{\Obs}{\item[\textcolor{answer}{\textbf{Observation.}}]\color{black}}
+\newcommand{\Why}{\item[\textcolor{black}{\textbf{Why.}}]\color{black}}
+\newcommand{\Tool}{\item[\textcolor{black}{\textbf{Tool.}}]\color{black}}
+\newenvironment{step}{\begin{description}[leftmargin=0pt, itemsep=7pt, topsep=8pt]}{\end{description}}
+
+\title{\textbf{The motion of a mountain flight}}
+\author{Authors}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Questions}\label{sec:questions}
+
+\begin{enumerate}
+\item How much of the motion of a mountain flight comes from the shape of its path (topology), and how much from
+  the way the path is flown in time (dynamics)?
+\item Is the motion self-similar: one exponent $H$ for every scale of the increments and every moment?
+\item If not, does the topology or the clock break it?
+\item Which laws do the durations of glides, searches, climbs and breaks follow?
+\item Do the routes have the same geometry as the crests (bend, direction memory, $D$), and how much of the bend do
+  the crests explain?
+\item Do the flights follow the crests: how close, for how long, with a pull towards them?
+\item A ball on the crests with the clock of the real flights: is it the observed motion?
+\item Is the motion an intermittent correlated random walk: the direction memory $C(u)$ of the paths, flown with an
+  intermittent clock?
+\item Where does $H$ go at lags longer than the flights: is the observed $H$ a crossover or already the limit?
+\item Does the group change the model only through its parameters ($C(u)$, the duration laws)? Do they give the
+  measured gap between group time and time alone, and which of the two makes it?
+\end{enumerate}
+
+\section{Definitions}\label{sec:definitions}
+
+\begin{description}[leftmargin=0pt, itemsep=5pt]
+\item[Piece] A gap-free stretch of a flight, positions $x(t)$ on a 1~s grid. $T$ its duration, $L$ the length of its
+  route, $v=L/T$.
+\item[Break] Everything between two glides: searches and climbs in any order. If the track has a gap or ends during a
+  break, the break ends at its last fix; nothing is joined across a gap.
+\item[Chord] The straight line from where a break starts (end of the glide before) to where it ends (start of the
+  glide after), flown at constant speed. Time and net displacement stay exact; the spirals and the drift inside are
+  dropped.
+\item[Route $R(s)$] The glides and the break chords in turn, against their arc length $s$. $S(t)$ is the arc length
+  reached at time $t$, so $L=S(T)$.
+\item[Route $R(vt)$] The route flown at the constant speed $v=L/T$. Topology only.
+\item[Route + clock $R(S(t))$] Glides at their real speed, breaks along their chord. Topology and dynamics.
+\item[Clock $S(t)$] The arc length against time, on a straight line. Dynamics only. Its increments obey
+  $\langle\Delta S^q\rangle\propto\tau^{qh}$, so $\mathrm{MSD}_S\propto\tau^{2h}$.
+\item[Flight] The real trajectory: the route + clock plus the motion inside the breaks.
+\item[Stasis + jump] The foil of the chord: still during the break, then the jump of the chord on its last second.
+\item[$\mathrm{MSD}^*$] The chained MSD of every object. With $n_p(\tau)$ the origins of the piece $p$ at the lag
+  $\tau$ and $\overline{\delta^2_p}(\tau)=\frac{1}{n_p(\tau)}\sum_t|x(t+\tau)-x(t)|^2$:
+  \[ \mathrm{MSD}^*(\tau_1)=\big\langle\overline{\delta^2_p}(\tau_1)\big\rangle_p,\qquad
+     \mathrm{MSD}^*(\tau_{k+1})=\mathrm{MSD}^*(\tau_k)\,
+     \frac{\big\langle\overline{\delta^2_p}(\tau_{k+1})\big\rangle_{p:\,T_p\ge\tau_{k+1}}}
+          {\big\langle\overline{\delta^2_p}(\tau_k)\big\rangle_{p:\,T_p\ge\tau_{k+1}}}, \]
+  one weight per piece, the pieces of each step the same at both of its lags.
+\item[$\alpha^*(\tau)$] The local exponent, $\alpha^*(\tau)=\tfrac12\,d\log\mathrm{MSD}^*/d\log\tau$, the half-slope of
+  the least-squares line through the lags within $\pm\frac14$ decade of $\tau$. A straight flight has $\alpha^*=1$.
+\item[$H$] One fit of $\mathrm{MSD}^*\propto\tau^{2H}$ on a window of lags common to every object.
+\end{description}
+
+\section{Data}\label{sec:data}
+
+\begin{itemize}
+\item Paragliders only; declared open flights, logger interval up to 5~s; all mountain flights together:
+  \dcFlights{} flights, \dcPieces{} pieces.
+\item The unit is the whole flight (a piece), every mountain flight, grouped or not. Why: the object is the motion of a
+  mountain flight; whole flights give the longest lags.
+\item A piece is kept when at least 90\% of its route lies inside the masks of the Alps or the Pyrenees.
+\item Positions: the tracks of the refit labels, on their 1~s time base (5~s loggers splined to 1~s).
+\item Phase labels: our refit.
+\item Bands: pilot $\times$ block draws, \dcCells{} cells of \dcPilots{} pilots and \dcBlocks{} blocks. \dcOutsideFlightsShare{}
+  of the flights (\dcOutsidePiecesShare{} of the pieces) are outside the grouping run; their block is the take-off site
+  of the catalogue and the day (\dcBlockSiteDayShare{} of them have a site).
+\end{itemize}
+
+\section{Decomposition}\label{sec:decomposition}
+
+\begin{step}
+\Q How much of the motion of a mountain flight comes from the shape of its path (topology), and how much from the way
+  the path is flown in time (dynamics)?
+\Q Is the motion self-similar: one exponent $H$ for every scale of the increments and every moment?
+\Q If not, does the topology or the clock break it?
+\Tool The four objects: route $R(vt)$, route + clock $R(S(t))$, clock $S(t)$, flight (Sec.~\ref{sec:definitions}).
+\Why The route holds the topology, the clock the dynamics, route + clock both; the flight adds the motion inside the
+  breaks, so its distance from route + clock is the error of the chords.
+\Why The break is flown along its chord. With a stasis + jump the displacement of a lag shorter than the break is 0,
+  or the chord when the jump falls in the window: $\mathrm{MSD}\propto\tau$, an artefact inside the fit window.
+\Tool The chained $\mathrm{MSD}^*$ and $\alpha^*(\tau)$ of each object, with 90\% bands from the pilot $\times$ block
+  draws.
+\Why Each step $\tau_k\to\tau_{k+1}$ is taken on the same pieces, so no composition term; every piece is used up to its
+  length.
+\Tool The window of $H$: from \dcWindowStart~s to \dcWindowEnd~s, the largest lag where every object keeps at least
+  \dcMinFlights{} flights, the same for the four main objects.
+\Why Start at \dcWindowStart~s: past one turn of a spiral. One window: $\alpha^*$ is not flat, so $H$ depends on the
+  window.
+\Tool The product rule: $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\times h$, with
+  $h=\alpha^*_\mathrm{clock}$; the chord error $(\alpha^*_\mathrm{route+clock}-\alpha^*_\mathrm{flight})/\alpha^*_\mathrm{flight}$,
+  lag by lag.
+\Why The clock acts as a power of the time, so the exponents multiply rather than add (Appendix~\ref{app:composition}).
+  The error is a share of the observed exponent, with no pass/fail threshold.
+\Tool Beyond $H$, on the fixed cohort of the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s
+  (\dcCohortFlights{} flights): the structure functions $S_q(\tau)=\langle|\Delta r/v|^q\rangle\propto\tau^{\zeta(q)}$
+  for $q$ from 0.5 to 4, fitted from \dcWindowStart~s to \dcCohortSeconds~s; the histograms of
+  $\log_{10}(|\Delta r|/v)$ at 60, 300, 1\,200 and 3\,600~s, rescaled by $\tau^{H_\mathrm{object}}$ with
+  $H_\mathrm{object}=\zeta(2)/2$.
+\Why Each increment is divided by the $v=L/T$ of its piece: pooling slow and fast pieces would make fat tails and a
+  false multifractal. The cohort is fixed, so the chain is exact. $q\le4$: high moments rest on a few events.
+\Res
+  \begin{itemize}
+  \item Main figure and table: Fig.~\ref{fig:dc-alpha}, Table~\ref{tab:decomposition}.
+  \item The chords against the stasis + jump: Fig.~\ref{fig:dc-stasis}.
+  \item Beyond $H$: Fig.~\ref{fig:dc-zeta}, Fig.~\ref{fig:dc-collapse}.
+  \end{itemize}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{decomposition_alpha.pdf}
+  \caption{(a) $\alpha^*(\tau)$ of flight, route + clock, route and clock ($=h$), with 90\% bands; grey line at 1
+  (a straight line); the shade is the window of $H$, from \dcWindowStart{} to \dcWindowEnd~s; dashed, the fitted $H$ of
+  each object. (b) The product $\alpha^*_\mathrm{route}\times h$ against $\alpha^*_\mathrm{route+clock}$.
+  (c) The chord error, in percent of $\alpha^*_\mathrm{flight}$.}
+  \label{fig:dc-alpha}
+  \end{figure}
+  \input{generated/decomposition_table}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{decomposition_stasis.pdf}
+  \caption{$\alpha^*(\tau)$ of route + clock (chords), stasis + jump and flight, with 90\% bands.}
+  \label{fig:dc-stasis}
+  \end{figure}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{decomposition_zeta.pdf}
+  \caption{(a) $\zeta(q)$ of the four objects on the cohort of pieces of at least \dcCohortSeconds~s, with 90\% bands;
+  dashed, the line $qH_\mathrm{object}$. (b) $\zeta(q)-qH_\mathrm{object}$.}
+  \label{fig:dc-zeta}
+  \end{figure}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{decomposition_collapse.pdf}
+  \caption{Densities of $\log_{10}(|\Delta r|/v)-H_\mathrm{object}\log_{10}\tau$ at 60, 300, 1\,200 and 3\,600~s, on
+  the cohort of pieces of at least \dcCohortSeconds~s, one panel per object.}
+  \label{fig:dc-collapse}
+  \end{figure}
+\Obs
+% TO WRITE (Opus)
+\Home
+% TO WRITE (Opus)
+\end{step}
+
+\section{Answers}\label{sec:answers}
+
+\begin{itemize}
+\item[Q1.] % TO WRITE
+\item[Q2.] % TO WRITE
+\item[Q3.] % TO WRITE
+\item[Q4.] % TO WRITE
+\item[Q5.] % TO WRITE
+\item[Q6.] % TO WRITE
+\item[Q7.] % TO WRITE
+\item[Q8.] % TO WRITE
+\item[Q9.] % TO WRITE
+\item[Q10.] % TO WRITE
+\end{itemize}
+
+\appendix
+
+\section{The composition $X(t)=R(S(t))$}\label{app:composition}
+
+Let $X(t)=R(S(t))$, with $R$ the route in arc length and $S$ the clock, non-decreasing. For a lag $\tau$ let
+$\Delta S=S(t+\tau)-S(t)\ge0$. Then
+\[ |X(t+\tau)-X(t)|^2=|R(S(t)+\Delta S)-R(S(t))|^2 . \]
+The derivation rests on three conditions.
+\begin{enumerate}
+\item \emph{Local power laws.} In arc length, $\langle|R(s+\Delta s)-R(s)|^2\rangle\sim\Delta s^{2H_R}$ over the range
+  of $\Delta s$ that matters.
+\item \emph{The route increments are independent of the clock.} Given $\Delta S$, the route increment has the law it
+  has in arc length. Tested by the route + other clock: the route of one piece flown with the clock of another.
+\item \emph{A monofractal clock.} $\langle\Delta S^q\rangle\propto\tau^{qh}$ for every $q$.
+\end{enumerate}
+With (1) and (2),
+\[ \mathrm{MSD}_X(\tau)\sim\langle\Delta S(\tau)^{2H_R}\rangle . \]
+With (3), $\mathrm{MSD}_X\propto\tau^{2H_Rh}$: the exponents multiply,
+\[ H_X=H_R\,h,\qquad \alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\times h . \]
+The clock alone has $\mathrm{MSD}_S=\langle\Delta S^2\rangle\propto\tau^{2h}$, so $\alpha^*_\mathrm{clock}=h$. The route
+$R(vt)$ is the same curve in constant-speed time ($s=vt$), so its exponent in time is its exponent in arc length,
+$H_R$.
+
+If the clock is not monofractal, the exponent of route + clock is $\zeta_S(2H_R)/2$, with $\zeta_S(q)$ the exponent of
+the moment $q$ of $\Delta S$, while the clock object measures $q=2$. They agree only if $\zeta_S(q)=qh$ (Q2, Q3).
+
+\end{document}
