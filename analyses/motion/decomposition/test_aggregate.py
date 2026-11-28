@@ -10,18 +10,21 @@ LAGS = sums.LAGS
 K, O, Q = len(LAGS), len(OBJECTS), len(sums.Q)
 
 
-def write_chunks(folder, lengths, flight_of, pilot_of, block_of, msd, mq, hist=None, per_chunk=4):
+def write_chunks(folder, lengths, flight_of, pilot_of, block_of, msd, mq, hist=None, per_chunk=4, glides=None):
     """Chunk files of synthetic pieces: lengths N (s), the flight, pilot and block of each, the per-piece MSD msd
-    (P, O, K) and mean moments mq (P, O, Q, K) at every lag (used where the piece reaches the lag), the histograms."""
+    (P, O, K) and mean moments mq (P, O, Q, K) at every lag (used where the piece reaches the lag), the histograms,
+    the number of glides of each piece (one by default)."""
     lengths = np.asarray(lengths)
+    glides = np.ones(len(lengths), int) if glides is None else np.asarray(glides)
     n = np.where(LAGS[None, :] <= lengths[:, None] - 1, lengths[:, None] - LAGS[None, :], 0)
     sum2 = n[:, None, :] * msd
     sumq = n[:, None, None, :] * mq
     files = []
     for c, a in enumerate(range(0, len(lengths), per_chunk)):
         s = slice(a, a + per_chunk)
-        z = dict(flight_id=np.asarray(flight_of)[s], pilot=np.asarray(pilot_of)[s], date=np.full(len(lengths), "2024-07-01")[s],
-                 block=np.asarray(block_of)[s], T=(lengths[s] - 1).astype(float), n=n[s].astype(np.int32), sum2=sum2[s], sumq=sumq[s],
+        z = dict(flight_id=np.asarray(flight_of)[s], piece=np.arange(len(lengths))[s], pilot=np.asarray(pilot_of)[s],
+                 date=np.full(len(lengths), "2024-07-01")[s], block=np.asarray(block_of)[s], n_glides=glides[s],
+                 T=(lengths[s] - 1).astype(float), n=n[s].astype(np.int32), sum2=sum2[s], sumq=sumq[s],
                  hist=(hist[s] if hist is not None else np.ones((len(lengths[s]), O, len(sums.HIST_TAUS), sums.N_BINS), np.int32)))
         files.append(folder / f"chunk_{c:05d}.npz")
         np.savez(files[-1], **z)
@@ -73,7 +76,7 @@ def test_a_cell_with_weight_zero_leaves_its_pieces_out(tmp_path):
     b, _ = ag.fill_blocks(meta, pd.Series(dtype=str))
     cell, _, _ = ag.cells(meta, b)
     cohort = np.unique(cell[meta["T"] >= ag.COHORT_S])
-    M, Mc, _, _, flights = ag.stream(files, cell, cohort)
+    M, Mc, _, _, flights = ag.stream(files, cell, cohort, support=1.0)
     w = np.ones((1, M.shape[0]))
     w[0, cell[0]] = 0
     R = np.vstack([np.ones(M.shape[0]) @ M, w @ M])
@@ -83,6 +86,45 @@ def test_a_cell_with_weight_zero_leaves_its_pieces_out(tmp_path):
     for i in range(O):
         want = reference_chain(msd[keep], ok[keep], i)
         assert np.allclose(10 ** logs[1, :len(want), i], want[:logs.shape[1]], rtol=1e-9)
+
+
+def test_pieces_without_a_glide_are_left_out_and_counted(tmp_path):
+    rng = np.random.default_rng(6)
+    lengths, flight, pilot, block, msd, mq = random_pieces(rng)
+    glides = np.where(rng.random(len(lengths)) < 0.3, 0, 2)
+    glides[:2] = 1  # at least some pieces on both sides
+    files = write_chunks(tmp_path, lengths, flight, pilot, block, msd, mq, glides=glides)
+    res = ag.aggregate(files, pd.Series(dtype=str), size=50, min_flights=3)
+    keep = glides >= ag.MIN_GLIDES
+    ok = ((lengths[:, None] - 1) >= LAGS[None, :] / ag.SUPPORT) & keep[:, None]
+    assert res["dropped"]["pieces"] == (~keep).sum() and res["counts"]["pieces"] == keep.sum()
+    assert np.isclose(res["dropped"]["time_share"], (lengths[~keep] - 1).sum() / (lengths - 1).sum())
+    for i, name in enumerate(OBJECTS):
+        got = np.array(res["chain"]["msd"][name]["value"])
+        assert np.allclose(got, reference_chain(msd, ok, i)[:len(got)], rtol=1e-9)
+
+
+def test_the_opening_splits_the_pieces_in_two_chains(tmp_path):
+    rng = np.random.default_rng(7)
+    P = 60
+    lengths = rng.integers(2000, 9000, P)
+    flight, pilot, block = np.arange(P) // 2, np.array(list("abcdef"))[rng.integers(0, 6, P // 2)][np.arange(P) // 2], rng.integers(0, 5, P // 2)[np.arange(P) // 2]
+    msd, mq = rng.lognormal(3, 1, (P, O, K)), rng.lognormal(0, 1, (P, O, Q, K))
+    files = write_chunks(tmp_path, lengths, flight, pilot, block, msd, mq, per_chunk=6)
+    opening = rng.random(P)
+    pd.DataFrame({"flight_id": flight, "piece": np.arange(P), "opening": opening}).sample(frac=1, random_state=0).to_parquet(tmp_path / "o.parquet")
+    res = ag.aggregate(files, pd.Series(dtype=str), size=50, min_flights=3, openings_path=tmp_path / "o.parquet")
+    ok = (lengths[:, None] - 1) >= LAGS[None, :] / ag.SUPPORT
+    for name, sel in (("open", opening > ag.OPEN_MIN), ("closed", opening <= ag.OPEN_MIN)):
+        part = res["opening"][name]
+        for i, obj in enumerate(OBJECTS):
+            if obj not in part["alpha"]:
+                continue
+            want = reference_chain(msd, ok & sel[:, None], i)
+            got = np.log10(want[:len(part["lags"])])
+            x = ag.local_weights(np.array(part["lags"]))
+            assert np.allclose(part["alpha"][obj]["value"], 0.5 * x @ got)
+    assert np.isclose(res["opening"]["cohort_closed_share"], (opening[lengths - 1 >= ag.COHORT_S] <= ag.OPEN_MIN).mean())
 
 
 def test_local_weights_are_the_local_slope_of_groups():

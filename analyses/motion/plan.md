@@ -2,8 +2,12 @@
 
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
-**Where we are** (kept current; read first on resume): 2026-11-28, step 0 done (e82838b, 61574b8); step 1 started:
-an agent writes decomposition/{objects,sums,run_objects}.py and tests them on a sample. Running: nothing heavy. Resume: finish step 1 from the sample check. Note for step 2: the laws in
+**Where we are** (kept current; read first on resume): 2026-11-28, step 0 done (e82838b, 61574b8); step 1: the
+objects are built and checked on a sample (a6ef5bf). Full per-piece cache done (384 chunks, 255,930 pieces, 0 errors). Running: an agent writes
+aggregate.py/figures.py and the note skeleton. To rebuild the cache (chunks already written are skipped):
+`common/memguard.sh 2.0 uv run python -m analyses.motion.decomposition.run_objects --workers 5`
+(cache `/Volumes/SSD_DISANTE/xc-lab/motion/decomposition/refit_declared_dt5_mask90_q05-4/`). Next: aggregation
+(chained alpha*, H, zeta(q), collapse), figures, section of the note. Note for step 2: the laws in
 `common/laws.py` are three codes (from x = 0, conditional on x > x0, Lomax profile) and none is censored.
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
@@ -48,7 +52,9 @@ Models:
 - Paragliders only; declared open flights, logger interval up to 5 s; all mountain flights together.
 - Unit: the whole flight (a piece), every mountain flight, grouped or not. Why: the object is the motion of a
   mountain flight; whole flights give the longest lags. Only the step "Group" splits S, A, G.
-- A piece is kept when at least 90% of its route lies inside the masks of the Alps or the Pyrenees.
+- A piece is kept when at least 90% of its route lies inside the masks of the Alps or the Pyrenees, and it holds at
+  least one glide. Why the glide (2026-11-28): with no glide there is no route, only one chord, and $v = L/T$ can be
+  near 0 (one such piece of 1 h carried 73% of $S_4$ of the flight); they are 32% of pieces, 1.9% of the time.
 - Positions: the tracks of the refit labels, on their 1 s time base (5 s loggers splined to 1 s). Why: the cache of
   `longlags.py` holds sums on a 10 s grid, too coarse for the objects below; new sums are built.
 - Phase labels: our refit (`xc-viewer-data/paragliders/derived/segmentation/refit/`).
@@ -58,7 +64,9 @@ Models:
 ## Conventions
 
 - MSD: the chained MSD* of `groups/cohorts.chained`. Why: each step $\tau_k \to \tau_{k+1}$ is taken on the same
-  pieces (no composition term), and every piece is used up to its length.
+  pieces (no composition term), and a piece enters the lag $\tau$ when $T \ge \tau/0.8$, as
+  in `groups` (decided 2026-11-28). Why 0.8: at $\tau \approx T$ a piece gives only its start-to-end increment.
+  $\alpha^*$ is the local $H$, half the log-log slope of MSD*, as in `groups`.
 - Main result: the local exponent $\alpha^*(\tau)$, a straight line at 1. $H$: one fit of MSD* $\propto \tau^{2H}$ on
   a window common to every object, from 60 s to the largest lag where all keep enough flights. Why
   60 s: past one turn of a spiral. Why one window: $\alpha^*$ is not flat, so $H$ depends on the window.
@@ -113,7 +121,7 @@ Reading, on the $\alpha^*(\tau)$ curves:
   $\mathrm{MSD}_X \propto \tau^{2H_R h}$: the exponents multiply, $\alpha^*_\mathrm{route+clock} \approx
   \alpha^*_\mathrm{route} \times h$. Its conditions (local power laws, route independent of the clock, a
   monofractal clock) in an appendix;
-- clock: $\alpha^*_\mathrm{clock} = 2h$. $h$ tends to 1 at short lags (inside one glide) and at long ones (the clock
+- clock: $\alpha^*_\mathrm{clock} = h$ ($\alpha^*$ is the local $H$). $h$ tends to 1 at short lags (inside one glide) and at long ones (the clock
   only moves forward), so the clock acts at intermediate lags;
 - flight against route + clock: the error of the chords, as a share.
 

@@ -1,5 +1,6 @@
 """The figures of the decomposition, from out/full/decomposition.json (aggregate.py), as PDF in story/figures/:
-decomposition_alpha (main), decomposition_stasis, decomposition_zeta, decomposition_collapse.
+decomposition_alpha (main), decomposition_stasis, decomposition_zeta, decomposition_collapse and, when the file has the
+opening check, decomposition_opening.
 
     uv run python -m analyses.motion.decomposition.figures [--json PATH] [--out DIR]
 """
@@ -25,9 +26,9 @@ AXIS_TAU = r"$\tau$ (s)"
 BAND_ALPHA = 0.25
 
 
-def curve(ax, lags, q, color, label=None, lw=fs.LW, ls="-"):
+def curve(ax, lags, q, color, label=None, lw=fs.LW, ls="-", shade=BAND_ALPHA):
     """A curve with its band; `q` is {"value", "band"} over the lags."""
-    ax.fill_between(lags, *q["band"], color=color, alpha=BAND_ALPHA, lw=0)
+    ax.fill_between(lags, *q["band"], color=color, alpha=shade, lw=0)
     ax.plot(lags, q["value"], color=color, lw=lw, ls=ls, label=label)
 
 
@@ -49,6 +50,7 @@ def alpha_figure(r, path):
     w = r["window"]
     top.axvspan(w["start"], w["end"], color=fs.GUIDE, alpha=0.15, lw=0, label="window of $H$")
     at_guide(top)
+    at_guide(top, 0.5)
     for k in MAIN:
         color, label = OBJ[k]
         curve(top, lags, r["chain"]["alpha"][k], color, label if k != "clock" else r"clock ($=h$)")
@@ -60,6 +62,7 @@ def alpha_figure(r, path):
     fs.letter(top, "a")
 
     c = r["clock"]
+    at_guide(left, 0.5)
     curve(left, lags, c["route_clock"], OBJ["route_clock"][0], "route + clock")
     curve(left, lags, c["product"], "#000000", r"$\alpha^*_\mathrm{route}\times h$", ls="--", lw=1.0)
     left.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.25, 1.03), xlabel=AXIS_TAU)
@@ -135,6 +138,25 @@ def collapse_figure(r, path):
     plt.close(fig)
 
 
+def opening_figure(r, path):
+    """alpha* of the flight (a) and of the route (b) for the pieces with an opening above the threshold and for the others."""
+    o = r["opening"]
+    lags = np.array(max(o["open"]["lags"], o["closed"]["lags"], key=len))
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.9), sharey=True, gridspec_kw={"wspace": 0.12})
+    for ax, k, letter in zip(axes, ("flight", "route"), "ab"):
+        at_guide(ax)
+        at_guide(ax, 0.5)
+        curve(ax, np.array(o["open"]["lags"]), o["open"]["alpha"][k], OBJ[k][0], rf"opening $>{o['threshold']:g}$")
+        curve(ax, np.array(o["closed"]["lags"]), o["closed"]["alpha"][k], OBJ[k][0], rf"opening $\leq{o['threshold']:g}$", ls=fs.FIT_DASH, shade=BAND_ALPHA / 2)
+        ax.set(xlabel=AXIS_TAU, ylim=(None, 1.03))  # the closed pieces go below 0 at the long lags
+        lag_axis(ax, lags)
+        ax.set_title(f"{letter}  {OBJ[k][1]}", loc="left", fontsize=plt.rcParams["font.size"])
+        ax.legend(frameon=False, loc="lower left")
+    axes[0].set(ylabel=r"$\alpha^*(\tau)$")
+    fig.savefig(path)
+    plt.close(fig)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--json", type=Path, default=HERE / "out" / "full" / "decomposition.json")
@@ -147,6 +169,8 @@ def main():
     stasis_figure(r, args.out / "decomposition_stasis.pdf")
     zeta_figure(r, args.out / "decomposition_zeta.pdf")
     collapse_figure(r, args.out / "decomposition_collapse.pdf")
+    if "opening" in r:
+        opening_figure(r, args.out / "decomposition_opening.pdf")
     print(f"figures in {args.out}")
 
 

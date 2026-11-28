@@ -16,7 +16,11 @@ GENERATED = HERE.parent / "story" / "generated"
 NAME = {"flight": "Flight", "route_clock": "RouteClock", "route": "Route", "clock": "Clock", "stasis_jump": "StasisJump"}
 LABEL = {"flight": "flight", "route_clock": "route + clock", "route": "route", "clock": "clock", "stasis_jump": "stasis + jump"}
 MAIN = ("flight", "route_clock", "route", "clock")
-LAG_NAME = {60: "Sixty", 1000: "Thousand"}  # the other lag is the end of the window, "End"
+LAG_NAME = {60: "Sixty", 320: "ThreeTwenty", 1000: "Thousand", 2760: "TwoSevenSixty", 6220: "SixTwoTwenty", 9350: "NineThreeFifty"}
+# the lags the note reads (the end of the window is "End"); why: the grid lags that mark the bends of alpha*
+GAP_RANGE = (60, 9350)  # s; why: the range of lags over which the note reads the gap of the product rule
+LAG_VALUE = {n: t for t, n in LAG_NAME.items()}
+OPENING_AT = {"open": ("SixTwoTwenty", "NineThreeFifty", "End"), "closed": ("TwoSevenSixty", "SixTwoTwenty")}  # why: where the two curves differ
 Q_NAME = {1: "One", 2: "Two", 3: "Three", 4: "Four"}
 
 
@@ -35,45 +39,80 @@ def count(n):
     return f"{int(n):,}".replace(",", "\\,")
 
 
-def percent(x, d=1):
+def percent(x, d=0):
     return num(100 * x, d) + "\\%"
 
 
+def est(m, name, value, band, fmt=num):
+    """name, nameLo and nameHi: an estimate and the ends of its 90% band."""
+    m[name], m[name + "Lo"], m[name + "Hi"] = fmt(value), fmt(band[0]), fmt(band[1])
+
+
+def at(q, j):
+    """The value and the band of the quote q ({"value", "band"} over the lags) at the lag index j."""
+    return q["value"][j], (q["band"][0][j], q["band"][1][j])
+
+
 def macros(r):
-    m, c, w, ch = {}, r["counts"], r["window"], r["chain"]
+    m, c, w, ch, cl, d = {}, r["counts"], r["window"], r["chain"], r["clock"], r["dropped"]
     lags = ch["lags"]
-    at = {t: lags.index(t) for t in LAG_NAME} | {"End": len(lags) - 1}
+    where = {n: lags.index(t) for t, n in LAG_NAME.items()} | {"End": len(lags) - 1}
     m.update(Pieces=count(c["pieces"]), Flights=count(c["flights"]), Pilots=count(c["pilots"]), Blocks=count(c["blocks"]),
              Cells=count(c["cells"]), CohortPieces=count(c["cohort_pieces"]), CohortFlights=count(c["cohort_flights"]),
-             CohortSeconds=count(r["params"]["cohort_s"]), MinFlights=count(r["params"]["min_flights"]),
-             WindowStart=count(w["start"]), WindowEnd=count(w["end"]), LagSixty=count(60), LagThousand=count(1000),
-             LagEnd=count(lags[-1]),
+             CohortSeconds=count(r["params"]["cohort_s"]), MinFlights=count(r["params"]["min_flights"]), Support=f"{r['params']['support']:g}",
+             WindowStart=count(w["start"]), WindowEnd=count(w["end"]), LagEnd=count(lags[-1]),
+             CachePieces=count(d["cache_pieces"]), DroppedPieces=count(d["pieces"]),
+             DroppedPiecesShare=percent(d["pieces"] / d["cache_pieces"]), DroppedTimeShare=percent(d["time_share"]),
              OutsideFlights=count(c["outside_run_flights"]), OutsidePieces=count(c["outside_run_pieces"]),
              OutsideFlightsShare=percent(c["outside_run_flights"] / c["flights"]),
              OutsidePiecesShare=percent(c["outside_run_pieces"] / c["pieces"]),
              BlockSiteDayShare=percent(c["block_kind_flights"]["site-day"] / c["outside_run_flights"]),
              BlockDayShare=percent(c["block_kind_flights"]["day"] / c["outside_run_flights"]))
+    for t, n in LAG_NAME.items():
+        m[f"Lag{n}"] = count(t)
     for k, n in NAME.items():
-        h, z, d = w["H"][k], r["zeta"]["zeta"][k], r["zeta"]["dev"][k]
-        i2, i4 = r["q"].index(2.0), r["q"].index(4.0)
-        m[f"H{n}"], m[f"H{n}Lo"], m[f"H{n}Hi"] = num(h["value"]), num(h["band"][0]), num(h["band"][1])
-        for t, j in at.items():
-            m[f"Alpha{n}{LAG_NAME.get(t, t)}"] = num(ch["alpha"][k]["value"][j])
+        h, z, dev = w["H"][k], r["zeta"]["zeta"][k], r["zeta"]["dev"][k]
+        i4 = r["q"].index(4.0)
+        est(m, f"H{n}", h["value"], h["band"])
+        for lag, j in where.items():
+            est(m, f"Alpha{n}{lag}", *at(ch["alpha"][k], j))
         for q, name in Q_NAME.items():
             if float(q) in r["q"]:
                 m[f"Zeta{name}{n}"] = num(z["value"][r["q"].index(float(q))])
         m[f"HObject{n}"] = num(r["zeta"]["H"][k]["value"])
-        m[f"DevFour{n}"], m[f"DevFour{n}Lo"], m[f"DevFour{n}Hi"] = (signed(d["value"][i4]), signed(d["band"][0][i4]), signed(d["band"][1][i4]))
+        est(m, f"DevFour{n}", dev["value"][i4], (dev["band"][0][i4], dev["band"][1][i4]), signed)
         if k in r["collapse"]:
             m[f"Ks{n}"], m[f"Sup{n}"] = num(r["collapse"][k]["ks"]), num(r["collapse"][k]["sup_density"])
-    cl = r["clock"]
-    for t, j in at.items():
-        name = LAG_NAME.get(t, t)
-        m[f"Smallh{name}"] = num(cl["h"]["value"][j])
-        m[f"Product{name}"] = num(cl["product"]["value"][j])
-        m[f"ProductGap{name}"] = signed(cl["product_minus_route_clock"]["value"][j])
-        m[f"Chord{name}"] = percent(cl["chord_error"]["value"][j])
-        m[f"Chord{name}Lo"], m[f"Chord{name}Hi"] = (percent(cl["chord_error"]["band"][b][j]) for b in (0, 1))
+    for lag, j in where.items():
+        est(m, f"Smallh{lag}", *at(cl["h"], j))
+        est(m, f"Product{lag}", *at(cl["product"], j))
+        est(m, f"ProductGap{lag}", *at(cl["product_minus_route_clock"], j), signed)
+        est(m, f"Chord{lag}", *at(cl["chord_error"], j), percent)
+        est(m, f"Topology{lag}", *at(r["topology_share"], j), percent)
+    first = lags.index(w["start"])
+    for tag, pick in (("Min", np.argmin), ("Max", np.argmax)):  # the extremes of h over the window of H
+        j = first + int(pick(cl["h"]["value"][first:]))
+        est(m, f"Smallh{tag}", *at(cl["h"], j))
+        m[f"Smallh{tag}Lag"] = count(lags[j])
+    lo, hi = (lags.index(t) for t in GAP_RANGE)
+    gap = cl["product_minus_route_clock"]
+    j = lo + int(np.argmax(np.abs(gap["value"][lo:hi + 1])))
+    sign = np.sign(gap["value"][j])  # the gap as a magnitude: the band is flipped with it
+    value, band = at(gap, j)
+    est(m, "ProductGapMax", abs(value), sorted(sign * b for b in band))
+    m["ProductGapMaxLag"] = count(lags[j])
+    if ch["flight_below_half_lag"] is not None:
+        m["FlightBelowHalfLag"] = count(ch["flight_below_half_lag"])
+    if "opening" in r:
+        op = r["opening"]
+        m.update(OpeningThreshold=num(op["threshold"], 1), OpeningClosedShare=percent(op["cohort_closed_share"]))
+        for part, names in OPENING_AT.items():
+            sub, tag = op[part], part.capitalize()
+            for lag in names:  # "End" is the last lag the pieces of this part keep enough flights for
+                t = sub["lags"][-1] if lag == "End" else LAG_VALUE[lag]
+                est(m, f"AlphaFlight{tag}{lag}", *at(sub["alpha"]["flight"], sub["lags"].index(t)))
+                if lag == "End":
+                    m[f"Lag{tag}End"] = count(t)
     return m
 
 

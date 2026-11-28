@@ -75,19 +75,23 @@
 \item[Route $R(vt)$] The route flown at the constant speed $v=L/T$. Topology only.
 \item[Route + clock $R(S(t))$] Glides at their real speed, breaks along their chord. Topology and dynamics.
 \item[Clock $S(t)$] The arc length against time, on a straight line. Dynamics only. Its increments obey
-  $\langle\Delta S^q\rangle\propto\tau^{qh}$, so $\mathrm{MSD}_S\propto\tau^{2h}$.
+  $\langle\Delta S^q\rangle\propto\tau^{qh}$, so $\mathrm{MSD}_S\propto\tau^{2h}$ and $\alpha^*_\mathrm{clock}=h$.
 \item[Flight] The real trajectory: the route + clock plus the motion inside the breaks.
 \item[Stasis + jump] The foil of the chord: still during the break, then the jump of the chord on its last second.
 \item[$\mathrm{MSD}^*$] The chained MSD of every object. With $n_p(\tau)$ the origins of the piece $p$ at the lag
   $\tau$ and $\overline{\delta^2_p}(\tau)=\frac{1}{n_p(\tau)}\sum_t|x(t+\tau)-x(t)|^2$:
   \[ \mathrm{MSD}^*(\tau_1)=\big\langle\overline{\delta^2_p}(\tau_1)\big\rangle_p,\qquad
      \mathrm{MSD}^*(\tau_{k+1})=\mathrm{MSD}^*(\tau_k)\,
-     \frac{\big\langle\overline{\delta^2_p}(\tau_{k+1})\big\rangle_{p:\,T_p\ge\tau_{k+1}}}
-          {\big\langle\overline{\delta^2_p}(\tau_k)\big\rangle_{p:\,T_p\ge\tau_{k+1}}}, \]
+     \frac{\big\langle\overline{\delta^2_p}(\tau_{k+1})\big\rangle_{p:\,T_p\ge\tau_{k+1}/\dcSupport}}
+          {\big\langle\overline{\delta^2_p}(\tau_k)\big\rangle_{p:\,T_p\ge\tau_{k+1}/\dcSupport}}, \]
   one weight per piece, the pieces of each step the same at both of its lags.
-\item[$\alpha^*(\tau)$] The local exponent, $\alpha^*(\tau)=\tfrac12\,d\log\mathrm{MSD}^*/d\log\tau$, the half-slope of
-  the least-squares line through the lags within $\pm\frac14$ decade of $\tau$. A straight flight has $\alpha^*=1$.
+\item[$\alpha^*(\tau)$] The local exponent, the local $H$: $\alpha^*(\tau)=\tfrac12\,d\log\mathrm{MSD}^*/d\log\tau$, the
+  half-slope of the least-squares line through the lags within $\pm\frac14$ decade of $\tau$. A straight flight has
+  $\alpha^*=1$.
 \item[$H$] One fit of $\mathrm{MSD}^*\propto\tau^{2H}$ on a window of lags common to every object.
+\item[Opening] $|x(T)-x(0)|/L$ of a piece: the distance between its first and last position over the length of its
+  route. 1 for a straight piece, 0 for a closed one. A piece is open above \dcOpeningThreshold{}, the open-flight
+  threshold of groups.
 \end{description}
 
 \section{Data}\label{sec:data}
@@ -97,7 +101,8 @@
   \dcFlights{} flights, \dcPieces{} pieces.
 \item The unit is the whole flight (a piece), every mountain flight, grouped or not. Why: the object is the motion of a
   mountain flight; whole flights give the longest lags.
-\item A piece is kept when at least 90\% of its route lies inside the masks of the Alps or the Pyrenees.
+\item A piece is kept when at least 90\% of its route lies inside the masks of the Alps or the Pyrenees, and it holds
+  at least one glide.
 \item Positions: the tracks of the refit labels, on their 1~s time base (5~s loggers splined to 1~s).
 \item Phase labels: our refit.
 \item Bands: pilot $\times$ block draws, \dcCells{} cells of \dcPilots{} pilots and \dcBlocks{} blocks. \dcOutsideFlightsShare{}
@@ -119,8 +124,13 @@
   or the chord when the jump falls in the window: $\mathrm{MSD}\propto\tau$, an artefact inside the fit window.
 \Tool The chained $\mathrm{MSD}^*$ and $\alpha^*(\tau)$ of each object, with 90\% bands from the pilot $\times$ block
   draws.
-\Why Each step $\tau_k\to\tau_{k+1}$ is taken on the same pieces, so no composition term; every piece is used up to its
-  length.
+\Why Each step $\tau_k\to\tau_{k+1}$ is taken on the same pieces, so no composition term.
+\Tool A piece enters the lag $\tau$ when $T\ge\tau/\dcSupport$.
+\Why As in groups: at $\tau\approx T$ a piece gives only its start-to-end increment.
+\Tool A piece is kept only if it holds at least one glide: \dcDroppedPieces{} of the \dcCachePieces{} pieces of the
+  masks are left out (\dcDroppedPiecesShare{} of the pieces, \dcDroppedTimeShare{} of the time).
+\Why With no glide there is no route, only one chord, and $v=L/T$ can be near 0; the increments divided by $v$ then
+  blow up (one such piece of 1~h carried most of $S_4$ of its flight).
 \Tool The window of $H$: from \dcWindowStart~s to \dcWindowEnd~s, the largest lag where every object keeps at least
   \dcMinFlights{} flights, the same for the four main objects.
 \Why Start at \dcWindowStart~s: past one turn of a spiral. One window: $\alpha^*$ is not flat, so $H$ depends on the
@@ -142,12 +152,13 @@
   \item Main figure and table: Fig.~\ref{fig:dc-alpha}, Table~\ref{tab:decomposition}.
   \item The chords against the stasis + jump: Fig.~\ref{fig:dc-stasis}.
   \item Beyond $H$: Fig.~\ref{fig:dc-zeta}, Fig.~\ref{fig:dc-collapse}.
+  \item The checks: Appendix~\ref{app:checks}.
   \end{itemize}
   \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{decomposition_alpha.pdf}
   \caption{(a) $\alpha^*(\tau)$ of flight, route + clock, route and clock ($=h$), with 90\% bands; grey line at 1
-  (a straight line); the shade is the window of $H$, from \dcWindowStart{} to \dcWindowEnd~s; dashed, the fitted $H$ of
+  (a straight line) and at 0.5; the shade is the window of $H$, from \dcWindowStart{} to \dcWindowEnd~s; dashed, the fitted $H$ of
   each object. (b) The product $\alpha^*_\mathrm{route}\times h$ against $\alpha^*_\mathrm{route+clock}$.
   (c) The chord error, in percent of $\alpha^*_\mathrm{flight}$.}
   \label{fig:dc-alpha}
@@ -195,6 +206,25 @@
 \end{itemize}
 
 \appendix
+
+\section{Checks of the decomposition}\label{app:checks}
+
+\paragraph{Opening.} $\alpha^*$ of the flight and of the route for the pieces with an opening above
+\dcOpeningThreshold{} and for the others (Fig.~\ref{fig:dc-opening}); \dcOpeningClosedShare{} of the pieces of at
+least \dcCohortSeconds~s are closed.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{decomposition_opening.pdf}
+\caption{$\alpha^*(\tau)$ of the flight (a) and of the route (b), for the pieces with an opening above
+\dcOpeningThreshold{} (solid) and at most \dcOpeningThreshold{} (dashed), with 90\% bands; grey lines at 1 and 0.5.}
+\label{fig:dc-opening}
+\end{figure}
+
+\paragraph{Weight per flight.} With one weight per flight, shared among its pieces, instead of one per piece,
+$\alpha^*$ stays within 0.01 of its value at every lag.
+
+\paragraph{Support.} A piece enters the lag $\tau$ when $T\ge\tau/\dcSupport$, as in groups: a piece with $T\approx\tau$
+has only one increment, from its start to its end.
 
 \section{The composition $X(t)=R(S(t))$}\label{app:composition}
 
