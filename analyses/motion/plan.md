@@ -1,6 +1,6 @@
 # Plan: the motion of a mountain flight, topology and dynamics
 
-Status: plan, 2026-11-27, after an independent review. Nothing moved yet. This topic replaces `analyses/ridges/` and
+Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension. Nothing moved yet. This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
 
 ## Questions
@@ -18,13 +18,15 @@ The flights against the crests:
 5. Do the routes have the same geometry as the crests (bend, direction memory, $D$), and how much of the bend do the
    crests explain?
 6. Do the flights follow the crests: how close, for how long, with a pull towards them?
+
+Models:
+
 7. A ball on the crests with the clock of the real flights: is it the observed motion?
-
-A model:
-
 8. Is the motion an intermittent correlated random walk: the direction memory $C(u)$ of the paths, flown with an
    intermittent clock?
 9. Where does $H$ go at lags longer than the flights: is the observed $H$ a crossover or already the limit?
+10. Does the group change the model only through its parameters ($C(u)$, the duration laws)? Do they give the
+    measured gap between group time and time alone, and which of the two makes it?
 
 | question | step |
 |---|---|
@@ -34,12 +36,13 @@ A model:
 | 6 | Flights against crests: pairing |
 | 7 | Flights against crests: clock on the crests |
 | 8, 9 | Model |
+| 10 | Group |
 
 ## Data
 
 - Paragliders only; declared open flights, logger interval up to 5 s; all mountain flights together.
-- Unit: the S, A, G pieces of the flights, as in `groups` (piece boundaries of `longlags.py`), group run
-  `d120_eh500_ez300_th45_g120_q0.1`. Every result apart for S, A, G. Why: group time has a different shape.
+- Unit: the whole flight (a piece), every mountain flight, grouped or not. Why: the object is the motion of a
+  mountain flight; whole flights give the longest lags. Only the step "Group" splits S, A, G.
 - A piece is kept when at least 90% of its route lies inside the masks of the Alps or the Pyrenees.
 - Positions: the tracks of the refit labels, on their 1 s time base (5 s loggers splined to 1 s). Why: the cache of
   `longlags.py` holds sums on a 10 s grid, too coarse for the objects below; new sums are built.
@@ -52,7 +55,7 @@ A model:
 - MSD: the chained MSD* of `groups/cohorts.chained`. Why: each step $\tau_k \to \tau_{k+1}$ is taken on the same
   pieces (no composition term), and every piece is used up to its length.
 - Main result: the local exponent $\alpha^*(\tau)$, a straight line at 1. $H$: one fit of MSD* $\propto \tau^{2H}$ on
-  a window common to every object and to S, A, G, from 60 s to the largest lag where all keep enough flights. Why
+  a window common to every object, from 60 s to the largest lag where all keep enough flights. Why
   60 s: past one turn of a spiral. Why one window: $\alpha^*$ is not flat, so $H$ depends on the window.
 - Bands: 90%, the pilot × block draws of `groups/twoway.py`. Comparisons with the crests also resample the crest
   paths.
@@ -87,7 +90,7 @@ duration of the piece, $S(t)$ the arc length reached at time $t$.
 | route + clock | $R(S(t))$: glides at their real speed, breaks along their chord | topology + dynamics |
 | clock | $S(t)$ on a straight line | dynamics |
 | flight | the real trajectory | + the motion inside the breaks |
-| route + other clock | $R(S'(t))$, $S'$ the clock of another piece of the same kind (S, A, G) | interaction check |
+| route + other clock | $R(S'(t))$, $S'$ the clock of another flight | interaction check |
 
 $v = L/T$ gives route and route + clock the same duration, ends and mean speed. In arc length they are the same
 curve: their difference in time comes only from the clock.
@@ -122,25 +125,23 @@ must give $\zeta(q)$, not only $H$.
 
 Increments of each piece divided by its $v = L/T$ before pooling. Why: pooling slow and fast pieces makes fat tails
 and a false multifractal; one scale per piece, independent of $\tau$, keeps the test honest. The pieces covering
-1 h, with their number per population (G dropped here if too few). $q \le 4$. Why: high moments rest on a few events.
+1 h, with their number. $q \le 4$. Why: high moments rest on a few events.
 
 ## Durations (second step, Q4)
 
-Laws of the durations of glides, searches, climbs and breaks (search + climb), apart for S, A, G. Searches as in
+Laws of the durations of glides, searches, climbs and breaks (search + climb). Searches as in
 `groups/phase_terms.py`: found (glide-search-climb) and refound (climb-search-climb) are found searches; failed
 (glide-search-glide) ones are censored; exits (climb-search-glide) apart.
 
 - Five families: exponential, gamma, Weibull, lognormal, Lomax (power-law tail). Parameters by maximum likelihood.
 - A phase cut by a gap is censored. The last phase of a flight ends at landing: not censored.
-- A phase whose group state changes goes whole to the state where it starts. Why: simple; censoring at the change
-  would be biased if groups form or break up in a given phase.
 - Fit above $x_0 = 15$ s (three intervals of the coarsest logger), conditional on $x > x_0$; repeated at 30 s. Why:
   the shortest phases are mostly flicker of the labelling, in whole seconds, and would steer the fit.
 - Choice by AIC. Tail score: $\ell_\mathrm{tail} = \sum_{x_i > x_t} \log[f(x_i)/S(x_t)]$ with the parameters of the
   whole fit, $x_t$ the Kaplan–Meier 90th percentile; censored phases enter with $S(x_i)/S(x_t)$. AIC chooses the law
   that describes the durations, $\ell_\mathrm{tail}$ the law of a simulated clock; a disagreement is stated. Why: the
   long breaks weigh on $H$.
-- Mean and median, S, A, G: median from Kaplan–Meier, mean restricted to one horizon common to S, A, G.
+- Mean and median: median from Kaplan–Meier, mean restricted to one horizon (common to S, A, G in "Group").
 - One figure per phase: Kaplan–Meier survival with the fits overlaid.
 
 ## Crests (third step)
@@ -179,9 +180,11 @@ that keeps the OSM crests in one piece. Why: tuning it on the route lengths woul
 
 - Lengths of the crest paths against the routes; opening (net displacement over length) of both.
 
-**$D$ of the crests.** Box counting of single paths (`boxdim.py`), bands by bootstrap; against the basin perimeters
-of Breyer & Snow (1992, Geomorphology 5, 143): $D \approx 1.06$–$1.12$ (from a secondary citation, to check on the
-paper). They used the divider method, so the comparison is approximate; stated.
+**$D$ of the crests.** Local $D(r)$ by box counting of single paths (`boxdim.py`), bands by bootstrap. External
+comparisons, each with the method behind its number: basin perimeters, $D \approx 1.06$–$1.12$ by the divider (Breyer
+& Snow 1992, Geomorphology 5, 143); main river channels, $d_l \approx 1.1$ (Tarboton, Bras & Rodriguez-Iturbe 1988,
+Water Resour. Res. 24, 1317; Rodriguez-Iturbe & Rinaldo 1997, Fractal River Basins, Cambridge UP). Rivers are the
+dual of the divides. References and values from memory: checked on the papers when this section is written.
 
 ## Flights against crests (fourth step)
 
@@ -190,15 +193,28 @@ path lengths: $\alpha^*(s)$, $\langle\cos\Delta\theta(s)\rangle$. Why 100 m: the
 crest path is compared with the route: both hold topology only. The second half of Q5 as a number: the share of the bend explained,
 $(1-\alpha^*_\mathrm{crest}(s))/(1-\alpha^*_\mathrm{route}(s))$.
 
-**Fractal dimension.** $D$ by box counting on the routes, against $D$ of the crests. The relation with $H$
-depends on the curve:
+**Fractal dimension.** A secondary quantity: for a self-similar curve $D = 1/H_s$ ($H_s$ the exponent in arc
+length; the polymer relation $D_f = 1/\nu$, de Gennes 1979), so $D$ adds nothing to $H_s$. It serves two things: the
+language of the external comparisons, and a check of self-similarity. Why not one $D$: for a correlated random walk
+$D$ changes with scale (1 below $\ell$, 2 above), and a single $D$ is a poor measure of such paths (Turchin 1996,
+Ecology 77, 2086; Benhamou 2004, J. Theor. Biol. 229, 209).
 
-| curve | relation | exponent |
-|---|---|---|
-| self-similar | $D = 1/H$ | of the displacement along the arc length |
-| self-affine (a main direction: the start–end chord) | $D = 2 - H_\perp$ at small scales | of the displacement across the chord against the distance along it |
+- Local $D(r)$ by box counting on the routes, against $D(r)$ of the crests.
+- Check, scale by scale: $D(r)$ against $1/H_s(s = r)$. $H_s$ in arc length, not in time: $D$ belongs to the curve,
+  not to the way it is flown.
+- Only if they differ: self-similar or self-affine, from the gyration tensor of the stretches of arc length $s$
+  (appendix). Eigenvalues $\lambda_1 \ge \lambda_2$. $\lambda_2/\lambda_1$ constant in $s$: self-similar,
+  $D = 1/H_s$. $\lambda_2/\lambda_1$ falling: self-affine, $\lambda_1 \propto s^{2H_\parallel}$,
+  $\lambda_2 \propto s^{2H_\perp}$, roughness along the main axis $H_\perp/H_\parallel$ and $D = 2 - H_\perp/H_\parallel$ at small
+  scales, $D \to 1$ at large ones (Mandelbrot 1985, Phys. Scr. 32, 257). Why the tensor and not the start–end chord: the chord rests on two points,
+  and on stretches that turn back (turn points, crests bending as an arc) it is short and its direction arbitrary;
+  the tensor uses every point and takes its axes from the data, at the same cost.
+- No divider method. It walks the curve in order with a ruler of opening $r$, $L(r) \propto r^{1-D}$; box counting
+  covers the plane with squares of side $r$ and counts those touched, $N(r) \propto r^{-D}$, the points only. Why
+  not: a ruler step is a chord $r$ whose arc scales as $r^{1/H_s}$, so the divider measures $1/H_s$, which we have;
+  box counting is the independent estimate.
 
-Both give $D \to 1$ at large scales: only the small scales tell them apart.
+References from memory: checked on the papers when this section is written.
 
 **Pairing (Q6).** Each point of the route projected on its nearest selected crest: $d(s)$, the signed horizontal distance.
 Distribution of $d$; length held on one crest before a switch. Pull towards the crest: $E[\Delta d \mid d]$ against
@@ -227,9 +243,22 @@ The simplified motion, written as a model:
 
 Can the model say where $H$ goes as $\tau \to \infty$, beyond the length of real flights?
 
-- The geometry follows from $C(u)$ alone: $\mathrm{MSD}(s) = 2\int_0^s (s-u)\,C(u)\,du$. Exponential decay of $C$
-  gives $H_\infty = 1/2$; $C \sim u^{-\beta}$ with $\beta < 1$ gives $H_\infty = 1 - \beta/2$; $C \to$ a positive
-  constant gives $H_\infty = 1$. So the work is the form of the tail of $C(u)$, fitted on the data.
+- The geometry follows from $C(u)$ alone: $\mathrm{MSD}(s) = 2\int_0^s (s-u)\,C(u)\,du$. A finite
+  $\ell = \int_0^\infty C(u)\,du$ gives $\mathrm{MSD} \to 2\ell s$, $H_\infty = 1/2$; exponential decay is one such
+  case (the worm-like chain, $C = e^{-u/\ell}$: ballistic for $s \ll \ell$, diffusive for $s \gg \ell$). The crossover
+  sits at $s \approx \ell$, in time at $\tau_c \approx \ell/v$: an $H$ near 0.9 on the lags of the flights means
+  $\tau < \tau_c$. $C \sim u^{-\beta}$ with $\beta < 1$ gives $H_\infty = 1 - \beta/2$; $C \to$ a positive constant
+  gives $H_\infty = 1$. So the work is the form of the tail of $C(u)$, fitted on the data.
+- Form of the tail: $\log C$ against $u$ (straight if exponential) and $\log C$ against $\log u$ (straight if a power
+  law). If neither wins on the lengths of the routes, $\ell$ is not seen and the answer is stated as open.
+- Why the memory of the route and not of the trajectory (explained in full in the note, with a figure of both).
+  The velocity autocorrelation in time, $C_v(\tau) = \langle \mathbf v(t)\cdot\mathbf v(t+\tau)\rangle /
+  \langle v^2\rangle$, mixes three things: the turns of the route; the clock, since in a break the net velocity
+  drops (2.2 m/s against 8.5 m/s in glide); and the spirals of the climbs, which make $C_v$ oscillate at the period
+  of a turn. A drop of $C_v$ can be a turn of the route or a break: the two cannot be told apart. In arc length the
+  clock is gone and the spirals are replaced by the chords: $C(u)$ holds the shape alone. The time motion then
+  follows by subordination, $X(t) = R(S(t))$, so geometry and clock are read apart, as in the decomposition: the
+  tail of $C(u)$ gives $H_\infty$ of the route, the duration laws say whether the clock changes it.
 - $C(u)$ of the routes (already in the decomposition; open flights keep a direction by selection, so stated as a
   bias) and of the crest paths (not selected, longer): the two predictions side by side.
 - The clock: with a finite mean break the clock goes on linearly and leaves $H_\infty$ unchanged; with an infinite
@@ -238,6 +267,26 @@ Can the model say where $H$ goes as $\tau \to \infty$, beyond the length of real
   far beyond the flights.
 - Stated limit: beyond the largest real scale the answer follows from the fitted form of $C(u)$, not from data (the
   Alps are finite and bend as an arc). It tells whether the observed $H$ is a crossover or already the limit.
+
+## Group (after the model, Q10)
+
+One model; the group changes only its parameters. Populations as in `groups`: S (flights never in a group), A (the
+flights with a group, alone), G (their group time); piece boundaries of `longlags.py`, group run
+`d120_eh500_ez300_th45_g120_q0.1`. A phase whose group state changes goes whole to the state where it starts. Why:
+simple; its phase at entry and exit differs little from time alone (`phase_joins.py`).
+
+1. Parameters apart for S, A, G: $C(u)$ of the routes and the duration laws. Expected: A close to S, both far from
+   G. Why: S − A comes from the flights and days, G − A from the group (A is the control: same pilots, days,
+   loggers).
+2. The model with the parameters of A, then of G: does it give the measured $\alpha^*_G(\tau) - \alpha^*_A(\tau)$,
+   its peak near 1000 s included?
+3. Swap: $C_G$ with the clock of A, $C_A$ with the clock of G. Which one gives the gap. Expected: the route, as in
+   the group story; here by another method on the same data, so a check, not an independent sample.
+4. Long lags: $H_\infty$ from $C_A$ and $C_G$. Does the gap vanish (the same tail of $C$: both lose the memory of
+   the start direction past ~1000 s, as the group story suggests) or does a residue remain?
+
+A and G pieces are shorter than whole flights: $C(u)$ and the gap only up to the arc length and lag where enough
+pieces remain; stated.
 
 ## Later, only if needed
 
@@ -262,7 +311,7 @@ Can the model say where $H$ goes as $\tau \to \infty$, beyond the length of real
 
 One LaTeX note, `motion/story/motion_story.tex`, in the line of `groups/story`, shorter: plots, tables, bullets, no prose.
 
-- Opening: the nine questions; the definitions once (break, route, route + clock, clock, flight, MSD*, $H$,
+- Opening: the ten questions; the definitions once (break, route, route + clock, clock, flight, MSD*, $H$,
   $\alpha^*$).
 - One section per step, always in five blocks: **Question**, **Method and tools**, **Results** (one figure, one
   table if needed), **Observations**, **Take home**. The macros `\Q`, `\Tool`, `\Res`, `\Obs`, `\Home` of
@@ -271,6 +320,13 @@ One LaTeX note, `motion/story/motion_story.tex`, in the line of `groups/story`, 
 - Short, plain sentences: one idea each.
 - Numbers only from generated tables and macros (`generated/`), never typed.
 - Closing: one bullet per question with its answer. Details and checks in appendices.
+- An appendix on the gyration tensor: definition, $G_{ij} = \langle (x_i - \bar x_i)(x_j - \bar x_j) \rangle$ over
+  the points of a stretch; eigenvalues as the extents along the principal axes and across; radius of gyration
+  $R_g^2 = \lambda_1 + \lambda_2$; shape ratio $\lambda_2/\lambda_1$ and asphericity; why a constant shape ratio
+  means self-similarity, and how a falling one gives the self-affine exponents. Uses: the shape of polymers and
+  random walks (Šolc 1971, J. Chem. Phys. 55, 335; Rudnick & Gaspari 1986, J. Phys. A 19, L191); the radius of
+  gyration of human mobility (González, Hidalgo & Barabási 2008, Nature 453, 779); the asymmetry of single-particle
+  tracks (Saxton 1993, Biophys. J. 64, 1766). References from memory, checked when the appendix is written.
 - An appendix on the crest method: each step with its reference (Scherler & Schwanghart 2020; O'Callaghan & Mark
   1984 for D8; Thomson & Richardson 1999 for the strokes), and a table of what we take from the paper as it is and
   what we change or add, each with its reason. A short section in the body points to it.
@@ -287,7 +343,8 @@ One LaTeX note, `motion/story/motion_story.tex`, in the line of `groups/story`, 
 6. `families.py`, `lomax.py` and the laws of `pauses.py` into one module of `common/`.
 7. Model (intermittent correlated random walk) and asymptotic motion, if the crest + clock model reproduces the
    flights.
-8. "Later, only if needed", as the results ask.
+8. Group: the model with the parameters of S, A, G.
+9. "Later, only if needed", as the results ask.
 
 ## Open decisions
 
