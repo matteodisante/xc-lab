@@ -27,3 +27,17 @@ uv run pytest analyses/motion/<part>
 | `durations` | pauses, glide_speed, durations, msd, glide, their tests, `README_vilpellet.md` | `ridges/`, `phases/` |
 | `model` | model, decompose, their tests, `intermittency/` (frozen report) | `ridges/`, `ridges/intermittency/` |
 | `group`, `story` | not started | |
+
+## Decomposition (step 1, Q1–Q3)
+
+Run from the root, in this order:
+
+| script | does | writes |
+|---|---|---|
+| `decomposition/run_objects.py --workers 5` | the five objects per piece (flight, route + clock, route, clock, stasis + jump), lag sums and moments; resumable by chunk, 14 min | `SSD_DISANTE/xc-lab/motion/decomposition/refit_declared_dt5_mask90_q05-4/chunk_*.npz` + `PARAMETERS.md` |
+| `decomposition/openings.py` | opening of each piece | `openings.parquet` in the same folder |
+| `decomposition/aggregate.py` | chained alpha*, H, bands, zeta(q), collapse, opening check (20 s) | `decomposition/out/full/decomposition.json` |
+| `decomposition/figures.py`, `decomposition/macros.py` | figures, macros and table of the note | `story/figures/decomposition_*.pdf`, `story/generated/decomposition_*.tex` |
+
+Run every one through `common/memguard.sh <GB>`. Answer: Q1 mostly topology; Q2 no single H; Q3 topology makes alpha* fall
+with the lag, the clock bends zeta(q). Note: `story/motion_story.tex`, section "Decomposition".

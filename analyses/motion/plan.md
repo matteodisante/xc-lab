@@ -2,12 +2,9 @@
 
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
-**Where we are** (kept current; read first on resume): 2026-11-28, step 0 done (e82838b, 61574b8); step 1: the
-objects are built and checked on a sample (a6ef5bf). Full per-piece cache done (384 chunks, 255,930 pieces, 0 errors). Running: an agent writes
-aggregate.py/figures.py and the note skeleton. To rebuild the cache (chunks already written are skipped):
-`common/memguard.sh 2.0 uv run python -m analyses.motion.decomposition.run_objects --workers 5`
-(cache `/Volumes/SSD_DISANTE/xc-lab/motion/decomposition/refit_declared_dt5_mask90_q05-4/`). Next: aggregation
-(chained alpha*, H, zeta(q), collapse), figures, section of the note. Note for step 2: the laws in
+**Where we are** (kept current; read first on resume): 2026-11-28, step 0 and step 1 done (note section
+"Decomposition" written and compiled). Waiting for the user's ok to start step 2 (Durations). Running: nothing.
+Rebuild step 1: see the README, section "Decomposition". Note for step 2: the laws in
 `common/laws.py` are three codes (from x = 0, conditional on x > x0, Lomax profile) and none is censored.
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.

@@ -87,7 +87,7 @@ def macros(r):
         est(m, f"Smallh{lag}", *at(cl["h"], j))
         est(m, f"Product{lag}", *at(cl["product"], j))
         est(m, f"ProductGap{lag}", *at(cl["product_minus_route_clock"], j), signed)
-        est(m, f"Chord{lag}", *at(cl["chord_error"], j), percent)
+        est(m, f"Chord{lag}", *at(cl["chord_error"], j), lambda x: percent(x, 1))
         est(m, f"Topology{lag}", *at(r["topology_share"], j), percent)
     first = lags.index(w["start"])
     for tag, pick in (("Min", np.argmin), ("Max", np.argmax)):  # the extremes of h over the window of H
