@@ -3,8 +3,9 @@
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
 **Where we are** (kept current; read first on resume): 2026-11-29, steps 0–2 done (durations 17790e6). The user asked
-to run the whole plan without stopping between steps (stop only if a result contradicts the plan). Running: step 3
-part A (divide network, tile test vs OSM, agent in crests/) and the autocorrelations + asymptotic alpha* (agent in
+to run the whole plan without stopping between steps (stop only if a result contradicts the plan). Step 3A done (cffff44;
+constants fixed 2026-11-29: stream 0.5 km², d_d ≥ 3 km, HR ≥ 100 m, BD ALTI 25 m). Running: step 3B (whole ranges,
+strokes, crest paths, D; agent in crests/) and the autocorrelations + asymptotic alpha* (agent in
 model/, full cache pass to /Volumes/SSD_DISANTE/xc-lab/motion/model/; rerun `model/run_model.py`, resumable). 
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
