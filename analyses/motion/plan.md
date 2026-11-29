@@ -2,9 +2,9 @@
 
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
-**Where we are** (kept current; read first on resume): 2026-11-28, step 0 and step 1 done (note section
-"Decomposition" written and compiled). Waiting for the user's ok to start step 2 (Durations). Running: nothing.
-Rebuild step 1: see the README, section "Decomposition". Note for step 2: the laws in
+**Where we are** (kept current; read first on resume): 2026-11-29, steps 0–1 done (77f9cbb). The user asked to run
+the whole plan without stopping between steps (stop only if a result contradicts the plan). Step 2 (Durations)
+running: an agent writes `durations/laws_fit.py` and the fits. Running: nothing heavy. Note for step 2: the laws in
 `common/laws.py` are three codes (from x = 0, conditional on x > x0, Lomax profile) and none is censored.
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
@@ -376,6 +376,11 @@ One LaTeX note, `motion/story/motion_story.tex`, in the line of `groups/story`, 
    reproduces the flights.
 6. Group: the model with the parameters of S, A, G; with ch. 7–8 of the group story moved here.
 7. "Later, only if needed", as the results ask.
+
+Moved earlier on the user's request (2026-11-29), run beside step 3: the autocorrelations ($C(u)$ of the routes in arc
+length, $C_v(\tau)$ of flight, route + clock and route, the autocorrelation of the clock speed) and the asymptotic
+$\alpha^*(\tau)$ of route + clock from the model (synthetic routes with the measured $C(u)$, flown with a clock made
+of real clocks), far beyond the longest flights. Code in `model/`.
 
 ## Decisions (2026-11-28)
 

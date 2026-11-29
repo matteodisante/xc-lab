@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from common.laws import FAMILIES, Law, aic, bands, fit_all, histogram, lomax_bands, lomax_fit
+from common.laws import FAMILIES, FIVE, Law, aic, bands, fit_all, histogram, histograms, logpdf, logsf, lomax_bands, lomax_fit
 
 N = 100_000
 RNG = np.random.default_rng(3)
@@ -93,3 +93,55 @@ def test_law_survival_mean_and_quantiles_agree():
         assert np.allclose(law.surv(law.isf(u)), u, atol=1e-9), law.name
         x = law.isf(np.random.default_rng(0).random(300_000))
         assert abs(x.mean() - law.mean()) / law.mean() < 0.03, law.name
+
+
+X0 = 30.5  # the conditioning point of integer durations above 30 s
+TRUTH = {  # family of FIVE: the parameters drawn and the law
+    "exponential": ((80.0,), stats.expon(scale=80.0)),
+    "gamma": ((3.0, 40.0), stats.gamma(3.0, scale=40.0)),
+    "weibull": ((0.6, 120.0), stats.weibull_min(0.6, scale=120.0)),
+    "lognormal": ((4.5, 1.2), stats.lognorm(1.2, scale=np.exp(4.5))),
+    "lomax": ((1.5, 100.0), stats.lomax(1.5, scale=100.0)),
+}
+
+
+def censored_histograms(law, n=30_000, seed=1):
+    """Integer durations of the law above X0, each cut by an independent exponential time of mean 300 s: the histograms
+    of the events and of the censored."""
+    rng = np.random.default_rng(seed)
+    x = np.round(law.rvs(size=10 * n, random_state=rng))
+    x = x[x > X0][:n]
+    cut = np.round(rng.exponential(300.0, n))
+    seen = np.minimum(x, cut)
+    keep = seen > X0
+    return histograms(seen[keep & (x <= cut)], seen[keep & (x > cut)])
+
+
+@pytest.mark.parametrize("name", FIVE)
+def test_logpdf_and_logsf_are_those_of_scipy(name):
+    truth, law = TRUTH[name]
+    x = np.array([40.0, 200.0, 1500.0])
+    assert logpdf(name, truth, x) == pytest.approx(law.logpdf(x))
+    assert logsf(name, truth, x) == pytest.approx(law.logsf(x))
+
+
+@pytest.mark.parametrize("name", FIVE)
+def test_every_family_is_recovered_with_censoring_and_truncation_and_wins_by_aic(name):
+    truth, law = TRUTH[name]
+    u, e, k = censored_histograms(law)
+    assert 0.1 < k.sum() / (e.sum() + k.sum()) < 0.5
+    fits = fit_all(u, e, X0, k=k, laws=FIVE)
+    assert fits[name][0] == pytest.approx(truth, rel=0.08)
+    assert min(fits, key=lambda f: fits[f][1]) == name
+
+
+def test_the_censored_exponential_is_the_time_at_risk_per_event():
+    u, e, k = censored_histograms(TRUTH["exponential"][1])
+    assert fit_all(u, e, X0, k=k, laws=("exponential",))["exponential"][0][0] == pytest.approx(
+        np.sum((e + k) * (u - X0)) / e.sum())
+
+
+def test_the_censored_fit_without_censoring_is_the_old_one():
+    u, e, _ = censored_histograms(TRUTH["gamma"][1])
+    assert fit_all(u, e, X0, laws=("gamma",))["gamma"][0] == pytest.approx(
+        fit_all(u, e, X0, k=np.zeros(len(u)), laws=("gamma",))["gamma"][0])

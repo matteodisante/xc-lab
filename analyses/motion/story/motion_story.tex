@@ -21,6 +21,7 @@
 \linespread{1.08}
 \setlength{\parindent}{0pt}
 \input{generated/decomposition_macros}
+\input{generated/durations_macros}
 
 % One block per step: Q, Tool (each with its Why), Result, Observation, Take home.
 % Colors: questions in purple (whole text); answer labels in green; the rest black.
@@ -214,6 +215,71 @@
 \Home The motion has no single $H$. The topology makes $\alpha^*$ fall with the lag; the clock makes the moments
   bend.
 \Home The passage from a persistent to a non-persistent motion lies inside the flights, at a few hours (Q9).
+\end{step}
+
+\section{Durations}\label{sec:durations}
+
+\begin{step}
+\Q Which laws do the durations of glides, searches, climbs and breaks follow?
+\Tool The phases of the \duPieces{} pieces of the decomposition: \duPhases{} phases from \duFlights{} flights.
+\Why The same unit as in Sec.~\ref{sec:decomposition}, so the laws describe the clock of those flights.
+\Tool Four phases: glide, climb, break (search and climb runs between two glides) and found search. A found search is
+  a search that ends in a climb: after a glide (found) or after a climb (refound). A search between two glides
+  (failed) is a censored found search; a search that follows a climb and ends in a glide (exit) is kept apart, not
+  fitted: \duExits{} of them, median \duExitsMedian~s. A search at take-off or landing is dropped.
+\Why A found search is the time to find a thermal. A failed search ends without one, so its duration is a lower bound.
+  An exit is not a search for a thermal.
+\Tool A duration is the end of the phase minus its start plus the logger interval, in whole seconds, as in groups. A
+  phase cut by a gap, at the start or at the end of its piece, is censored: its duration is a lower bound. The first
+  fix of a flight is its take-off and the last its landing, from the segments of the labels; a piece end that is
+  neither is a gap. A phase that meets take-off or landing is not censored. \duGlideCensoredShare{} of the glides are
+  censored, \duBreakCensoredShare{} of the breaks.
+\Why A gap hides the end of the phase: dropping the cut phases would drop the long ones, and keeping them as
+  complete would shorten the laws. Take-off and landing end a phase for real.
+\Tool The fits use the phases longer than $x_0=\duXZero$~s and are repeated at \duXZeroAlt~s.
+\Why Three intervals of the coarsest logger (5~s). The shortest phases are mostly flicker of the labelling, in whole
+  seconds, and would steer the fit.
+\Tool Five laws: exponential, gamma, Weibull, lognormal, Lomax (a power-law tail). Maximum likelihood conditional on
+  exceeding $x_0$: the events enter with $\log f(x)/S(x_0)$, the censored with $\log S(x)/S(x_0)$. Durations are
+  integers, so the conditioning point is $x_0+\tfrac12$ and the fit runs on the counts per second.
+\Why The censored phases carry the long tail, and the truncation removes the flicker without a bias at $x_0$. The
+  Lomax tail exponent is the exponent $\mu$ of the survival that Vilpellet fits.
+\Tool The law of the lowest AIC. The tail score $\ell_\mathrm{tail}=\sum_{x_i>x_t}\log[f(x_i)/S(x_t)]$, with the
+  parameters of the whole fit, the censored above $x_t$ entering with $\log[S(x_i)/S(x_t)]$; $x_t$ is the
+  Kaplan--Meier \duTailPercent th percentile of the phase.
+\Why AIC chooses the law that describes the durations, $\ell_\mathrm{tail}$ the law of a simulated clock: the long
+  breaks weigh on $H$. Where they differ, the note says so.
+\Tool The Kaplan--Meier median, and the mean restricted to a horizon: the pooled Kaplan--Meier
+  \duHorizonPercent th percentile of the phase, rounded up to two digits.
+\Why A mean needs a horizon with censored phases. The horizon covers nearly every phase; the same one will be shared
+  by the three populations of the step Group.
+\Tool 90\% bands: the pilot $\times$ block draws of Sec.~\ref{sec:data}, \duNBoot{} draws of each of the three
+  one-way bootstraps (\duDraws{} in all), applied to the histograms of the \duCells{} cells.
+\Why The phases of a pilot and of a day are not independent. \duNBoot{} draws are enough for the 90\% band of a
+  parameter.
+\Res
+  \begin{itemize}
+  \item Main figure and table: Fig.~\ref{fig:du-survival}, Table~\ref{tab:durations}.
+  \item The hazard of the data against the fitted ones: Fig.~\ref{fig:du-hazard}.
+  \end{itemize}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{durations_survival.pdf}
+  \caption{Kaplan--Meier survival of each phase given a duration above $x_0=\duXZero$~s (log-log axes), with the five
+  fits; the law of lowest AIC is bold; dashed, $x_t$, the Kaplan--Meier \duTailPercent th percentile. (b) A found
+  search: the found and refound searches are the events, the failed and the cut ones are censored.}
+  \label{fig:du-survival}
+  \end{figure}
+  \input{generated/durations_table}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{durations_hazard.pdf}
+  \caption{Hazard of each phase above $x_0=\duXZero$~s: the Kaplan--Meier survival in log-spaced bins (dots) and the
+  hazard $f/S$ of the five fits; the law of lowest AIC is bold.}
+  \label{fig:du-hazard}
+  \end{figure}
+\Obs % TO WRITE (Opus)
+\Home % TO WRITE (Opus)
 \end{step}
 
 \section{Answers}\label{sec:answers}

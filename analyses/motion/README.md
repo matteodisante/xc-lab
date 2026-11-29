@@ -24,7 +24,7 @@ uv run pytest analyses/motion/<part>
 | `crests` | geo, mountains, ridges, curves, joined, tiled, hgeo, tamsd, boxdim, dem_resolution, compare_dem, compare_masks, build, check_tiled, check_window, export_paths, fig_joins, run_massif, run_tiled, report_figures, their tests, `README.md`, `report/` (LaTeX report), `paper/` | `ridges/`, `ridges/crests/` |
 | `decomposition` | flights, run_flights, cleaned, raw_igc, check_raw, report, their tests | `ridges/` |
 | `against` | run_dimension | `ridges/` |
-| `durations` | pauses, glide_speed, durations, msd, glide, their tests, `README_vilpellet.md` | `ridges/`, `phases/` |
+| `durations` | phases, fit, figures, macros (step 2), pauses, glide_speed, durations, msd, glide, their tests, `README_vilpellet.md` | `ridges/`, `phases/` |
 | `model` | model, decompose, their tests, `intermittency/` (frozen report) | `ridges/`, `ridges/intermittency/` |
 | `group`, `story` | not started | |
 
@@ -41,3 +41,17 @@ Run from the root, in this order:
 
 Run every one through `common/memguard.sh <GB>`. Answer: Q1 mostly topology; Q2 no single H; Q3 topology makes alpha* fall
 with the lag, the clock bends zeta(q). Note: `story/motion_story.tex`, section "Decomposition".
+
+## Durations (step 2, Q4)
+
+Run from the root, in this order, every one through `common/memguard.sh 3`:
+
+| script | does | writes |
+|---|---|---|
+| `durations/phases.py` | the glides, found searches, climbs and breaks of the pieces of step 1, with duration and censoring (a phase cut by a gap; take-off and landing are not gaps); 8 s | `SSD_DISANTE/xc-lab/motion/durations/refit_declared_dt5_mask90_glide1/phases.parquet` + `PARAMETERS.md` |
+| `durations/fit.py` | Kaplan-Meier, five laws by censored maximum likelihood above x0 = 15 s and 30 s, AIC, tail score, 90% bands (200 draws of each one-way bootstrap); 50 s on 4 workers | `durations/out/full/durations.json` |
+| `durations/figures.py`, `durations/macros.py` | figures, macros and table of the note | `story/figures/durations_{survival,hazard}.pdf`, `story/generated/durations_*.tex` |
+
+Laws: `common/laws.py` (`logpdf`, `logsf`, `loglik`, `fit_law`, `fit_all` with `laws=FIVE`), tests in `common/test_laws.py`. Duration of a phase
+as in `groups/phase_terms.py`: end minus start plus the logger interval. Tests: `uv run pytest analyses/motion/durations common/test_laws.py`.
+Note: `story/motion_story.tex`, section "Durations".

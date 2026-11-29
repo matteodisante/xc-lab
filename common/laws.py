@@ -1,15 +1,18 @@
 """Maximum likelihood fits of positive durations by parametric laws.
 
 The estimators of FAMILIES and lomax_fit take the distinct values x and how many times each occurs, w, and fit
-the whole sample: a duration is continuous, x >= 0. Law, loglik, fit_law and fit_all handle the laws of LAWS
-conditional on exceeding x0, the continuity correction of integer durations. The three-parameter families
-(Burr XII, Dagum, generalised gamma) are maximised numerically, the others by closed or one-dimensional equations.
+the whole sample: a duration is continuous, x >= 0. The three-parameter families (Burr XII, Dagum, generalised
+gamma) are maximised numerically, the others by closed or one-dimensional equations.
+
+logpdf, logsf, loglik, fit_law and fit_all are the one implementation of the laws of FIVE (LAWS and lognormal)
+conditional on exceeding x0, the continuity correction of integer durations, with right-censored observations (lower
+bounds) beside the events; Law gives the survival and the draws of the laws of LAWS.
 """
 
 import numpy as np
 from scipy import stats
 from scipy.optimize import brentq, minimize, minimize_scalar
-from scipy.special import digamma, gammaincc, gammainccinv, gammaln
+from scipy.special import digamma, gammaincc, gammainccinv, gammaln, log_ndtr
 
 
 def exponential(x, w):
@@ -146,8 +149,10 @@ def lomax_bands(x, blocks, rng, n_boot, percentiles=(5, 95)):
 
 
 LAWS = ("lomax", "exponential", "weibull", "gamma")
-N_PARAMS = {"lomax": 2, "exponential": 1, "weibull": 2, "gamma": 2}
-PARAM_NAMES = {"lomax": ("mu", "tau0"), "exponential": ("theta",), "weibull": ("k", "lam"), "gamma": ("a", "theta")}
+FIVE = ("exponential", "gamma", "weibull", "lognormal", "lomax")
+N_PARAMS = {"lomax": 2, "exponential": 1, "weibull": 2, "gamma": 2, "lognormal": 2}
+PARAM_NAMES = {"lomax": ("mu", "tau0"), "exponential": ("theta",), "weibull": ("k", "lam"), "gamma": ("a", "theta"),
+               "lognormal": ("mu", "sigma")}  # lomax: S = (1 + x / tau0)^-mu, mu the tail exponent
 
 
 class Law:
@@ -210,37 +215,76 @@ class Law:
         return Law(d["name"], d["params"], d["x0"])
 
 
-def loglik(name, p, x, c, x0):
-    """Log likelihood of the values x with multiplicities c under the law conditional on exceeding x0."""
-    n = np.sum(c)
+def logpdf(name, p, x):
+    """log f(x) of the law `name` with parameters p (PARAM_NAMES)."""
     if name == "lomax":
-        mu, tau0 = p
-        return n * (np.log(mu) - np.log(tau0 + x0)) - (mu + 1) * np.sum(c * np.log((tau0 + x) / (tau0 + x0)))
+        return np.log(p[0] / p[1]) - (p[0] + 1) * np.log1p(x / p[1])
     if name == "exponential":
-        return -n * np.log(p[0]) - np.sum(c * (x - x0)) / p[0]
+        return -np.log(p[0]) - x / p[0]
     if name == "weibull":
-        k, lam = p
-        return (n * (np.log(k) - np.log(lam)) + (k - 1) * np.sum(c * np.log(x / lam)) - np.sum(c * (x / lam) ** k) + n * (x0 / lam) ** k)
-    a, th = p
-    return np.sum(c * ((a - 1) * np.log(x) - x / th)) - n * (gammaln(a) + a * np.log(th)) - n * np.log(gammaincc(a, x0 / th))
+        return np.log(p[0] / p[1]) + (p[0] - 1) * np.log(x / p[1]) - (x / p[1]) ** p[0]
+    if name == "gamma":
+        return (p[0] - 1) * np.log(x) - x / p[1] - gammaln(p[0]) - p[0] * np.log(p[1])
+    z = (np.log(x) - p[0]) / p[1]
+    return -np.log(x * p[1] * np.sqrt(2 * np.pi)) - z**2 / 2
 
 
-def fit_law(name, x, c, x0, start=None):
-    """Maximum likelihood parameters of one law for the values x with multiplicities c."""
-    m = np.sum(c * x) / np.sum(c)
+def logsf(name, p, x):
+    """log S(x) of the law `name` with parameters p."""
+    if name == "lomax":
+        return -p[0] * np.log1p(x / p[1])
     if name == "exponential":
-        return (np.sum(c * (x - x0)) / np.sum(c),)
-    first = {"lomax": [3.0, max(m - x0, 1.0)], "weibull": [1.0, m], "gamma": [1.0, m]}[name]
-    s0 = np.log(start if start is not None else first)
-    lo, hi = np.log([1e-2, 1e-1]), np.log([3e3, 1e6])
+        return -x / p[0]
+    if name == "weibull":
+        return -((x / p[1]) ** p[0])
+    if name == "gamma":
+        return np.log(gammaincc(p[0], x / p[1]))
+    return log_ndtr(-(np.log(x) - p[0]) / p[1])
+
+
+def loglik(name, p, x, c, x0, k=None):
+    """Log likelihood, conditional on exceeding x0, of the events at x (c of each) and the right-censored observations
+    at x (k of each, lower bounds of a duration): the sum of log f(x) / S(x0) over the events and of log S(x) / S(x0)
+    over the censored."""
+    s0 = logsf(name, p, x0)
+    out = np.sum(c * logpdf(name, p, x)) - np.sum(c) * s0
+    if k is not None:
+        out += np.sum(k * logsf(name, p, x)) - np.sum(k) * s0
+    return out
+
+
+def parameters(name, q):
+    """The parameters of a point q of the search space: their exponentials, but for the mu of the lognormal itself."""
+    p = np.exp(np.clip(q, np.log([1e-2, 1e-1]), np.log([3e3, 1e6])))
+    if name == "lognormal":
+        p[0] = np.clip(q[0], -30, 30)
+    return p
+
+
+def fit_law(name, x, c, x0, start=None, k=None):
+    """Maximum likelihood parameters of one law for the events x (c of each) and the censored (k of each); `start`
+    is a first guess (PARAM_NAMES order)."""
+    c = np.asarray(c, float)
+    k = np.zeros_like(c) if k is None else np.asarray(k, float)
+    keep = c + k > 0
+    x, c, k = x[keep], c[keep], k[keep]
+    if name == "exponential":
+        return (np.sum((c + k) * (x - x0)) / np.sum(c),)
+    m = np.average(x, weights=c + k)
+    if start is None:
+        start = {"lomax": [3.0, max(m - x0, 1.0)], "weibull": [1.0, m], "gamma": [1.0, m],
+                 "lognormal": [np.average(np.log(x), weights=c + k), 1.0]}[name]
+    q0 = np.array(start, float)
+    logs = slice(1, None) if name == "lognormal" else slice(None)  # the mu of the lognormal is searched as it is
+    q0[logs] = np.log(q0[logs])
 
     def nll(q):
         with np.errstate(all="ignore"):
-            v = -loglik(name, np.exp(np.clip(q, lo, hi)), x, c, x0)
+            v = -loglik(name, parameters(name, q), x, c, x0, k)
         return v if np.isfinite(v) else 1e300
 
-    r = minimize(nll, s0, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-9, "maxiter": 2000})
-    return tuple(np.exp(np.clip(r.x, lo, hi)))
+    r = minimize(nll, q0, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-9, "maxiter": 2000})
+    return tuple(parameters(name, r.x))
 
 
 def histogram(x, w=None):
@@ -249,10 +293,16 @@ def histogram(x, w=None):
     return u, np.bincount(inv, weights=w, minlength=len(u))
 
 
-def fit_all(u, c, x0, start=None):
-    """All four laws on the histogram (u, c): {name: (params, aic)}."""
+def histograms(events, censored):
+    """The distinct values of the events and the censored together, and the count of each in each group."""
+    u = np.unique(np.concatenate([events, censored]))
+    return u, np.bincount(np.searchsorted(u, events), minlength=len(u)), np.bincount(np.searchsorted(u, censored), minlength=len(u))
+
+
+def fit_all(u, c, x0, start=None, k=None, laws=LAWS):
+    """The laws on the histogram (u, c) (censored: k): {name: (params, aic)}."""
     out = {}
-    for name in LAWS:
-        p = fit_law(name, u, c, x0, None if start is None else start.get(name))
-        out[name] = (p, 2 * N_PARAMS[name] - 2 * loglik(name, p, u, c, x0))
+    for name in laws:
+        p = fit_law(name, u, c, x0, None if start is None else start.get(name), k)
+        out[name] = (p, 2 * N_PARAMS[name] - 2 * loglik(name, p, u, c, x0, k))
     return out
