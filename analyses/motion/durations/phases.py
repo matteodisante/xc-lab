@@ -94,7 +94,7 @@ def number_pieces(r):
 def classify(r):
     """The phases of the runs `r`, all of kept pieces, sorted by flight and time, with the columns of COLUMNS, `piece`,
     `dt`, `first` and `last` (the ends of the flight): one row per glide, search, climb and break with kind, cls,
-    duration, censored."""
+    duration, censored and t_start (the start of the phase, viewer clock)."""
     left, right = r["left_censored"].to_numpy(), r["right_censored"].to_numpy()
     cut_left = left & (r["t_start"].to_numpy() != r["first"].to_numpy())
     cut_right = right & (r["t_end"].to_numpy() != r["last"].to_numpy())
@@ -108,7 +108,7 @@ def classify(r):
                      search & (before == glide) & (after == glide), search & (before == climb) & (after == glide)],
                     ["cut", "unknown", "found", "refound", "failed", "exit"], "")
     runs = pd.DataFrame({"flight_id": r["flight_id"].to_numpy(), "piece": r["piece"].to_numpy(), "kind": np.array(KINDS)[code],
-                         "cls": cls, "duration": duration, "censored": cut_left | cut_right})
+                         "cls": cls, "duration": duration, "censored": cut_left | cut_right, "t_start": r["t_start"].to_numpy()})
     # a break: the search and climb runs between two glides, or between a glide and the end of the piece
     rest = code != glide
     start = rest & (left | (before == glide))
@@ -119,7 +119,7 @@ def classify(r):
         flight_id=("flight_id", "first"), piece=("piece", "first"), t_start=("t_start", "first"), t_end=("t_end", "last"),
         dt=("dt", "first"), cut_left=("cut_left", "first"), cut_right=("cut_right", "last"))
     breaks = pd.DataFrame({"flight_id": g["flight_id"], "piece": g["piece"], "kind": "break", "cls": "",
-                           "duration": g["t_end"] - g["t_start"] + g["dt"], "censored": g["cut_left"] | g["cut_right"]})
+                           "duration": g["t_end"] - g["t_start"] + g["dt"], "censored": g["cut_left"] | g["cut_right"], "t_start": g["t_start"]})
     return pd.concat([runs, breaks], ignore_index=True)
 
 
@@ -171,7 +171,7 @@ Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{" (uncommitted changes
 - **Duration.** t_end - t_start + the logger interval, in seconds (as `groups/phase_terms.py`).
 - **Censored.** A phase cut by a gap (an end of its piece that is neither the take-off nor the landing): its duration is a lower bound.
 - **Columns.** flight_id, piece (its number in the flight, as the cache), kind (glide, search, climb, break), cls (the class of
-  a search, else empty), duration (s), censored, pilot and block (dense codes of the pieces; the block of a flight outside the grouping run
+  a search, else empty), duration (s), censored, t_start (start of the phase, viewer clock), pilot and block (dense codes of the pieces; the block of a flight outside the grouping run
   is its take-off site and day, as `decomposition/aggregate.py`).
 - **Counts.** {json.dumps(counts)}.
 """)

@@ -1,0 +1,92 @@
+\section{The group}\label{sec:group}
+
+\begin{step}
+\Q Does the group change the model only through its parameters ($C(u)$, the duration laws)? Do they give the measured gap
+  between group time and time alone, and which of the two makes it?
+\Tool Three populations, as in the group story (Sec.~\ref{sec:data}): S, the flights never in a group; A, the flights that have a
+  group, in their time alone; G, their time in a group. Grouping run \texttt{d120\_eh500\_ez300\_th45\_g120\_q0.1}; the pieces
+  are those of Sec.~\ref{sec:decomposition} (declared open, logger up to 5~s, mountain mask, one glide), cut where the state of the
+  run changes. The flights outside the run (\grOutsideShare{} of the \grCandidateFlights{} flights, but \dcOutsidePiecesShare{} of the pieces of
+  Sec.~\ref{sec:decomposition}) are left out, and so is the time before the departure. Counts in Table~\ref{tab:gr-counts}.
+\Why A is the control of G: the same pilots, days and loggers. S $-$ A comes from the flights and the days, G $-$ A from the group.
+\Tool A glide or a break goes whole to the state where it starts; a stretch of one state with at least one glide is a piece of
+  its population. The duration of a phase is counted in the population of the state at its start.
+\Why Simple. The phase at the entry into and the exit from group time differs little from that of the time alone (group story).
+\Tool The parameters apart, for S, A and G: the direction memory $C(u)$ of the route and the exponential fit of its tail with the
+  length $\ell$, as in Sec.~\ref{sec:memory}; the durations of glides, found searches, climbs and breaks as in
+  Sec.~\ref{sec:durations}: the Kaplan-Meier median, the mean restricted to one horizon, and the law of lowest AIC above
+  \grXZero~s.
+\Why The horizon is one per phase for the three populations, the pooled one of Sec.~\ref{sec:durations}: a restricted mean
+  depends on its horizon (Table~\ref{tab:gr-durations}).
+\Tool The model by population. $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$ (Sec.~\ref{sec:memory}) with $M_R$ of $C_A$ and the
+  clocks of A, then $M_R$ of $C_G$ and the clocks of G, each piece with its own clock; the same chain, the same pieces and the same
+  draws as the data (bands: 90\%, \grNBoot{} draws of each one-way bootstrap of pilot, block and cell, the same for the three
+  populations, so that a gap has its own band). The prediction is the gap
+  $\alpha^*_\mathrm{model}(C_G,\text{clocks of G})-\alpha^*_\mathrm{model}(C_A,\text{clocks of A})$ against the measured
+  $\alpha^*_G-\alpha^*_A$, read at the lag of its peak near 1\,000~s (between \grPeakLo{} and \grPeakHi~s).
+\Why With the route independent of the clock, the group acts through $C$ and the clocks. If the model with the parameters of each
+  population gives the gap, the group needs no other ingredient.
+\Tool The swap: $C_G$ with the clocks of A, and $C_A$ with the clocks of G, each against $C_A$ with the clocks of A. Each is
+  given as a share of the measured gap at \grLagShort, \grLagMid{} and \grLagLong~s.
+\Why Whichever swap alone gives the gap is the cause. The two shares need not add to 1: route and clock may interact.
+\Tool The long lags: the model far beyond the flights as in Sec.~\ref{sec:memory} (clocks of the pieces that cover
+  \grClockMin~s end to end, \grNPaths{} paths), with the exponential tail of $C_A$ and of $C_G$, and with $\ell$ at the ends of its
+  90\% interval. The crossover is the lag where $\alpha^*$ falls to \grCrossover.
+\Why $H_\infty=\tfrac12$ for any finite $\ell$, so the question is whether the two $\ell$ differ and by how much, and where the
+  curves of A and G meet.
+\Tool The limits. The data $\alpha^*$ go up to the last lag at which the population keeps \grMinFlights{} flights
+  (S \grLastLagS, A \grLastLagA, G \grLastLagG~s), $C(u)$ to the last arc length with as many (S \grLastKmS, A \grLastKmA,
+  G \grLastKmG~km); a piece enters a lag when it lasts $\tau/0.8$.
+\Why The pieces of A and G are shorter than whole flights (medians in Table~\ref{tab:gr-counts}), so the data end earlier than in
+  Sec.~\ref{sec:decomposition}; the model beyond them holds the clocks of the longer pieces only, and the uncertainty of $C$ is
+  not in its band.
+\Res
+  \begin{itemize}
+  \item Main figure: Fig.~\ref{fig:gr-alpha}.
+  \item $C(u)$ and the duration laws of S, A and G: Fig.~\ref{fig:gr-params}.
+  \item The model of A and G far beyond the flights: Fig.~\ref{fig:gr-asymptotic}.
+  \end{itemize}
+  \begin{table}[H]
+  \centering
+  \input{generated/group_table}
+  \caption{The three populations: what they hold and how far their curves go. S: flights never in a group; A: solo time of
+  the flights that have a group; G: their group time. A piece is a stretch of one state with at least one glide.}
+  \label{tab:gr-counts}
+  \end{table}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{group_alpha.pdf}
+  \caption{(a) $\alpha^*(\tau)$ of route + clock of S, A and G, with 90\% bands, up to the last lag with \grMinFlights{} flights.
+  (b) The gap $\alpha^*_G-\alpha^*_A$: measured, and from the model with the parameters of each population ($C_G$ and the clocks of
+  G against $C_A$ and the clocks of A); the swap of the route ($C_G$ with the clocks of A, against $C_A$ with the clocks of A) and
+  the swap of the clock ($C_A$ with the clocks of G, against the same). The bands of the model hold the sampling of the pieces,
+  not the uncertainty of $C$.}
+  \label{fig:gr-alpha}
+  \end{figure}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{group_params.pdf}
+  \caption{(a) The direction memory $C(u)$ of the route of S, A and G, with 90\% bands where positive, and the exponential fit of
+  each tail (dashed; $\ell$ in the legend). (b) Kaplan-Meier median and (c) mean restricted to the pooled horizon of each phase, with
+  90\% bands.}
+  \label{fig:gr-params}
+  \end{figure}
+  \begin{table}[H]
+  \centering
+  \resizebox{\textwidth}{!}{\input{generated/group_durations_table}}
+  \caption{The durations of the four phases of S, A and G: the Kaplan-Meier median, the mean restricted to the horizon of the
+  phase (the same for the three populations) and the law of lowest AIC above \grXZero~s. Found searches; failed and cut searches are
+  censored.}
+  \label{tab:gr-durations}
+  \end{table}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{group_asymptotic.pdf}
+  \caption{(a) $\alpha^*(\tau)$ of the model of A (with $C_A$ and its clocks) and of G far beyond the flights, with the exponential
+  tail; the shade is $\ell$ at the ends of its 90\% interval; thick lines, the data up to their last lag (dotted). (b) The gap
+  $\alpha^*_G-\alpha^*_A$ of the model (shade: the nine pairs of ends of $\ell$) and the measured one.}
+  \label{fig:gr-asymptotic}
+  \end{figure}
+\Obs % TO WRITE (Opus)
+\Home % TO WRITE (Opus)
+\end{step}
