@@ -307,7 +307,7 @@ def smooth_resample(p, step=STEP, smooth=SMOOTH_M):
     t = np.r_[0.0, np.cumsum(d)]
     keep = np.r_[True, d > 0]
     p, t = p[keep], t[keep]
-    if len(p) < 4:
+    if len(p) < 5:  # make_smoothing_spline needs five points
         q = p
     else:
         lam = (smooth / (2 * np.pi)) ** 4

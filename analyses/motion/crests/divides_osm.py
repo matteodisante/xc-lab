@@ -3,6 +3,7 @@ dem_resolution.py at 25 m, with the crest curves of the `ridges` pipeline as the
 
     uv run python -m analyses.motion.crests.divides_osm <window> [--figure]     # one process per window
     uv run python -m analyses.motion.crests.divides_osm --table                 # the four windows side by side
+    uv run python -m analyses.motion.crests.divides_osm --fetch                 # the OSM crests of both ranges (run_paths.py)
 
 Precision: share of our selected length within BUF_M of an OSM crest (a lower bound: the OSM crests are incomplete).
 Recall: share of the OSM crest length within BUF_M of ours. Pieces per OSM crest: connected pieces of ours (or curves of
@@ -26,11 +27,13 @@ from scipy.spatial import cKDTree
 
 from analyses.motion.crests import curves
 from analyses.motion.crests import dem_resolution as dr
-from analyses.motion.crests import divides
+from analyses.motion.crests import divides, geo
 
 OSM_DIR = Path("/Volumes/SSD_DATA/xc-lab/motion/crests/osm")
 OUT = Path(__file__).parent / "out" / "test"
 OVERPASS = "https://overpass-api.de/api/interpreter"
+TIMEOUT_S = {"window": 90, "range": 180}  # why: the server stops a query at its timeout; a tile of a range is larger than a window
+TILE_DEG = 1.0  # why: the public server answers 502 to a query on a box of several degrees; a box of 2 x 2 degrees took 45 s
 CELL = 25.0
 BUF_M = 100.0  # why: 4 cells; a hand-drawn OSM crest lies tens of metres off the crest of the DEM
 OSM_STEP_M = 10.0  # why: finer than a cell, so that every crest length is counted by points
@@ -51,48 +54,98 @@ def lonlat_box(box):
     return min(lat), min(lon), max(lat), max(lon)
 
 
-def query(bbox):
+def boxes():
+    """{name: (kind, Lambert-93 box (x0, y0, x1, y1) in m)} of the four windows and the two ranges."""
+    out = {w: ("window", box) for w, (_, box) in dr.WINDOWS.items()}
+    for r in geo.REGIONS:
+        x0, x1, y0, y1 = geo.region_box(r)
+        out[r] = ("range", (x0 * 1000.0, y0 * 1000.0, x1 * 1000.0, y1 * 1000.0))
+    return out
+
+
+def query(bbox, timeout=TIMEOUT_S["window"]):
     b = ",".join(v if isinstance(v, str) else f"{v:.4f}" for v in bbox)
-    return f'[out:json][timeout:90];\n(way["natural"="ridge"]({b});\n way["natural"="arete"]({b}););\nout geom;\n'
+    return f'[out:json][timeout:{timeout}];\n(way["natural"="ridge"]({b});\n way["natural"="arete"]({b}););\nout geom;\n'
 
 
-def fetch_osm(window):
-    """Raw Overpass response of the crests in the bounding box of the window, saved once to OSM_DIR/<window>.json."""
-    f = OSM_DIR / f"{window}.json"
+def request(bbox, timeout):
+    """Raw Overpass response (bytes) of the crests in a WGS84 bounding box; None when the server does not answer."""
+    req = urllib.request.Request(OVERPASS, urllib.parse.urlencode({"data": query(bbox, timeout)}).encode(), {"User-Agent": "xc-lab-crest-test/0.1"})
+    for attempt in range(8):  # the public server answers 502, 429 or 504 when busy, or a remark when the query is cut
+        try:
+            raw = urllib.request.urlopen(req, timeout=timeout + 60).read()
+            if "remark" not in json.loads(raw):
+                return raw
+        except (urllib.error.URLError, TimeoutError):
+            pass
+        time.sleep(20 * (attempt + 1))
+    return None
+
+
+def tiles(bbox, size=TILE_DEG):
+    """The WGS84 box (S, W, N, E) cut into tiles of at most `size` degrees."""
+    s, w, n, e = bbox
+    la, lo = np.linspace(s, n, int(np.ceil((n - s) / size)) + 1), np.linspace(w, e, int(np.ceil((e - w) / size)) + 1)
+    return [(la[i], lo[j], la[i + 1], lo[j + 1]) for i in range(len(la) - 1) for j in range(len(lo) - 1)]
+
+
+def fetch_osm(name, box, kind):
+    """Raw Overpass responses of the crests in the bounding box of `box` (Lambert-93): a window in one query saved to
+    OSM_DIR/<name>.json; a range in tiles of TILE_DEG degrees, each raw response in OSM_DIR/<name>_tiles/, and the union of
+    their ways (by id) in OSM_DIR/<name>.json. Tiles already saved are not asked again."""
+    f = OSM_DIR / f"{name}.json"
     if not f.exists():
         OSM_DIR.mkdir(parents=True, exist_ok=True)
-        q = query(lonlat_box(dr.WINDOWS[window][1]))
-        req = urllib.request.Request(OVERPASS, urllib.parse.urlencode({"data": q}).encode(), {"User-Agent": "xc-lab-crest-test/0.1"})
-        for attempt in range(5):  # the public server answers 502, 429 or 504 when busy
-            try:
-                f.write_bytes(urllib.request.urlopen(req, timeout=120).read())
-                break
-            except urllib.error.HTTPError:
-                time.sleep(30 * (attempt + 1))
+        timeout = TIMEOUT_S[kind]
+        if kind == "window":
+            raw = request(lonlat_box(box), timeout)
+            f.write_bytes(raw)
+        else:
+            (OSM_DIR / f"{name}_tiles").mkdir(exist_ok=True)
+            ways, stamps = {}, []
+            for i, bb in enumerate(tiles(lonlat_box(box))):
+                g = OSM_DIR / f"{name}_tiles" / f"{i:02d}.json"
+                if not g.exists():
+                    raw = request(bb, timeout)
+                    assert raw is not None, f"tile {i} of {name}: the server did not answer"
+                    g.write_bytes(raw)
+                    time.sleep(5)
+                d = json.loads(g.read_text())
+                stamps.append(d["osm3s"]["timestamp_osm_base"])
+                ways.update({el["id"]: el for el in d["elements"] if el["type"] == "way"})
+            f.write_text(json.dumps({"osm3s": {"timestamp_osm_base": min(stamps), "timestamp_osm_base_last": max(stamps), "tiles": len(stamps)},
+                                     "elements": list(ways.values())}))
         time.sleep(5)
     return json.loads(f.read_text())
 
 
 def write_osm_readme():
     rows = []
-    for w, (_, box) in dr.WINDOWS.items():
-        d = json.loads((OSM_DIR / f"{w}.json").read_text())
-        rows.append(f"| {w} | {', '.join(f'{v:.4f}' for v in lonlat_box(box))} | {d['osm3s']['timestamp_osm_base']} | "
-                    f"{len(d['elements'])} |")
+    for name, (kind, box) in boxes().items():
+        if (OSM_DIR / f"{name}.json").exists():
+            d = json.loads((OSM_DIR / f"{name}.json").read_text())
+            stamp = d["osm3s"]["timestamp_osm_base"] + (f" to {d['osm3s']['timestamp_osm_base_last']}" if "tiles" in d["osm3s"] else "")
+            rows.append(f"| {name} | {kind} | {', '.join(f'{v:.4f}' for v in lonlat_box(box))} | {d['osm3s'].get('tiles', 1)} | {stamp} | "
+                        f"{len([el for el in d['elements'] if el['type'] == 'way'])} |")
     (OSM_DIR / "README.md").write_text(
-        "# OSM crests of the four test windows\n\nRaw Overpass API responses (`out geom`), one file per window of "
-        "`analyses/motion/crests/dem_resolution.py`; read by `divides_osm.py`. Data: OpenStreetMap contributors (ODbL). "
-        f"Fetched {time.strftime('%Y-%m-%d')} from {OVERPASS}.\n\nQuery, with the bounding box (south,west,north,east) of the "
-        "window in WGS84 (the box of its Lambert-93 corners, a little larger than the window; the test clips to the window):\n\n"
-        "```\n" + query(("S", "W", "N", "E")) + "```\n\n| window | bbox S,W,N,E | OSM data timestamp | ways |\n|---|---|---|---|\n"
+        "# OSM crests of the test windows and of the two ranges\n\nRaw Overpass API responses (`out geom`); read by `divides_osm.py` "
+        f"and `run_paths.py`. Data: OpenStreetMap contributors (ODbL). Fetched {time.strftime('%Y-%m-%d')} from {OVERPASS}.\n\n"
+        "The four windows are those of `analyses/motion/crests/dem_resolution.py`, one query each, one file `<window>.json`. `alps` "
+        "and `pyrenees` are the boxes of the tiles of the departments of `geo.REGIONS` (the whole range at 25 m). The public "
+        f"server refuses a query on a box of several degrees, so a range is asked in tiles of at most {TILE_DEG:g} degree: the "
+        "raw response of every tile is in `<range>_tiles/`, and `<range>.json` is the union of their ways by id (a way "
+        "crossing a tile edge is answered by both). The bounding box (south,west,north,east) is that of the Lambert-93 corners "
+        "of the box in WGS84, a little larger than the box; the tests clip to the Lambert-93 box.\n\n"
+        f"Query (timeout 90 s for a window, {TIMEOUT_S['range']} s for a tile of a range):\n\n"
+        "```\n" + query(("S", "W", "N", "E")) + "```\n\n| name | kind | bbox S,W,N,E | queries | OSM data timestamp | ways |\n|---|---|---|---|---|---|\n"
         + "\n".join(rows) + "\n")
 
 
-def osm_crests(window, box):
+def osm_crests(name, box):
     """Points every OSM_STEP_M along the OSM crests inside the box (Lambert-93 m), and the crest (ways sharing a node)
     of each point."""
     t = Transformer.from_crs(4326, 2154, always_xy=True)
-    ways = [el for el in fetch_osm(window)["elements"] if el["type"] == "way"]
+    ways = [el for el in fetch_osm(name, box, boxes()[name][0])["elements"] if el["type"] == "way"]
     owner, pairs = {}, []
     for i, el in enumerate(ways):
         for n in el["nodes"]:
@@ -137,7 +190,7 @@ def inside(p, box):
 
 def score(ours, label, step, osm, crest):
     """Precision, recall, F1, and the pieces of `ours` (points every `step` m, `label`: their piece) on each OSM crest of
-    at least MIN_CREST_M: median over the crests that have one, and the share of crests that have none."""
+    at least MIN_CREST_M: median over the crests that have one, the share of crests that have none and the share in exactly one."""
     d_o, _ = cKDTree(osm).query(ours)
     d_s, near = cKDTree(ours).query(osm)
     prec, rec = float((d_o <= BUF_M).mean()), float((d_s <= BUF_M).mean())
@@ -151,7 +204,7 @@ def score(ours, label, step, osm, crest):
     n_pieces = np.array(n_pieces)
     got = n_pieces[n_pieces > 0]
     return dict(precision=prec, recall=rec, f1=2 * prec * rec / (prec + rec) if prec + rec else 0.0,
-                km=len(ours) * step / 1e3, crests=len(n_pieces), uncovered=float((n_pieces == 0).mean()),
+                km=len(ours) * step / 1e3, crests=len(n_pieces), uncovered=float((n_pieces == 0).mean()), one=float((n_pieces == 1).mean()),
                 pieces_median=float(np.median(got)) if len(got) else None, pieces_mean=float(got.mean()) if len(got) else None)
 
 
@@ -254,11 +307,13 @@ def main():
     ap.add_argument("window", nargs="?", choices=list(dr.WINDOWS))
     ap.add_argument("--figure", action="store_true")
     ap.add_argument("--table", action="store_true")
-    ap.add_argument("--fetch", action="store_true", help="only fetch the OSM responses of the four windows")
+    ap.add_argument("--fetch", action="store_true", help="only fetch the OSM responses of the two ranges (and the README)")
+    ap.add_argument("--windows", action="store_true", help="with --fetch: the four windows too")
     a = ap.parse_args()
     if a.fetch:
-        for w in dr.WINDOWS:
-            fetch_osm(w)
+        for name, (kind, box) in boxes().items():
+            if kind == "range" or a.windows:
+                fetch_osm(name, box, kind)
         write_osm_readme()
     elif a.table:
         table()

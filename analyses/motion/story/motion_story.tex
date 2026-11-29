@@ -22,6 +22,7 @@
 \setlength{\parindent}{0pt}
 \input{generated/decomposition_macros}
 \input{generated/durations_macros}
+\input{generated/crests_macros}
 
 % One block per step: Q, Tool (each with its Why), Result, Observation, Take home.
 % Colors: questions in purple (whole text); answer labels in green; the rest black.
@@ -296,6 +297,102 @@
   glides.
 \end{step}
 
+\section{Crests}\label{sec:crests}
+
+\begin{step}
+\Q Which crests, and what is their geometry?
+\Tool The divide network of Scherler and Schwanghart~\cite{scherler} on the whole \crCellM~m DEM of each range (IGN BD ALTI,
+  the tiles of the departments of the range): D8 flow~\cite{ocallaghan}, streams where more than \crStreamKm~km$^2$ drain,
+  divides on the cell sides between cells that drain to different stream links. \crSegmentsAlps{} divide segments in the
+  Alps and \crSegmentsPyrenees{} in the Pyrenees. This step builds the crests that Q5 compares with the routes; the method,
+  step by step, is in Appendix~\ref{app:crests}.
+\Why No complete vector map of the crests exists. OpenStreetMap and BD TOPO are partial, and global products are 90~m
+  rasters. The existing maps serve as a check.
+\Why The whole DEM, not windows: $d_d$ is not local, and a basin cut by the edge of the DEM makes a false divide with a short
+  $d_d$. The DEM ends at the edge of its tiles, in places beyond the national border. The segments within \crEdgeM~m of a cell
+  without data or of the edge are flagged and kept:
+  \crEdgeSegmentShareAlps{} of the selected segments in the Alps, \crEdgeSegmentSharePyrenees{} in the Pyrenees.
+\Tool The divide distance $d_d$ of a segment: the longest distance from an endpoint to its end along the network, sorted
+  from the endpoints inwards.
+\Why It grows linearly with the distance down both sides to a common stream point, so it measures how main a crest is. Main
+  crests have a long $d_d$, side spurs a short one.
+\Tool The hillslope relief HR of a side: the mean over its two cells of the height above the stream cell they drain to. The
+  HR of a segment is the median over its sides.
+\Why Flat divides have a low HR.
+\Tool The selection: whole segments with $d_d\ge\crDdMinKm$~km at their end and HR $\ge\crHrMin$~m. The three constants are the
+  stream threshold (\crStreamKm~km$^2$), $d_d$ and HR.
+\Why Stream threshold: the streams of the old crest pipeline, with a result stable at $\times0.5$ and $\times2$
+  (Table~\ref{tab:crests-osm}). $d_d$: the \crPaperDdKm~km of the paper is a cut for its statistics; \crDdMinKm~km gives a
+  recall of the OSM crests of \crWinBaseRecall{}, against \crWinOldRecall{} for the old crest curves (mean of four windows),
+  at a similar length (\crWinBaseKm{} and \crWinOldKm~km). HR: half the \crPaperHrM~m under which the paper calls the relief of a divide
+  low; the effect is small.
+\Why A whole segment is kept or dropped, never single cells, so the crests have no gaps.
+\Tool The crest paths, by strokes~\cite{thomson}: at a junction the branches are paired by the least deflection, the
+  straightest pair first, as long as the deflection is at most $\crDeflection^\circ$; each path is kept whole. The direction
+  of a branch is measured \crDirectionM~m from the junction. The maximum deflection is the smallest of
+  $\crDefMin^\circ$--$\crDefMax^\circ$ (steps of $\crDefStep^\circ$) whose share of the OSM crests of at least
+  \crOsmMinCrestKm~km in one path, on both ranges together, is within one crest of the best (Fig.~\ref{fig:cr-defl}).
+\Why A long crest stays one path, and we study open flights. The deflection is fixed on the OSM crests before any comparison
+  with the flights: tuning it on the route lengths would also set $H_\mathrm{crest}$.
+  The share rises to \crOneChosen{} and stays there up to $\crDefMax^\circ$; one crest more or less is noise, and a larger
+  deflection only turns the paths more.
+\Why \crDirectionM~m: the \crCellM~m staircase of the cell sides turns a branch by tens of degrees over a few cells.
+\Tool Each path is smoothed by a spline and resampled every \crStepM~m of arc length. The spline minimises the squared
+  distance to the vertices (every \crCellM~m) plus $\lambda\int x''^2\,ds$ per coordinate, with
+  $\lambda=(\crSmoothM~\mathrm{m}/2\pi)^4$. Its gain is 0.5 at a wavelength of \crHalfGainM~m and \crGainHundred{} at \crSmoothM~m.
+\Why The \crSmoothM~m of the old crest curves: below it the shape is set by the grid. \crStepM~m is the step of the routes, so
+  $H(s)$ and $D$ are comparable.
+\Tool The geometry in arc length: the chained $\alpha^*(s)$ of Sec.~\ref{sec:definitions}, applied to the arc length of
+  the paths, and $C(u)=\langle\cos\Delta\theta(u)\rangle$, the mean over the paths of the mean of $t_i\cdot t_{i+k}$ with $t$ the
+  unit tangents of the steps. A path enters the lag $s$ when its length is at least $s/\crSupport$; a lag is kept while at
+  least \crMinPaths{} paths enter it. One weight per path. Bands: 90\%, \crNBoot{} draws of the paths with replacement.
+\Why As in Sec.~\ref{sec:decomposition}: each step on the same paths, and a path at $s\approx$ its length gives one increment.
+  Neighbouring paths share their network, so the bands resample paths that are not independent and are narrower than the
+  real uncertainty.
+\Tool The dimension $D(r)$ by box counting of single paths of at least \crDMinKm~km (\crDPathsAlps{} in the Alps,
+  \crDPathsPyrenees{} in the Pyrenees): the longest class of \crDClasses~km that holds at least \crMinDPaths{} paths in both
+  ranges. The strokes are shorter than the joined paths of the old pipeline, so few paths reach \crLongKm~km (\crPathsLongAlps{} in the Alps, \crPathsLongPyrenees{} in the Pyrenees). $N(r)$ the number of squares of side $r$ that hold a point, on
+  \crBoxShifts{} shifted grids, per length of path, one weight per path; $D(r)=-d\log N/d\log r$ on the sizes up to the class
+  length over \crBoxRatio. Bands: 90\%, the same draws over the paths.
+\Why No divider~\cite{breyer}. Its ruler step is a chord of opening $r$ whose arc scales as $r^{1/H_s}$, so it measures
+  $1/H_s$, which we have. Box counting is the independent estimate.
+\Tool The check of self-similarity: $D(r)$ against $1/\alpha^*(s=r)$ of the same paths, scale by scale.
+\Why For a self-similar curve $D=1/H_s$, with $H_s$ the exponent in arc length. A gap between the two says at which scale the
+  curve is not self-similar.
+\Res
+  \begin{itemize}
+  \item Main figure: Fig.~\ref{fig:cr-geometry}. The paths and the OSM crests: Fig.~\ref{fig:cr-map}. The deflection:
+    Fig.~\ref{fig:cr-defl}. Numbers: Table~\ref{tab:crests}.
+  \item The test against the OSM crests, at each constant: Table~\ref{tab:crests-osm}.
+  \end{itemize}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{crests_geometry.pdf}
+  \caption{Crest paths of the Alps and the Pyrenees in arc length, with 90\% bands over paths. (a) $\alpha^*(s)$. (b) The
+  direction memory $C(u)$. (c) Solid: $D(r)$ by box counting of the paths of at least \crDMinKm~km; dashed: $1/\alpha^*(s=r)$
+  of the same paths.}
+  \label{fig:cr-geometry}
+  \end{figure}
+  \input{generated/crests_table}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{crests_map.pdf}
+  \caption{The crest paths, coloured by length, and the OSM crests (ridge, arete, in red) over them. The data end at the
+  edge of the tiles.}
+  \label{fig:cr-map}
+  \end{figure}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{crests_deflection.pdf}
+  \caption{The maximum deflection at a junction. (a) The share of the OSM crests of at least \crOsmMinCrestKm~km that lie in
+  exactly one path, per range and for both (black). (b) The median and the 90th percentile of the length of the paths.
+  The line marks the deflection of the note, \crDeflection$^\circ$.}
+  \label{fig:cr-defl}
+  \end{figure}
+\Obs % TO WRITE (Opus)
+\Home % TO WRITE (Opus)
+\end{step}
+
 \section{Answers}\label{sec:answers}
 
 \begin{itemize}
@@ -358,5 +455,95 @@ $H_R$.
 
 If the clock is not monofractal, the exponent of route + clock is $\zeta_S(2H_R)/2$, with $\zeta_S(q)$ the exponent of
 the moment $q$ of $\Delta S$, while the clock object measures $q=2$. They agree only if $\zeta_S(q)=qh$ (Q2, Q3).
+
+\section{The crest method}\label{app:crests}
+
+The crests are the divides of the DEM, found and ordered by the method of Scherler and Schwanghart~\cite{scherler} (the
+paper), then selected and cut into paths. The steps in order, each with its source. The table at the end sorts what is taken
+from the paper as it is from what is changed or added.
+
+\paragraph{DEM.} IGN BD ALTI, \crCellM~m, Lambert-93: the mosaic over the bounding box of the tiles of the departments of each
+range. What lies outside the tiles has no data: the DEM ends at the edge of the tiles, which in places lies beyond the national
+border.
+
+\paragraph{Flow and streams.} Depressions are filled by a priority flood from the border and from the edge of the data. Each
+cell drains to its steepest lower neighbour among the eight (D8~\cite{ocallaghan}). The streams are the cells that drain more
+than \crStreamKm~km$^2$, cut into links at the confluences.
+
+\paragraph{Divides.} The side between two cells is a divide when they drain into different stream links, neither downstream of
+the other.
+
+\paragraph{Network.} Each corner of a divide side is an endpoint, a junction or a broken segment, by the number of sides and of
+segment ends that meet there and by the stream that may cross it (Table~A1 of the paper). Sides joined through the broken
+segments form the divide segments, between endpoints and junctions.
+
+\paragraph{Divide distance.} The network is sorted from its endpoints inwards: a corner with one unsorted segment left passes
+the longest distance reached to it. $d_d$ of a segment is the longest distance from an endpoint to its end.
+
+\paragraph{Relief and selection.} The hillslope relief HR of a side is the height of its two cells above the stream cell they
+drain to. The selection keeps the whole segments with $d_d\ge\crDdMinKm$~km and median HR $\ge\crHrMin$~m
+(Table~\ref{tab:crests-osm} gives the test of each constant against the OSM crests).
+
+\paragraph{Strokes.} Thomson and Richardson~\cite{thomson} group the segments of a road network by good continuation: at a
+junction a stroke goes on along the branch that turns least. Applied here to the selected divides, with a maximum deflection
+(Fig.~\ref{fig:cr-defl}).
+
+\paragraph{Spline.} A smoothing spline and a resampling every \crStepM~m (Sec.~\ref{sec:crests}).
+
+\paragraph{Dimension.} Breyer and Snow~\cite{breyer} measured the perimeters of drainage basins with the divider. River networks,
+the dual of the divides, have their own literature: Tarboton, Bras and Rodriguez-Iturbe~\cite{tarboton} and Rodriguez-Iturbe and
+Rinaldo~\cite{rodriguez}. For the watersheds of the Alps, Fehr et al.~\cite{fehr} give $D=1.10\pm0.01$. Rak et
+al.~\cite{rak} study the ridge networks of the Earth.
+
+\input{generated/crests_osmtest_table}
+
+\begin{table}[H]
+\centering\small
+\caption{The crest method against the paper.}
+\label{tab:crests-method}
+\begin{tabular}{p{2.0cm}p{4.0cm}p{4.6cm}p{4.4cm}}
+\toprule
+step & taken from the paper as it is & changed or added & reason \\
+\midrule
+DEM & & BD ALTI \crCellM~m, not SRTM 30~m & the French model; a 5~m model changes the geometric exponent of the crests by less
+than one hundredth below 10~km \\
+depressions & & filled by a priority flood, not carved & the routing of the old crest pipeline \\
+streams & D8 flow, a threshold on the drained area & \crStreamKm~km$^2$ & the streams of the old pipeline; the result is stable
+at $\times0.5$ and $\times2$ \\
+divides & the sides between cells that drain to different stream links & & \\
+node classes & endpoints, junctions and broken segments by Table~A1 & the stream column: a D8 drain direction that crosses the
+corner diagonally stands for a stream edge, and a divide never crosses it & our divides are cell sides and our streams are
+paths through cell centres \\
+segments & broken segments merged & & \\
+$d_d$ & sorted from the endpoints inwards & a cycle stops the sorting: its shortest unsorted segment is cut out and gets its $d_d$
+from the two corners it joins once the rest is sorted & the sorting stops at a cycle, and a segment is needed to restart it \\
+HR & & the median over the sides of a segment, not the value of each divide edge & the selection keeps whole segments \\
+selection & $d_d$ and HR as the two measures of a divide & whole segments with $d_d\ge\crDdMinKm$~km and HR $\ge\crHrMin$~m &
+the paper's \crPaperDdKm~km is a cut for its statistics, and its \crPaperHrM~m an anomaly cut; ours are set on the OSM crests \\
+strokes & & paths by good continuation, with a maximum deflection of $\crDeflection^\circ$ & a long crest stays one path \\
+spline & & cut-off \crSmoothM~m, step \crStepM~m & below the cut-off the shape is set by the grid; the step of the routes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{scherler} D.\ Scherler and W.\ Schwanghart, Drainage divide networks --- Part 1: Identification and ordering in digital
+elevation models, \emph{Earth Surf.\ Dynam.}\ \textbf{8}, 245--259 (2020).
+\bibitem{ocallaghan} J.\,F.\ O'Callaghan and D.\,M.\ Mark, The extraction of drainage networks from digital elevation data,
+\emph{Comput.\ Vision Graph.\ Image Process.}\ \textbf{28}, 323--344 (1984).
+\bibitem{thomson} R.\,C.\ Thomson and D.\,E.\ Richardson, The `good continuation' principle of perceptual organization applied
+to the generalization of road networks, in \emph{Proceedings of the 19th International Cartographic Conference}, Ottawa,
+1215--1223 (1999).
+\bibitem{breyer} S.\,P.\ Breyer and R.\,S.\ Snow, Drainage basin perimeters: a fractal significance, \emph{Geomorphology}
+\textbf{5}, 143--157 (1992).
+\bibitem{tarboton} D.\,G.\ Tarboton, R.\,L.\ Bras and I.\ Rodriguez-Iturbe, The fractal nature of river networks,
+\emph{Water Resour.\ Res.}\ \textbf{24}, 1317--1322 (1988).
+\bibitem{rodriguez} I.\ Rodriguez-Iturbe and A.\ Rinaldo, \emph{Fractal River Basins: Chance and Self-Organization}
+(Cambridge University Press, 1997).
+\bibitem{fehr} E.\ Fehr, J.\,S.\ Andrade Jr., S.\,D.\ da Cunha, L.\,R.\ da Silva, H.\,J.\ Herrmann, D.\ Kadau, C.\,F.\ Moukarzel
+and E.\,A.\ Oliveira, New efficient methods to calculate watersheds, \emph{J.\ Stat.\ Mech.}\ P09007 (2009).
+\bibitem{rak} R.\ Rak, J.\ Kwapie\'n, P.\ O\'swi\k{e}cimka, P.\ Zi\k{e}ba and S.\ Dro\.zd\.z, Universal features of mountain
+ridge networks on Earth, \emph{J.\ Complex Netw.}\ \textbf{8}, cnz017 (2020).
+\end{thebibliography}
 
 \end{document}

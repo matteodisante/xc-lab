@@ -21,7 +21,7 @@ uv run pytest analyses/motion/<part>
 
 | Part | Files | Old place |
 |---|---|---|
-| `crests` | geo, mountains, ridges, curves, joined, tiled, hgeo, tamsd, boxdim, dem_resolution, compare_dem, compare_masks, build, check_tiled, check_window, export_paths, fig_joins, run_massif, run_tiled, report_figures, their tests, `README.md`, `report/` (LaTeX report), `paper/` | `ridges/`, `ridges/crests/` |
+| `crests` | geo, mountains, ridges, curves, joined, tiled, hgeo, tamsd, boxdim, dem_resolution, compare_dem, compare_masks, build, check_tiled, check_window, export_paths, fig_joins, run_massif, run_tiled, report_figures; divides, divides_osm, run_divides, crest_paths, run_paths, crest_geometry, crest_figures (step 3); their tests, `README.md`, `report/` (LaTeX report), `paper/` | `ridges/`, `ridges/crests/` |
 | `decomposition` | flights, run_flights, cleaned, raw_igc, check_raw, report, their tests | `ridges/` |
 | `against` | run_dimension | `ridges/` |
 | `durations` | phases, fit, figures, macros (step 2), pauses, glide_speed, durations, msd, glide, their tests, `README_vilpellet.md` | `ridges/`, `phases/` |
@@ -55,3 +55,19 @@ Run from the root, in this order, every one through `common/memguard.sh 3`:
 Laws: `common/laws.py` (`logpdf`, `logsf`, `loglik`, `fit_law`, `fit_all` with `laws=FIVE`), tests in `common/test_laws.py`. Duration of a phase
 as in `groups/phase_terms.py`: end minus start plus the logger interval. Tests: `uv run pytest analyses/motion/durations common/test_laws.py`.
 Note: `story/motion_story.tex`, section "Durations".
+
+## Crests (step 3, Q5 first half)
+
+Run from the root, in this order, every python command through `common/memguard.sh 3` (one whole-range job at a time):
+
+| script | does | writes |
+|---|---|---|
+| `crests/divides_osm.py <window>`, then `--table` | test of the divide network against the OSM crests on the four windows of `dem_resolution.py`, at each constant x0.5 and x2, with the old crest curves as the reference (13 s each) | `crests/out/test/divides_<window>.json` |
+| `crests/run_divides.py <alps\|pyrenees>` | whole DEM of the range at 25 m: mountain area, divide network (Scherler and Schwanghart 2020), d_d, HR, selection, flags at the data edge; Alps 4 min, Pyrenees 1 min, peak 2 GB | `SSD_DATA/xc-lab/motion/crests/bdalti25_stream0.5_dd3000_hr100/` + `PARAMETERS.md` |
+| `crests/divides_osm.py --fetch` | OSM crests (natural=ridge, natural=arete) of both ranges, by tiles of 1 degree (the public server refuses a big box), raw responses and README with query and date | `SSD_DATA/xc-lab/motion/crests/osm/` |
+| `crests/run_paths.py sweep` | strokes at each maximum deflection from 15 to 90 deg, scored against the OSM crests of both ranges; the chosen deflection | `sweep.json` in the network folder |
+| `crests/run_paths.py paths <region>` | strokes at `crest_paths.DEFLECTION` (set from `sweep.json`), spline, resampling every 10 m | `<network folder>_defl<d>_dir500_smooth100_step10/paths_<region>.npz` + `PARAMETERS.md` |
+| `crests/crest_geometry.py` | chained alpha*(s), C(u), box dimension D(r), bands over paths (200 draws); 10 s | `crests/out/geometry.json` |
+| `crests/crest_figures.py` | figures, macros and tables of the note | `story/figures/crests_*.pdf`, `story/generated/crests_*.tex` |
+
+Tests: `uv run pytest analyses/motion/crests`. Note: `story/motion_story.tex`, section "Crests" and appendix "The crest method".

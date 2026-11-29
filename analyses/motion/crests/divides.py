@@ -11,6 +11,7 @@ median over its sides (the paper gives HR per divide edge; the median per segmen
 """
 
 import itertools
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -19,11 +20,13 @@ from numba import njit
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-from analyses.motion.crests import ridges
+from analyses.motion.crests import curves, ridges
 
-STREAM_KM2 = 0.5  # why: the streams of the ridges pipeline; inside the 0.1-10 km2 of the paper (1 km2 for its relief statistics)
-DD_MIN_M = 5000.0  # why: below about 5 km the paper finds its large scatter of relief and flow distance
-HR_MIN_M = 100.0  # why: half of the 200 m under which the paper calls the relief of a divide anomalously low
+CACHE = Path("/Volumes/SSD_DATA/xc-lab/motion/crests")
+STREAM_KM2 = 0.5  # why: the streams of the old pipeline, stable at x0.5 and x2
+DD_MIN_M = 3000.0  # why: the paper's 5 km is a cut for its statistics; 3 km gives the OSM recall of the old curves (0.76) at a similar length
+HR_MIN_M = 100.0  # why: half the paper's 200 m anomaly cut; small effect
+EDGE_M = 100.0  # why: a divide within 4 cells of a cell without data (or of the border of the mosaic) is cut by it; as curves.EDGE_M
 N, E, S, W = range(4)  # the sides at a node, clockwise; side k lies between cells k and k + 1 of (NW, NE, SE, SW)
 
 # (edges, segment termini, stream, crossing) -> class, as in Table A1 (stream: a drain direction crosses the node diagonally)
@@ -69,14 +72,17 @@ def extract(z, valley_km2=STREAM_KM2, cell=ridges.CELL):
     h, w = z.shape
     filled, d, order = ridges.route(z)
     lid, down = ridges._links(filled, d, order, w, ridges.valley_cells(valley_km2, cell))  # filled becomes the stream level
+    del order
     tin, tout = ridges._euler(down)
     e, _ = ridges.crest_edges(z, lid, filled, tin, tout, xsec=1, drop=-np.inf, hand_min=-np.inf)
-    rel = z.ravel() - filled
+    del lid
     a, b = side_cells(e, w)
+    zf = z.ravel()
+    hr = ((zf[a] - filled[a]) + (zf[b] - filled[b])) / 2
     nw, ne, se, sw = corner_cells(np.unique(e).astype(np.int64), h, w)
     at = lambda c, k: (c >= 0) & (d[np.maximum(c, 0)] == k)  # the cell c drains in direction k
     diag = np.c_[at(nw, 1) | at(se, 5), at(ne, 3) | at(sw, 7)]
-    return e, ((rel[a] + rel[b]) / 2).astype(np.float32), diag
+    return e, hr.astype(np.float32), diag
 
 
 # --- nodes to segments ----------------------------------------------------------------------------------------
@@ -217,6 +223,20 @@ def network(e, w, cell=ridges.CELL, hr=None, diag=None):
     if hr is not None:
         out.hr = pd.Series(hr).groupby(seg).median().to_numpy()
     return out
+
+
+def network_folder():
+    """Cache folder of the divide network, named by its constants."""
+    return CACHE / f"bdalti25_stream{STREAM_KM2:g}_dd{DD_MIN_M:g}_hr{HR_MIN_M:g}"
+
+
+def at_edge(z, e, edge_m=EDGE_M, cell=ridges.CELL):
+    """For each side of e (corner pairs of a grid z): whether a corner lies within edge_m of a cell without data or of the
+    border of z, where the network is cut and d_d is not reliable."""
+    v = e.astype(np.int64)
+    w = z.shape[1]
+    near = curves.near_nodata(z, v[:, 0] // (w + 1), v[:, 0] % (w + 1), ridges.cells(edge_m, cell))
+    return near | curves.near_nodata(z, v[:, 1] // (w + 1), v[:, 1] % (w + 1), ridges.cells(edge_m, cell))
 
 
 def select(net, dd_min=DD_MIN_M, hr_min=HR_MIN_M):
