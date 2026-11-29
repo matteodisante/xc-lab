@@ -22,6 +22,8 @@ above. Alongside, the semi-analytic curve of the same C and the same clocks, whi
     common/memguard.sh 1.5 uv run python -m analyses.motion.model.asymptotic --part semi
     common/memguard.sh 1.5 uv run python -m analyses.motion.model.asymptotic --part sim
     common/memguard.sh 1.5 uv run python -m analyses.motion.model.asymptotic --part plot
+
+`plot` redraws from the JSONs; asymptotic_alpha is also written as PDF to story/figures/memory_asymptotic.pdf.
 """
 
 import argparse
@@ -341,7 +343,7 @@ def alpha_figure(res, data, route, out):
     bot.set(ylabel=r"$\alpha^*(s)$", xlabel="$s$ (m)", ylim=(0.2, 1.03), xscale="log", xlim=(s["arc_s_m"][0], s["arc_s_m"][-1]))
     fs.letter(top, "a")
     fs.letter(bot, "b")
-    autocorr.save(fig, out, "asymptotic_alpha")
+    autocorr.save(fig, out, "asymptotic_alpha", "memory_asymptotic")
 
 
 def synthetic_figure(res, route, out):

@@ -1,0 +1,89 @@
+\section{Memory and long lags}\label{sec:memory}
+
+\begin{step}
+\Q Where does $H$ go at lags longer than the flights: is the observed $H$ a crossover or already the limit?
+\Tool The direction memory of the route in arc length, $C(u)=\langle\cos\Delta\theta(u)\rangle$: the route is resampled every
+  \meStepM~m, $t_i$ are the unit tangents of the steps, and $C$ at the lag $u=k\times\meStepM$~m is the mean of
+  $t_i\cdot t_{i+k}$. The same for the flight path, with its spirals.
+\Why $C(u)$ holds the shape alone. The velocity autocorrelation in time,
+  $C_v(\tau)=\langle\mathbf v(t)\cdot\mathbf v(t+\tau)\rangle/\langle v^2\rangle$, mixes the turns of the route, the clock
+  (the net velocity drops in a break) and the spirals of the climbs, so a fall of $C_v$ can be a turn or a break. In arc
+  length the clock is gone and the spirals are replaced by the chords (Fig.~\ref{fig:me-velocity}).
+\Tool A piece enters the lag $u$ when its length $L$ is at least $u/\meSupport$, and a lag is kept while at least
+  \meMinFlights{} flights enter it. One weight per piece: the mean over the pieces that enter the lag of their own mean of
+  $t_i\cdot t_{i+k}$. Bands: 90\%, \meNBoot{} draws of each of the three one-way bootstraps of pilot, block and cell
+  (Sec.~\ref{sec:data}).
+\Why As in Sec.~\ref{sec:decomposition}: a piece whose length is close to $u$ gives only a few pairs of tangents.
+\Tool The form of the tail of $C(u)$, on the lags from where $C$ falls below \meTailStart{} to the last lag whose 90\% band
+  lies above 0 (\meTailFirstKm--\meTailLastKm~km, \meTailLags{} lags): a fit of $\log C$ against $u$ (a straight line is an
+  exponential, $C\propto e^{-u/\ell}$) and a fit of $\log C$ against $\log u$ (a straight line is a power law,
+  $C\propto u^{-\beta}$), with their rms residuals.
+\Why The tail sets $H_\infty$. A finite $\ell=\int_0^\infty C\,du$ gives $\mathrm{MSD}\to2\ell s$ and $H_\infty=\tfrac12$, and
+  the exponential is one such case. A power law $C\sim u^{-\beta}$ with $\beta<1$ gives $H_\infty=1-\beta/2$.
+\Tool The MSD of the route from its memory, $M_R(s)=2\int_0^s(s-u)\,C(u)\,du$; in steps of \meStepM~m,
+  $M_R(kh)=h^2\,[k+2\sum_{m<k}(k-m)\,C(mh)]$ with $h=\meStepM$~m and $C$ linear in $\log u$ between its lags. Checked on
+  the real routes against the chained $\mathrm{MSD}^*$ in arc length, both as $\alpha^*(s)$ (Fig.~\ref{fig:me-msdcheck}).
+\Why It is exact for a path whose direction memory depends only on $u$.
+\Tool The MSD of the motion in time, $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$ with $X(t)=R(S(t))$
+  (Appendix~\ref{app:composition}): the expectation over the increments $\Delta S(\tau)=S(t+\tau)-S(t)$ of real clocks, the
+  1~s speeds of the \meClocks{} pieces that cover \meClockCoverS~s, drawn in random order, each at most once per path, and
+  concatenated end to end for \meSynSeconds~s (\meSynDays{} days), \meNPaths{} paths, at the lags up to \meTauMax~s. The band
+  is the 90\% interval of the bootstrap over the paths.
+\Why The route is independent of the clock, as the model assumes. The clock follows no law: it is the clock of the real
+  flights.
+\Tool The cut of $C$ at the last lag with its band above 0 (\meLastPositiveKm~km), and three tails beyond it: (a) the
+  exponential fit, (b) the power-law fit, (c) $C=0$. A variant keeps the negative lobe up to the last lag that keeps
+  \meMinFlights{} flights (\meLastSupportedKm~km).
+\Why Beyond the cut $C$ is negative, from routes that turn back near their end. That depends on the place in the flight,
+  which a path with stationary direction memory does not have.
+\Tool A Gaussian simulation of the route: the tangent angle $\theta(s)$ has stationary increments with
+  $\mathrm{Var}[\theta(s+u)-\theta(s)]=-2\ln C(u)$, so that $\langle\cos\Delta\theta\rangle=C(u)$ exactly, simulated by
+  circulant embedding; $C$ is the measured one to the end of the tail window, then the exponential fit. \meNPaths{}
+  paths of \meSynSeconds~s, with the clocks of a random \meSimClockShare{} of the pieces (\meSimClocks).
+\Why A check of the formula: the MSD of the simulated motion and the formula, with the same $C$ and the same clocks, must
+  agree.
+\Res
+  \begin{itemize}
+  \item Main figure: Fig.~\ref{fig:me-asymptotic}.
+  \item The direction memory and the fits of its tail: Fig.~\ref{fig:me-route}.
+  \item The velocity autocorrelation, against $C(u)$: Fig.~\ref{fig:me-velocity}.
+  \item The check of $M_R$ on the real routes: Fig.~\ref{fig:me-msdcheck}.
+  \end{itemize}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{memory_asymptotic.pdf}
+  \caption{(a) $\alpha^*(\tau)$ of route + clock: the data, with its 90\% band, and the model with the real clocks and each tail
+  of $C(u)$: (a) exponential, (b) power law, (c) $C=0$. Thin grey, the variant that keeps the negative lobe of $C$ up to
+  \meLastSupportedKm~km; it is undefined from \meLobeUndefinedLag~s, where $M_R$ stops being positive. Dashed, the Gaussian
+  simulation of (a). The dotted line is the last lag of the data. The band of the model is the 90\% interval of the bootstrap
+  over the paths: it does not hold the uncertainty of $C$ and of the fits. (b) $\alpha^*(s)$ of the route in arc length,
+  measured and from $C(u)$ with the same tails. Grey lines at 1 and 0.5.}
+  \label{fig:me-asymptotic}
+  \end{figure}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{memory_route.pdf}
+  \caption{The direction memory $C(u)$ of the route and of the flight path, with 90\% bands, where it is positive. (a) $\log C$
+  against $u$: a straight line is an exponential. (b) $\log C$ against $\log u$: a straight line is a power law. Dashed, the
+  exponential fit ($\ell=\meEllFit$~km); dotted, the power-law fit ($\beta=\meBeta$); each on the lags it was fitted on,
+  \meTailFirstKm--\meTailLastKm~km.}
+  \label{fig:me-route}
+  \end{figure}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{memory_velocity.pdf}
+  \caption{$C_v(\tau)$ of the flight, route + clock and route, with 90\% bands (a, b), and the autocorrelation of the clock
+  speed $\dot S=\mathrm{d}S/\mathrm{d}t$ centred on the mean $v$ of the piece (c, d). Left, the short lags on a linear axis;
+  right, the long lags on a log axis.}
+  \label{fig:me-velocity}
+  \end{figure}
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{memory_msdcheck.pdf}
+  \caption{$\alpha^*(s)$ of the route in arc length: measured (chained $\mathrm{MSD}^*$) and predicted from the measured
+  $C(u)$ by $M_R(s)$, with 90\% bands, up to the last lag that keeps \meMinFlights{} flights.}
+  \label{fig:me-msdcheck}
+  \end{figure}
+\Obs % TO WRITE (Opus)
+\Home % TO WRITE (Opus)
+\end{step}

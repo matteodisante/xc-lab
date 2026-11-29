@@ -13,6 +13,9 @@ l = integral of C(u) du up to the last lag. The check: MSD(s) = h^2 [k + 2 sum_(
 C(u) against the chained MSD* of the route in arc length (the step-1 estimator), both as alpha*(s).
 
     common/memguard.sh 3 uv run python -m analyses.motion.model.autocorr [--cache DIR] [--out DIR]
+    common/memguard.sh 2 uv run python -m analyses.motion.model.autocorr --plot [--out DIR]   # redraw from autocorr.json
+
+The figures go to --out (PDF and PNG) and, as PDF, to story/figures/ as memory_route, memory_velocity and memory_msdcheck.
 """
 
 import argparse
@@ -36,6 +39,7 @@ from analyses.motion.model import corr
 from analyses.motion.model.run_model import CACHE, NAME
 
 OUT = Path(__file__).parent / "out" / "full"
+FIGURES = Path(__file__).parents[1] / "story" / "figures"
 N_BOOT = 200  # draws of each one-way bootstrap; why: the bands of this step (the 1000 of step 1 cost five times more)
 SUPPORT, MIN_FLIGHTS = aggregate.SUPPORT, aggregate.MIN_FLIGHTS  # as step 1
 TAIL_START = 0.5  # C below this starts the tail; why: user, where the memory is half gone
@@ -247,9 +251,13 @@ def _aggregate_all(files, takeoff, size):
             "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, "seconds": time.time() - t0}
 
 
-def save(fig, out, name):
+def save(fig, out, name, story=None):
+    """The figure as PDF and PNG in `out`; with `story`, also as PDF named `story` in the figures of the note."""
     for ext in ("pdf", "png"):
         fig.savefig(out / f"{name}.{ext}", dpi=200)
+    if story:
+        FIGURES.mkdir(parents=True, exist_ok=True)
+        fig.savefig(FIGURES / f"{story}.pdf")
     plt.close(fig)
 
 
@@ -279,7 +287,7 @@ def route_figure(r, out):
     axes[0].legend(frameon=False, loc="lower left")
     fs.letter(axes[0], "a")
     fs.letter(axes[1], "b")
-    save(fig, out, "autocorr_route")
+    save(fig, out, "autocorr_route", "memory_route")
 
 
 def velocity_figure(v, out):
@@ -300,7 +308,7 @@ def velocity_figure(v, out):
                    xscale="linear" if col == 0 else "log")
             ax.legend(frameon=False, loc="lower left" if row == 0 else "upper right")
             fs.letter(ax, "abcd"[2 * row + col])
-    save(fig, out, "autocorr_velocity")
+    save(fig, out, "autocorr_velocity", "memory_velocity")
 
 
 def check_figure(r, out):
@@ -315,14 +323,21 @@ def check_figure(r, out):
     curve(ax, s, c["alpha_predicted"], "#0072B2", r"predicted from $C(u)$")
     ax.set(xscale="log", xlabel="$s$ (m)", ylabel=r"$\alpha^*(s)$", xlim=(s[0], s[-1]))
     ax.legend(frameon=False, loc="lower left")
-    save(fig, out, "msd_route_check")
+    save(fig, out, "msd_route_check", "memory_msdcheck")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--cache", type=Path, default=CACHE / NAME)
     p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--plot", action="store_true", help="redraw the figures from autocorr.json, no pass over the cache")
     args = p.parse_args()
+    if args.plot:
+        res = json.loads((args.out / "autocorr.json").read_text())
+        route_figure(res["route"], args.out)
+        velocity_figure(res["velocity"], args.out)
+        check_figure(res["route"], args.out)
+        return
     files = sorted(args.cache.glob("chunk_*.npz"))
     cat = pd.read_csv(selection.PARA / "catalog/catalog.csv", usecols=["flight_id", "takeoff"], dtype=str)
     takeoff = cat.drop_duplicates("flight_id").assign(flight_id=lambda d: d["flight_id"].astype(np.int64)).set_index("flight_id")["takeoff"]
