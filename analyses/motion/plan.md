@@ -195,8 +195,10 @@ thinning breaks long crests).
 **Crest paths.** Changed 2026-11-29 with the user: the good-continuation strokes below gave short paths (median
 3 km, longest 28–33 km, in both orders of selection and strokes): in the mountains the divide network is a tree with a
 side crest every 3–4 km. Paths now follow the main branch: a longest-path decomposition of the selected network, at
-each junction the branch with the largest $d_d$ below it; split only at U-turns (> 135° over 500 m). The text below
-is the first design. At each junction the path goes on along the branch that turns least, up to a maximum deflection:
+each junction the branch with the largest $d_d$ below it; split only at U-turns (> 135° over 500 m); paths of at least 2 km (Claude, 2026-11-29: shorter
+pieces join trunks; OSM scoring uses crests ≥ 2 km). Result: median still ~3 km (side branches), but long trunks:
+52/29 paths ≥ 32 km, longest 602/264 km (Alps/Pyrenees); OSM scores as the strokes. Kept (Claude's decision, user
+away): the long trunks are what Q5–Q7 need. The text below is the first design. At each junction the path goes on along the branch that turns least, up to a maximum deflection:
 the "good continuation" strokes of Thomson & Richardson (1999). Why: a long crest stays one path, and we study open
 flights. Each path kept whole. The maximum deflection is fixed before any comparison with the flights, as the one
 that keeps the OSM crests in one piece. Why: tuning it on the route lengths would also set $H_\mathrm{crest}$.
