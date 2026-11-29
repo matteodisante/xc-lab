@@ -19,20 +19,22 @@ import time
 from pathlib import Path
 
 import numpy as np
-from numba import njit, prange
+from numba import njit
 
 from analyses.motion.crests import boxdim, crest_paths as cp, divides
-from analyses.motion.decomposition import aggregate, twoway
+from analyses.motion.decomposition import twoway
 
 OUT = Path(__file__).parent / "out"
-SUPPORT, MIN_PATHS = aggregate.SUPPORT, aggregate.MIN_FLIGHTS  # as the decomposition
+SUPPORT = 0.8  # a path enters the lag s when its length is at least s / SUPPORT; why: as aggregate.SUPPORT
+MIN_PATHS = 100  # paths a lag must keep; why: as aggregate.MIN_FLIGHTS
+HALF_DECADE = 0.25  # the window of alpha*, as aggregate.HALF_DECADE
 N_BOOT = 200  # draws; why: the bands of the model step (the 1000 of the decomposition cost five times more)
 SEED = 20261129
 S_MIN_M = 100.0  # why: the spline cut-off of the crest paths; below it the shape is set by the grid
 PER_DECADE = 15  # lags per decade; why: as the autocorrelations of the model step
-D_CLASSES_M = (8000.0, 16000.0, 32000.0)  # why: the earlier ridges result used paths of at least 32 km; strokes are shorter (median 3 km), so the smaller classes keep enough paths
-MIN_D_PATHS = 25  # a length class is used when it holds this many paths; why: boxdim.MIN_GROUPS
-D_AT_M = (200.0, 1000.0, 2000.0, 4000.0)  # box sizes of the macros; why: 200 m = boxdim.EPS_MIN_M, the others the class limits
+D_CLASSES_M = (8000.0, 16000.0, 32000.0, 64000.0)  # why: 32 km as the earlier ridges result; the other classes of boxdim.CLASS_MIN_KM that reach larger boxes or hold enough paths
+MIN_D_PATHS = 50  # a length class is used when it holds this many paths; why: the user, enough paths for a band of D
+D_AT_M = (200.0, 1000.0, 2000.0)  # box sizes of the macros (read by interpolation); why: 200 m = boxdim.EPS_MIN_M, 1 and 2 km the sizes both ranges reach
 S_AT_M = (100.0, 1000.0, 10000.0, 30000.0)  # scales of the macros
 U_AT_M = (1000.0, 10000.0)
 
@@ -45,6 +47,26 @@ def load(region, folder=None):
     return [xy[a:b] for a, b in zip(off[:-1], off[1:])], z
 
 
+def fit_weights(lags, mask):
+    """w with w @ log10(y) the least-squares slope of log10(y[mask]) against log10(lags[mask]), as aggregate.fit_weights (copied:
+    importing aggregate sets the thread environment of its workers)."""
+    d = np.log10(lags[mask]) - np.log10(lags[mask]).mean()
+    w = np.zeros(len(lags))
+    w[mask] = d / (d @ d)
+    return w
+
+
+def local_weights(lags):
+    """The rows of fit_weights for the window of each lag: within HALF_DECADE, or the 3 nearest, as aggregate.local_weights."""
+    x, rows = np.log10(lags), []
+    for c in x:
+        near = np.abs(x - c) <= HALF_DECADE + 1e-9
+        if near.sum() < 3:
+            near = np.isin(np.arange(len(x)), np.argsort(np.abs(x - c), kind="stable")[:3])
+        rows.append(fit_weights(lags, near))
+    return np.array(rows)
+
+
 def lags_m(longest):
     """The lags in samples and m: PER_DECADE per decade from S_MIN_M up to the longest path (m)."""
     n = np.arange(0, 6 * PER_DECADE)
@@ -53,13 +75,13 @@ def lags_m(longest):
     return k, k * cp.STEP_M
 
 
-@njit(parallel=True, cache=True)
+@njit(cache=True)
 def per_path(xy, off, ks):
     """For each path and lag k: the mean of |r_(i+k) - r_i|^2 over the origins and the mean of t_i . t_(i+k) over the tangents
     (NaN where there are no pairs): two arrays (paths, lags)."""
     P, K = len(off) - 1, len(ks)
     msd, cos = np.full((P, K), np.nan), np.full((P, K), np.nan)
-    for p in prange(P):
+    for p in range(P):
         a, b = off[p], off[p + 1]
         n = b - a
         t = np.empty((n - 1, 2))
@@ -113,17 +135,12 @@ def chain(w, msd, ok, n_keep):
 def alpha_star(w, msd, ok, s, min_paths=MIN_PATHS):
     """alpha*(s) of the weights w, and the number of lags kept (those entered by at least min_paths paths)."""
     n_keep = int((ok.sum(0) >= min_paths).sum())
-    return 0.5 * chain(w, msd, ok, n_keep) @ aggregate.local_weights(s[:n_keep]).T, n_keep
+    return 0.5 * chain(w, msd, ok, n_keep) @ local_weights(s[:n_keep]).T, n_keep
 
 
 def cos_mean(w, cos, ok, n_keep):
     c = np.where(ok & np.isfinite(cos), cos, 0.0)[:, :n_keep]
     return (w @ c) / (w @ (ok & np.isfinite(cos))[:, :n_keep].astype(float))
-
-
-def sizes():
-    """The box sizes (m): the grid of boxdim plus the sizes of D_AT_M, so that the macros read grid points."""
-    return np.unique(np.round(np.r_[boxdim.eps_grid(), D_AT_M], 6))
 
 
 def box_counts(paths, eps):
@@ -164,7 +181,7 @@ def region_result(paths, z):
                u=s[:n_keep].tolist(), cos=band(cos_mean(w, cos, ok, n_keep)),
                alpha_noedge=alpha_noedge(msd, ok, s, ~z["edge"]))
     res["box"] = {}
-    eps = sizes()
+    eps = boxdim.eps_grid()
     for lmin in D_CLASSES_M:
         sel = L >= lmin
         if sel.sum() < MIN_D_PATHS:
@@ -185,7 +202,7 @@ def main():
         paths, z = load(region)
         res[region] = region_result(paths, z)
         print(region, len(paths), f"{res[region]['seconds']:.0f} s", flush=True)
-    res.update(deflection=cp.DEFLECTION, n_boot=N_BOOT, peak_gb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**30)
+    res.update(n_boot=N_BOOT, peak_gb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**30)
     OUT.mkdir(exist_ok=True)
     (OUT / "geometry.json").write_text(json.dumps(res))
     print(f"peak {res['peak_gb']:.2f} GB")

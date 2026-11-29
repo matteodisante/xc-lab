@@ -63,11 +63,11 @@ Run from the root, in this order, every python command through `common/memguard.
 | script | does | writes |
 |---|---|---|
 | `crests/divides_osm.py <window>`, then `--table` | test of the divide network against the OSM crests on the four windows of `dem_resolution.py`, at each constant x0.5 and x2, with the old crest curves as the reference (13 s each) | `crests/out/test/divides_<window>.json` |
-| `crests/run_divides.py <alps\|pyrenees>` | whole DEM of the range at 25 m: mountain area, divide network (Scherler and Schwanghart 2020), d_d, HR, selection, flags at the data edge; Alps 4 min, Pyrenees 1 min, peak 2 GB | `SSD_DATA/xc-lab/motion/crests/bdalti25_stream0.5_dd3000_hr100/` + `PARAMETERS.md` |
+| `crests/run_divides.py <alps\|pyrenees>` | whole DEM of the range at 25 m: mountain area, divide network (Scherler and Schwanghart 2020), d_d and HR of every segment, flags at the data edge; Alps 85 s, Pyrenees 50 s, peak 2 GB | `SSD_DATA/xc-lab/motion/crests/bdalti25_stream0.5/` + `PARAMETERS.md` |
 | `crests/divides_osm.py --fetch` | OSM crests (natural=ridge, natural=arete) of both ranges, by tiles of 1 degree (the public server refuses a big box), raw responses and README with query and date | `SSD_DATA/xc-lab/motion/crests/osm/` |
-| `crests/run_paths.py sweep` | strokes at each maximum deflection from 15 to 90 deg, scored against the OSM crests of both ranges; the chosen deflection | `sweep.json` in the network folder |
-| `crests/run_paths.py paths <region>` | strokes at `crest_paths.DEFLECTION` (set from `sweep.json`), spline, resampling every 10 m | `<network folder>_defl<d>_dir500_smooth100_step10/paths_<region>.npz` + `PARAMETERS.md` |
-| `crests/crest_geometry.py` | chained alpha*(s), C(u), box dimension D(r), bands over paths (200 draws); 10 s | `crests/out/geometry.json` |
-| `crests/crest_figures.py` | figures, macros and tables of the note | `story/figures/crests_*.pdf`, `story/generated/crests_*.tex` |
+| `crests/run_paths.py paths <region>` | segments with d_d >= 3 km and HR >= 100 m, main-branch paths (longest path of each tree, then every hanging branch along its heaviest child), split at turns of more than 135 deg over 500 m, spline, resampling every 10 m, paths of at least 2 km kept; the OSM score; 35 s, 1 GB | `<network folder>_dd3000_hr100_mainbranch_turn135-500_min2000_smooth100_step10/paths_<region>.npz` + `.json` + `PARAMETERS.md` |
+| `crests/run_paths.py whole <region>` | the same decomposition of every segment, no selection (diagnostic); 95 s and 30 s, 1.7 GB | `whole_<region>.json` of the same folder |
+| `crests/crest_geometry.py` | chained alpha*(s), C(u), box dimension D(r) of the paths of the longest class with 50 paths, bands over paths (200 draws); 2 s | `crests/out/geometry.json` |
+| `crests/crest_figures.py` | figures, macros and tables of the note (reads also the strokes caches `..._defl60_...`, `..._defl75_...`, written by the code that was dropped) | `story/figures/crests_{map,lengths,geometry}.pdf`, `story/generated/crests_*.tex` |
 
 Tests: `uv run pytest analyses/motion/crests`. Note: `story/motion_story.tex`, section "Crests" and appendix "The crest method".

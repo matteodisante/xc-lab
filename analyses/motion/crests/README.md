@@ -24,39 +24,43 @@ built from scratch and does not use or reproduce its numbers.
 
 The crests of the note `story/motion_story.tex` (section "Crests", appendix "The crest method") are not the curves described
 below (`Procedure`), which remain as the old pipeline and the reference of the OSM test. They are the divide network of
-Scherler and Schwanghart (2020, Earth Surf. Dynam. 8, 245-259) on the BD ALTI 25 m of the whole range, selected by the
-divide distance d_d and the hillslope relief HR, cut into paths by strokes (Thomson and Richardson 1999) and smoothed.
+Scherler and Schwanghart (2020, Earth Surf. Dynam. 8, 245-259) on the BD ALTI 25 m of the whole range, whole segments selected by
+the divide distance d_d and the hillslope relief HR, and paths made by a main-branch decomposition of the selected trees.
 
 | Question | Scripts | Result |
 |---|---|---|
 | Does the divide network find the OSM crests, at which constants? 4 windows | `divides.py` `divides_osm.py` | `out/test/divides_<window>.json`, table `story/generated/crests_osmtest_table.tex` |
-| The divide network of the whole Alps and Pyrenees, flagged at the data edge | `run_divides.py` | `SSD_DATA/xc-lab/motion/crests/bdalti25_stream0.5_dd3000_hr100/` |
-| Which maximum deflection keeps the OSM crests in one path? | `divides_osm.py --fetch`, `run_paths.py sweep` | `sweep.json` in the network folder, `story/figures/crests_deflection.pdf` |
-| Crest paths: strokes, spline, resampling every 10 m | `crest_paths.py`, `run_paths.py paths` | `<network folder>_defl<d>_dir500_smooth100_step10/` |
+| The divide network of the whole Alps and Pyrenees, d_d and HR of every segment, flagged at the data edge | `run_divides.py` | `SSD_DATA/xc-lab/motion/crests/bdalti25_stream0.5/` |
+| OSM crests of both ranges | `divides_osm.py --fetch` | `SSD_DATA/xc-lab/motion/crests/osm/` |
+| Crest paths: selected segments, main branch, split at turns, at least 2 km, spline, resampling every 10 m | `crest_paths.py`, `run_paths.py paths` | `<network folder>_dd3000_hr100_mainbranch_turn135-500_min2000_smooth100_step10/` |
+| The same decomposition of the whole network (diagnostic) | `run_paths.py whole` | `whole_<region>.json` of that folder |
 | alpha*(s), C(u), D(r) of the paths, D against 1/alpha* | `crest_geometry.py`, `boxdim.py` | `out/geometry.json`, `story/figures/crests_geometry.pdf` |
 
 Constants (all at the top of their module with the reason): `divides.py` stream threshold 0.5 km2, d_d at least 3 km, HR at least
-100 m, data edge 100 m; `crest_paths.py` direction measured 500 m from a junction, spline cut-off 100 m, step 10 m, `DEFLECTION`
-from the sweep; `crest_geometry.py` support 0.8, at least 100 paths per lag, 200 draws. The cache folders are named by their
+100 m, data edge 100 m; `crest_paths.py` turn of 135 deg over 500 m, paths of at least 2 km, spline cut-off 100 m, step 10 m;
+`crest_geometry.py` support 0.8, at least 100 paths per lag (50 per class for D), 200 draws. The cache folders are named by their
 constants and each holds a `PARAMETERS.md`. Commands and costs: `../README.md`, section "Crests".
 
-Results (2026-11-29, constants above; numbers in `story/generated/crests_macros.tex`), Alps / Pyrenees:
+Results (2026-11-29), Alps / Pyrenees (the numbers of the note are in `story/generated/crests_macros.tex`):
 
-- Four windows (mean): at d_d 3 km the divides have precision 0.06 and recall 0.76 of the OSM crests over 629 km, the old
-  curves 0.06 and 0.81 over 527 km. At x0.5 and x2 of the stream threshold the recall is 0.73 and 0.75.
-- Whole range: 83,547 / 64,322 divide segments (435,111 / 144,732 km), 33,187 / 16,336 selected (51,333 / 24,782 km); 28 / 9
-  of them within 100 m of the data edge (0.08% / 0.06%). The data end at tile edges, in places beyond the border. Cost:
-  Alps 218 s, 1.8 GB; Pyrenees 55 s, 1.8 GB.
-- OSM: 6,784 / 1,713 ways in 3,356 / 769 crests (287 / 83 of at least 2 km), 2,912 / 787 km away from the data edge. Maximum
-  deflection: the share of OSM crests in one path rises from 0.47 at 15 deg to 0.61 at 50 deg and stays there to 90 deg;
-  the smallest deflection within one crest of the best is 60 deg (`sweep.json`). At 60 deg: recall 0.68 / 0.62, precision
-  0.05 / 0.03 (a lower bound), 61% / 60% of the OSM crests in one path.
-- Crest paths: 10,722 / 4,898, 40,124 / 19,422 km, median length 3.1 / 3.2 km, 90th percentile 7.2 / 7.9 km, longest 33 /
-  26 km, median opening 0.89 / 0.88; 88% / 73% of the paths (91% / 79% of the length) lie half or more in the mountain area.
-- alpha*(s): 0.98 at 100 m, 0.96 / 0.95 at 1 km, 0.82 / 0.84 at 10 km (bands 0.80-0.84 and 0.82-0.86); no lag past 10 km has
-  100 paths. C(u): 0.74 / 0.73 at 1 km, 0.22 / 0.26 at 10 km.
-- D(r), paths of at least 8 km (805 / 474; one path of at least 32 km in the Alps, none in the Pyrenees): 1.01 at 200 m and
-  1.05 / 1.07 at 1 km (bands 1.01-1.08 and 1.03-1.11), against 1/alpha*(s = r) of the same paths 1.03 and 1.05.
+- Four windows (mean): at d_d 3 km the divides have precision 0.06 and recall 0.76 of the OSM crests over 629 km, the old curves
+  0.06 and 0.81 over 527 km. At x0.5 and x2 of the stream threshold the recall is 0.73 and 0.75.
+- Whole range: 83,547 / 64,322 divide segments (435,111 / 144,732 km); 33,187 / 16,336 selected (51,333 / 24,782 km).
+- Main-branch paths of at least 2 km: 8,098 / 3,549 (11,958 / 5,382 before the 2 km rule; 150 / 56 splits at a turn; 1,288 / 540
+  cycle chains cut), 37,865 / 18,336 km, median 3.2 / 3.4 km, 90th percentile 7.3 / 8.7 km, longest 602 / 264 km; 52 / 29 paths of
+  at least 32 km, 22 / 13 of 50 km, 4 / 3 of 100 km; median opening 0.88 / 0.87; 92% / 81% of the paths lie half or more in
+  the mountain area. The long paths wander (median opening of those over 32 km 0.56 / 0.47).
+- OSM (3,356 / 769 crests, 287 / 83 of at least 2 km): 59% / 64% of them in one path, recall 0.66 / 0.61, precision 0.05 / 0.03 (a
+  lower bound).
+- Strokes (Thomson and Richardson 1999), tried and dropped: median length 3.1 / 3.2 km, longest 33 / 26 km (selection first,
+  maximum deflection 60 deg), 3.3 / 3.5 km and 28 / 22 km (strokes on the whole network first, 75 deg). Their paths are
+  in `..._defl60_...` and `..._defl75_...` of the cache folder and are read by `crest_figures.py` for the length figure.
+- The same decomposition without selection: longest 344 / 446 km, 309 / 248 paths of at least 32 km, OSM share in one path 0.44 /
+  0.52, recall 0.79 / 0.74 (`whole_<region>.json`; five million one-side cycle cuts in the Alps lowlands).
+- alpha*(s): 0.98 at 100 m, 0.96 / 0.95 at 1 km, 0.87 at 10 km (to 18.5 / 11.7 km, the last lag with 100 paths); C(u): 0.74 / 0.72
+  at 1 km, 0.30 / 0.31 at 10 km.
+- D(r) on the paths of at least 32 km (52, Alps) and 16 km (111, Pyrenees): 1.00 at 200 m, 1.05 / 1.07 at 1 km, 1.08 / 1.10 at
+  2 km, against 1/alpha*(s = r) of the same paths 1.03, 1.06 / 1.07 and 1.07 / 1.08.
 
 Choices that matter when reading the numbers:
 
@@ -72,6 +76,8 @@ Choices that matter when reading the numbers:
 - `curves.smooth_resample` needs five vertices (a stroke of four was an error; fixed).
 - The bands of `crest_geometry.py` resample paths with replacement. The paths of one network are not independent, so the
   bands are narrower than the real uncertainty.
+- `crest_geometry.py` does not import `decomposition/aggregate.py` (it copies `local_weights`): that import sets the thread
+  environment of its workers and broke the numba tests of this folder.
 
 ## Procedure
 

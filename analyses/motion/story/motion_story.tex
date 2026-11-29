@@ -310,8 +310,8 @@
   rasters. The existing maps serve as a check.
 \Why The whole DEM, not windows: $d_d$ is not local, and a basin cut by the edge of the DEM makes a false divide with a short
   $d_d$. The DEM ends at the edge of its tiles, in places beyond the national border. The segments within \crEdgeM~m of a cell
-  without data or of the edge are flagged and kept:
-  \crEdgeSegmentShareAlps{} of the selected segments in the Alps, \crEdgeSegmentSharePyrenees{} in the Pyrenees.
+  without data or of the edge are flagged and kept: \crEdgeSegmentShareAlps{} of the selected segments in the Alps,
+  \crEdgeSegmentSharePyrenees{} in the Pyrenees.
 \Tool The divide distance $d_d$ of a segment: the longest distance from an endpoint to its end along the network, sorted
   from the endpoints inwards.
 \Why It grows linearly with the distance down both sides to a common stream point, so it measures how main a crest is. Main
@@ -319,24 +319,32 @@
 \Tool The hillslope relief HR of a side: the mean over its two cells of the height above the stream cell they drain to. The
   HR of a segment is the median over its sides.
 \Why Flat divides have a low HR.
-\Tool The selection: whole segments with $d_d\ge\crDdMinKm$~km at their end and HR $\ge\crHrMin$~m. The three constants are the
-  stream threshold (\crStreamKm~km$^2$), $d_d$ and HR.
+\Tool The selection of segments: whole segments with $d_d\ge\crDdMinKm$~km at their end and HR $\ge\crHrMin$~m. The three constants
+  are the stream threshold (\crStreamKm~km$^2$), $d_d$ and HR: \crSelectedAlps{} segments in the Alps, \crSelectedPyrenees{} in
+  the Pyrenees.
 \Why Stream threshold: the streams of the old crest pipeline, with a result stable at $\times0.5$ and $\times2$
   (Table~\ref{tab:crests-osm}). $d_d$: the \crPaperDdKm~km of the paper is a cut for its statistics; \crDdMinKm~km gives a
   recall of the OSM crests of \crWinBaseRecall{}, against \crWinOldRecall{} for the old crest curves (mean of four windows),
-  at a similar length (\crWinBaseKm{} and \crWinOldKm~km). HR: half the \crPaperHrM~m under which the paper calls the relief of a divide
-  low; the effect is small.
+  at a similar length (\crWinBaseKm{} and \crWinOldKm~km). HR: half the \crPaperHrM~m under which the paper calls the relief of a
+  divide low; the effect is small.
 \Why A whole segment is kept or dropped, never single cells, so the crests have no gaps.
-\Tool The crest paths, by strokes~\cite{thomson}: at a junction the branches are paired by the least deflection, the
-  straightest pair first, as long as the deflection is at most $\crDeflection^\circ$; each path is kept whole. The direction
-  of a branch is measured \crDirectionM~m from the junction. The maximum deflection is the smallest of
-  $\crDefMin^\circ$--$\crDefMax^\circ$ (steps of $\crDefStep^\circ$) whose share of the OSM crests of at least
-  \crOsmMinCrestKm~km in one path, on both ranges together, is within one crest of the best (Fig.~\ref{fig:cr-defl}).
-\Why A long crest stays one path, and we study open flights. The deflection is fixed on the OSM crests before any comparison
-  with the flights: tuning it on the route lengths would also set $H_\mathrm{crest}$.
-  The share rises to \crOneChosen{} and stays there up to $\crDefMax^\circ$; one crest more or less is noise, and a larger
-  deflection only turns the paths more.
-\Why \crDirectionM~m: the \crCellM~m staircase of the cell sides turns a branch by tens of degrees over a few cells.
+\Tool The crest paths, by the main branch. The selected segments form trees. A cycle is cut at its shortest chain. In each
+  tree the first path is the longest one. Every branch that hangs off a path starts a path of its own at the attachment node and
+  follows, at each junction, the child with the greatest height, the longest distance to an endpoint downstream of it, to an
+  endpoint; and so on. Every segment is in exactly one path.
+\Why A path follows the trunk of its divide, as $d_d$ orders it, so a side crest never cuts a main one. The strokes of Thomson
+  and Richardson~\cite{thomson} were tried first and dropped: at a junction they join the two straightest branches and
+  end the third, so a path is as long as the spacing of the tributary crests. With a maximum deflection chosen on the OSM crests
+  their median length was \crStrokesMedianKmAlps{} km in the Alps and \crStrokesMedianKmPyrenees{} in the Pyrenees (longest
+  \crStrokesMaxKmAlps{} and \crStrokesMaxKmPyrenees~km), and \crStrokesWholeMedianKmAlps{} and \crStrokesWholeMedianKmPyrenees{} km
+  when they were built on the whole network before the selection (Fig.~\ref{fig:cr-len}).
+\Tool A path is split where it turns by more than $\crTurnDeg^\circ$ over \crDirectionM~m (\crSplitsAlps{} splits in the Alps,
+  \crSplitsPyrenees{} in the Pyrenees).
+\Why A U-turn at a summit is two crests. The \crCellM~m staircase of the cell sides turns a branch by tens of degrees over a few
+  cells, so the turn is read over \crDirectionM~m.
+\Tool The paths shorter than \crMinPathKm~km are dropped, after the smoothing: \crPathsAlps{} of \crPathsBeforeMinAlps{} paths in the
+  Alps, \crPathsPyrenees{} of \crPathsBeforeMinPyrenees{} in the Pyrenees.
+\Why The shorter pieces are joins between trunks, not crests, and the OSM scoring uses crests of at least \crOsmMinCrestKm~km.
 \Tool Each path is smoothed by a spline and resampled every \crStepM~m of arc length. The spline minimises the squared
   distance to the vertices (every \crCellM~m) plus $\lambda\int x''^2\,ds$ per coordinate, with
   $\lambda=(\crSmoothM~\mathrm{m}/2\pi)^4$. Its gain is 0.5 at a wavelength of \crHalfGainM~m and \crGainHundred{} at \crSmoothM~m.
@@ -345,32 +353,34 @@
 \Tool The geometry in arc length: the chained $\alpha^*(s)$ of Sec.~\ref{sec:definitions}, applied to the arc length of
   the paths, and $C(u)=\langle\cos\Delta\theta(u)\rangle$, the mean over the paths of the mean of $t_i\cdot t_{i+k}$ with $t$ the
   unit tangents of the steps. A path enters the lag $s$ when its length is at least $s/\crSupport$; a lag is kept while at
-  least \crMinPaths{} paths enter it. One weight per path. Bands: 90\%, \crNBoot{} draws of the paths with replacement.
+  least \crMinPaths{} paths enter it: up to \crAlphaEndKmAlps~km in the Alps and \crAlphaEndKmPyrenees~km in the Pyrenees. One
+  weight per path. Bands: 90\%, \crNBoot{} draws of the paths with replacement.
 \Why As in Sec.~\ref{sec:decomposition}: each step on the same paths, and a path at $s\approx$ its length gives one increment.
   Neighbouring paths share their network, so the bands resample paths that are not independent and are narrower than the
   real uncertainty.
-\Tool The dimension $D(r)$ by box counting of single paths of at least \crDMinKm~km (\crDPathsAlps{} in the Alps,
-  \crDPathsPyrenees{} in the Pyrenees): the longest class of \crDClasses~km that holds at least \crMinDPaths{} paths in both
-  ranges. The strokes are shorter than the joined paths of the old pipeline, so few paths reach \crLongKm~km (\crPathsLongAlps{} in the Alps, \crPathsLongPyrenees{} in the Pyrenees). $N(r)$ the number of squares of side $r$ that hold a point, on
+\Tool The dimension $D(r)$ by box counting of single paths: $N(r)$ the number of squares of side $r$ that hold a point, on
   \crBoxShifts{} shifted grids, per length of path, one weight per path; $D(r)=-d\log N/d\log r$ on the sizes up to the class
-  length over \crBoxRatio. Bands: 90\%, the same draws over the paths.
+  length over \crBoxRatio. The paths of the longest of the length classes of \crDClasses~km that holds at least \crMinDPaths{}
+  paths: at least \crDClassKmAlps~km in the Alps (\crDPathsAlps{} paths), at least \crDClassKmPyrenees~km in the Pyrenees
+  (\crDPathsPyrenees{} paths). Bands: 90\%, the same draws over the paths.
 \Why No divider~\cite{breyer}. Its ruler step is a chord of opening $r$ whose arc scales as $r^{1/H_s}$, so it measures
-  $1/H_s$, which we have. Box counting is the independent estimate.
+  $1/H_s$, which we have. Box counting is the independent estimate. Only the Alps have \crMinDPaths{} paths of at least
+  \crDClassKmAlps~km, so the Pyrenees use a shorter class and a smaller range of $r$.
 \Tool The check of self-similarity: $D(r)$ against $1/\alpha^*(s=r)$ of the same paths, scale by scale.
 \Why For a self-similar curve $D=1/H_s$, with $H_s$ the exponent in arc length. A gap between the two says at which scale the
   curve is not self-similar.
 \Res
   \begin{itemize}
-  \item Main figure: Fig.~\ref{fig:cr-geometry}. The paths and the OSM crests: Fig.~\ref{fig:cr-map}. The deflection:
-    Fig.~\ref{fig:cr-defl}. Numbers: Table~\ref{tab:crests}.
-  \item The test against the OSM crests, at each constant: Table~\ref{tab:crests-osm}.
+  \item Main figure: Fig.~\ref{fig:cr-geometry}. The paths and the OSM crests: Fig.~\ref{fig:cr-map}. The lengths of the paths:
+    Fig.~\ref{fig:cr-len}. Numbers: Table~\ref{tab:crests}.
+  \item The test against the OSM crests, at each constant of the selection: Table~\ref{tab:crests-osm}.
   \end{itemize}
   \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{crests_geometry.pdf}
   \caption{Crest paths of the Alps and the Pyrenees in arc length, with 90\% bands over paths. (a) $\alpha^*(s)$. (b) The
-  direction memory $C(u)$. (c) Solid: $D(r)$ by box counting of the paths of at least \crDMinKm~km; dashed: $1/\alpha^*(s=r)$
-  of the same paths.}
+  direction memory $C(u)$. (c) Solid: $D(r)$ by box counting of the paths of at least \crDClassKmAlps~km (Alps) and
+  \crDClassKmPyrenees~km (Pyrenees); dashed: $1/\alpha^*(s=r)$ of the same paths.}
   \label{fig:cr-geometry}
   \end{figure}
   \input{generated/crests_table}
@@ -383,11 +393,11 @@
   \end{figure}
   \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{crests_deflection.pdf}
-  \caption{The maximum deflection at a junction. (a) The share of the OSM crests of at least \crOsmMinCrestKm~km that lie in
-  exactly one path, per range and for both (black). (b) The median and the 90th percentile of the length of the paths.
-  The line marks the deflection of the note, \crDeflection$^\circ$.}
-  \label{fig:cr-defl}
+  \includegraphics[width=\textwidth]{crests_lengths.pdf}
+  \caption{The paths of at least \crMinPathKm~km, main branch (solid) and strokes tried first (dashed, built on the selected
+  segments), per range. (a) The number of paths at least as long as $L$. (b) The share of the total length that lies in paths at
+  least as long as $L$.}
+  \label{fig:cr-len}
   \end{figure}
 \Obs % TO WRITE (Opus)
 \Home % TO WRITE (Opus)
@@ -484,9 +494,17 @@ the longest distance reached to it. $d_d$ of a segment is the longest distance f
 drain to. The selection keeps the whole segments with $d_d\ge\crDdMinKm$~km and median HR $\ge\crHrMin$~m
 (Table~\ref{tab:crests-osm} gives the test of each constant against the OSM crests).
 
-\paragraph{Strokes.} Thomson and Richardson~\cite{thomson} group the segments of a road network by good continuation: at a
-junction a stroke goes on along the branch that turns least. Applied here to the selected divides, with a maximum deflection
-(Fig.~\ref{fig:cr-defl}).
+\paragraph{Main branch.} The selected segments form trees. A cycle is cut at its shortest chain, a maximum spanning forest by
+length, and the cut chain is a path of its own. The first path of a tree is its longest path, between the two ends of its
+diameter. Every branch that hangs off a path starts a path of its own at the attachment node and follows, at each junction, the
+child of greatest height to an endpoint: a long-path decomposition of the tree. A path is split where it turns by more than
+$\crTurnDeg^\circ$ over \crDirectionM~m, and the paths shorter than \crMinPathKm~km are dropped after the smoothing.
+
+\paragraph{Strokes, tried and dropped.} Thomson and Richardson~\cite{thomson} group the segments of a road network by good
+continuation: at a junction a stroke goes on along the branch that turns least. Applied to the divides, with a maximum deflection
+chosen on the OSM crests, they give paths of a median length of \crStrokesMedianKmAlps{} and \crStrokesMedianKmPyrenees~km,
+because every junction of a tree ends one branch. Building the strokes on the whole network before the selection, and keeping the
+strokes whose median $d_d$ and HR pass, gave the same lengths.
 
 \paragraph{Spline.} A smoothing spline and a resampling every \crStepM~m (Sec.~\ref{sec:crests}).
 
@@ -520,7 +538,8 @@ from the two corners it joins once the rest is sorted & the sorting stops at a c
 HR & & the median over the sides of a segment, not the value of each divide edge & the selection keeps whole segments \\
 selection & $d_d$ and HR as the two measures of a divide & whole segments with $d_d\ge\crDdMinKm$~km and HR $\ge\crHrMin$~m &
 the paper's \crPaperDdKm~km is a cut for its statistics, and its \crPaperHrM~m an anomaly cut; ours are set on the OSM crests \\
-strokes & & paths by good continuation, with a maximum deflection of $\crDeflection^\circ$ & a long crest stays one path \\
+paths & & main branch of each tree of the selected segments, split at a turn of more than $\crTurnDeg^\circ$, at least \crMinPathKm~km &
+a path follows the trunk of its divide; strokes gave medians of \crStrokesMedianKmAlps{} and \crStrokesMedianKmPyrenees~km \\
 spline & & cut-off \crSmoothM~m, step \crStepM~m & below the cut-off the shape is set by the grid; the step of the routes \\
 \bottomrule
 \end{tabular}

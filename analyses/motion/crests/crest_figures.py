@@ -1,10 +1,11 @@
-"""The figures, macros and tables of the section "Crests" of the note: story/figures/crests_{map,deflection,geometry}.pdf,
+"""The figures, macros and tables of the section "Crests" of the note: story/figures/crests_{map,lengths,geometry}.pdf,
 story/generated/crests_macros.tex (prefix cr), crests_table.tex and crests_osmtest_table.tex.
 
     uv run python -m analyses.motion.crests.crest_figures
 
-Reads the folders of divides.network_folder() (counts_*.json, sweep.json) and crest_paths.paths_folder() (paths_*.json,
-paths_*.npz), out/geometry.json (crest_geometry.py) and out/test/divides_<window>.json (divides_osm.py).
+Reads the folders of divides.network_folder() (counts_*.json) and crest_paths.paths_folder() (paths_*.json, whole_*.json,
+paths_*.npz), out/geometry.json (crest_geometry.py), out/test/divides_<window>.json (divides_osm.py) and the lengths of the
+strokes tried first (STROKES, STROKES_WHOLE: caches of the code that was dropped).
 """
 
 import json
@@ -30,7 +31,12 @@ GENERATED = HERE.parent / "story" / "generated"
 REGIONS = ("alps", "pyrenees")
 NAME = {"alps": "Alps", "pyrenees": "Pyrenees"}
 S_NAME = {100.0: "HundredM", 1000.0: "OneKm", 10000.0: "TenKm", 30000.0: "ThirtyKm", 200.0: "TwoHundredM", 2000.0: "TwoKm", 4000.0: "FourKm"}
+OVER_NAME = {32: "ThirtyTwo", 50: "Fifty", 100: "Hundred"}  # the lengths (km) the paths are counted above, in macro names
 OSM_COLOR = "#D81B60"
+# the paths of the rule dropped: strokes of Thomson and Richardson (1999), built after the selection of the segments (maximum
+# deflection 60 deg) and before it (75 deg, whole strokes kept by their median d_d and HR); read as they were written
+STROKES = divides.CACHE / "bdalti25_stream0.5_dd3000_hr100_defl60_dir500_smooth100_step10"
+STROKES_WHOLE = divides.CACHE / "bdalti25_stream0.5_dd3000_hr100_defl75_dir500_smooth100_step10"
 PAPER_DD_KM, PAPER_HR_M = 5, 200  # the d_d cut and the anomalous relief of Scherler and Schwanghart (2020), quoted in the note
 GAIN_GRID = np.arange(100.0, 401.0, 10.0)  # wavelengths (m) between which the spline gain crosses 0.5
 MAP_STEP = 40  # points of a path (10 m) skipped between the vertices drawn on the map
@@ -45,8 +51,9 @@ def read(folder, name):
 
 def inputs():
     net, paths = divides.network_folder(), cp.paths_folder()
-    return dict(counts={r: read(net, f"counts_{r}.json") for r in REGIONS}, sweep=read(net, "sweep.json"),
-                paths={r: read(paths, f"paths_{r}.json") for r in REGIONS}, geometry=json.loads((cg.OUT / "geometry.json").read_text()),
+    return dict(counts={r: read(net, f"counts_{r}.json") for r in REGIONS}, paths={r: read(paths, f"paths_{r}.json") for r in REGIONS},
+                whole={r: read(paths, f"whole_{r}.json") for r in REGIONS}, geometry=json.loads((cg.OUT / "geometry.json").read_text()),
+                strokes={r: read(STROKES, f"paths_{r}.json") for r in REGIONS}, strokes_whole={r: read(STROKES_WHOLE, f"paths_{r}.json") for r in REGIONS},
                 windows={w: json.loads((divides_osm.OUT / f"divides_{w}.json").read_text()) for w in dem_resolution.WINDOWS})
 
 
@@ -79,24 +86,23 @@ def map_figure(d, path):
     plt.close(fig)
 
 
-def deflection_figure(d, path):
-    sw = d["sweep"]
-    defl = np.array(sorted(int(k) for k in sw["pooled_one"]))
+def lengths_figure(d, path):
+    """The paths of at least MIN_PATH_M, main branch (solid) against the strokes tried first (dashed): (a) the number of paths
+    at least as long as L, (b) the share of the total length that lies in such paths."""
     fig, (a, b) = plt.subplots(1, 2, figsize=(6.6, 2.4), constrained_layout=True)
     for r in REGIONS:
-        rows = [sw[r]["by_deflection"][str(k)] for k in defl]
-        a.plot(defl, [x["one"] for x in rows], color=fs.REGION_COLOR[r], lw=fs.LW, label=f"{NAME[r]} ({sw[r]['osm_crests_long']} crests)")
-        b.plot(defl, [x["km_median"] for x in rows], color=fs.REGION_COLOR[r], lw=fs.LW, label="median")
-        b.plot(defl, [x["km_p90"] for x in rows], color=fs.REGION_COLOR[r], lw=fs.LW, ls=fs.FIT_DASH, label="90th percentile")
-    a.plot(defl, [sw["pooled_one"][str(k)] for k in defl], color="black", lw=fs.LW, label="both")
-    for ax in (a, b):
-        ax.axvline(sw["chosen"], color=fs.GUIDE, lw=0.8, zorder=0)
-        ax.set_xlabel("maximum deflection (deg)")
-    a.set(ylabel="OSM crests in one path (share)")
-    b.set(ylabel="length of the paths (km)", ylim=(0, None))
-    a.legend(frameon=False, loc="lower right")
-    h, lab = b.get_legend_handles_labels()
-    b.legend(h[:2], lab[:2], frameon=False, loc="center right")
+        for folder, ls in ((cp.paths_folder(), "-"), (STROKES, fs.FIT_DASH)):
+            km = np.sort(np.load(folder / f"paths_{r}.npz")["length"] / 1e3)
+            km = km[km >= cp.MIN_PATH_M / 1e3][::-1]
+            a.plot(km, np.arange(1, len(km) + 1), color=fs.REGION_COLOR[r], lw=fs.LW, ls=ls)
+            b.plot(km, np.cumsum(km) / km.sum(), color=fs.REGION_COLOR[r], lw=fs.LW, ls=ls)
+    a.plot([], [], color="black", lw=fs.LW, label="main branch")
+    a.plot([], [], color="black", lw=fs.LW, ls=fs.FIT_DASH, label="strokes")
+    for r in REGIONS:
+        a.plot([], [], color=fs.REGION_COLOR[r], lw=fs.LW, label=NAME[r])
+    a.set(xscale="log", yscale="log", xlabel="length $L$ (km)", ylabel="paths of length $\\geq L$")
+    b.set(xscale="log", xlabel="length $L$ (km)", ylabel="share of the length in paths $\\geq L$")
+    a.legend(frameon=False, loc="lower left")
     fs.letter(a, "a")
     fs.letter(b, "b")
     fig.savefig(path)
@@ -110,7 +116,7 @@ def geometry_figure(d, path):
         col, x = fs.REGION_COLOR[r], g[r]
         curve(a, np.array(x["s"]) / 1000, x["alpha"], col, NAME[r])
         curve(b, np.array(x["u"]) / 1000, x["cos"], col, NAME[r])
-        box = x["box"][common_class(g)]
+        box = own_class(x)
         eps = np.array(box["eps"]) / 1000
         curve(c, eps, box["D"], col)
         curve(c, eps, box["inv_alpha_cohort"], col, ls=fs.FIT_DASH, shade=BAND_ALPHA / 2)
@@ -118,7 +124,7 @@ def geometry_figure(d, path):
     at_guide(b, 0.0)
     a.set(xlabel="$s$ (km)", ylabel=r"$\alpha^*(s)$", xscale="log")
     b.set(xlabel="$u$ (km)", ylabel=r"$C(u)=\langle\cos\Delta\theta(u)\rangle$", xscale="log")
-    c.set(xlabel="$r$ (km)", ylabel=r"$D(r)$, $1/\alpha^*(s=r)$", xscale="log", xticks=[0.2, 0.5, 1.0], xticklabels=["0.2", "0.5", "1"])
+    c.set(xlabel="$r$ (km)", ylabel=r"$D(r)$, $1/\alpha^*(s=r)$", xscale="log", xticks=[0.2, 0.5, 1.0, 2.0, 4.0], xticklabels=["0.2", "0.5", "1", "2", "4"])
     c.minorticks_off()
     a.legend(frameon=False, loc="lower left")
     c.plot([], [], color="black", lw=fs.LW, label="$D(r)$, box counting")
@@ -138,9 +144,9 @@ def at_s(q, s, x):
     return f(q["value"]), (f(q["band"][0]), f(q["band"][1]))
 
 
-def common_class(g):
-    """The longest length class (m) of the box dimension that both ranges hold."""
-    return max(set(g["alps"]["box"]) & set(g["pyrenees"]["box"]), key=float)
+def own_class(x):
+    """The box dimension of the longest length class that holds at least MIN_D_PATHS paths of the range (x: its geometry)."""
+    return x["box"][max(x["box"], key=float)]
 
 
 def window_mean(d, key, setting="base"):
@@ -150,48 +156,52 @@ def window_mean(d, key, setting="base"):
 
 
 def macros(d):
-    m, c, p, g, sw = {}, d["counts"], d["paths"], d["geometry"], d["sweep"]
+    m, c, p, g = {}, d["counts"], d["paths"], d["geometry"]
     m.update(StreamKm=f"{divides.STREAM_KM2:g}", DdMinKm=f"{divides.DD_MIN_M / 1000:g}", HrMin=f"{divides.HR_MIN_M:g}", EdgeM=f"{divides.EDGE_M:g}",
-             Deflection=f"{cp.DEFLECTION:g}", DirectionM=f"{cp.DIRECTION_M:g}", SmoothM=f"{cp.SMOOTH_M:g}", StepM=f"{cp.STEP_M:g}",
-             Support=f"{cg.SUPPORT:g}", MinPaths=count(cg.MIN_PATHS), NBoot=count(g["n_boot"]), DMinKm=f"{float(common_class(g)) / 1000:g}",
-             MinDPaths=count(cg.MIN_D_PATHS), LongKm=f"{run_paths.LONG_M / 1000:g}",
+             TurnDeg=f"{cp.TURN_DEG:g}", DirectionM=f"{cp.DIRECTION_M:g}", MinPathKm=f"{cp.MIN_PATH_M / 1000:g}", SmoothM=f"{cp.SMOOTH_M:g}",
+             StepM=f"{cp.STEP_M:g}", Support=f"{cg.SUPPORT:g}", MinPaths=count(cg.MIN_PATHS), NBoot=count(g["n_boot"]), MinDPaths=count(cg.MIN_D_PATHS),
              DClasses=", ".join(f"{k / 1000:g}" for k in cg.D_CLASSES_M[:-1]) + f" and {cg.D_CLASSES_M[-1] / 1000:g}",
              CellM=f"{ridges.CELL:g}", OsmBufM=f"{divides_osm.BUF_M:g}", OsmMinCrestKm=f"{divides_osm.MIN_CREST_M / 1000:g}", OsmMinCoverM=f"{divides_osm.MIN_COVER_M:g}",
              GainHundred=num(cp.spline_gain(100.0), 2), HalfGainM=count(round(float(np.interp(0.5, [cp.spline_gain(w) for w in GAIN_GRID], GAIN_GRID)), -1)),
-             PaperDdKm=count(PAPER_DD_KM), PaperHrM=count(PAPER_HR_M), BoxShifts=count(cg.boxdim.N_OFFSETS),
-             DefStep=count(run_paths.DEFLECTIONS[1] - run_paths.DEFLECTIONS[0]), BoxRatio=count(cg.boxdim.EPS_OVER_LEN),
-             DefMin=count(min(int(k) for k in sw["pooled_one"])), DefMax=count(max(int(k) for k in sw["pooled_one"])),
-             OneChosen=percent(sw["pooled_one"][str(cp.DEFLECTION)]), OneFirst=percent(sw["pooled_one"][str(min(int(k) for k in sw["pooled_one"]))]),
-             OneLast=percent(sw["pooled_one"][str(max(int(k) for k in sw["pooled_one"]))]))
+             PaperDdKm=count(PAPER_DD_KM), PaperHrM=count(PAPER_HR_M), BoxShifts=count(cg.boxdim.N_OFFSETS), BoxRatio=count(cg.boxdim.EPS_OVER_LEN))
     for r in REGIONS:
-        n, cc, pp, x, o = NAME[r], c[r], p[r], g[r], sw[r]
-        m.update({f"Segments{n}": count(cc["segments"]), f"Selected{n}": count(cc["selected_segments"]), f"SelectedKm{n}": count(cc["selected_km"]),
-                  f"DivideKm{n}": count(cc["divide_km"]), f"EdgeSegments{n}": count(cc["edge_segments"]),
-                  f"EdgeSegmentShare{n}": percent(cc["edge_segment_share"], 2), f"EdgeKmShare{n}": percent(cc["edge_km_share"], 2),
-                  f"Paths{n}": count(pp["paths"]), f"PathsKm{n}": count(pp["km"]), f"PathsMedianKm{n}": num(pp["km_median"], 1),
-                  f"PathsNinetyKm{n}": num(pp["km_p90"], 1), f"PathsMaxKm{n}": num(pp["km_max"], 0), f"PathsUnderKm{n}": percent(pp["paths_under_1km"]),
+        n, cc, pp, x, w, st, sw = NAME[r], c[r], p[r], g[r], d["whole"][r], d["strokes"][r], d["strokes_whole"][r]
+        sel, o = cc["segment_selection"], pp["osm"]
+        m.update({f"Segments{n}": count(cc["segments"]), f"Selected{n}": count(sel["segments"]), f"SelectedKm{n}": count(sel["km"]),
+                  f"DivideKm{n}": count(cc["divide_km"]), f"EdgeSegments{n}": count(sel["edge_segments"]),
+                  f"EdgeSegmentShare{n}": percent(sel["edge_segment_share"], 2),
+                  f"Paths{n}": count(pp["paths"]), f"PathsKm{n}": count(pp["km"]), f"PathsBeforeMin{n}": count(pp["paths_before_min"]),
+                  f"PathsKmBeforeMin{n}": count(pp["km_before_min"]), f"Splits{n}": count(pp["splits"]), f"CycleChains{n}": count(pp["cycle_chains"]),
+                  f"PathsMedianKm{n}": num(pp["km_quantiles"]["50"], 1), f"PathsNinetyKm{n}": num(pp["km_quantiles"]["90"], 1),
+                  f"PathsMaxKm{n}": num(pp["km_max"], 0),
                   f"OpeningMedian{n}": num(pp["opening_median"], 2), f"EdgePaths{n}": count(pp["edge_paths"]),
                   f"EdgePathShare{n}": percent(pp["edge_path_share"], 1), f"EdgePathsKmShare{n}": percent(pp["edge_km_share"], 1),
                   f"NodataOneKm{n}": percent(pp["nodata_within_1km"], 1), f"NodataFiveKm{n}": percent(pp["nodata_within_5km"], 1),
                   f"MaskPathsShare{n}": percent(pp["mask_paths"] / pp["paths"]), f"MaskKmShare{n}": percent(pp["mask_km_share"]),
-                  f"PathsLong{n}": count(pp["paths_long"]),
-                  f"OsmKm{n}": count(o["osm_points_km"]), f"OsmCrests{n}": count(o["osm_crests"]), f"OsmCrestsLong{n}": count(o["osm_crests_long"])})
-        sc = o["by_deflection"][str(cp.DEFLECTION)]
-        m.update({f"OsmOne{n}": percent(sc["one"]), f"OsmRecall{n}": num(sc["recall"], 2), f"OsmPrecision{n}": num(sc["precision"], 2),
-                  f"OsmUncovered{n}": percent(sc["uncovered"]), f"OsmPiecesMedian{n}": num(sc["pieces_median"], 1)})
+                  f"OsmKm{n}": count(pp["osm_points_km"]), f"OsmCrests{n}": count(pp["osm_crests"]), f"OsmCrestsLong{n}": count(pp["osm_crests_long"]),
+                  f"OsmOne{n}": percent(o["one"]), f"OsmRecall{n}": num(o["recall"], 2), f"OsmPrecision{n}": num(o["precision"], 2),
+                  f"OsmUncovered{n}": percent(o["uncovered"]),
+                  f"WholeMaxKm{n}": num(w["km_max"], 0), f"WholeOsmOne{n}": percent(w["osm"]["one"]),
+                  f"WholeOsmRecall{n}": num(w["osm"]["recall"], 2),
+                  f"StrokesPaths{n}": count(st["paths"]), f"StrokesMedianKm{n}": num(st["km_median"], 1), f"StrokesMaxKm{n}": num(st["km_max"], 0),
+                  f"StrokesWholeMedianKm{n}": num(sw["km_median"], 1), f"StrokesWholeMaxKm{n}": num(sw["km_max"], 0)})
+        for k in run_paths.OVER_KM:
+            m[f"PathsOver{OVER_NAME[k]}{n}"], m[f"WholeOver{OVER_NAME[k]}{n}"] = count(pp["over_km"][str(k)]), count(w["over_km"][str(k)])
         for S in cg.S_AT_M:
             if S <= x["s"][-1]:
                 est(m, f"Alpha{n}{S_NAME[S]}", *at_s(x["alpha"], np.array(x["s"]), S))
+        m[f"AlphaEndKm{n}"] = num(x["s"][-1] / 1000, 1)
         for S in cg.U_AT_M:
             est(m, f"Cos{n}{S_NAME[S]}", *at_s(x["cos"], np.array(x["u"]), S))
-        box = x["box"][common_class(g)]
+        box = own_class(x)
         eps = np.array(box["eps"])
         m[f"DPaths{n}"] = count(box["paths"])
-        for S in cg.D_AT_M:
-            if eps[0] <= S <= eps[-1]:
-                est(m, f"D{n}{S_NAME[S]}", *at_s(box["D"], eps, S))
-                est(m, f"InvAlpha{n}{S_NAME[S]}", *at_s(box["inv_alpha_cohort"], eps, S))
-        m[f"DEnd{n}"] = count(eps[-1])
+        m[f"DClassKm{n}"] = count(max(float(k) for k in x["box"]) / 1000)
+        m[f"DEndKm{n}"] = num(eps[-1] / 1000, 1)
+        for S in cg.D_AT_M + (eps[-1],):
+            name = S_NAME.get(S, "End")
+            est(m, f"D{n}{name}", *at_s(box["D"], eps, S))
+            est(m, f"InvAlpha{n}{name}", *at_s(box["inv_alpha_cohort"], eps, S))
         a = np.array(x["alpha_noedge"])
         m[f"AlphaNoEdge{n}TenKm"] = num(float(np.interp(np.log(1e4), np.log(x["s"][:len(a)]), a)), 2)
     base, old = (window_mean(d, ("precision", "recall", "km"), k) for k in ("base", "old"))
@@ -204,18 +214,19 @@ def macros(d):
 
 def table(m):
     row = lambda label, key: f"{label} & {m[key + 'Alps']} & {m[key + 'Pyrenees']} \\\\"
-    rows = [row("divide segments", "Segments"), row("selected segments", "Selected"), row("selected length (km)", "SelectedKm"),
-            row("selected segments at the data edge", "EdgeSegmentShare"),
+    dpaths = " & ".join(f"{m['DPaths' + n]} ($\\geq{m['DClassKm' + n]}$~km)" for n in ("Alps", "Pyrenees"))
+    rows = [row("divide segments", "Segments"), row("selected segments ($d_d$, HR)", "Selected"), row("selected length (km)", "SelectedKm"),
             "\\midrule",
             row("OSM crests of at least \\crOsmMinCrestKm~km", "OsmCrestsLong"), row("of them in exactly one path", "OsmOne"),
             row("recall of the OSM crests", "OsmRecall"), row("precision (a lower bound)", "OsmPrecision"),
             "\\midrule",
             row("crest paths", "Paths"), row("total length (km)", "PathsKm"), row("median length (km)", "PathsMedianKm"),
-            row("90th percentile (km)", "PathsNinetyKm"), row("longest (km)", "PathsMaxKm"), row("median opening", "OpeningMedian"),
-            row("paths touching the data edge", "EdgePathShare"), row("paths of at least \\crLongKm~km", "PathsLong"), row("paths of at least \\crDMinKm~km (for $D$)", "DPaths")]
+            row("90th percentile (km)", "PathsNinetyKm"), row("longest (km)", "PathsMaxKm"),
+            *[row(f"paths of at least {k}~km", "PathsOver" + OVER_NAME[k]) for k in run_paths.OVER_KM], row("median opening", "OpeningMedian"),
+            row("splits at a turn", "Splits"), row("paths touching the data edge", "EdgePathShare"), f"paths for $D$ & {dpaths} \\\\"]
     return "\n".join(["\\begin{table}[H]", "\\centering\\small",
-                      "\\caption{The crests of the two ranges: divide network, test against OpenStreetMap, crest paths. The OSM test is on "
-                      "the whole range, at a maximum deflection of \\crDeflection~deg; the precision is a lower bound, the OSM crests being incomplete.}",
+                      "\\caption{The crests of the two ranges: divide network, test against OpenStreetMap, crest paths of at least \\crMinPathKm~km. "
+                      "The OSM test is on the whole range; the precision is a lower bound, the OSM crests being incomplete.}",
                       "\\label{tab:crests}", "\\begin{tabular}{lcc}", "\\toprule", " & Alps & Pyrenees \\\\", "\\midrule", *rows, "\\bottomrule",
                       "\\end{tabular}", "\\end{table}", ""])
 
@@ -240,7 +251,7 @@ def main():
     fs.apply(8)
     FIGURES.mkdir(exist_ok=True)
     map_figure(d, FIGURES / "crests_map.pdf")
-    deflection_figure(d, FIGURES / "crests_deflection.pdf")
+    lengths_figure(d, FIGURES / "crests_lengths.pdf")
     geometry_figure(d, FIGURES / "crests_geometry.pdf")
     m = macros(d)
     assert all(k.isalpha() for k in m), [k for k in m if not k.isalpha()]

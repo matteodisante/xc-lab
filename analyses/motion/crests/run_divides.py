@@ -1,11 +1,13 @@
-"""The divide network of a whole range (every department box of geo.REGIONS) at 25 m, selected by d_d and HR.
+"""The divide network of a whole range (every department box of geo.REGIONS) at 25 m: every segment with its d_d and HR.
 
     common/memguard.sh 3 uv run python -m analyses.motion.crests.run_divides <alps|pyrenees>
 
-The DEM ends at the edge of the BD ALTI tiles (in places beyond the national border): the segments within EDGE_M of a cell
-without data or of the border of the mosaic are flagged (d_d is not reliable there) and kept. Writes, into `divides.network_folder()`: divides_<region>.npz (the sides of
-the selected segments: e corner pairs, seg segment of each side, edge flag; per segment dd, hr, length, edge, and the grid
-origin), mask_<region>.npz (mountain area and share of cells with data on 1 km cells), counts_<region>.json and PARAMETERS.md.
+The DEM ends at the edge of the BD ALTI tiles (in places beyond the national border): the sides within EDGE_M of a cell
+without data or of the border of the mosaic are flagged (the network is cut there and d_d is not reliable) and kept. Nothing is
+selected here: crest_paths.py builds the strokes of the whole network and selects whole strokes. Writes, into
+`divides.network_folder()`: divides_<region>.npz (e corner pairs of every side, seg segment of each side, edge flag; per segment
+dd, hr, length; the grid origin), mask_<region>.npz (mountain area and share of cells with data on 1 km cells),
+counts_<region>.json (also the segments that a selection by segment, d_d and HR, would keep) and PARAMETERS.md.
 """
 
 import argparse
@@ -19,13 +21,14 @@ from analyses.motion.crests import divides, geo, mountains, ridges
 
 
 def counts(net, keep, edge_seg, z):
-    """Numbers of the run: cells, divides, segments, the selection and its share at the data edge."""
+    """Numbers of the run: cells, divides, segments, and what a selection by segment (DD_MIN_M, HR_MIN_M) keeps."""
     km = net.length / 1e3
     return {"cells": int(z.size), "cells_with_data": int(np.isfinite(z).sum()), "segments": int(net.nseg),
             "closed_chains": int((net.ends[:, 0] < 0).sum()), "divide_km": float(km.sum()),
-            "selected_segments": int(keep.sum()), "selected_km": float(km[keep].sum()),
             "edge_segments": int(edge_seg.sum()), "edge_segment_share": float(edge_seg.mean()),
-            "edge_km_share": float(km[keep][edge_seg].sum() / km[keep].sum())}
+            "segment_selection": {"segments": int(keep.sum()), "km": float(km[keep].sum()),
+                                  "edge_segments": int(edge_seg[keep].sum()), "edge_segment_share": float(edge_seg[keep].mean()),
+                                  "edge_km_share": float(km[keep][edge_seg[keep]].sum() / km[keep].sum())}}
 
 
 def write_parameters(folder):
@@ -39,14 +42,15 @@ outside the tiles or has no data is NaN. Flats and depressions: priority flood (
 | Parameter | Value |
 |---|---|
 | stream threshold | {divides.STREAM_KM2:g} km2 ({ridges.valley_cells(divides.STREAM_KM2)} cells) |
-| divide distance d_d, at the end of a segment | at least {divides.DD_MIN_M:g} m |
-| median hillslope relief HR of a segment | at least {divides.HR_MIN_M:g} m |
 | data edge | a side with a corner within {divides.EDGE_M:g} m of no data or of the border is flagged, kept |
 
-Files, per region: `divides_<region>.npz` (sides of the selected segments: `e` corner pairs, corner id r * (w + 1) + c, `seg`,
-`edge`; per segment `dd`, `hr`, `length`, `edge`; `w`, `x0`, `y0`: width of the grid and Lambert-93 centre of cell (0, 0), x =
-x0 - 12.5 + 25 * (id % (w + 1)), y = y0 + 12.5 - 25 * (id // (w + 1))), `mask_<region>.npz` (`mask`, `data` the share of cells with data, on 1 km cells, rows go
-south; `left`, `top` its west and north edges), `counts_<region>.json`.
+d_d and HR are those of every segment of the whole network; the selection (d_d {divides.DD_MIN_M:g} m, HR {divides.HR_MIN_M:g} m) is made on
+whole strokes by `crest_paths.py`.
+
+Files, per region: `divides_<region>.npz` (`e` corner pairs of every side, corner id r * (w + 1) + c, `seg` the segment of each side,
+`edge` flag per side; per segment `dd`, `hr`, `length`; `w`, `x0`, `y0`: width of the grid and Lambert-93 centre of cell (0, 0), x =
+x0 - 12.5 + 25 * (id % (w + 1)), y = y0 + 12.5 - 25 * (id // (w + 1))), `mask_<region>.npz` (`mask`, `data` the share of cells with
+data, on 1 km cells, rows go south; `left`, `top` its west and north edges), `counts_<region>.json`.
 """)
 
 
@@ -65,16 +69,14 @@ def run(region):
     e, hr, diag = divides.extract(z)
     print(f"{len(e)} divide sides, {time.time() - t0:.0f} s", flush=True)
     net = divides.network(e, w, ridges.CELL, hr, diag)
-    keep, sides = divides.select(net)
-    es = e[sides]
-    edge = divides.at_edge(z, es)
-    used, seg = np.unique(net.seg[sides], return_inverse=True)  # the selected segments, numbered from 0
-    edge_seg = np.zeros(len(used), bool)
-    edge_seg[seg[edge]] = True
+    keep, _ = divides.select(net)  # what a selection by segment would keep: counted, not applied
+    edge = divides.at_edge(z, e)
+    edge_seg = np.zeros(net.nseg, bool)
+    edge_seg[net.seg[edge]] = True
     res = counts(net, keep, edge_seg, z)
     res.update(sides=int(len(e)), seconds=time.time() - t0, peak_gb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**30)
-    np.savez_compressed(folder / f"divides_{region}.npz", e=es.astype(np.int64), seg=seg, edge=edge, dd=net.dd[used], hr=net.hr[used],
-                        length=net.length[used], seg_edge=edge_seg, w=w, x0=x0, y0=y0)
+    np.savez_compressed(folder / f"divides_{region}.npz", e=e, seg=net.seg.astype(np.int32), edge=edge, dd=net.dd, hr=net.hr,
+                        length=net.length, w=w, x0=x0, y0=y0)
     (folder / f"counts_{region}.json").write_text(json.dumps(res, indent=1))
     write_parameters(folder)
     print(json.dumps(res), flush=True)

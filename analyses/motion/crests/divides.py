@@ -226,8 +226,8 @@ def network(e, w, cell=ridges.CELL, hr=None, diag=None):
 
 
 def network_folder():
-    """Cache folder of the divide network, named by its constants."""
-    return CACHE / f"bdalti25_stream{STREAM_KM2:g}_dd{DD_MIN_M:g}_hr{HR_MIN_M:g}"
+    """Cache folder of the divide network of the whole range, named by its constant (the stream threshold)."""
+    return CACHE / f"bdalti25_stream{STREAM_KM2:g}"
 
 
 def at_edge(z, e, edge_m=EDGE_M, cell=ridges.CELL):

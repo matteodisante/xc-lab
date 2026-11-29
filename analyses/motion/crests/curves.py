@@ -285,6 +285,17 @@ def _strokes(cv, off, partner):
     return out[:m], so[:k + 1]
 
 
+def chains_of(a, b, n):
+    """Chains of the graph with n vertices and edges (a, b): the vertex ids and offsets of the maximal paths through vertices of
+    degree two, which end at vertices of degree one, three or four, and the same for the closed loops with no such vertex."""
+    nbr, deg = _graph(np.asarray(a, np.int32), np.asarray(b, np.int32), n)
+    cv, off = _chains(nbr, deg)
+    seen = np.zeros(n, bool)
+    seen[cv] = True
+    lv, lo = _loops(nbr, deg, seen)
+    return cv, off, lv, lo
+
+
 def strokes(a, b, xy, prune_edges=PRUNE_EDGES, max_deflection=MAX_DEFLECTION, direction_m=DIRECTION_M):
     """Strokes of the network with edges (a, b) between vertices (rows of xy, metres).
     Returns the vertex ids of the strokes and their offsets."""
