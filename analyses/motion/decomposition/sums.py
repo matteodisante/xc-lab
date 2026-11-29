@@ -39,15 +39,15 @@ def histogram(a):
     return np.bincount(np.clip(k, 0, N_BINS - 1), minlength=N_BINS)
 
 
-def piece_sums(objects, v):
-    """The sums of a piece at every lag of LAGS (zeros past the piece):
+def piece_sums(objects, v, names=OBJECTS):
+    """The sums of a piece, for the objects `names` of the dict `objects`, at every lag of LAGS (zeros past the piece):
     n (n_lags), sum2 (objects, n_lags), sumq (objects, Q, n_lags), hist (objects, HIST_TAUS, N_BINS)."""
-    n_fixes = len(objects["clock"])
+    n_fixes = len(objects[names[0]])
     n = np.where(LAGS <= n_fixes - 1, n_fixes - LAGS, 0)
-    sum2 = np.zeros((len(OBJECTS), len(LAGS)))
-    sumq = np.zeros((len(OBJECTS), len(Q), len(LAGS)))
-    hist = np.zeros((len(OBJECTS), len(HIST_TAUS), N_BINS), np.int64)
-    for i, name in enumerate(OBJECTS):
+    sum2 = np.zeros((len(names), len(LAGS)))
+    sumq = np.zeros((len(names), len(Q), len(LAGS)))
+    hist = np.zeros((len(names), len(HIST_TAUS), N_BINS), np.int64)
+    for i, name in enumerate(names):
         x = objects[name]
         for j in np.flatnonzero(n > 0):
             d = increments(x, int(LAGS[j]))

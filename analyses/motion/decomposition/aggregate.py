@@ -84,16 +84,17 @@ def cells(meta, block):
     return twoway.cell_codes(pilot, np.unique(block, return_inverse=True)[1])
 
 
-def stream(files, cell, cohort_cells, cohort_s=COHORT_S, support=SUPPORT, n_cells=None):
+def stream(files, cell, cohort_cells, cohort_s=COHORT_S, support=SUPPORT, n_cells=None, n_objects=len(OBJECTS), load=np.load):
     """One pass over the chunks (`cell`: the cell of each piece in their order, -1 for a piece left out; `n_cells`: the
-    number of cells, by default one past the largest code). Returns
+    number of cells, by default one past the largest code; `n_objects`: the objects of the sums; `load`: file -> chunk
+    arrays). Returns
       M       (cells, columns): per cell, F the sum over the pieces of their MSD at the first lag, NF their number, and for
               every step k the sums at lag k (A) and k + 1 (B) over the pieces that reach k + 1, per object;
       Mc      (cohort cells, columns): per cohort cell, their number and the sum of the per-piece mean of |d / v|^q at
               every lag up to cohort_s, per object and q;
       hist    (objects, HIST_TAUS, bins): sum over the cohort pieces of their histograms, each normalised to 1;
       pieces, flights  at every lag: those that enter it (T >= lag / support)."""
-    K, O, Q = len(LAGS), len(OBJECTS), len(sums.Q)
+    K, O, Q = len(LAGS), n_objects, len(sums.Q)
     Lz = int((LAGS <= cohort_s).sum())
     n_cells = n_cells or cell.max() + 1
     M = np.zeros((n_cells, O + 1 + 2 * (K - 1) * O))
@@ -103,7 +104,7 @@ def stream(files, cell, cohort_cells, cohort_s=COHORT_S, support=SUPPORT, n_cell
     cohort_index[cohort_cells] = np.arange(len(cohort_cells))
     pieces, flights, start = np.zeros(K, int), np.zeros(K, int), 0
     for f in files:
-        z = np.load(f)
+        z = load(f)
         c = cell[start:start + len(z["flight_id"])]
         start += len(c)
         rows = np.flatnonzero(c >= 0)
@@ -169,10 +170,10 @@ def local_weights(lags):
     return np.array(rows)
 
 
-def chain(R, flights, min_flights=MIN_FLIGHTS):
+def chain(R, flights, min_flights=MIN_FLIGHTS, n_objects=len(OBJECTS)):
     """log10 MSD* of the rows of R, (rows, lags, objects), up to the last lag that keeps min_flights flights: the first
     lag, then each step is added as the ratio of the sums of its two lags on the pieces that reach the second."""
-    O = len(OBJECTS)
+    O = n_objects
     K = len(flights)
     rows = len(R)
     A = R[:, O + 1:O + 1 + (K - 1) * O].reshape(rows, K - 1, O)
@@ -185,10 +186,10 @@ def chain(R, flights, min_flights=MIN_FLIGHTS):
     return np.cumsum(np.concatenate([first[:, None], step], axis=1), axis=1)
 
 
-def structure(Rc, cohort_s=COHORT_S):
+def structure(Rc, cohort_s=COHORT_S, n_objects=len(OBJECTS)):
     """zeta(q) and log10 S_q of the rows of Rc: (rows, objects, q) and (rows, objects, q, lags), on the lags from
     H_START_S to cohort_s."""
-    O, Q = len(OBJECTS), len(sums.Q)
+    O, Q = n_objects, len(sums.Q)
     Lz = (Rc.shape[1] - 1) // (O * Q)
     with np.errstate(divide="ignore", invalid="ignore"):
         log_s = np.log10(Rc[:, 1:].reshape(len(Rc), O, Q, Lz) / Rc[:, [0]][:, :, None, None])
