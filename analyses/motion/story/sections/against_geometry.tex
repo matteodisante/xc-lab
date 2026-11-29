@@ -1,103 +1,47 @@
 \section{Flights against crests: geometry}\label{sec:against-geometry}
 
-Q5. The routes of Sec.~\ref{sec:decomposition} against the crest paths of Sec.~\ref{sec:crests}, both in arc length: no clock.
+\storyQ{Q5}{Do the routes have the same geometry as the crests (bend, direction memory, $D$), and how much of the bend do the
+crests explain? The crest paths are built, and the decomposition left the route as the part that makes the motion. If pilots
+follow the terrain, their routes should look like crest paths.}
 
-\begin{step}
-\Q Do the routes have the same geometry as the crests (bend, direction memory, $D$), and how much of the bend do the crests
-  explain?
-\Tool The route $R(s)$ of every piece (\agPieces{} pieces of \agFlights{} flights) against the crest paths (\agCrestPaths{} paths
-  of the Alps and the Pyrenees, Sec.~\ref{sec:crests}), both in arc length $s$: $\alpha^*(s)$, the chained $\mathrm{MSD}^*$ of
-  Sec.~\ref{sec:decomposition} with the lag $s$ in place of $\tau$, and the direction memory $C(u)=\langle\cos\Delta\theta(u)\rangle$
-  of Sec.~\ref{sec:memory}. Both ranges pooled, and each range (a route belongs to the range whose mask holds most of it).
-\Why The route and the crest path hold topology only. A route is the glides and the break chords of a piece, without its
-  clock; a crest path has no clock either. Their difference is the shape of the path.
-\Tool Routes and crest paths resampled every \agStepM~m of arc length.
-\Why The arc length depends on the resolution; one step for both makes $\alpha^*(s)$, $C(u)$ and $D$ comparable.
-\Tool The lags from $s=\agSMinM$~m to $s_\mathrm{max}$.
-\Why \agSMinM~m is the cut-off of the crest spline: below it the shape of a crest path is set by the smoothing, not by the
-  terrain.
-\Tool A piece (a route or a crest path) enters the lag $s$ when its length is at least $s/\agSupport$, and a lag is kept while at
-  least \agMinEnter{} flights (routes) or crest paths enter it. $s_\mathrm{max}$ is the last lag kept by both: \agSMaxKmPooled~km
-  for both ranges, \agSMaxKmAlps~km in the Alps and \agSMaxKmPyrenees~km in the Pyrenees. Bands: 90\%, \agNBoot{} draws; the routes
-  by pilot and block (Sec.~\ref{sec:data}), the crest paths by resampling the paths with replacement.
-\Why As in Sec.~\ref{sec:decomposition}. The crest paths set $s_\mathrm{max}$: they are few and short, the routes are far longer.
-\Tool The share of the bend explained by the crests, $(1-\alpha^*_\mathrm{crest}(s))/(1-\alpha^*_\mathrm{route}(s))$, at 1, 3 and
-  10~km and at $s_\mathrm{max}$. Its band comes from the draws of the routes and of the crest paths together: the draw $i$ of the
-  routes with the draw $i$ (mod \agNBoot) of the crest paths.
-\Why $1-\alpha^*$ is how far a path departs from a straight line ($\alpha^*=1$). The ratio is 1 when the crest paths bend as the
-  routes do, below 1 when the routes bend more. It is noisy at short $s$, where both $1-\alpha^*$ are small.
-\Tool The fractal dimension, as a secondary quantity: the local $D(r)$ by box counting on the routes of at least \agClassKm~km
-  (\agRoutesOver{} routes of \agRoutesOverFlights{} flights; the box sizes from \agEpsMinM~m to \agEpsClassKm~km, and to \agEpsLongKm~km on the
-  \agRoutesSixtyFourOver{} routes of at least \agClassLongKm~km) against the crest paths of at least \agCrestClassAlpsKm~km in the Alps
-  (\agCrestBoxPathsAlps) and of at least \agCrestClassPyreneesKm~km in the Pyrenees (\agCrestBoxPathsPyrenees). The same curves give $1/\alpha^*(s=r)$, and $D(r)$ is checked against it scale by scale.
-\Why For a self-similar curve $D=1/H_s$, with $H_s$ the exponent in arc length: the polymer relation $D_f=1/\nu$ for $R\propto
-  N^\nu$ (de~Gennes 1979 \cite{degennes}), so $D$ adds nothing to $H_s$. It serves the language of the comparisons with the
-  literature, and as a check of self-similarity.
-\Why $H_s$ in arc length, not in time: $D$ belongs to the curve, not to the way it is flown.
-\Why Not one $D$. For a correlated random walk $D$ changes with the scale (1 below the persistence length, 2 above), and a single
-  $D$ is a poor measure of such paths (Turchin 1996 \cite{turchin}; Benhamou 2004 \cite{benhamou}).
-\Tool Box counting, not the divider. The divider walks the curve in order with a ruler of opening $r$, $L(r)\propto r^{1-D}$;
-  box counting covers the plane with squares of side $r$ and counts those touched, $N(r)\propto r^{-D}$, the points only.
-\Why A ruler step is a chord $r$ whose arc scales as $r^{1/H_s}$, so the divider measures $1/H_s$, which $\alpha^*$ already gives.
-  Box counting is the independent estimate.
-\Tool The gyration tensor of the stretches of arc length $s$ (Appendix~\ref{app:gyration}): the ratio $\lambda_2/\lambda_1$ of its
-  eigenvalues, from $s=\agGyrationSMinM$~m to \agGyrationMaxKmPooled~km, and the slopes of $\lambda_1$ and $\lambda_2$ against $s$,
-  which are $2H_\parallel$ and $2H_\perp$.
-\Why A constant $\lambda_2/\lambda_1$ means a self-similar path, with $D=1/H_s$; a changing one means a self-affine path
-  (Mandelbrot 1985 \cite{mandelbrot}), and the two slopes say how.
-\Why The tensor and not the chord from start to end of the stretch. The chord rests on two points, and on a stretch that turns
-  back (a turn point, a crest bending as an arc) it is short and its direction arbitrary. The tensor uses every point and takes its
-  axes from the data, at the same cost.
-\Res
-  \begin{itemize}
-  \item Main figure: Fig.~\ref{fig:ag-geometry}.
-  \item The box dimension against $1/\alpha^*$: Fig.~\ref{fig:ag-dimension}.
-  \item The shape of the stretches: Fig.~\ref{fig:ag-gyration}.
-  \end{itemize}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{against_geometry.pdf}
-  \caption{Routes and crest paths in arc length, 90\% bands. (a) $\alpha^*(s)$ and (b) $C(u)$, both ranges pooled, up to
-  $s_\mathrm{max}=\agSMaxKmPooled$~km. (c) The share of the bend explained, $(1-\alpha^*_\mathrm{crest})/(1-\alpha^*_\mathrm{route})$.
-  (d, e) $\alpha^*(s)$ in the Alps (\agCrestPathsAlps{} crest paths, \agPiecesAlps{} routes) and in the Pyrenees
-  (\agCrestPathsPyrenees{} crest paths, \agPiecesPyrenees{} routes). (f) The share explained in each range. Grey lines at 1.}
-  \label{fig:ag-geometry}
-  \end{figure}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{against_dimension.pdf}
-  \caption{The local box dimension $D(r)=-\mathrm d\log N/\mathrm d\log r$, $N(r)$ the squares of side $r$ that hold a point (solid, 90\% band) and $1/\alpha^*(s=r)$ of the same curves (dashed). (a) Routes of at
-  least \agClassKm~km. (b) Crest paths: the Alps of at least \agCrestClassAlpsKm~km, the Pyrenees of at least \agCrestClassPyreneesKm~km;
-  dotted, $D(r)$ of the routes.}
-  \label{fig:ag-dimension}
-  \end{figure}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{against_gyration.pdf}
-  \caption{The gyration tensor of the stretches of arc length $s$, both ranges pooled, 90\% bands. (a) $\lambda_2/\lambda_1$ of the
-  routes and of the crest paths. (b, c) $\lambda_1$ and $\lambda_2$ of the routes and of the crest paths, with the power laws fitted
-  from \agGyrationSMinM{} m to \agSplitKm{} km and from \agSplitKm{} km to the last stretch (dotted).}
-  \label{fig:ag-gyration}
-  \end{figure}
-\Obs From 3 to 10~km the routes and the crest paths have the same geometry: $\alpha^*$ is \agRouteAlphaThreeKmPooled{}
-  and \agCrestAlphaThreeKmPooled{} at 3~km, \agRouteAlphaTenKmPooled{} and \agCrestAlphaTenKmPooled{} at 10~km, and the
-  crests explain the whole bend (share \agShareThreeKmPooled{} and \agShareTenKmPooled) (Fig.~\ref{fig:ag-geometry}).
-\Obs Below 3~km the routes bend more than the crests: share \agShareOneKmPooled{} at 1~km. A route is a crest plus
-  small turns of its own (the moves between thermals). Above 10~km the crests stay straighter: share
-  \agShareSMaxPooled{} at \agSMaxKmPooled~km, where the routes also turn back.
-\Obs The direction memory says the same: $C$ of routes and crests is \agRouteCOneKmPooled{} and
-  \agCrestCOneKmPooled{} at 1~km, \agRouteCTenKmPooled{} and \agCrestCTenKmPooled{} at 10~km.
-\Obs For the crests $D(r)$ and $1/\alpha^*$ agree from 1~km. For the routes the box dimension stays a little above:
-  \agRouteDOneKm{} against \agRouteInvAlphaOneKm{} at 1~km, \agRouteDFourKm{} against \agRouteInvAlphaFourKm{} at 4~km
-  (Fig.~\ref{fig:ag-dimension}). Box counting sees every point of the plane the route covers, $\alpha^*$ only the
-  displacement, so small wiggles weigh more in $D$.
-\Obs The shape ratio $\lambda_2/\lambda_1$ of the gyration tensor rises with the stretch: from \agRouteRatioOneKm{}
-  at 1~km to \agRouteRatioTenKm{} at 10~km for the routes, from \agCrestRatioOneKm{} to \agCrestRatioTenKm{} for the
-  crests (Fig.~\ref{fig:ag-gyration}). The paths are almost straight lines at short scales and widen with the scale:
-  neither self-similar (constant ratio) nor self-affine in Mandelbrot's sense (falling ratio), but a crossover from a
-  straight line towards a random walk (Appendix~\ref{app:gyration}).
-\Home Between 3 and 10~km a route has the geometry of a crest path. The crests explain the bend of the routes at those
-  scales.
-\Home Below 3~km the pilot adds turns of their own; above 10~km the crests are straighter than the routes.
-\Home No single $D$ describes either curve: both cross over from a line to a random walk, and $D$ grows with the scale.
-\end{step}
+\paragraph{What we did.} We put the routes of Sec.~\ref{sec:decomposition} next to the crest paths of Sec.~\ref{sec:crests},
+both in arc length, so that no clock enters. The route $R(s)$ of every piece (\agPieces{} pieces of \agFlights{} flights) holds
+the glides and the break chords without their clock, and a crest path has no clock either. Their difference is the shape of the
+path. We resample both every \agStepM~m of arc length, because the arc length depends on the resolution. We measure
+$\alpha^*(s)$, the chained $\mathrm{MSD}^*$ of Sec.~\ref{sec:decomposition} with the lag $s$ in place of $\tau$, on the lags from
+\agSMinM~m to $s_\mathrm{max}$, the last lag kept for both, and the direction memory $C(u)=\langle\cos\Delta\theta(u)\rangle$,
+for both ranges pooled and for each range. To say how much of the bend the crests explain, we take the ratio
+$(1-\alpha^*_\mathrm{crest}(s))/(1-\alpha^*_\mathrm{route}(s))$ at 1, 3 and 10~km and at $s_\mathrm{max}$, because
+$1-\alpha^*$ is how far a path departs from a straight line. The ratio is 1 when the crest paths bend as the routes do.
+
+As secondary quantities we measure the dimension $D(r)$ by box counting on the routes and compare it with $1/\alpha^*(s=r)$,
+because $D=1/H_s$ for a self-similar curve; and the gyration tensor of the stretches of arc length $s$, because the ratio
+$\lambda_2/\lambda_1$ of its eigenvalues tells a self-similar path from a self-affine one (Appendix~\ref{app:gyration}).
+
+\paragraph{What we see.} Panels (a) and (b) of Fig.~\ref{fig:ag-geometry} compare the exponent and the memory. From 3 to
+10~km the routes and the crest paths have the same geometry: $\alpha^*$ is \agRouteAlphaThreeKmPooled{} and
+\agCrestAlphaThreeKmPooled{} at 3~km, \agRouteAlphaTenKmPooled{} and \agCrestAlphaTenKmPooled{} at 10~km, and the crests
+explain the whole bend (share \agShareThreeKmPooled{} and \agShareTenKmPooled, panel c). Below 3~km the routes bend more than
+the crests, with share \agShareOneKmPooled{} at 1~km: a route is a crest plus small turns of its own, the moves between
+thermals. Above 10~km the crests stay straighter, with share \agShareSMaxPooled{} at \agSMaxKmPooled~km, where the routes also
+turn back. Panels (d) to (f) show each range. The direction memory says the same as the exponent, and its numbers are in
+Appendix~\ref{app:ch-geometry}. There the box dimension and the gyration tensor show that no single $D$ describes either curve:
+the shape of the stretches goes from a straight line towards a random walk as the scale grows.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{against_geometry.pdf}
+\caption{Routes and crest paths in arc length, 90\% bands. (a) $\alpha^*(s)$ and (b) $C(u)$, both ranges pooled, up to
+$s_\mathrm{max}=\agSMaxKmPooled$~km. (c) The share of the bend explained, $(1-\alpha^*_\mathrm{crest})/(1-\alpha^*_\mathrm{route})$.
+(d, e) $\alpha^*(s)$ in the Alps (\agCrestPathsAlps{} crest paths, \agPiecesAlps{} routes) and in the Pyrenees
+(\agCrestPathsPyrenees{} crest paths, \agPiecesPyrenees{} routes). (f) The share explained in each range. Grey lines at 1.}
+\label{fig:ag-geometry}
+\end{figure}
+
+\begin{takehome}
+\Th Between 3 and 10~km a route has the geometry of a crest path, and the crests explain the bend of the routes at those
+scales. Below 3~km the pilot adds turns of their own, and above 10~km the crests are straighter than the routes. No single $D$
+describes either curve: both cross over from a line to a random walk, and $D$ grows with the scale.
+\end{takehome}
+
+The geometry agrees, but it says nothing about where the flights are. We ask next whether they follow the crests.

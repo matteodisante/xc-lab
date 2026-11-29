@@ -3,8 +3,9 @@
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
 **Where we are** (final status, 2026-11-29): all steps done, Q1 to Q10 answered. The note is `story/motion_story.pdf`
-(44 pages; `story/motion_story.tex` and `story/sections/*.tex`), with a clarity pass on the definitions, the Tool/Why lines and
-the captions. The decisions taken on the way are recorded in the sections of this plan. Scripts, outputs and caches:
+(48 pages; `story/motion_story.tex` and `story/sections/*.tex`), rewritten as a story on 2026-11-29: a page of story, then
+one section per step with four paragraphs (Question, What we did, What we see, Take home) and one appendix of choices and
+checks per section. The decisions taken on the way are recorded in the sections of this plan. Scripts, outputs and caches:
 [`README.md`](README.md).
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.

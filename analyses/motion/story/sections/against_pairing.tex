@@ -1,105 +1,75 @@
 \section{Flights against crests: following and the clock}\label{sec:against-pairing}
 
-Q6, Q7. First the routes against the crest paths in the plane (distance, hold, pull), then the clock of the flights on the crest
-paths. Same routes and crest paths as in Sec.~\ref{sec:against-geometry}.
+\storyQ{Q6, Q7}{Do the flights follow the crests: how close, for how long, with a pull towards them? A ball on the crests with
+the clock of the real flights: is it the observed motion? The routes bend like the crests, which leaves open whether they lie
+along them, and whether the terrain, with the clock of a flight, gives its motion.}
 
-\begin{step}
-\Q Do the flights follow the crests: how close, for how long, with a pull towards them?
-\Q A ball on the crests with the clock of the real flights: is it the observed motion?
-\Tool The nearest crest. Each point of the route $R(s)$ of every piece (\apPieces{} pieces of \apFlights{} flights, resampled every
-  \apStepM~m of arc length) is paired with the nearest point of the crest paths of its range (Sec.~\ref{sec:crests}; a route belongs
-  to the range whose mask holds most of it): a KD-tree on the crest points, horizontal distance. The signed distance $d(s)$ is
-  positive on the left of the direction of the crest path.
-\Why The distance to the nearest crest is what a flight that follows a crest keeps small. The direction of a crest path is arbitrary,
-  so the sign says on which side of one path the route is, not on which side of the range.
-\Tool The distribution of $|d|$ over the points of the routes (every point of route weighs the same), its quantiles, and the shares of
-  the route within 250~m, 500~m and 1~km of a crest; the share of the route whose nearest path is at least \apLongPathKm~km long.
-\Why The shares say how close; the long paths, of at least \apLongPathKm~km, are the trunks of the main crests (Sec.~\ref{sec:crests}).
-\Tool The hold: the arc length of route over which the nearest path stays the same, from one switch of path to the next. A switch
-  that lasts less than \apHoldMinM~m is ignored: the run joins the one before it. The first and the last run end at the ends of the
-  route, not at a switch, and are not counted.
-\Why Where two paths are almost equally near, the nearest path flips back and forth along tens of metres without the route changing
-  crest. \apHoldMinM~m is our choice: twice the cut-off of the crest spline (\crSmoothM~m).
-\Tool The pull: $E[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\,]$ with $\Delta s=\apPullDsKm$~km, in the bins of $|d(s)|$ of
-  Fig.~\ref{fig:ap-pairing}c, for the routes and for a null route made from each of them: the route turned by a random angle about
-  its centroid and moved so that its centroid is a random point of the mask of its range, kept when at least \apMinMask{} of it lies
-  inside the mask (up to \apMaxTries{} tries; \apNoNullPieces{} routes, \apNoNullLengthShare{} of the route length, have no null and are left
-  out of the comparison). \apNNull{} nulls per route, the second only to see whether the first is enough.
-\Why $|d|$ is bounded below by 0 and, in the mountains, above by the spacing of the crests, so $E[\Delta|d|\mid|d|]$ is positive near
-  a crest and negative far from it for any path. Only the difference between the routes and their nulls, which have the same shape
-  and size, shows a pull.
-\Tool Crest + clock. The clock $S(t)$ of a piece (Sec.~\ref{sec:decomposition}: glides at their real speed, breaks along their chord) applied to a crest
-  path $P$ of the same range at least as long as its route, $X_c(t)=P(S(t))$. \apDraws{} draws per piece of (path, start, direction):
-  the path uniform among the paths of at least $L=S(T)$, the start uniform where the remaining length is at least $L$, the direction at
-  random. The sums of the per-piece increments are averaged over the draws.
-\Why The same clock on another topology: route + clock and crest + clock differ only in the path they follow, so the change of
-  $\alpha^*$ between them is the effect of the topology. The path is uniform among the long enough ones so that a long trunk does not
-  weigh more than a short crest. \apDraws{} draws average the choice of the path, the start and the direction; their number is our choice.
-\Tool The estimators of Sec.~\ref{sec:decomposition} on the three objects flight, route + clock and crest + clock: the chained
-  $\mathrm{MSD}^*$ and $\alpha^*(\tau)$ with one weight per piece, a piece entering the lag $\tau$ when $T\ge\tau/\apClockSupport$, a lag kept while
-  at least \apClockMinFlights{} flights enter it; $H$ on the lags from \apWindowStart{} to \apWindowEnd~s; $\zeta(q)$ on the
-  \apClockCohortPieces{} pieces of at least \apCohortSeconds~s. The error of an object as a share of the observed exponent,
-  $(\alpha^*_\mathrm{model}-\alpha^*_\mathrm{flight})/\alpha^*_\mathrm{flight}$, lag by lag, and the effect of the topology
-  $(\alpha^*_\mathrm{crest+clock}-\alpha^*_\mathrm{route+clock})/\alpha^*_\mathrm{flight}$. Bands: 90\%, the pilot $\times$ block
-  draws of Sec.~\ref{sec:data}, \apNBoot{} draws of each of the three one-way bootstraps; they hold the variability of pilots and
-  blocks, not the choice of the crest paths.
-\Why As in Sec.~\ref{sec:decomposition}, so that the exponents of the two sections can be read against each other. The two errors
-  add up: the error of crest + clock is the error of the chords plus the effect of the topology.
-\Tool The wind. A break flown along its chord moves with the clock along the crest; in the flight it drifts with the wind. The crests
-  have no wind.
-\Why The drift of the breaks is a missing ingredient of crest + clock, declared here: route + clock keeps the net drift of every break
-  in its chord, crest + clock does not.
-\Tool The pieces with no crest path as long as their route: their share among the pieces that enter each lag
-  (Fig.~\ref{fig:ap-clock}c), and the three objects measured on the pieces that have one (\apClockPieces{} of
-  \apClockPiecesWithGlide{} pieces with a glide; \apClockNoPathPieces{} have none, \apClockNoPathTimeShare{} of their time).
-\Why The three objects are compared on the same pieces; a piece with no path would enter flight and route + clock but not crest + clock.
-  The exponents of Sec.~\ref{sec:decomposition} on every piece differ from these by at most \apRestrictGap. Few paths are long: the median number of paths
-  as long as the route, among the pieces that enter the lag, is \apEligibleMedianSixty{} at \apLagSixty~s, \apEligibleMedianThousand{} at
-  \apLagThousand~s, \apEligibleMedianTwoSevenSixty{} at \apLagTwoSevenSixty~s and \apEligibleMedianNineThreeFifty{} at
-  \apLagNineThreeFifty~s (the 10th percentile: \apEligibleTenthSixty, \apEligibleTenthThousand, \apEligibleTenthTwoSevenSixty,
-  \apEligibleTenthNineThreeFifty), so at the long lags crest + clock rests on a handful of paths.
-\Res
-  \begin{itemize}
-  \item Main figure: Fig.~\ref{fig:ap-clock}.
-  \item The pairing: Fig.~\ref{fig:ap-pairing}.
-  \end{itemize}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{against_clock.pdf}
-  \caption{(a) $\alpha^*(\tau)$ of the flight, route + clock and crest + clock on the \apClockPieces{} pieces that have a crest path as
-  long as their route, 90\% bands; dashed, $H$ on the lags from \apWindowStart{} to \apWindowEnd~s (grey band). (b) The error as a
-  share of $\alpha^*_\mathrm{flight}$: route + clock against the flight (the chords), crest + clock against the flight (the whole
-  answer) and crest + clock against route + clock (the topology). (c) The share of the pieces that enter the lag and have no crest
-  path as long as their route (left axis, 0 at every lag); in grey, right axis, the median and the 10th percentile of the number of
-  crest paths as long as the route among the pieces that enter the lag.}
-  \label{fig:ap-clock}
-  \end{figure}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{against_pairing.pdf}
-  \caption{The routes (\apPieces{} pieces, \apRouteKm{} km) against the crest paths, 90\% bands, and against their null routes
-  (turned and moved at random inside the mask). (a) Share of the route at a distance below $|d|$ from a crest; grey lines at 250~m,
-  500~m and 1~km. (b) Share of the holds longer than $\ell$. (c) $E[\Delta|d|]$ over \apPullDsKm~km of route in the bins of $|d(s)|$
-  (upper limits of the bins in m: \apPullEdgeOne, \apPullEdgeTwo, \apPullEdgeThree, \apPullEdgeFour, \apPullEdgeFive, \apPullEdgeSix,
-  \apPullEdgeSeven, \apPullEdgeEight, \apPullEdgeNine, the last one open); dotted, the second null. (d) The routes minus the null routes: negative
-  means a pull towards the crest. (a--d) use the routes that have a null.}
-  \label{fig:ap-pairing}
-  \end{figure}
-\Obs The routes stay close to the crests: half of the route lies within \apDistMedianReal~m of the nearest crest
-  path, against \apDistMedianNull~m for the same routes moved at random; \apWithinTwoFiftyReal{} of the route lies
-  within 250~m, against \apWithinTwoFiftyNull{} (Fig.~\ref{fig:ap-pairing}).
-\Obs They follow a crest for about a kilometre: the median hold is \apHoldMedianReal~m (\apHoldNinetyReal~m at the 90th
-  percentile), shorter than the null's \apHoldMedianNull~m. A route goes from crest to crest more often than a random
-  line, and the long trunks carry \apLongShareReal{} of its length against \apLongShareNull.
-\Obs There is a pull towards the crest at every distance up to 5~km: over 1~km of route, $|d|$ shrinks by
-  \apPullDiffOne~m more than the null within 100~m of the crest, and by \apPullDiffNine~m between 3 and 5~km.
-\Obs With the clock of each flight on a crest path, $\alpha^*$ follows the flight up to about 3~000~s
-  (error \apErrCrestClockThousand{} at 1\,000~s, \apErrCrestClockTwoSevenSixty{} at 2\,760~s) and then stays too high
-  (\apErrCrestClockNineThreeFifty{} at 9\,350~s): $H=\apHCrestClock$ against \apHFlight{} (Fig.~\ref{fig:ap-clock}).
-  At that lag few trunks are long enough (median \apEligibleMedianNineThreeFifty{} per piece), so the far end rests on
-  a handful of paths.
-\Home The flights follow the crests: they fly close to them, are pulled towards them, and pass from one crest to the
-  next about every kilometre.
-\Home A ball on the crests with the real clock is the observed motion up to about an hour. Beyond, the crest paths are
-  straighter than the routes: the routes turn back and change crest, the crests do not.
-\end{step}
+\paragraph{What we did.} We pair each point of the route $R(s)$ of every piece (\apPieces{} pieces of \apFlights{} flights,
+resampled every \apStepM~m of arc length) with the nearest point of the crest paths of its range, by a KD-tree on the crest
+points and the horizontal distance, because the distance to the nearest crest is what a flight that follows a crest keeps
+small. We read the distribution of $|d|$ over the points of the routes, and the shares of the route within 250~m, 500~m and 1~km
+of a crest. We measure the hold, the arc length of route over which the nearest path stays the same, from one switch of path to
+the next. We measure the pull, $E[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\,]$ with $\Delta s=\apPullDsKm$~km, in bins of $|d(s)|$,
+and we measure it for the routes and for null routes: each route turned by a random angle about its centroid and moved to a random
+point of the mask of its range. We need the nulls because $|d|$ is bounded below by 0 and above by the spacing of the crests, so
+$E[\Delta|d|\mid|d|]$ is positive near a crest and negative far from it for any path. Only the difference between the routes and
+their nulls, which have the same shape and size, shows a pull.
+
+For the second question we put the clock of a flight on a crest path. The crest + clock $X_c(t)=P(S(t))$ applies the clock $S(t)$
+of a piece (glides at their real speed, breaks along their chord) to a crest path $P$ of the same range at least as long as its
+route. We draw the path, the start and the direction at random, \apDraws{} times per piece, and average the sums of the
+increments over the draws. Route + clock and crest + clock then differ only in the path they follow, so the change of
+$\alpha^*$ between them is the effect of the topology. We measure the three objects flight, route + clock and crest + clock with
+the estimators of Sec.~\ref{sec:decomposition}, so that the exponents of the two sections can be read against each other.
+The error of an object is a share of the observed exponent, lag by lag, and the effect of the topology is
+$(\alpha^*_\mathrm{crest+clock}-\alpha^*_\mathrm{route+clock})/\alpha^*_\mathrm{flight}$. The crests have no wind: a break flown
+along its chord moves with the clock along the crest, while in the flight it drifts with the wind. We declare this drift as a
+missing ingredient of crest + clock.
+
+\paragraph{What we see.} The routes stay close to the crests (Fig.~\ref{fig:ap-pairing}). Half of the route lies within
+\apDistMedianReal~m of the nearest crest path, against \apDistMedianNull~m for the same routes moved at random, and
+\apWithinTwoFiftyReal{} of the route lies within 250~m, against \apWithinTwoFiftyNull. They follow a crest for about a
+kilometre: the median hold is \apHoldMedianReal~m (\apHoldNinetyReal~m at the 90th percentile), shorter than the null's
+\apHoldMedianNull~m, so a route goes from crest to crest more often than a random line. There is a pull towards the crest at
+every distance up to 5~km: over 1~km of route, the change of $|d|$ minus that of the null is \apPullDiffOne~m within 100~m of the
+crest and \apPullDiffNine~m between 3 and 5~km, negative meaning a shrink (panel d). The long trunks carry \apLongShareReal{} of the length of a route against
+\apLongShareNull{} for the null.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{against_pairing.pdf}
+\caption{The routes (\apPieces{} pieces, \apRouteKm{} km) against the crest paths, 90\% bands, and against their null routes
+(turned and moved at random inside the mask). (a) Share of the route at a distance below $|d|$ from a crest; grey lines at 250~m,
+500~m and 1~km. (b) Share of the holds longer than $\ell$. (c) $E[\Delta|d|]$ over \apPullDsKm~km of route in the bins of $|d(s)|$
+(upper limits of the bins in m: \apPullEdgeOne, \apPullEdgeTwo, \apPullEdgeThree, \apPullEdgeFour, \apPullEdgeFive, \apPullEdgeSix,
+\apPullEdgeSeven, \apPullEdgeEight, \apPullEdgeNine, the last one open); dotted, the second null. (d) The routes minus the null routes: negative
+means a pull towards the crest. (a--d) use the routes that have a null.}
+\label{fig:ap-pairing}
+\end{figure}
+
+With the clock of each flight on a crest path, $\alpha^*$ follows the flight up to about 3\,000~s (Fig.~\ref{fig:ap-clock}).
+The error is \apErrCrestClockThousand{} at 1\,000~s and \apErrCrestClockTwoSevenSixty{} at 2\,760~s, and then the exponent
+stays too high: \apErrCrestClockNineThreeFifty{} at 9\,350~s, with $H=\apHCrestClock$ against \apHFlight{} for the flight. At
+that lag few trunks are long enough (median \apEligibleMedianNineThreeFifty{} per piece), so the far end rests on a handful of
+paths.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{against_clock.pdf}
+\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock and crest + clock on the \apClockPieces{} pieces that have a crest path as
+long as their route, 90\% bands; dashed, $H$ on the lags from \apWindowStart{} to \apWindowEnd~s (grey band). (b) The error as a
+share of $\alpha^*_\mathrm{flight}$: route + clock against the flight (the chords), crest + clock against the flight (the whole
+answer) and crest + clock against route + clock (the topology). (c) The share of the pieces that enter the lag and have no crest
+path as long as their route (left axis, 0 at every lag); in grey, right axis, the median and the 10th percentile of the number of
+crest paths as long as the route among the pieces that enter the lag.}
+\label{fig:ap-clock}
+\end{figure}
+
+\begin{takehome}
+\Th The flights follow the crests: they fly close to them, are pulled towards them, and pass from one crest to the next about
+every kilometre. A ball on the crests with the real clock gives the observed motion up to about an hour. Beyond, the crest paths
+are straighter than the routes: the routes turn back and change crest, the crests do not.
+\end{takehome}
+
+The terrain and the clock together account for the motion up to an hour. We now replace the terrain by a simpler ingredient,
+the direction memory of the routes, and ask whether a model with it and with the clock reproduces the flights.

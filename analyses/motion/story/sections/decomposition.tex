@@ -1,0 +1,71 @@
+\section{Decomposition}\label{sec:decomposition}
+
+\storyQ{Q1 to Q3}{How much of the motion of a mountain flight comes from the shape of its path (topology), and how much from
+the way the path is flown in time (dynamics)? Is the motion self-similar, with one exponent $H$ for every scale of the
+increments and every moment? If not, does the topology or the clock break it?}
+
+\paragraph{What we did.} We split each flight into objects that keep one ingredient at a time. The route $R(vt)$ is the path
+flown at the constant speed $v=L/T$ of its piece, so it holds the topology only. The route + clock $R(S(t))$ flies the glides
+at their real speed and each break along its chord, so it holds topology and dynamics. The clock $S(t)$ is the arc length
+against time on a straight line, so it holds the dynamics only. The flight adds the motion inside the breaks, so its distance
+from route + clock is the error of the chords. We fly a break along its chord because a stasis followed by a jump would give a
+displacement of 0 for a lag shorter than the break, or the whole chord when the jump falls in the window, so
+$\mathrm{MSD}\propto\tau$ inside the fit window, an artefact (Appendix~\ref{app:checks}).
+
+We measure each object with the chained $\mathrm{MSD}^*$ and its local exponent $\alpha^*(\tau)$, with 90\% bands from the
+pilot $\times$ block draws. The chain takes each step $\tau_k\to\tau_{k+1}$ on the same pieces, so the exponent has no
+composition term. We summarise a curve by $H$, one fit of $\mathrm{MSD}^*\propto\tau^{2H}$ on a single window of lags, from
+\dcWindowStart~s to \dcWindowEnd~s and the same for every object, because $\alpha^*$ is not flat and $H$ depends on the
+window. We test how the exponents combine with the product rule $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}
+\times h$, with $h=\alpha^*_\mathrm{clock}$, because a clock that acts as a power of the time multiplies the exponents
+(Appendix~\ref{app:composition}). We read the chord error $(\alpha^*_\mathrm{route+clock}-\alpha^*_\mathrm{flight})/
+\alpha^*_\mathrm{flight}$ lag by lag, as a share of the observed exponent. Last, we ask whether one exponent serves every
+moment, through the structure functions $S_q(\tau)=\langle|\Delta r/v|^q\rangle\propto\tau^{\zeta(q)}$ for $q$ from 0.5 to 4,
+on the fixed cohort of the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s. We divide each increment by the
+$v=L/T$ of its piece, because pooling slow and fast pieces would make fat tails and a false multifractal.
+
+\paragraph{What we see.} Panel (a) of Fig.~\ref{fig:dc-alpha} shows the four exponents. The flight is close to a straight
+line at short lags, $\alpha^*=\dcAlphaFlightSixty$ at \dcLagSixty~s, and falls to \dcAlphaFlightTwoSevenSixty{} at
+\dcLagTwoSevenSixty~s and to \dcAlphaFlightEnd{} at \dcLagEnd~s, below 0.5 from \dcFlightBelowHalfLag~s. So $H=\dcHFlight$ is
+one number on a falling curve (Table~\ref{tab:decomposition}). The route falls in the same way and holds most of the
+departure from a straight line: its share, $(1-\alpha^*_\mathrm{route})/(1-\alpha^*_\mathrm{flight})$, is
+\dcTopologySixty{} at \dcLagSixty~s, \dcTopologyThousand{} at \dcLagThousand~s, \dcTopologyTwoSevenSixty{} at
+\dcLagTwoSevenSixty~s and \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s. The clock is almost
+straight: $h$ stays between \dcSmallhMin{} and \dcSmallhMax{} over the window. The exponents multiply, with
+$\alpha^*_\mathrm{route}\times h$ and $\alpha^*_\mathrm{route+clock}$ at most \dcProductGapMax{} apart (panel b). The chords
+lose little: the chord error is \dcChordSixty{} at \dcLagSixty~s and \dcChordThreeTwenty{} at \dcLagThreeTwenty~s, then
+smaller (panel c).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{decomposition_alpha.pdf}
+\caption{(a) $\alpha^*(\tau)$ of flight, route + clock, route and clock ($=h$), with 90\% bands; grey line at 1
+(a straight line) and at 0.5; the shade is the window of $H$, from \dcWindowStart{} to \dcWindowEnd~s; dashed, the fitted $H$ of
+each object. (b) The product $\alpha^*_\mathrm{route}\times h$ against $\alpha^*_\mathrm{route+clock}$.
+(c) The chord error, in percent of $\alpha^*_\mathrm{flight}$.}
+\label{fig:dc-alpha}
+\end{figure}
+
+The clock does not break the exponent, but it bends the moments. $\zeta(4)-4H$ is \dcDevFourRoute{} for the route and
+\dcDevFourClock{} for the clock, \dcDevFourRouteClock{} for route + clock and \dcDevFourFlight{} for the flight
+(Fig.~\ref{fig:dc-zeta}). The fall at long lags does not come only from flights that return to their start: the pieces that stay
+open fall too (Appendix~\ref{app:checks}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{decomposition_zeta.pdf}
+\caption{(a) $\zeta(q)$ of the four objects on the cohort of pieces of at least \dcCohortSeconds~s, with 90\% bands;
+dashed, the line $qH_\mathrm{object}$. (b) $\zeta(q)-qH_\mathrm{object}$.}
+\label{fig:dc-zeta}
+\end{figure}
+
+\input{generated/decomposition_table}
+
+\begin{takehome}
+\Th The shape of the route makes the motion: the clock takes a few hundredths off the exponent, and past a few minutes the
+chords lose almost nothing. The motion has no single $H$, because the topology makes $\alpha^*$ fall with the lag and the
+clock makes the moments bend. The fall leads from a persistent to a non-persistent motion inside the flights, at a few hours
+(Q9).
+\end{takehome}
+
+The route has taken most of the motion, so the clock is the half we know least. We ask next what it is made of.

@@ -1,6 +1,6 @@
 # Motion
 
-Status: done 2026-11-29. The note is [`story/motion_story.pdf`](story/motion_story.pdf) (44 pages); plan and the ten questions:
+Status: done 2026-11-29. The note is [`story/motion_story.pdf`](story/motion_story.pdf) (48 pages, 18 of story and the rest appendices); plan and the ten questions:
 [`plan.md`](plan.md).
 
 Question: how much of the motion of a mountain flight comes from the shape of its path, and how much from the way it is

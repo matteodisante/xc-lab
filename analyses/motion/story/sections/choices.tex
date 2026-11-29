@@ -1,0 +1,536 @@
+% One appendix per section of the story: a table choice | value | why, then the secondary figures and checks.
+
+\section{Choices and checks: Decomposition}\label{app:checks}
+
+\begin{choices}
+Support rule & A piece enters the lag $\tau$ when $T\ge\tau/\dcSupport$. & As in the group story: at $\tau\approx T$ a piece gives
+  only its start-to-end increment. \\
+Pieces kept & A piece is kept only if it holds at least one glide: \dcDroppedPieces{} of the \dcCachePieces{} pieces of the masks are
+  left out (\dcDroppedPiecesShare{} of the pieces, \dcDroppedTimeShare{} of the time). & With no glide there is no route, only
+  one chord, and $v=L/T$ can be near 0; the increments divided by $v$ then blow up (one such piece of 1~h carried most of $S_4$
+  of its flight). \\
+Break along its chord & The break is flown along its chord at constant speed. & With a stasis + jump the displacement of a lag
+  shorter than the break is 0, or the chord when the jump falls in the window: $\mathrm{MSD}\propto\tau$, an artefact inside
+  the fit window. \\
+Window of $H$ & From \dcWindowStart~s to \dcWindowEnd~s, the largest lag where every object keeps at least \dcMinFlights{}
+  flights, the same for the four main objects. & Start past one turn of a spiral. One window: $\alpha^*$ is not flat, so $H$
+  depends on the window. \\
+Product rule & $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\times h$, with $h=\alpha^*_\mathrm{clock}$. & The clock acts
+  as a power of the time, so the exponents multiply rather than add (Appendix~\ref{app:composition}). \\
+Chord error & $(\alpha^*_\mathrm{route+clock}-\alpha^*_\mathrm{flight})/\alpha^*_\mathrm{flight}$, lag by lag. & The error is a share of
+  the observed exponent, with no pass/fail threshold. \\
+Chained $\mathrm{MSD}^*$ & Each step $\tau_k\to\tau_{k+1}$ is taken on the same pieces; bands are 90\% intervals from the
+  pilot $\times$ block draws. & No composition term. \\
+Cohort for $\zeta(q)$ & The fixed cohort of the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s (\dcCohortFlights{} flights),
+  $q$ from 0.5 to 4, fitted from \dcWindowStart~s to \dcCohortSeconds~s. & Each increment is divided by the $v=L/T$ of its piece:
+  pooling slow and fast pieces would make fat tails and a false multifractal. The cohort is fixed, so the chain is exact.
+  $q\le4$: high moments rest on a few events. \\
+Histograms & $\log_{10}(|\Delta r|/v)$ at 60, 300, 1\,200 and 3\,600~s, rescaled by $\tau^{H_\mathrm{object}}$ with
+  $H_\mathrm{object}=\zeta(2)/2$. & Tests whether the distributions of the four lags collapse on one law. \\
+\end{choices}
+
+\paragraph{Chords against stasis + jump (Fig.~\ref{fig:dc-stasis}).} A stasis + jump lowers the short lags: $\alpha^*=\dcAlphaStasisJumpSixty$
+at \dcLagSixty~s, against \dcAlphaRouteClockSixty{} with the chords and \dcAlphaFlightSixty{} for the flight. The chords lose
+little: the chord error is \dcChordSixty{} at \dcLagSixty~s and \dcChordThreeTwenty{} at \dcLagThreeTwenty~s, then smaller.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{decomposition_stasis.pdf}
+\caption{$\alpha^*(\tau)$ of route + clock (chords), stasis + jump and flight, with 90\% bands.}
+\label{fig:dc-stasis}
+\end{figure}
+
+\paragraph{Collapse of the increments (Fig.~\ref{fig:dc-collapse}).} The rescaled densities of the flight and of route + clock
+lie close (largest KS distance \dcKsFlight{} and \dcKsRouteClock); those of the route and of the clock do not (\dcKsRoute{} and
+\dcKsClock). These two are narrow, near a straight line, and their $\alpha^*$ changes inside 60--3\,600~s, so one shift by
+$\tau^H$ cannot align them.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{decomposition_collapse.pdf}
+\caption{Densities of $\log_{10}(|\Delta r|/v)-H_\mathrm{object}\log_{10}\tau$ at 60, 300, 1\,200 and 3\,600~s, on
+the cohort of pieces of at least \dcCohortSeconds~s, one panel per object. KS (in the text): the largest
+Kolmogorov--Smirnov distance between the distributions of two of the four lags.}
+\label{fig:dc-collapse}
+\end{figure}
+
+\paragraph{Opening (Fig.~\ref{fig:dc-opening}).} The fall at long lags does not come only from the flights that come back. The pieces with an
+opening above \dcOpeningThreshold{} still reach \dcAlphaFlightOpenNineThreeFifty{} at \dcLagNineThreeFifty~s and
+\dcAlphaFlightOpenEnd{} at \dcLagOpenEnd~s; the closed ones are \dcOpeningClosedShare{} of the pieces of at least
+\dcCohortSeconds~s and fall faster.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{decomposition_opening.pdf}
+\caption{$\alpha^*(\tau)$ of the flight (a) and of the route (b), for the pieces with an opening above
+\dcOpeningThreshold{} (solid) and at most \dcOpeningThreshold{} (dashed), with 90\% bands; grey lines at 1 and 0.5.}
+\label{fig:dc-opening}
+\end{figure}
+
+\paragraph{Weight per flight.} With one weight per flight, shared among its pieces, instead of one per piece, $\alpha^*$ stays
+within 0.01 of its value at every lag.
+
+\section{Choices and checks: Durations}\label{app:ch-durations}
+
+\begin{choices}
+Phases & Four: glide, climb, break (search and climb runs between two glides) and found search. A found search is a search that
+  ends in a climb: after a glide (found) or after a climb (refound). A search between two glides (failed) is a censored found
+  search. A search that follows a climb and ends in a glide (exit) is kept apart, not fitted: \duExits{} of them, median
+  \duExitsMedian~s. A search at take-off or landing is dropped. & A found search is the time to find a thermal. A failed search
+  ends without one, so its duration is a lower bound. An exit is not a search for a thermal. \\
+Duration & The end of the phase minus its start plus the logger interval, in whole seconds, as in the group story. & Integer
+  durations: the likelihood below uses the counts per second. \\
+Censoring & A phase cut by a gap, at the start or at the end of its piece, is censored: its duration is a lower bound. The first
+  fix of a flight is its take-off and the last its landing, from the segments of the labels; a piece end that is neither is a gap.
+  A phase that meets take-off or landing is not censored. \duGlideCensoredShare{} of the glides are censored, \duBreakCensoredShare{}
+  of the breaks. & A gap hides the end of the phase: dropping the cut phases would drop the long ones, and keeping them as
+  complete would shorten the laws. Take-off and landing end a phase for real. \\
+Threshold $x_0$ & The fits use the phases longer than $x_0=\duXZero$~s and are repeated at \duXZeroAlt~s. & Three intervals of the
+  coarsest logger (5~s). The shortest phases are mostly flicker of the labelling, in whole seconds, and would steer the fit. \\
+Laws and likelihood & Exponential, gamma, Weibull, lognormal, Lomax (survival $(1+x/\sigma)^{-\mu}$, a power-law tail). Maximum
+  likelihood conditional on exceeding $x_0$: the events enter with $\log f(x)/S(x_0)$, the censored with $\log S(x)/S(x_0)$.
+  Durations are integers, so the conditioning point is $x_0+\tfrac12$ and the fit runs on the counts per second. & The censored
+  phases carry the long tail, and the truncation removes the flicker without a bias at $x_0$. The Lomax tail exponent is the
+  exponent $\mu$ of the survival that Vilpellet fits. \\
+Choice of law & The law of the lowest AIC (Akaike information criterion). The tail score
+  $\ell_\mathrm{tail}=\sum_{x_i>x_t}\log[f(x_i)/S(x_t)]$, with the parameters of the whole fit, the censored above $x_t$ entering with
+  $\log[S(x_i)/S(x_t)]$; $x_t$ is the \duTailPercent th percentile of the phase by the Kaplan--Meier survival (the estimate that
+  keeps the censored durations). & AIC chooses the law that describes the durations, $\ell_\mathrm{tail}$ the law of a simulated
+  clock: the long breaks weigh on $H$. Where they differ, the note says so. \\
+Median and mean & The Kaplan--Meier median, and the mean restricted to a horizon: the pooled Kaplan--Meier
+  \duHorizonPercent th percentile of the phase, rounded up to two digits. & A mean needs a horizon with censored phases. The
+  horizon covers nearly every phase; the same one is shared by the three populations of Sec.~\ref{sec:group}. \\
+Bands & 90\% bands: the pilot $\times$ block draws of Sec.~\ref{sec:data}, \duNBoot{} draws of each of the three one-way bootstraps
+  (\duDraws{} in all), applied to the histograms of the \duCells{} cells. & The phases of a pilot and of a day are not independent.
+  \duNBoot{} draws are enough for the 90\% band of a parameter. \\
+Unit & The phases of the \duPieces{} pieces of the decomposition: \duPhases{} phases from \duFlights{} flights. & The same unit as in
+  Sec.~\ref{sec:decomposition}, so the laws describe the clock of those flights. \\
+\end{choices}
+
+\paragraph{Hazard (Fig.~\ref{fig:du-hazard}).} The hazard of the data is set against the hazard $f/S$ of the five fits.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{durations_hazard.pdf}
+\caption{Hazard of each phase above $x_0=\duXZero$~s: the Kaplan--Meier survival in log-spaced bins (dots) and the
+hazard $f/S$ of the five fits; the law of lowest AIC is bold.}
+\label{fig:du-hazard}
+\end{figure}
+
+\paragraph{The threshold and the tail.} The law chosen by AIC moves with the threshold for glides and climbs (to a
+\duGlideLawAicAlt{} at the higher threshold); the law of the tail does not move. For breaks AIC and the tail score differ, but
+the tail law there is a Lomax at its exponential limit: the long breaks decay exponentially.
+
+\paragraph{Against Vilpellet.} Vilpellet's $\mu=\duVilpelletMu$ for the glides is fitted on the far tail only, above his
+$x_\mathrm{min}$; ours, \duOurMu, is one Lomax over every glide above $x_0$. They measure different parts of the law.
+
+\section{Choices and checks: Crests}\label{app:ch-crests}
+
+\begin{choices}
+Source & The divide network of Scherler and Schwanghart~\cite{scherler} on the whole \crCellM~m DEM of each range (IGN BD ALTI,
+  the tiles of the departments of the range): D8 flow~\cite{ocallaghan}, streams where more than \crStreamKm~km$^2$ drain, divides on
+  the cell sides between cells that drain to different stream links. \crSegmentsAlps{} divide segments in the Alps and
+  \crSegmentsPyrenees{} in the Pyrenees. & No complete vector map of the crests exists. OpenStreetMap (OSM) and BD TOPO are partial,
+  and global products are 90~m rasters. The existing maps serve as a check. \\
+Whole DEM & The segments within \crEdgeM~m of a cell without data or of the edge are flagged and kept: \crEdgeSegmentShareAlps{} of
+  the selected segments in the Alps, \crEdgeSegmentSharePyrenees{} in the Pyrenees. & $d_d$ is not local, and a basin cut by the edge
+  of the DEM makes a false divide with a short $d_d$. The DEM ends at the edge of its tiles, in places beyond the national border.
+  \\
+$d_d$ & The longest distance from an endpoint to the end of the segment along the network, sorted from the endpoints inwards;
+  minimum \crDdMinKm~km. & It grows linearly with the distance down both sides to a common stream point, so it measures how
+  main a crest is: main crests have a long $d_d$, side spurs a short one. The \crPaperDdKm~km of the paper is a cut for its
+  statistics; \crDdMinKm~km gives a recall of the OSM crests of \crWinBaseRecall{}, against \crWinOldRecall{} for the old crest curves
+  (mean of four windows), at a similar length (\crWinBaseKm{} and \crWinOldKm~km). \\
+HR & The mean over the two cells of a side of the height above the stream cell they drain to; the HR of a segment is the median
+  over its sides; minimum \crHrMin~m. & A flat divide (a plateau, a plain) has a low HR, a crest between two valleys a high one.
+  Half the \crPaperHrM~m under which the paper calls the relief of a divide low; the effect is small. \\
+Stream threshold & \crStreamKm~km$^2$. & The streams of the old crest pipeline, with a result stable at $\times0.5$ and $\times2$
+  (Table~\ref{tab:crests-osm}). \\
+Selection & Whole segments with $d_d\ge\crDdMinKm$~km and HR $\ge\crHrMin$~m: \crSelectedAlps{} segments in the Alps,
+  \crSelectedPyrenees{} in the Pyrenees. & A whole segment is kept or dropped, never single cells, so the crests have no gaps. \\
+Main branch & The selected segments form trees. A cycle is cut at its shortest chain. In each tree the first path, the trunk, is
+  the longest one. Every branch that hangs off a path starts a path of its own at the attachment node and follows, at each junction,
+  the child with the greatest height, the longest distance to an endpoint downstream of it, to an endpoint; and so on. Every
+  segment is in exactly one path. & A path follows the trunk of its divide, as $d_d$ orders it, so a side crest never cuts a main
+  one. \\
+Strokes (dropped) & The strokes of Thomson and Richardson~\cite{thomson} were tried first: at a junction they join the two
+  straightest branches and end the third. With a maximum deflection chosen on the OSM crests their median length was
+  \crStrokesMedianKmAlps{} km in the Alps and \crStrokesMedianKmPyrenees{} in the Pyrenees (longest \crStrokesMaxKmAlps{} and
+  \crStrokesMaxKmPyrenees~km), and \crStrokesWholeMedianKmAlps{} and \crStrokesWholeMedianKmPyrenees{} km when they were built on
+  the whole network before the selection (Fig.~\ref{fig:cr-len}). & A path is then as long as the spacing of the tributary
+  crests, with no long trunk. \\
+Split & A path is split where it turns by more than $\crTurnDeg^\circ$ over \crDirectionM~m (\crSplitsAlps{} splits in the Alps,
+  \crSplitsPyrenees{} in the Pyrenees). & A U-turn at a summit is two crests. The \crCellM~m staircase of the cell sides turns a
+  branch by tens of degrees over a few cells, so the turn is read over \crDirectionM~m. \\
+Minimum length & The paths shorter than \crMinPathKm~km are dropped, after the smoothing: \crPathsAlps{} of
+  \crPathsBeforeMinAlps{} paths in the Alps, \crPathsPyrenees{} of \crPathsBeforeMinPyrenees{} in the Pyrenees. & The shorter pieces
+  are joins between trunks, not crests, and the OSM scoring uses crests of at least \crOsmMinCrestKm~km. \\
+Spline & Each path is smoothed by a spline and resampled every \crStepM~m of arc length. The spline minimises the squared distance
+  to the vertices (every \crCellM~m) plus $\lambda\int x''^2\,ds$ per coordinate, with $\lambda=(\crSmoothM~\mathrm{m}/2\pi)^4$.
+  Its gain is 0.5 at a wavelength of \crHalfGainM~m and \crGainHundred{} at \crSmoothM~m. & The \crSmoothM~m of the old crest
+  curves: below it the shape is set by the grid. \crStepM~m is the step of the routes, so $H(s)$ and $D$ are comparable. \\
+Geometry in arc length & The chained $\alpha^*(s)$ on the arc length of the paths, and $C(u)=\langle\cos\Delta\theta(u)\rangle$,
+  the mean over the paths of the mean of $t_i\cdot t_{i+k}$ with $t$ the unit tangents of the steps. A path enters the lag $s$ when
+  its length is at least $s/\crSupport$; a lag is kept while at least \crMinPaths{} paths enter it: up to \crAlphaEndKmAlps~km in the
+  Alps and \crAlphaEndKmPyrenees~km in the Pyrenees. One weight per path. Bands: 90\%, \crNBoot{} draws of the paths with
+  replacement. & As in Sec.~\ref{sec:decomposition}: each step on the same paths, and a path at $s\approx$ its length gives one
+  increment. Neighbouring paths share their network, so the bands resample paths that are not independent and are narrower than
+  the real uncertainty. \\
+Box counting & $N(r)$ the number of squares of side $r$ that hold a point, on \crBoxShifts{} shifted grids, per length of path, one
+  weight per path; $D(r)=-d\log N/d\log r$ on the sizes up to the class length over \crBoxRatio. The paths of the longest of the
+  length classes of \crDClasses~km that holds at least \crMinDPaths{} paths: at least \crDClassKmAlps~km in the Alps
+  (\crDPathsAlps{} paths), at least \crDClassKmPyrenees~km in the Pyrenees (\crDPathsPyrenees{} paths). Bands: 90\%, the same draws
+  over the paths. & No divider~\cite{breyer}, which walks the curve with a ruler of opening $r$: its ruler step is a chord of
+  opening $r$ whose arc scales as $r^{1/H_s}$, so it measures $1/H_s$, which we have. Box counting is the independent estimate.
+  Only the Alps have \crMinDPaths{} paths of at least \crDClassKmAlps~km, so the Pyrenees use a shorter class and a smaller range of
+  $r$. \\
+Check of self-similarity & $D(r)$ against $1/\alpha^*(s=r)$ of the same paths, scale by scale. & For a self-similar curve
+  $D=1/H_s$, with $H_s$ the exponent in arc length. A gap between the two says at which scale the curve is not self-similar. \\
+\end{choices}
+
+\paragraph{The paths and the OSM crests (Fig.~\ref{fig:cr-map}, Table~\ref{tab:crests}).} The map shows the crest paths and the
+OSM crests over them; the table counts the divide network, the OSM test and the lengths of the paths.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{crests_map.pdf}
+\caption{The crest paths, coloured by length, and the OSM crests (ridge, arete, in red) over them. The data end at the
+edge of the tiles.}
+\label{fig:cr-map}
+\end{figure}
+
+\input{generated/crests_table}
+
+\paragraph{Main branch against strokes (Fig.~\ref{fig:cr-len}).} The strokes gave the same short median as the main branch and
+no long trunk (longest \crStrokesMaxKmAlps~km), so they were dropped.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{crests_lengths.pdf}
+\caption{The paths of at least \crMinPathKm~km, main branch (solid) and strokes tried first (dashed, built on the selected
+segments), per range. (a) The number of paths at least as long as $L$. (b) The share of the total length that lies in paths at
+least as long as $L$.}
+\label{fig:cr-len}
+\end{figure}
+
+\paragraph{Against OSM (Table~\ref{tab:crests-osm}).} Against OSM the rule does as well as the strokes: \crOsmOneAlps{} and
+\crOsmOnePyrenees{} of the mapped crests lie in one path, recall \crOsmRecallAlps{} and \crOsmRecallPyrenees. The precision is low
+(\crOsmPrecisionAlps): OSM maps only a small part of the crests, so most of ours have no OSM line to meet. Precision is the share of
+the selected length within \crOsmBufM~m of an OSM crest, and recall the share of the OSM length within \crOsmBufM~m of ours.
+
+\section{Choices and checks: Flights against crests, geometry}\label{app:ch-geometry}
+
+\begin{choices}
+Objects & The route $R(s)$ of every piece (\agPieces{} pieces of \agFlights{} flights) against the crest paths (\agCrestPaths{}
+  paths of the Alps and the Pyrenees), both in arc length $s$. Both ranges pooled, and each range (a route belongs to the range
+  whose mask holds most of it). & The route and the crest path hold topology only. A route is the glides and the break chords of
+  a piece, without its clock; a crest path has no clock either. Their difference is the shape of the path. \\
+Resampling & Routes and crest paths resampled every \agStepM~m of arc length. & The arc length depends on the resolution; one
+  step for both makes $\alpha^*(s)$, $C(u)$ and $D$ comparable. \\
+Lags & From $s=\agSMinM$~m to $s_\mathrm{max}$. & \agSMinM~m is the cut-off of the crest spline: below it the shape of a crest path
+  is set by the smoothing, not by the terrain. \\
+Support and $s_\mathrm{max}$ & A piece (a route or a crest path) enters the lag $s$ when its length is at least $s/\agSupport$, and
+  a lag is kept while at least \agMinEnter{} flights (routes) or crest paths enter it. $s_\mathrm{max}$ is the last lag kept by both:
+  \agSMaxKmPooled~km for both ranges, \agSMaxKmAlps~km in the Alps and \agSMaxKmPyrenees~km in the Pyrenees. & As in
+  Sec.~\ref{sec:decomposition}. The crest paths set $s_\mathrm{max}$: they are few and short, the routes are far longer. \\
+Bands & 90\%, \agNBoot{} draws; the routes by pilot and block (Sec.~\ref{sec:data}), the crest paths by resampling the paths with
+  replacement. The band of the share comes from the draws of the routes and of the crest paths together: the draw $i$ of the routes
+  with the draw $i$ (mod \agNBoot) of the crest paths. & The routes and the crest paths are independent samples. \\
+Share explained & $(1-\alpha^*_\mathrm{crest}(s))/(1-\alpha^*_\mathrm{route}(s))$ at 1, 3 and 10~km and at $s_\mathrm{max}$. &
+  $1-\alpha^*$ is how far a path departs from a straight line ($\alpha^*=1$). The ratio is 1 when the crest paths bend as the
+  routes do, below 1 when the routes bend more. It is noisy at short $s$, where both $1-\alpha^*$ are small. \\
+Box dimension & The local $D(r)$ by box counting on the routes of at least \agClassKm~km (\agRoutesOver{} routes of
+  \agRoutesOverFlights{} flights; the box sizes from \agEpsMinM~m to \agEpsClassKm~km, and to \agEpsLongKm~km on the
+  \agRoutesSixtyFourOver{} routes of at least \agClassLongKm~km) against the crest paths of at least \agCrestClassAlpsKm~km in the
+  Alps (\agCrestBoxPathsAlps) and of at least \agCrestClassPyreneesKm~km in the Pyrenees (\agCrestBoxPathsPyrenees). The same curves
+  give $1/\alpha^*(s=r)$, and $D(r)$ is checked against it scale by scale. & For a self-similar curve $D=1/H_s$, with $H_s$ the
+  exponent in arc length: the polymer relation $D_f=1/\nu$ for $R\propto N^\nu$ (de~Gennes 1979 \cite{degennes}), so $D$ adds
+  nothing to $H_s$. It serves the language of the comparisons with the literature, and as a check of self-similarity. $H_s$ is
+  taken in arc length, since $D$ belongs to the curve alone. \\
+Not one $D$ & $D$ is read scale by scale. & For a correlated random walk $D$ changes with the scale (1 below the persistence
+  length, 2 above), and a single $D$ is a poor measure of such paths (Turchin 1996 \cite{turchin}; Benhamou 2004
+  \cite{benhamou}). \\
+Box counting instead of the divider & Box counting covers the plane with squares of side $r$ and counts those touched,
+  $N(r)\propto r^{-D}$, the points only. The divider walks the curve in order with a ruler of opening $r$, $L(r)\propto r^{1-D}$. &
+  A ruler step is a chord $r$ whose arc scales as $r^{1/H_s}$, so the divider measures $1/H_s$, which $\alpha^*$ already gives. Box
+  counting is the independent estimate. \\
+Gyration tensor & The ratio $\lambda_2/\lambda_1$ of the eigenvalues of the gyration tensor of the stretches of arc length $s$
+  (Appendix~\ref{app:gyration}), from $s=\agGyrationSMinM$~m to \agGyrationMaxKmPooled~km, and the slopes of $\lambda_1$ and
+  $\lambda_2$ against $s$, which are $2H_\parallel$ and $2H_\perp$. & A constant $\lambda_2/\lambda_1$ means a self-similar path,
+  with $D=1/H_s$; a changing one means a self-affine path (Mandelbrot 1985 \cite{mandelbrot}), and the two slopes say how. We use
+  the tensor rather than the chord from start to end of the stretch: the chord rests on two points, and on a stretch that turns back (a
+  turn point, a crest bending as an arc) it is short and its direction arbitrary. The tensor uses every point and takes its axes
+  from the data, at the same cost. \\
+\end{choices}
+
+\paragraph{Direction memory (Fig.~\ref{fig:ag-geometry}b).} The direction memory says the same as the exponent: $C$ of routes and
+crests is \agRouteCOneKmPooled{} and \agCrestCOneKmPooled{} at 1~km, \agRouteCTenKmPooled{} and \agCrestCTenKmPooled{} at 10~km.
+
+\paragraph{Box dimension against $1/\alpha^*$ (Fig.~\ref{fig:ag-dimension}).} For the crests $D(r)$ and $1/\alpha^*$ agree from
+1~km. For the routes the box dimension stays a little above: \agRouteDOneKm{} against \agRouteInvAlphaOneKm{} at 1~km,
+\agRouteDFourKm{} against \agRouteInvAlphaFourKm{} at 4~km. Box counting sees every point of the plane the route covers,
+$\alpha^*$ only the displacement, so small wiggles weigh more in $D$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{against_dimension.pdf}
+\caption{The local box dimension $D(r)=-\mathrm d\log N/\mathrm d\log r$, $N(r)$ the squares of side $r$ that hold a point (solid, 90\% band) and $1/\alpha^*(s=r)$ of the same curves (dashed). (a) Routes of at
+least \agClassKm~km. (b) Crest paths: the Alps of at least \agCrestClassAlpsKm~km, the Pyrenees of at least \agCrestClassPyreneesKm~km;
+dotted, $D(r)$ of the routes.}
+\label{fig:ag-dimension}
+\end{figure}
+
+\paragraph{Shape of the stretches (Fig.~\ref{fig:ag-gyration}).} The shape ratio $\lambda_2/\lambda_1$ of the gyration tensor rises
+with the stretch: from \agRouteRatioOneKm{} at 1~km to \agRouteRatioTenKm{} at 10~km for the routes, from \agCrestRatioOneKm{} to
+\agCrestRatioTenKm{} for the crests. The paths are almost straight lines at short scales and widen with the scale: neither
+self-similar (constant ratio) nor self-affine in Mandelbrot's sense (falling ratio), but a crossover from a straight line towards
+a random walk (Appendix~\ref{app:gyration}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{against_gyration.pdf}
+\caption{The gyration tensor of the stretches of arc length $s$, both ranges pooled, 90\% bands. (a) $\lambda_2/\lambda_1$ of the
+routes and of the crest paths. (b, c) $\lambda_1$ and $\lambda_2$ of the routes and of the crest paths, with the power laws fitted
+from \agGyrationSMinM{} m to \agSplitKm{} km and from \agSplitKm{} km to the last stretch (dotted).}
+\label{fig:ag-gyration}
+\end{figure}
+
+\section{Choices and checks: Flights against crests, following and the clock}\label{app:ch-pairing}
+
+\begin{choices}
+Nearest crest & Each point of the route $R(s)$ of every piece (\apPieces{} pieces of \apFlights{} flights, resampled every
+  \apStepM~m of arc length) is paired with the nearest point of the crest paths of its range (Sec.~\ref{sec:crests}; a route belongs
+  to the range whose mask holds most of it): a KD-tree on the crest points, horizontal distance. The signed distance $d(s)$ is
+  positive on the left of the direction of the crest path. & The distance to the nearest crest is what a flight that follows a
+  crest keeps small. The direction of a crest path is arbitrary, so the sign tells on which side of one path the route is,
+  and says nothing of the range. \\
+Distribution of $|d|$ & The distribution of $|d|$ over the points of the routes (every point of route weighs the same), its
+  quantiles, and the shares of the route within 250~m, 500~m and 1~km of a crest; the share of the route whose nearest path is at
+  least \apLongPathKm~km long. & The shares say how close; the long paths, of at least \apLongPathKm~km, are the trunks of the main
+  crests (Sec.~\ref{sec:crests}). \\
+Hold & The arc length of route over which the nearest path stays the same, from one switch of path to the next. A switch that lasts
+  less than \apHoldMinM~m is ignored: the run joins the one before it. The first and the last run end at the ends of the route, not
+  at a switch, and are not counted. & Where two paths are almost equally near, the nearest path flips back and forth along tens of
+  metres without the route changing crest. \apHoldMinM~m is our choice: twice the cut-off of the crest spline (\crSmoothM~m). \\
+Pull & $E[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\,]$ with $\Delta s=\apPullDsKm$~km, in the bins of $|d(s)|$ of
+  Fig.~\ref{fig:ap-pairing}c, for the routes and for a null route made from each of them. & $|d|$ is bounded below by 0 and, in the
+  mountains, above by the spacing of the crests, so $E[\Delta|d|\mid|d|]$ is positive near a crest and negative far from it for any
+  path. Only the difference between the routes and their nulls, which have the same shape and size, shows a pull. \\
+Null route & The route turned by a random angle about its centroid and moved so that its centroid is a random point of the mask of
+  its range, kept when at least \apMinMask{} of it lies inside the mask (up to \apMaxTries{} tries; \apNoNullPieces{} routes,
+  \apNoNullLengthShare{} of the route length, have no null and are left out of the comparison). \apNNull{} nulls per route, the
+  second only to see whether the first is enough. & The null keeps the shape and the size of the route. \\
+Crest + clock & The clock $S(t)$ of a piece (glides at their real speed, breaks along their chord) applied to a crest path $P$ of
+  the same range at least as long as its route, $X_c(t)=P(S(t))$. \apDraws{} draws per piece of (path, start, direction): the path
+  uniform among the paths of at least $L=S(T)$, the start uniform where the remaining length is at least $L$, the direction at
+  random. The sums of the per-piece increments are averaged over the draws. & The same clock on another topology: route + clock and
+  crest + clock differ only in the path they follow, so the change of $\alpha^*$ between them is the effect of the topology. The
+  path is uniform among the long enough ones so that a long trunk does not weigh more than a short crest. \apDraws{} draws average
+  the choice of the path, the start and the direction; their number is our choice. \\
+Estimators & The estimators of Sec.~\ref{sec:decomposition} on the three objects flight, route + clock and crest + clock: the chained
+  $\mathrm{MSD}^*$ and $\alpha^*(\tau)$ with one weight per piece, a piece entering the lag $\tau$ when $T\ge\tau/\apClockSupport$, a lag
+  kept while at least \apClockMinFlights{} flights enter it; $H$ on the lags from \apWindowStart{} to \apWindowEnd~s; $\zeta(q)$ on
+  the \apClockCohortPieces{} pieces of at least \apCohortSeconds~s. The error of an object as a share of the observed exponent,
+  $(\alpha^*_\mathrm{model}-\alpha^*_\mathrm{flight})/\alpha^*_\mathrm{flight}$, lag by lag, and the effect of the topology
+  $(\alpha^*_\mathrm{crest+clock}-\alpha^*_\mathrm{route+clock})/\alpha^*_\mathrm{flight}$. & As in Sec.~\ref{sec:decomposition}, so
+  that the exponents of the two sections can be read against each other. The two errors add up: the error of crest + clock is the
+  error of the chords plus the effect of the topology. \\
+Bands & 90\%, the pilot $\times$ block draws of Sec.~\ref{sec:data}, \apNBoot{} draws of each of the three one-way bootstraps. &
+  They hold the variability of pilots and blocks, not the choice of the crest paths. \\
+The wind & A break flown along its chord moves with the clock along the crest; in the flight it drifts with the wind. The crests have
+  no wind. & The drift of the breaks is a missing ingredient of crest + clock, declared here: route + clock keeps the net drift of
+  every break in its chord, crest + clock does not. \\
+Pieces with a path & The pieces with no crest path as long as their route: their share among the pieces that enter each lag
+  (Fig.~\ref{fig:ap-clock}c), and the three objects measured on the pieces that have one (\apClockPieces{} of
+  \apClockPiecesWithGlide{} pieces with a glide; \apClockNoPathPieces{} have none, \apClockNoPathTimeShare{} of their time). & The
+  three objects are compared on the same pieces; a piece with no path would enter flight and route + clock but not crest + clock.
+  The exponents of Sec.~\ref{sec:decomposition} on every piece differ from these by at most \apRestrictGap. \\
+\end{choices}
+
+\paragraph{Few long paths.} The median number of paths as long as the route, among the pieces that enter the lag, is
+\apEligibleMedianSixty{} at \apLagSixty~s, \apEligibleMedianThousand{} at \apLagThousand~s, \apEligibleMedianTwoSevenSixty{} at
+\apLagTwoSevenSixty~s and \apEligibleMedianNineThreeFifty{} at \apLagNineThreeFifty~s (the 10th percentile: \apEligibleTenthSixty,
+\apEligibleTenthThousand, \apEligibleTenthTwoSevenSixty, \apEligibleTenthNineThreeFifty), so at the long lags crest + clock rests
+on a handful of paths (Fig.~\ref{fig:ap-clock}c).
+
+\section{Choices and checks: An intermittent correlated random walk}\label{app:ch-model}
+
+\begin{choices}
+Geometry & A correlated random walk in arc length~\cite{kareiva}, steps of \meStepM~m whose direction keeps the measured memory
+  $C(u)$ of the routes (Sec.~\ref{sec:memory}); a glide is many such steps, so the route follows its real shape. With an
+  exponential $C$ it is the worm-like chain of polymer physics. & Each part is measured on the flights: $C(u)$ on the routes in arc
+  length, the clocks on the pieces in time. No parameter is fitted to the motion in time, so $\alpha^*(\tau)$ of the model is a
+  prediction. \\
+Clock & Intermittent~\cite{benichou}: fast phases (the glides, at their speed) and slow phases (the breaks, flown along their chord
+  at constant speed). It enters by subordination, $s\to S(t)$, so that $X(t)=R(S(t))$ (Appendix~\ref{app:composition}). & The
+  alternation of fast and slow phases with finite means is what Sec.~\ref{sec:durations} measures. \\
+Simulation & As in Sec.~\ref{sec:memory}: a Gaussian tangent angle with $\mathrm{Var}[\theta(s+u)-\theta(s)]=-2\ln C(u)$, the
+  measured $C$ with its exponential tail, the real clocks of the \moModelClocks{} pieces drawn in random order and concatenated,
+  \moModelPaths{} paths. & The model has to give $\zeta(q)$ and not only $H$ (Sec.~\ref{sec:decomposition}). \\
+$\zeta(q)$ of the model & \moSynPaths{} paths of \moSynPathSeconds~s with all the clocks of the cohort are cut into pieces with the
+  durations of the cohort ($T\ge\moCohortSeconds$~s); $S_q(\tau)$ and $\zeta(q)$ follow as for the flights, from \moWindowStart{} to
+  \moZetaEnd~s, with $v=L/T$ of each cut piece. & The model is compared with the flights on the same estimator. \\
+What the model ignores & The motion inside the breaks (spirals, drift off the chord). Zoomed out, a break is one slow straight
+  stretch. & It is the same simplification as route + clock in Sec.~\ref{sec:decomposition}. The model gives $\alpha^*(\tau)$ and
+  $\zeta(q)$; it cannot give the $\mathrm{MSD}$ conditioned on the phase, so matching the exponent does not mean matching the
+  motion. \\
+Name & Intermittent correlated random walk. & A L\'evy walk needs power-law durations; Sec.~\ref{sec:durations} finds no phase with a
+  power-law tail. The name says what the model has: a direction memory in arc length and an alternation of fast and slow phases
+  with finite means. \\
+Route + other clock & $X''(t)=R(S''(t))$ with $S''(t)=(L/L')\,S'(tT'/T)$, the clock $S'$ of another piece of length $L'$ and duration
+  $T'$ put on the length $L$ and the duration $T$ of this piece. The pieces are those of Sec.~\ref{sec:decomposition} (at least one
+  glide); the donor is drawn at random among the pieces of the same duration class: log bins of $T$ of ratio
+  $2^{1/\moClassPerOctave}$ (\moClassPerOctave{} per octave), a bin with fewer than \moClassMinPieces{} pieces joining the next
+  shorter one, so \moClasses{} classes of \moClassSizeMin{} to \moClassSizeMax{} pieces. One draw per piece, \moPieces{} pieces.
+  Sums, $\alpha^*(\tau)$, $H$ on the window from \moWindowStart{} to \moLagEnd~s and $\zeta(q)$ on the cohort as in
+  Sec.~\ref{sec:decomposition}, on the same pieces and the same \moNBoot{} draws of the pilot $\times$ block bands, so a difference
+  has its own band. & Equal to route + clock means that route and clock are independent, as the model assumes. If the model fails,
+  this says whether a coupling of route and clock (long breaks before long crossings, say) is the cause. The class keeps the shape
+  of the clock, the alternation of fast and slow: for nine pieces in ten the duration of the donor is between \moStretchLo{} and
+  \moStretchHi{} times $T$. The bands resample the pieces, so they hold the noise of the one draw. \\
+Error of the model & The error of the model as a share of the observed exponent, lag by lag from \moLagStart{} to \moLagEnd~s:
+  $(\alpha^*_\mathrm{model}-\alpha^*_\mathrm{flight})/\alpha^*_\mathrm{flight}$, and the same against route + clock. The band
+  combines the band of the data and the bootstrap of the model as independent. & Against route + clock the share tests the model on
+  what it contains, against the flight it adds the chords. No pass/fail threshold: the share is read lag by lag. \\
+\end{choices}
+
+\section{Choices and checks: Memory and long lags}\label{app:ch-memory}
+
+\begin{choices}
+Direction memory & The route is resampled every \meStepM~m, $t_i$ are the unit tangents of the steps, and $C$ at the lag
+  $u=k\times\meStepM$~m is the mean of $t_i\cdot t_{i+k}$. The same for the flight path, with its spirals. & $C(u)$ holds the shape
+  alone. The velocity autocorrelation in time, $C_v(\tau)=\langle\mathbf v(t)\cdot\mathbf v(t+\tau)\rangle/\langle v^2\rangle$, mixes
+  the turns of the route, the clock (the net velocity drops in a break) and the spirals of the climbs, so a fall of $C_v$ can be a
+  turn or a break. In arc length the clock is gone and the spirals are replaced by the chords (Fig.~\ref{fig:me-velocity}). \\
+Support and bands & A piece enters the lag $u$ when its length $L$ is at least $u/\meSupport$, and a lag is kept while at least
+  \meMinFlights{} flights enter it. One weight per piece: the mean over the pieces that enter the lag of their own mean of
+  $t_i\cdot t_{i+k}$. Bands: 90\%, \meNBoot{} draws of each of the three one-way bootstraps of pilot, block and cell
+  (Sec.~\ref{sec:data}). & As in Sec.~\ref{sec:decomposition}: a piece whose length is close to $u$ gives only a few pairs of
+  tangents. \\
+Form of the tail & On the lags from where $C$ falls below \meTailStart{} to the last lag whose 90\% band lies above 0
+  (\meTailFirstKm--\meTailLastKm~km, \meTailLags{} lags): a fit of $\log C$ against $u$ (a straight line is an exponential,
+  $C\propto e^{-u/\ell}$) and a fit of $\log C$ against $\log u$ (a straight line is a power law, $C\propto u^{-\beta}$), with their
+  rms residuals. & The tail sets $H_\infty$. A finite $\ell=\int_0^\infty C\,du$ gives $\mathrm{MSD}\to2\ell s$ and
+  $H_\infty=\tfrac12$, and the exponential is one such case. A power law $C\sim u^{-\beta}$ with $\beta<1$ gives
+  $H_\infty=1-\beta/2$. \\
+MSD of the route & $M_R(s)=2\int_0^s(s-u)\,C(u)\,du$; in steps of \meStepM~m,
+  $M_R(ka)=a^2\,[k+2\sum_{m<k}(k-m)\,C(ma)]$ with $a=\meStepM$~m and $C$ linear in $\log u$ between its lags. Checked on the real
+  routes against the chained $\mathrm{MSD}^*$ in arc length, both as $\alpha^*(s)$ (Fig.~\ref{fig:me-msdcheck}). &
+  $|x(s)-x(0)|^2$ is the double integral of $\mathbf t(s_1)\cdot\mathbf t(s_2)$ over the stretch, and
+  $\langle\mathbf t(s_1)\cdot\mathbf t(s_2)\rangle=C(|s_1-s_2|)$: exact for a path whose direction memory depends only on $u$. \\
+MSD in time & $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$ with $X(t)=R(S(t))$ (Appendix~\ref{app:composition}): the expectation
+  over the increments $\Delta S(\tau)=S(t+\tau)-S(t)$ of real clocks, the 1~s speeds of the \meClocks{} pieces that cover
+  \meClockCoverS~s, drawn in random order, each at most once per path, and concatenated end to end for \meSynSeconds~s
+  (\meSynDays{} days), \meNPaths{} paths, at the lags up to \meTauMax~s. The band is the 90\% interval of the bootstrap over the
+  paths. & The route is independent of the clock, as the model assumes. The clock follows no law: it is the clock of the real
+  flights. \\
+Cut and tails & The cut of $C$ at the last lag with its band above 0 (\meLastPositiveKm~km), and three tails beyond it: the
+  exponential fit, the power-law fit, $C=0$. A variant keeps the negative lobe of $C$ (where it falls below 0) up to the last lag
+  that keeps \meMinFlights{} flights (\meLastSupportedKm~km). & Beyond the cut $C$ is negative, from routes that turn back near
+  their end. That depends on the place in the flight, which a path with stationary direction memory does not have. \\
+Gaussian simulation & The tangent angle $\theta(s)$ has stationary increments with $\mathrm{Var}[\theta(s+u)-\theta(s)]=-2\ln C(u)$,
+  so that $\langle\cos\Delta\theta\rangle=C(u)$ exactly, simulated by circulant embedding (an FFT method for stationary Gaussian
+  series); $C$ is the measured one to the end of the tail window, then the exponential fit. \meNPaths{} paths of \meSynSeconds~s,
+  with the clocks of a random \meSimClockShare{} of the pieces (\meSimClocks). & A check of the formula: the MSD of the simulated
+  motion and the formula, with the same $C$ and the same clocks, must agree. \\
+\end{choices}
+
+\paragraph{Direction memory of route and flight path (Fig.~\ref{fig:me-route}).} The memory of the route is about \meCRouteFortySixKm{}
+at \meUFortySixKm~km. The flight path in arc length loses it much faster ($C=\meCPathHundredM$ at 100~m): the spirals. The
+exponential tail wins in \meExpBetterShare{} of the draws. The power-law fit would give $\beta=\meBeta$, above 1, so even a power
+law would end diffusive. The rejected power law gives \meAlphaPowerMillion{} at $10^6$~s.
+
+\paragraph{The memory gives the shape (Fig.~\ref{fig:me-msdcheck}).} $C(u)$ alone gives the shape of the route: the predicted
+$\alpha^*(s)$ and the measured one differ by at most \meCheckGap.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{memory_msdcheck.pdf}
+\caption{$\alpha^*(s)$ of the route in arc length: measured (chained $\mathrm{MSD}^*$) and predicted from the measured
+$C(u)$ by $M_R(s)$, with 90\% bands, up to the last lag that keeps \meMinFlights{} flights.}
+\label{fig:me-msdcheck}
+\end{figure}
+
+\paragraph{The velocity autocorrelation (Fig.~\ref{fig:me-velocity}).} In time the three objects mix different things. Only the
+flight oscillates, with a period of about \meSpiralPeriod~s: the spirals. Its velocity forgets in \meVelFlightEFold~s ($1/e$),
+route + clock in \meVelRouteClockEFold~s, the route in \meVelRouteEFold~s; the clock speed in \meVelClockEFold~s.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{memory_velocity.pdf}
+\caption{$C_v(\tau)$ of the flight, route + clock and route, with 90\% bands (a, b), and the autocorrelation of the clock
+speed $\dot S=\mathrm{d}S/\mathrm{d}t$ centred on the mean $v$ of the piece (c, d). Left, the short lags on a linear axis;
+right, the long lags on a log axis.}
+\label{fig:me-velocity}
+\end{figure}
+
+\section{Choices and checks: The group}\label{app:ch-group}
+
+\begin{choices}
+Populations & S, A and G, as in the group story. Grouping run \texttt{d120\_eh500\_ez300\_th45\_g120\_q0.1}; the pieces are those of
+  Sec.~\ref{sec:decomposition} (declared open, logger up to 5~s, mountain mask, one glide), cut where the state of the run changes.
+  The flights outside the run (\grOutsideShare{} of the \grCandidateFlights{} flights, but \dcOutsidePiecesShare{} of the pieces of
+  Sec.~\ref{sec:decomposition}) are left out, and so is the time before the departure. Counts in Table~\ref{tab:gr-counts}. & A is
+  the control of G: the same pilots, days and loggers. S $-$ A comes from the flights and the days, G $-$ A from the group. \\
+Assignment of phases & A glide or a break goes whole to the state where it starts; a stretch of one state with at least one glide
+  is a piece of its population. The duration of a phase is counted in the population of the state at its start. & Simple. The
+  phase at the entry into and the exit from group time differs little from that of the time alone (group story). \\
+Parameters apart & For S, A and G: the direction memory $C(u)$ of the route and the exponential fit of its tail with the length
+  $\ell$, as in Sec.~\ref{sec:memory}; the durations of glides, found searches, climbs and breaks as in
+  Sec.~\ref{sec:durations}: the Kaplan-Meier median, the mean restricted to one horizon, and the law of lowest AIC above
+  \grXZero~s. & The horizon is one per phase for the three populations, the pooled one of Sec.~\ref{sec:durations}: a restricted
+  mean depends on its horizon (Table~\ref{tab:gr-durations}). \\
+Model by population & $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$ (Sec.~\ref{sec:memory}) with $M_R$ of $C_A$ and the clocks of
+  A, then $M_R$ of $C_G$ and the clocks of G, each piece with its own clock; the same chain, the same pieces and the same draws as
+  the data (bands: 90\%, \grNBoot{} draws of each one-way bootstrap of pilot, block and cell, the same for the three populations,
+  so that a gap has its own band). The prediction is the gap $\alpha^*_\mathrm{model}(C_G,\text{clocks of
+  G})-\alpha^*_\mathrm{model}(C_A,\text{clocks of A})$ against the measured $\alpha^*_G-\alpha^*_A$, read at the lag of its peak
+  near 1\,000~s (between \grPeakLo{} and \grPeakHi~s). & With the route independent of the clock, the group acts through $C$ and the
+  clocks. If the model with the parameters of each population gives the gap, the group needs no other ingredient. \\
+Swap & $C_G$ with the clocks of A, and $C_A$ with the clocks of G, each against $C_A$ with the clocks of A. Each is given as a
+  share of the measured gap at \grLagShort, \grLagMid{} and \grLagLong~s. & Whichever swap alone gives the gap is the cause. The
+  two shares need not add to 1: route and clock may interact. \\
+Long lags & The model far beyond the flights as in Sec.~\ref{sec:memory} (clocks of the pieces that cover \grClockMin~s end to end,
+  \grNPaths{} paths), with the exponential tail of $C_A$ and of $C_G$, and with $\ell$ at the ends of its 90\% interval. The
+  crossover is the lag where $\alpha^*$ falls to \grCrossover. & $H_\infty=\tfrac12$ for any finite $\ell$, so the question is
+  whether the two $\ell$ differ and by how much, and where the curves of A and G meet. \\
+Limits & The data $\alpha^*$ go up to the last lag at which the population keeps \grMinFlights{} flights (S \grLastLagS, A
+  \grLastLagA, G \grLastLagG~s), $C(u)$ to the last arc length with as many (S \grLastKmS, A \grLastKmA, G \grLastKmG~km); a piece
+  enters a lag when it lasts $\tau/\dcSupport$. & The pieces of A and G are shorter than whole flights (medians in
+  Table~\ref{tab:gr-counts}), so the data end earlier than in Sec.~\ref{sec:decomposition}; the model beyond them holds the clocks
+  of the longer pieces only, and the uncertainty of $C$ is not in its band. \\
+\end{choices}
+
+\paragraph{The three populations (Table~\ref{tab:gr-counts}).}
+
+\begin{table}[H]
+\centering
+\input{generated/group_table}
+\caption{The three populations: what they hold and how far their curves go. S: flights never in a group; A: solo time of
+the flights that have a group; G: their group time. A piece is a stretch of one state with at least one glide.}
+\label{tab:gr-counts}
+\end{table}
+
+\paragraph{Parameters of S, A and G (Fig.~\ref{fig:gr-params}, Table~\ref{tab:gr-durations}).} The durations barely differ between
+the three populations, and $\ell$ of the exponential tail is \grEllG~km in group, \grEllA~km alone and \grEllS~km for solo flights.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{group_params.pdf}
+\caption{(a) The direction memory $C(u)$ of the route of S, A and G, with 90\% bands where positive, and the exponential fit of
+each tail (dashed; $\ell$ in the legend). (b) Kaplan-Meier median and (c) mean restricted to the pooled horizon of each phase, with
+90\% bands.}
+\label{fig:gr-params}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{generated/group_durations_table}}
+\caption{The durations of the four phases of S, A and G: the Kaplan-Meier median, the mean restricted to the horizon of the
+phase (the same for the three populations) and the law of lowest AIC above \grXZero~s. Found searches; failed and cut searches are
+censored.}
+\label{tab:gr-durations}
+\end{table}
+
+\paragraph{A is not close to S.} $\alpha^*_\mathrm{S}-\alpha^*_\mathrm{A}$ is \grGapASShort, \grGapASMid{} and \grGapASLong{} at
+the same three lags. We expected A $\approx$ S; the flights that meet a group are straighter even when alone.

@@ -1,115 +1,66 @@
 \section{Memory and long lags}\label{sec:memory}
 
-Q9. The model of Sec.~\ref{sec:model} taken to lags longer than the flights.
+\storyQ{Q9}{Where does $H$ go at lags longer than the flights: is the observed $H$ a crossover or already the limit? The model
+of Sec.~\ref{sec:model} works inside the flights. Its two ingredients are measured, so we can take it beyond them.}
 
-\begin{step}
-\Q Where does $H$ go at lags longer than the flights: is the observed $H$ a crossover or already the limit?
-\Tool The direction memory of the route in arc length, $C(u)=\langle\cos\Delta\theta(u)\rangle$: the route is resampled every
-  \meStepM~m, $t_i$ are the unit tangents of the steps, and $C$ at the lag $u=k\times\meStepM$~m is the mean of
-  $t_i\cdot t_{i+k}$. The same for the flight path, with its spirals.
-\Why $C(u)$ holds the shape alone. The velocity autocorrelation in time,
-  $C_v(\tau)=\langle\mathbf v(t)\cdot\mathbf v(t+\tau)\rangle/\langle v^2\rangle$, mixes the turns of the route, the clock
-  (the net velocity drops in a break) and the spirals of the climbs, so a fall of $C_v$ can be a turn or a break. In arc
-  length the clock is gone and the spirals are replaced by the chords (Fig.~\ref{fig:me-velocity}).
-\Tool A piece enters the lag $u$ when its length $L$ is at least $u/\meSupport$, and a lag is kept while at least
-  \meMinFlights{} flights enter it. One weight per piece: the mean over the pieces that enter the lag of their own mean of
-  $t_i\cdot t_{i+k}$. Bands: 90\%, \meNBoot{} draws of each of the three one-way bootstraps of pilot, block and cell
-  (Sec.~\ref{sec:data}).
-\Why As in Sec.~\ref{sec:decomposition}: a piece whose length is close to $u$ gives only a few pairs of tangents.
-\Tool The form of the tail of $C(u)$, on the lags from where $C$ falls below \meTailStart{} to the last lag whose 90\% band
-  lies above 0 (\meTailFirstKm--\meTailLastKm~km, \meTailLags{} lags): a fit of $\log C$ against $u$ (a straight line is an
-  exponential, $C\propto e^{-u/\ell}$) and a fit of $\log C$ against $\log u$ (a straight line is a power law,
-  $C\propto u^{-\beta}$), with their rms residuals.
-\Why The tail sets $H_\infty$. A finite $\ell=\int_0^\infty C\,du$ gives $\mathrm{MSD}\to2\ell s$ and $H_\infty=\tfrac12$, and
-  the exponential is one such case. A power law $C\sim u^{-\beta}$ with $\beta<1$ gives $H_\infty=1-\beta/2$.
-\Tool The MSD of the route from its memory, $M_R(s)=2\int_0^s(s-u)\,C(u)\,du$; in steps of \meStepM~m,
-  $M_R(ka)=a^2\,[k+2\sum_{m<k}(k-m)\,C(ma)]$ with $a=\meStepM$~m and $C$ linear in $\log u$ between its lags. Checked on
-  the real routes against the chained $\mathrm{MSD}^*$ in arc length, both as $\alpha^*(s)$ (Fig.~\ref{fig:me-msdcheck}).
-\Why $|x(s)-x(0)|^2$ is the double integral of $\mathbf t(s_1)\cdot\mathbf t(s_2)$ over the stretch, and $\langle\mathbf t(s_1)\cdot\mathbf t(s_2)\rangle=C(|s_1-s_2|)$: exact for a path whose direction memory depends only on $u$.
-\Tool The MSD of the motion in time, $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$ with $X(t)=R(S(t))$
-  (Appendix~\ref{app:composition}): the expectation over the increments $\Delta S(\tau)=S(t+\tau)-S(t)$ of real clocks, the
-  1~s speeds of the \meClocks{} pieces that cover \meClockCoverS~s, drawn in random order, each at most once per path, and
-  concatenated end to end for \meSynSeconds~s (\meSynDays{} days), \meNPaths{} paths, at the lags up to \meTauMax~s. The band
-  is the 90\% interval of the bootstrap over the paths.
-\Why The route is independent of the clock, as the model assumes. The clock follows no law: it is the clock of the real
-  flights.
-\Tool The cut of $C$ at the last lag with its band above 0 (\meLastPositiveKm~km), and three tails beyond it: the
-  exponential fit, the power-law fit, $C=0$. A variant keeps the negative lobe of $C$ (where it falls below 0) up to the last lag that keeps
-  \meMinFlights{} flights (\meLastSupportedKm~km).
-\Why Beyond the cut $C$ is negative, from routes that turn back near their end. That depends on the place in the flight,
-  which a path with stationary direction memory does not have.
-\Tool A Gaussian simulation of the route: the tangent angle $\theta(s)$ has stationary increments with
-  $\mathrm{Var}[\theta(s+u)-\theta(s)]=-2\ln C(u)$, so that $\langle\cos\Delta\theta\rangle=C(u)$ exactly, simulated by
-  circulant embedding (an FFT method for stationary Gaussian series); $C$ is the measured one to the end of the tail window, then the exponential fit. \meNPaths{}
-  paths of \meSynSeconds~s, with the clocks of a random \meSimClockShare{} of the pieces (\meSimClocks).
-\Why A check of the formula: the MSD of the simulated motion and the formula, with the same $C$ and the same clocks, must
-  agree.
-\Res
-  \begin{itemize}
-  \item Main figure: Fig.~\ref{fig:me-asymptotic}.
-  \item The direction memory and the fits of its tail: Fig.~\ref{fig:me-route}.
-  \item The velocity autocorrelation, against $C(u)$: Fig.~\ref{fig:me-velocity}.
-  \item The check of $M_R$ on the real routes: Fig.~\ref{fig:me-msdcheck}.
-  \end{itemize}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{memory_asymptotic.pdf}
-  \caption{(a) $\alpha^*(\tau)$ of route + clock: the data, with its 90\% band, and the model with the real clocks and each tail
-  of $C(u)$: exponential, power law, $C=0$. Thin grey, the variant that keeps the negative lobe of $C$ up to
-  \meLastSupportedKm~km; it is undefined from \meLobeUndefinedLag~s, where $M_R$ stops being positive. Dashed, the Gaussian
-  simulation with the exponential tail. The dotted line is the last lag of the data. The band of the model is the 90\% interval of the bootstrap
-  over the paths: it does not hold the uncertainty of $C$ and of the fits. (b) $\alpha^*(s)$ of the route in arc length,
-  measured and from $C(u)$ with the same tails. Grey lines at 1 and 0.5.}
-  \label{fig:me-asymptotic}
-  \end{figure}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{memory_route.pdf}
-  \caption{The direction memory $C(u)$ of the route and of the flight path, with 90\% bands, where it is positive. (a) $\log C$
-  against $u$: a straight line is an exponential. (b) $\log C$ against $\log u$: a straight line is a power law. Dashed, the
-  exponential fit ($\ell=\meEllFit$~km); dotted, the power-law fit ($\beta=\meBeta$); each on the lags it was fitted on,
-  \meTailFirstKm--\meTailLastKm~km.}
-  \label{fig:me-route}
-  \end{figure}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{memory_velocity.pdf}
-  \caption{$C_v(\tau)$ of the flight, route + clock and route, with 90\% bands (a, b), and the autocorrelation of the clock
-  speed $\dot S=\mathrm{d}S/\mathrm{d}t$ centred on the mean $v$ of the piece (c, d). Left, the short lags on a linear axis;
-  right, the long lags on a log axis.}
-  \label{fig:me-velocity}
-  \end{figure}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=0.7\textwidth]{memory_msdcheck.pdf}
-  \caption{$\alpha^*(s)$ of the route in arc length: measured (chained $\mathrm{MSD}^*$) and predicted from the measured
-  $C(u)$ by $M_R(s)$, with 90\% bands, up to the last lag that keeps \meMinFlights{} flights.}
-  \label{fig:me-msdcheck}
-  \end{figure}
-\Obs The route keeps its direction over kilometres: $C=\meCRouteHundredM$ at 100~m, \meCRouteOneKm{} at 1~km,
-  \meCRouteTenKm{} at 10~km, and about \meCRouteFortySixKm{} at \meUFortySixKm~km. The flight path in arc length
-  loses it much faster ($C=\meCPathHundredM$ at 100~m): the spirals (Fig.~\ref{fig:me-route}).
-\Obs The tail is exponential: the residuals are \meRmsExp{} against \meRmsPower{} for a power law, in
-  \meExpBetterShare{} of the draws, with $\ell_\mathrm{fit}=\meEllFit$~km. The power-law fit would give
-  $\beta=\meBeta$, above 1, so even a power law would end diffusive.
-\Obs $C(u)$ alone gives the shape of the route: the predicted $\alpha^*(s)$ and the measured one differ by at most
-  \meCheckGap{} (Fig.~\ref{fig:me-msdcheck}).
-\Obs In time the three objects mix different things (Fig.~\ref{fig:me-velocity}). Only the flight oscillates, with a
-  period of about \meSpiralPeriod~s: the spirals. Its velocity forgets in \meVelFlightEFold~s ($1/e$), route + clock in
-  \meVelRouteClockEFold~s, the route in \meVelRouteEFold~s; the clock speed in \meVelClockEFold~s.
-\Obs The model follows the data within a few percent up to about \meErrLagElevenThousand~s
-  (\meErrExpFiveThousand{} at \meErrLagFiveThousand~s, \meErrExpElevenThousand{} at \meErrLagElevenThousand~s). Beyond
-  it the data fall below 0.5 from \meDataBelowHalfLag~s and the model does not (\meErrExpTwentySixThousand{} at
-  \meErrLagTwentySixThousand~s). The difference is the negative lobe of $C$ ($\meCRouteHundredKm$ at
-  \meUHundredKm~km): routes that turn back near their end, which no stationary path reproduces.
-\Obs Far beyond the flights the model goes to a diffusive motion: $\alpha^*=\meAlphaExpTenThousand$ at $10^4$~s,
-  \meAlphaExpHundredThousand{} at $10^5$~s and \meAlphaExpMillion{} at $10^6$~s with the exponential tail; the zero
-  tail gives the same; the rejected power law \meAlphaPowerMillion{} at $10^6$~s. The Gaussian simulation agrees
-  within \meSimGap{} (Fig.~\ref{fig:me-asymptotic}).
-\Home The $H=\dcHFlight$ of the flights is a crossover. With a finite memory of the route, about \meEllPositive~km, the
-  motion becomes diffusive, $H_\infty=1/2$, after a few hours.
-\Home The memory of the route sets the limit; the clock, with its finite means (Sec.~\ref{sec:durations}), does not
-  change it.
-\Home Within the longest flights the routes come back, more than a free path would. A likely cause is the pilots
-  landing near their start; the crest paths (Sec.~\ref{sec:crests}) say whether the terrain does it too.
-\end{step}
+\paragraph{What we did.} We measure the direction memory of the route in arc length, $C(u)=\langle\cos\Delta\theta(u)\rangle$.
+The route is resampled every \meStepM~m, $t_i$ are the unit tangents of the steps, and $C$ at the lag $u=k\times\meStepM$~m is
+the mean of $t_i\cdot t_{i+k}$. We use arc length because $C(u)$ then holds the shape alone: the velocity autocorrelation in
+time mixes the turns of the route, the clock (the net velocity drops in a break) and the spirals of the climbs. We fit the tail
+of $C(u)$ twice, as an exponential ($\log C$ against $u$, $C\propto e^{-u/\ell}$) and as a power law ($\log C$ against
+$\log u$, $C\propto u^{-\beta}$), because the tail sets $H_\infty$. A finite $\ell=\int_0^\infty C\,du$ gives
+$\mathrm{MSD}\to2\ell s$ and $H_\infty=\tfrac12$, and a power law with $\beta<1$ gives $H_\infty=1-\beta/2$.
+
+We turn the memory into a prediction in two steps. The MSD of the route follows from its memory,
+$M_R(s)=2\int_0^s(s-u)\,C(u)\,du$, exact for a path whose direction memory depends only on $u$; we checked it on the real
+routes against the chained $\mathrm{MSD}^*$ in arc length. The MSD in time is then $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$
+with $X(t)=R(S(t))$ (Appendix~\ref{app:composition}), where the expectation runs over the increments $\Delta S(\tau)$ of the
+real clocks of the pieces, drawn in random order and concatenated end to end for \meSynSeconds~s (\meSynDays{} days). This takes
+the route as independent of the clock, as the model does, and it needs no law for the clock. Beyond the last lag where the band
+of $C$ lies above 0 we cut $C$ and extend it by three tails: the exponential fit, the power-law fit and $C=0$. We cut there
+because $C$ turns negative from routes that turn back near their end. That depends on the place in the flight, which a path with
+a stationary direction memory does not have. A Gaussian simulation of the route checks the formula.
+
+\paragraph{What we see.} The route keeps its direction over kilometres (Fig.~\ref{fig:me-route}): $C=\meCRouteHundredM$ at 100~m, \meCRouteOneKm{} at
+1~km and \meCRouteTenKm{} at 10~km. The tail is exponential: the residuals are \meRmsExp{} against \meRmsPower{} for a power
+law, with $\ell_\mathrm{fit}=\meEllFit$~km, so the memory is finite. The model follows the data within a few percent up to about
+\meErrLagElevenThousand~s (\meErrExpFiveThousand{} at \meErrLagFiveThousand~s, \meErrExpElevenThousand{} at
+\meErrLagElevenThousand~s), as panel (a) of Fig.~\ref{fig:me-asymptotic} shows. Beyond it the data fall below 0.5 from
+\meDataBelowHalfLag~s and the model does not (\meErrExpTwentySixThousand{} at \meErrLagTwentySixThousand~s). The difference is
+the negative lobe of $C$ ($\meCRouteHundredKm$ at \meUHundredKm~km): routes that turn back near their end, which no stationary
+path reproduces. Far beyond the flights the model goes to a diffusive motion: $\alpha^*=\meAlphaExpTenThousand$ at $10^4$~s,
+\meAlphaExpHundredThousand{} at $10^5$~s and \meAlphaExpMillion{} at $10^6$~s with the exponential tail. The zero tail gives the
+same, and the Gaussian simulation agrees within \meSimGap.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{memory_route.pdf}
+\caption{The direction memory $C(u)$ of the route and of the flight path, with 90\% bands, where it is positive. (a) $\log C$
+against $u$: a straight line is an exponential. (b) $\log C$ against $\log u$: a straight line is a power law. Dashed, the
+exponential fit ($\ell=\meEllFit$~km); dotted, the power-law fit ($\beta=\meBeta$); each on the lags it was fitted on,
+\meTailFirstKm--\meTailLastKm~km.}
+\label{fig:me-route}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{memory_asymptotic.pdf}
+\caption{(a) $\alpha^*(\tau)$ of route + clock: the data, with its 90\% band, and the model with the real clocks and each tail
+of $C(u)$: exponential, power law, $C=0$. Thin grey, the variant that keeps the negative lobe of $C$ up to
+\meLastSupportedKm~km; it is undefined from \meLobeUndefinedLag~s, where $M_R$ stops being positive. Dashed, the Gaussian
+simulation with the exponential tail. The dotted line is the last lag of the data. The band of the model is the 90\% interval of the bootstrap
+over the paths: it does not hold the uncertainty of $C$ and of the fits. (b) $\alpha^*(s)$ of the route in arc length,
+measured and from $C(u)$ with the same tails. Grey lines at 1 and 0.5.}
+\label{fig:me-asymptotic}
+\end{figure}
+
+\begin{takehome}
+\Th The $H=\dcHFlight$ of the flights is a crossover: with a finite memory of the route, about \meEllPositive~km, the motion
+becomes diffusive, $H_\infty=1/2$, after a few hours. The memory of the route sets the limit, and the clock, with its finite
+means (Sec.~\ref{sec:durations}), does not change it. Within the longest flights the routes come back more than a free path
+would, probably because pilots land near their start, and the crest paths (Sec.~\ref{sec:crests}) say whether the terrain does it
+too.
+\end{takehome}
+
+The limit belongs to the route, and the parameters of the model can be measured on any set of flights. We use this to ask what
+a group changes.

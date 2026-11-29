@@ -1,82 +1,62 @@
 \section{An intermittent correlated random walk}\label{sec:model}
 
-Q8. The direction memory of the routes (Sec.~\ref{sec:memory}) and the clocks of the flights (Sec.~\ref{sec:decomposition}) together;
-Sec.~\ref{sec:memory} holds the formula behind the model and its long lags.
+\storyQ{Q8}{Is the motion an intermittent correlated random walk: the direction memory $C(u)$ of the paths, flown with an
+intermittent clock? The routes have a direction memory (Sec.~\ref{sec:against-geometry}), and the clocks are made of fast and
+slow phases with finite means (Sec.~\ref{sec:durations}). We put the two together.}
 
-\begin{step}
-\Q Is the motion an intermittent correlated random walk: the direction memory $C(u)$ of the paths, flown with an
-  intermittent clock?
-\Tool The model has two parts. Geometry: a correlated random walk in arc length~\cite{kareiva}, steps of \meStepM~m whose
-  direction keeps the measured memory $C(u)$ of the routes (Sec.~\ref{sec:memory}); a glide is many such steps, so the route
-  follows its real shape. With an exponential $C$ it is the worm-like chain of polymer physics. Clock: intermittent~\cite{benichou},
-  fast phases (the glides, at their speed) and slow phases (the breaks, flown along their chord at constant speed). It enters
-  by subordination, $s\to S(t)$, so that $X(t)=R(S(t))$ (Appendix~\ref{app:composition}).
-\Why Each part is measured on the flights: $C(u)$ on the routes in arc length, the clocks on the pieces in time. No parameter
-  is fitted to the motion in time, so $\alpha^*(\tau)$ of the model is a prediction.
-\Tool The model is simulated as in Sec.~\ref{sec:memory}: a Gaussian tangent angle with
-  $\mathrm{Var}[\theta(s+u)-\theta(s)]=-2\ln C(u)$, the measured $C$ with its exponential tail, the real clocks of the \moModelClocks{}
-  pieces drawn in random order and concatenated, \moModelPaths{} paths. For $\zeta(q)$, \moSynPaths{} paths of \moSynPathSeconds~s with
-  all the clocks of the cohort are cut into pieces with the durations of the cohort ($T\ge\moCohortSeconds$~s); $S_q(\tau)$ and
-  $\zeta(q)$ follow as for the flights, from \moWindowStart{} to \moZetaEnd~s, with $v=L/T$ of each cut piece.
-\Why The model has to give $\zeta(q)$ and not only $H$ (Sec.~\ref{sec:decomposition}).
-\Tool What the model ignores: the motion inside the breaks (spirals, drift off the chord). Zoomed out, a break is one slow
-  straight stretch.
-\Why It is the same simplification as route + clock in Sec.~\ref{sec:decomposition}. The model gives $\alpha^*(\tau)$ and
-  $\zeta(q)$; it cannot give the $\mathrm{MSD}$ conditioned on the phase, so matching the exponent does not mean matching the motion.
-\Tool The name follows the durations. A L\'evy walk needs power-law durations; Sec.~\ref{sec:durations} finds no phase with a
-  power-law tail. The model is called an intermittent correlated random walk.
-\Why The name says what the model has: a direction memory in arc length and an alternation of fast and slow phases with
-  finite means.
-\Tool Route + other clock: $X''(t)=R(S''(t))$ with $S''(t)=(L/L')\,S'(tT'/T)$, the clock $S'$ of another piece of length $L'$ and
-  duration $T'$ put on the length $L$ and the duration $T$ of this piece. The pieces are those of Sec.~\ref{sec:decomposition} (at least
-  one glide); the donor is drawn at random among the pieces of the same duration class: log bins of $T$ of ratio $2^{1/\moClassPerOctave}$
-  (\moClassPerOctave{} per octave), a bin with fewer than \moClassMinPieces{} pieces joining the next shorter one, so \moClasses{} classes
-  of \moClassSizeMin{} to \moClassSizeMax{} pieces. One draw per piece, \moPieces{} pieces. Sums, $\alpha^*(\tau)$, $H$ on the window from
-  \moWindowStart{} to \moLagEnd~s and $\zeta(q)$ on the cohort as in Sec.~\ref{sec:decomposition}, on the same pieces and the same
-  \moNBoot{} draws of the pilot $\times$ block bands, so a difference has its own band.
-\Why Equal to route + clock means that route and clock are independent, as the model assumes. If the model fails, this says whether
-  a coupling of route and clock (long breaks before long crossings, say) is the cause. The class keeps the shape of the clock, the
-  alternation of fast and slow: for nine pieces in ten the duration of the donor is between \moStretchLo{} and \moStretchHi{} times
-  $T$. The bands resample the pieces, so they hold the noise of the one draw.
-\Tool The error of the model as a share of the observed exponent, lag by lag from \moLagStart{} to \moLagEnd~s:
-  $(\alpha^*_\mathrm{model}-\alpha^*_\mathrm{flight})/\alpha^*_\mathrm{flight}$, and the same against route + clock. The band
-  combines the band of the data and the bootstrap of the model as independent.
-\Why Against route + clock the share tests the model on what it contains, against the flight it adds the chords. No pass/fail
-  threshold: the share is read lag by lag.
-\Res
-  \begin{itemize}
-  \item Main figure: Fig.~\ref{fig:mo-alpha}.
-  \item $\zeta(q)$ of route + clock, route + other clock and the model: Fig.~\ref{fig:mo-zeta}.
-  \end{itemize}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{model_alpha.pdf}
-  \caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route + other clock and the model (the Gaussian simulation of
-  Sec.~\ref{sec:memory}: the measured $C(u)$ with its exponential tail, the real clocks), with 90\% bands. The band of the model is
-  the 90\% interval of the bootstrap over its \moModelPaths{} paths: it does not hold the uncertainty of $C(u)$ and of the fits.
-  Grey lines at 1 and 0.5. (b) The error of the model as a share of $\alpha^*$ of the flight and of route + clock. (c)
-  $\Delta\alpha^*$: $\alpha^*$ of route + other clock minus $\alpha^*$ of route + clock, on the same draws.}
-  \label{fig:mo-alpha}
-  \end{figure}
-  \begin{figure}[H]
-  \centering
-  \includegraphics[width=0.6\textwidth]{model_zeta.pdf}
-  \caption{$\zeta(q)-q\,H_\mathrm{object}$, with $H_\mathrm{object}=\zeta(2)/2$, for route + clock and route + other clock on
-  the \moCohortPieces{} pieces of at least \moCohortSeconds~s (lags \moWindowStart{} to \moZetaEnd~s) and for the model on \moSynPieces{}
-  pieces cut from synthetic paths with the durations of the cohort. 90\% bands: pilot $\times$ block draws for the data, bootstrap
-  over the paths for the model.}
-  \label{fig:mo-zeta}
-  \end{figure}
-\Obs Route and clock are independent. With the clock of another flight of similar duration, $H$ moves by
-  \moHDiff{} (\moHOther{} against \moHRouteClock) and $\alpha^*$ by at most \moMaxDiff{}, at \moMaxDiffLag~s
-  (Fig.~\ref{fig:mo-alpha}c). The model's assumption holds.
-\Obs The model reproduces the flights within a few percent up to a few hours: the error is \moErrFlightSixty{} at
-  60~s, \moErrFlightThousand{} at 1\,000~s, \moErrFlightFiveZeroEighty{} at 5\,080~s and \moErrFlightElevenFourFifty{}
-  at 11\,450~s. It departs only at the longest lags (\moErrFlightMax{} at \moErrFlightMaxLag~s), where the routes turn
-  back (Sec.~\ref{sec:memory}).
-\Obs The model also bends the moments: $\zeta(4)-4H$ is \moDevFourModel{} against \moDevFourRouteClock{} for route +
-  clock (Fig.~\ref{fig:mo-zeta}). The bending comes from the alternation of glides and breaks, which the model keeps.
-\Home The motion of a mountain flight is an intermittent correlated random walk: a path with the direction memory
-  $C(u)$ of the routes, flown with a clock of fast glides and slow breaks, the two independent.
-\Home Matching the exponents does not mean matching the motion: the model drops the motion inside the breaks.
-\end{step}
+\paragraph{What we did.} The model has two parts, and we measure each on the flights. The geometry is a correlated random walk
+in arc length~\cite{kareiva}, with steps of \meStepM~m whose direction keeps the measured memory $C(u)$ of the routes. A glide
+is many such steps, so the route follows its real shape. With an exponential $C$ it is the worm-like chain of polymer physics.
+The clock is intermittent~\cite{benichou}: fast phases, the glides at their speed, and slow phases, the breaks flown along their
+chord at constant speed. The clock enters by subordination, $s\to S(t)$, so that $X(t)=R(S(t))$ (Appendix~\ref{app:composition}).
+No parameter is fitted to the motion in time, so the $\alpha^*(\tau)$ of the model is a prediction. We simulate it as in
+Sec.~\ref{sec:memory}: a path with a Gaussian tangent angle that keeps the measured $C$ with its exponential tail, flown with
+the real clocks of the pieces drawn in random order and concatenated. We ask the model for $\zeta(q)$ as well as for $H$,
+because the clock bends the moments (Sec.~\ref{sec:decomposition}).
+
+The model assumes that the route and the clock are independent, and we test it. We call route + other clock the route of a
+piece flown with the clock of another piece of similar duration, $X''(t)=R(S''(t))$ with $S''(t)=(L/L')\,S'(tT'/T)$. If this
+equals route + clock, the route and the clock are independent. If the model fails, the test says whether a coupling of the two,
+long breaks before long crossings for example, is the cause. We read the error of the model as a share of the observed
+exponent, lag by lag, against the flight and against route + clock. The model ignores the motion inside the breaks (spirals,
+drift off the chord): zoomed out, a break is one slow straight stretch. It is the same simplification as route + clock.
+We call the model an intermittent correlated random walk because a L\'evy walk needs power-law durations, and
+Sec.~\ref{sec:durations} finds none.
+
+\paragraph{What we see.} The route and the clock are independent (Fig.~\ref{fig:mo-alpha}). With the clock of another flight of
+similar duration, $H$ moves by \moHDiff{} (\moHOther{} against \moHRouteClock) and $\alpha^*$ by at most \moMaxDiff, at
+\moMaxDiffLag~s (panel c), so the assumption of the model holds. The model reproduces the flights within a few percent up to a
+few hours (panels a and b): the error is \moErrFlightSixty{} at 60~s, \moErrFlightThousand{} at 1\,000~s,
+\moErrFlightFiveZeroEighty{} at 5\,080~s and \moErrFlightElevenFourFifty{} at 11\,450~s. It departs only at the longest lags
+(\moErrFlightMax{} at \moErrFlightMaxLag~s), where the routes turn back (Sec.~\ref{sec:memory}). The model also bends the
+moments: $\zeta(4)-4H$ is \moDevFourModel{} against \moDevFourRouteClock{} for route + clock. The bending comes from the
+alternation of glides and breaks, which the model keeps (Fig.~\ref{fig:mo-zeta}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{model_alpha.pdf}
+\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route + other clock and the model (the Gaussian simulation of
+Sec.~\ref{sec:memory}: the measured $C(u)$ with its exponential tail, the real clocks), with 90\% bands. The band of the model is
+the 90\% interval of the bootstrap over its \moModelPaths{} paths: it does not hold the uncertainty of $C(u)$ and of the fits.
+Grey lines at 1 and 0.5. (b) The error of the model as a share of $\alpha^*$ of the flight and of route + clock. (c)
+$\Delta\alpha^*$: $\alpha^*$ of route + other clock minus $\alpha^*$ of route + clock, on the same draws.}
+\label{fig:mo-alpha}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{model_zeta.pdf}
+\caption{$\zeta(q)-q\,H_\mathrm{object}$, with $H_\mathrm{object}=\zeta(2)/2$, for route + clock and route + other clock on
+the \moCohortPieces{} pieces of at least \moCohortSeconds~s (lags \moWindowStart{} to \moZetaEnd~s) and for the model on \moSynPieces{}
+pieces cut from synthetic paths with the durations of the cohort. 90\% bands: pilot $\times$ block draws for the data, bootstrap
+over the paths for the model.}
+\label{fig:mo-zeta}
+\end{figure}
+
+\begin{takehome}
+\Th The motion of a mountain flight is an intermittent correlated random walk: a path with the direction memory $C(u)$ of the
+routes, flown with a clock of fast glides and slow breaks, the two independent. Matching the exponents does not mean matching
+the motion, because the model drops the motion inside the breaks.
+\end{takehome}
+
+The model fails only at the longest lags, where the routes turn back. What it predicts beyond the flights is the next question.

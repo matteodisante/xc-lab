@@ -1,0 +1,47 @@
+\section{Durations}\label{sec:durations}
+
+\storyQ{Q4}{The decomposition shows a clock that is almost straight, yet bends the moments. What is it made of? Which laws do
+the durations of glides, searches, climbs and breaks follow?}
+
+\paragraph{What we did.} We take the phases of the \duPieces{} pieces of the decomposition, \duPhases{} phases from
+\duFlights{} flights, so that the laws describe the clock of the flights we have already measured. We follow four phases: the
+glide, the climb, the break (the searches and climbs between two glides) and the found search, a search that ends in a climb,
+because its duration is the time to find a thermal. A phase cut by a gap is censored, and its duration is a lower bound, because
+dropping the cut phases would drop the long ones, and keeping them as complete would shorten the laws.
+
+We fit five laws: the
+exponential, the gamma, the Weibull, the lognormal and the Lomax, whose survival $(1+x/\sigma)^{-\mu}$ has a power-law tail. We
+fit by maximum likelihood on the phases longer than $x_0=\duXZero$~s, with the censored phases entering through the survival,
+because the shortest phases are mostly flicker of the labelling and would steer the fit. We pick the law of lowest AIC (Akaike
+information criterion), which describes the durations, and we also score the tail beyond $x_t$, the
+\duTailPercent th percentile of the Kaplan--Meier survival, because the law of a simulated clock must fit the long phases:
+they weigh on $H$. We summarise each phase by the Kaplan--Meier median and by the mean restricted to a horizon, because a mean
+needs a horizon when phases are censored. The 90\% bands are those of the pilot $\times$ block draws of Sec.~\ref{sec:data}.
+
+\paragraph{What we see.} No phase has a power-law tail (Fig.~\ref{fig:du-survival}). Glides follow a Lomax with tail exponent
+\duGlideTail{}, close to an exponential over the observed durations. Searches follow a lognormal. Climbs and breaks follow a
+gamma, with shape \duClimbBestOne{} and \duBreakBestOne, and their Lomax fit runs to its exponential limit. The
+Kaplan--Meier medians are \duGlideMedian~s for the glides, \duSearchMedian~s for the searches, \duClimbMedian~s for the climbs
+and \duBreakMedian~s for the breaks, and the restricted means are \duGlideMean, \duSearchMean, \duClimbMean{} and
+\duBreakMean~s (Table~\ref{tab:durations}). Every phase has a finite mean.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{durations_survival.pdf}
+\caption{Kaplan--Meier survival of each phase given a duration above $x_0=\duXZero$~s (log-log axes), with the five
+fits; the law of lowest AIC is bold; dashed, $x_t$, the Kaplan--Meier \duTailPercent th percentile. (b) A found
+search: the found and refound searches are the events, the failed and the cut ones are censored.}
+\label{fig:du-survival}
+\end{figure}
+
+\input{generated/durations_table}
+
+\begin{takehome}
+\Th The clock is made of phases with finite means and light tails, so the model is an intermittent correlated random walk
+(Sec.~\ref{sec:model}), and a L\'evy walk would need power-law durations. With finite means the clock runs linearly at long
+lags, so it cannot change $H_\infty$ (Q9). The bending of $\zeta(q)$ in Sec.~\ref{sec:decomposition} comes from the
+alternation of fast and slow phases. Rare long glides play no part.
+\end{takehome}
+
+The clock is now described. The other half of the flight is the route, and we ask whether the terrain shapes it. For that we
+need the crests.
