@@ -2,12 +2,10 @@
 
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
-**Where we are** (kept current; read first on resume): 2026-11-29. Done: steps 0–3 (crests main-branch 5dad4ff),
-4A geometry (f6a082b), 5 model (4644b50), memory and long lags (36b53c6); Obs/Home written for each. Running: 4B
-pairing + clock on crests (agent, `story/sections/against_pairing.tex`), 6 group (agent, `story/sections/group.tex`,
-ch. 7–8 of the group story moved). Then: write their Obs/Home; assemble the note (\input of sections/*.tex and
-generated/*_macros, refs merged, opening and Answers); clarity review; README, plan "Later", logbook. Caches:
-see the README of motion. The user is away: Claude decides open points and records them here.
+**Where we are** (final status, 2026-11-29): all steps done, Q1 to Q10 answered. The note is `story/motion_story.pdf`
+(44 pages; `story/motion_story.tex` and `story/sections/*.tex`), with a clarity pass on the definitions, the Tool/Why lines and
+the captions. The decisions taken on the way are recorded in the sections of this plan. Scripts, outputs and caches:
+[`README.md`](README.md).
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
 
@@ -324,10 +322,14 @@ pieces remain; stated.
 
 ## Later, only if needed
 
-- No chords (weight of the drift of the breaks).
+- No chords (the drift of the breaks).
 - A simulated clock (on the routes and on the crests): the laws of "Durations"; chord length given the duration;
   glide speed; coupling of successive durations (first check, logbook 2026-11-26: weak; only climb → next glide,
-  ρ ≈ 0.12–0.17).
+  ρ ≈ 0.12–0.17). Not needed: the real clocks are used.
+- The peak and the fall of the group gap near 1000 s: not given by stationary parameters.
+- The negative lobe of $C(u)$ (routes that turn back) in a non-stationary model.
+- $D$ below 1 km of the crests at 5 m.
+- More draws of crest paths for crest + clock at long lags (few long trunks).
 
 ## What exists and where it goes
 

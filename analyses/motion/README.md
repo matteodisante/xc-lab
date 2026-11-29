@@ -1,9 +1,22 @@
 # Motion
 
-Status: started 2026-11-28. Plan and the ten questions: [`plan.md`](plan.md).
+Status: done 2026-11-29. The note is [`story/motion_story.pdf`](story/motion_story.pdf) (44 pages); plan and the ten questions:
+[`plan.md`](plan.md).
 
 Question: how much of the motion of a mountain flight comes from the shape of its path, and how much from the way it is
 flown in time?
+
+| question | section of the note | part (scripts below) |
+|---|---|---|
+| Q1-Q3: topology or dynamics; one $H$?; which breaks it | Decomposition | `decomposition/` |
+| Q4: laws of the durations | Durations | `durations/` |
+| Q5: do routes and crests have the same geometry | Crests; Flights against crests: geometry | `crests/`, then `against/` (geometry) |
+| Q6, Q7: do flights follow the crests; crest + clock | Flights against crests: following and the clock | `against/` (pairing, clock) |
+| Q8: intermittent correlated random walk | An intermittent correlated random walk | `model/` (other clock, zeta, figures) |
+| Q9: where does $H$ go at long lags | Memory and long lags | `model/` (memory, asymptotic) |
+| Q10: does the group change only the parameters | The group | `group/` |
+
+Every part reads the caches of the parts above it; the scripts of each section run in the order of its table.
 
 ## Layout
 
@@ -16,17 +29,19 @@ uv run python -m analyses.motion.<part>.<script>
 uv run pytest analyses/motion/<part>
 ```
 
-`out/` (git-ignored) is one per part. The caches on the disks keep their folder names, for example
-`/Volumes/SSD_DATA/xc-lab/ridges/`. `figstyle.py` is shared by the parts.
+`out/` (git-ignored) is one per part. The caches on the disks are listed under Caches. `figstyle.py` is shared by the parts.
+Every long run goes through `common/memguard.sh <GB>`, which stops the job above that memory:
+`common/memguard.sh 3 uv run python -m analyses.motion.<part>.<script>`; `--sample N` makes a trial.
 
 | Part | Files | Old place |
 |---|---|---|
 | `crests` | geo, mountains, ridges, curves, joined, tiled, hgeo, tamsd, boxdim, dem_resolution, compare_dem, compare_masks, build, check_tiled, check_window, export_paths, fig_joins, run_massif, run_tiled, report_figures; divides, divides_osm, run_divides, crest_paths, run_paths, crest_geometry, crest_figures (step 3); their tests, `README.md`, `report/` (LaTeX report), `paper/` | `ridges/`, `ridges/crests/` |
-| `decomposition` | flights, run_flights, cleaned, raw_igc, check_raw, report, their tests | `ridges/` |
-| `against` | run_dimension | `ridges/` |
+| `decomposition` | selection, pieces, objects, sums, twoway, run_objects, openings, aggregate, figures, macros (step 1); flights, run_flights, cleaned, raw_igc, check_raw, check_objects, report; their tests | `ridges/` |
 | `durations` | phases, fit, figures, macros (step 2), pauses, glide_speed, durations, msd, glide, their tests, `README_vilpellet.md` | `ridges/`, `phases/` |
-| `model` | model, decompose, their tests, `intermittency/` (frozen report) | `ridges/`, `ridges/intermittency/` |
-| `group`, `story` | not started | |
+| `against` | route_cache, run_against, run_pairing, run_clock, aggregate_pairing, aggregate_clock, against_figures, pairing_figures; modules cells, geometry, gyration, dimension, pairing, crest_set, crest_clock; `run_dimension` (box counts of the crest report) | `ridges/` |
+| `model` | run_model, corr, autocorr, asymptotic, run_other, other_clock, aggregate_other, synthetic_zeta, model_results, model_figures, model_macros, macros (memory); model, decompose, `intermittency/` (frozen report) | `ridges/`, `ridges/intermittency/` |
+| `group` | populations, phase_states, run_group, alpha, memory, durations, model, load, figures, macros | |
+| `story` | `motion_story.tex`, `sections/`, `figures/` and `generated/` (written by the scripts, never by hand) | |
 
 ## Decomposition (step 1, Q1–Q3)
 
@@ -71,3 +86,71 @@ Run from the root, in this order, every python command through `common/memguard.
 | `crests/crest_figures.py` | figures, macros and tables of the note (reads also the strokes caches `..._defl60_...`, `..._defl75_...`, written by the code that was dropped) | `story/figures/crests_{map,lengths,geometry}.pdf`, `story/generated/crests_*.tex` |
 
 Tests: `uv run pytest analyses/motion/crests`. Note: `story/motion_story.tex`, section "Crests" and appendix "The crest method".
+
+## Against the crests (Q5 second half, Q6, Q7)
+
+Run from the root, in this order, every python command through `common/memguard.sh <GB>`. `<paths>` is
+`bdalti25_stream0.5_dd3000_hr100_mainbranch_turn135-500_min2000_smooth100_step10`, the crest paths of `crests/run_paths.py paths`.
+
+| script | does | writes |
+|---|---|---|
+| `against/route_cache.py --workers 5` (3) | the route $R(s)$ of every kept piece, resampled every 10 m; resumable by chunk | `SSD_DATA/xc-lab/motion/against/refit_declared_dt5_mask90_glide1_step10m/` |
+| `against/run_against.py` (3) | $\alpha^*(s)$, $C(u)$, share of the bend explained, $D(r)$, gyration tensor, routes against crest paths | `against/out/against.json` |
+| `against/run_pairing.py --workers 4` (3) | per piece: distance to the nearest crest path, holds, pull, null routes | `SSD_DATA/xc-lab/motion/against/<paths>_pairing_hold200_pull1000_null2/` |
+| `against/aggregate_pairing.py` (2) | distribution of $|d|$, holds, pull, bands | `against/out/pairing.json` |
+| `against/run_clock.py --workers 4` (3) | crest + clock of each piece, 20 draws | `SSD_DATA/xc-lab/motion/against/<paths>_clock20/` |
+| `against/aggregate_clock.py` (2) | $\alpha^*(\tau)$, $H$, $\zeta(q)$ and errors of flight, route + clock, crest + clock | `against/out/clock.json` |
+| `against/against_figures.py`, `against/pairing_figures.py` | figures and macros | `story/figures/against_{geometry,dimension,gyration,pairing,clock}.pdf`, `story/generated/against_{,pairing_}macros.tex` |
+
+Tests: `uv run pytest analyses/motion/against`. Note: sections "Flights against crests". `run_dimension.py` is the box count of the
+crest report, not used by the note.
+
+## Model and memory (Q8, Q9)
+
+Run from the root, in this order, through `common/memguard.sh <GB>`:
+
+| script | does | writes |
+|---|---|---|
+| `model/run_model.py --workers 5` (3) | per piece: sums of $C(u)$ of the route and of the flight path, MSD of the route in arc length, velocity autocorrelations, 1 s clock speeds | `SSD_DISANTE/xc-lab/motion/model/refit_declared_dt5_mask90_glide1_h10m_u15_v1-300s_clock3600/` |
+| `model/autocorr.py` (3; `--plot` redraws) | $C(u)$, $C_v(\tau)$, fits of the tail, check of $M_R$ | `model/out/full/autocorr.json`, `story/figures/memory_{route,velocity,msdcheck}.pdf` |
+| `model/asymptotic.py --part semi`, `--part sim`, `--part plot` (1.5) | $\alpha^*$ far beyond the flights from $C(u)$ and the real clocks: formula, Gaussian simulation, figure | `model/out/full/asymptotic.json`, `story/figures/memory_asymptotic.pdf` |
+| `model/run_other.py --stage pool`, then `--stage sums` (3; `--workers 4`) | route + other clock of each piece | `SSD_DISANTE/xc-lab/motion/model/refit_declared_dt5_mask90_glide1_otherclock_c4_min100/` |
+| `model/aggregate_other.py` (1.5) | route + other clock against route + clock | `model/out/full/other_clock.json` |
+| `model/synthetic_zeta.py` (3) | $\zeta(q)$ of the model, after `asymptotic.py` | `model/out/full/synthetic_zeta.json` |
+| `model/model_figures.py`, `model/model_macros.py`, `model/macros.py` | figures and macros of the two sections | `story/figures/model_{alpha,zeta}.pdf`, `story/generated/{model,memory}_macros.tex` |
+
+Tests: `uv run pytest analyses/motion/model`. Note: sections "An intermittent correlated random walk" and "Memory and long lags".
+
+## The group (Q10)
+
+Run from the root, in this order, through `common/memguard.sh <GB>`; needs the cache of the decomposition and the grouping run of
+`methods/group-identification`:
+
+| script | does | writes |
+|---|---|---|
+| `group/run_group.py --workers 6` (3) | the pieces cut into S, A, G; sums of route + clock, $C(u)$, clock speeds | `SSD_DISANTE/xc-lab/motion/group/refit_declared_dt5_mask90_glide1_d120_eh500_ez300_th45_g120_q0.1_legstate/` |
+| `group/phase_states.py` (3) | the phases with the population of each | `phase_states.parquet` in that folder |
+| `group/alpha.py`, `group/memory.py`, `group/durations.py` (2) | $\alpha^*$ and the gaps; $C(u)$ and $\ell$; duration laws of S, A, G | `group/out/full/{alpha,memory,durations}.json` |
+| `group/model.py --part semi`, `--part far` (2) | model by population, swaps; far beyond the flights | `group/out/full/{model,far}.json` |
+| `group/figures.py`, `group/macros.py` | figures, macros and tables | `story/figures/group_{alpha,params,asymptotic}.pdf`, `story/generated/group_*.tex` |
+
+Tests: `uv run pytest analyses/motion/group`. Note: section "The group"; the appendix "Dynamics and geometry of group time" is
+moved from `analyses/groups/story` and uses its figures.
+
+## The note
+
+`story/motion_story.tex` and `story/sections/*.tex` read the macros and tables of `story/generated/` (never edited by hand) and the figures
+of `story/figures/`. Build: `cd story && latexmk -pdf motion_story.tex`.
+
+## Caches
+
+| disk | folder under `xc-lab/motion/` | written by |
+|---|---|---|
+| SSD_DISANTE | `decomposition/refit_declared_dt5_mask90_q05-4/` (chunks, `openings.parquet`, `PARAMETERS.md`), `decomposition/logs/` | `decomposition/run_objects.py`, `openings.py` |
+| SSD_DISANTE | `durations/refit_declared_dt5_mask90_glide1/` (`phases.parquet`) | `durations/phases.py` |
+| SSD_DISANTE | `model/refit_declared_dt5_mask90_glide1_h10m_u15_v1-300s_clock3600/`, `model/refit_declared_dt5_mask90_glide1_otherclock_c4_min100/` | `model/run_model.py`, `model/run_other.py` |
+| SSD_DISANTE | `group/refit_declared_dt5_mask90_glide1_d120_eh500_ez300_th45_g120_q0.1_legstate/` | `group/run_group.py`, `group/phase_states.py` |
+| SSD_DATA | `crests/bdalti25_stream0.5/` (divide network), `crests/..._dd3000_hr100/` (selected segments), `crests/..._mainbranch_turn135-500_min2000_smooth100_step10/` (the crest paths of the note; the same without `min2000` before the length cut), `crests/..._defl60_...` and `..._defl75_...` (strokes, dropped), `crests/osm/` | `crests/run_divides.py`, `run_paths.py`, `divides_osm.py --fetch` |
+| SSD_DATA | `against/refit_declared_dt5_mask90_glide1_step10m/` (routes), `against/<paths>_pairing_hold200_pull1000_null2/`, `against/<paths>_clock20/` | `against/route_cache.py`, `run_pairing.py`, `run_clock.py` |
+
+The masks of the decomposition are read from `SSD_DATA/xc-lab/ridges/` (the old crest pipeline); each cache folder has a `PARAMETERS.md`.

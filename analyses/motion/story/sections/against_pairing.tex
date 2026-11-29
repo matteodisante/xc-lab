@@ -1,5 +1,8 @@
 \section{Flights against crests: following and the clock}\label{sec:against-pairing}
 
+Q6, Q7. First the routes against the crest paths in the plane (distance, hold, pull), then the clock of the flights on the crest
+paths. Same routes and crest paths as in Sec.~\ref{sec:against-geometry}.
+
 \begin{step}
 \Q Do the flights follow the crests: how close, for how long, with a pull towards them?
 \Q A ball on the crests with the clock of the real flights: is it the observed motion?
@@ -11,12 +14,12 @@
   so the sign says on which side of one path the route is, not on which side of the range.
 \Tool The distribution of $|d|$ over the points of the routes (every point of route weighs the same), its quantiles, and the shares of
   the route within 250~m, 500~m and 1~km of a crest; the share of the route whose nearest path is at least \apLongPathKm~km long.
-\Why The shares say how close; the long paths are the crests of at least \apLongPathKm~km of the earlier ridges study.
+\Why The shares say how close; the long paths, of at least \apLongPathKm~km, are the trunks of the main crests (Sec.~\ref{sec:crests}).
 \Tool The hold: the arc length of route over which the nearest path stays the same, from one switch of path to the next. A switch
   that lasts less than \apHoldMinM~m is ignored: the run joins the one before it. The first and the last run end at the ends of the
   route, not at a switch, and are not counted.
 \Why Where two paths are almost equally near, the nearest path flips back and forth along tens of metres without the route changing
-  crest. \apHoldMinM~m is our choice: twice the cut-off of the crest spline (100~m).
+  crest. \apHoldMinM~m is our choice: twice the cut-off of the crest spline (\crSmoothM~m).
 \Tool The pull: $E[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\,]$ with $\Delta s=\apPullDsKm$~km, in the bins of $|d(s)|$ of
   Fig.~\ref{fig:ap-pairing}c, for the routes and for a null route made from each of them: the route turned by a random angle about
   its centroid and moved so that its centroid is a random point of the mask of its range, kept when at least \apMinMask{} of it lies
@@ -30,8 +33,8 @@
   the path uniform among the paths of at least $L=S(T)$, the start uniform where the remaining length is at least $L$, the direction at
   random. The sums of the per-piece increments are averaged over the draws.
 \Why The same clock on another topology: route + clock and crest + clock differ only in the path they follow, so the change of
-  $\alpha^*$ between them is the effect of the topology. The path is uniform among the long enough ones so that a trunk of 600~km does not
-  weigh more than a crest of 3~km. \apDraws{} draws average the choice of the path, the start and the direction; their number is our choice.
+  $\alpha^*$ between them is the effect of the topology. The path is uniform among the long enough ones so that a long trunk does not
+  weigh more than a short crest. \apDraws{} draws average the choice of the path, the start and the direction; their number is our choice.
 \Tool The estimators of Sec.~\ref{sec:decomposition} on the three objects flight, route + clock and crest + clock: the chained
   $\mathrm{MSD}^*$ and $\alpha^*(\tau)$ with one weight per piece, a piece entering the lag $\tau$ when $T\ge\tau/\apClockSupport$, a lag kept while
   at least \apClockMinFlights{} flights enter it; $H$ on the lags from \apWindowStart{} to \apWindowEnd~s; $\zeta(q)$ on the
@@ -50,7 +53,7 @@
   (Fig.~\ref{fig:ap-clock}c), and the three objects measured on the pieces that have one (\apClockPieces{} of
   \apClockPiecesWithGlide{} pieces with a glide; \apClockNoPathPieces{} have none, \apClockNoPathTimeShare{} of their time).
 \Why The three objects are compared on the same pieces; a piece with no path would enter flight and route + clock but not crest + clock.
-  The step 1 exponents on every piece differ from these by at most \apRestrictGap. Few paths are long: the median number of paths
+  The exponents of Sec.~\ref{sec:decomposition} on every piece differ from these by at most \apRestrictGap. Few paths are long: the median number of paths
   as long as the route, among the pieces that enter the lag, is \apEligibleMedianSixty{} at \apLagSixty~s, \apEligibleMedianThousand{} at
   \apLagThousand~s, \apEligibleMedianTwoSevenSixty{} at \apLagTwoSevenSixty~s and \apEligibleMedianNineThreeFifty{} at
   \apLagNineThreeFifty~s (the 10th percentile: \apEligibleTenthSixty, \apEligibleTenthThousand, \apEligibleTenthTwoSevenSixty,
