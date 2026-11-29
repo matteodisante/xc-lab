@@ -6,7 +6,9 @@ Status: plan, 2026-11-28, after an independent review and a pass on the question
 pass (5419916: paths too short, median 3 km, longest 33 km); autocorrelations and asymptotic alpha* (df3d627).
 Running: step 3B with main-branch paths (user's decision 2026-11-29, after strokes on the whole
 network also gave 3 km paths; agent in crests/); the note section "Memory and long lags" in `story/sections/memory.tex` (agent).
-Then: step 4. The whole plan runs without stops between steps (user, 2026-11-29); stop only on a contradiction.
+Also running: step 5 (Q8: route + other clock, model zeta(q); `story/sections/model.tex`). Then: step 4, step 6,
+clarity review of the note. The user is away (2026-11-29): Claude decides open points itself and records each choice
+here with its reason; the PDF must explain every step with no obscure point.
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
 
