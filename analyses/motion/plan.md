@@ -2,13 +2,12 @@
 
 Status: plan, 2026-11-28, after an independent review and a pass on the questions, the group and the fractal dimension.
 
-**Where we are** (kept current; read first on resume): 2026-11-29. Done: steps 0–2; step 3A (cffff44); step 3B first
-pass (5419916: paths too short, median 3 km, longest 33 km); autocorrelations and asymptotic alpha* (df3d627).
-Running: step 3B with main-branch paths (user's decision 2026-11-29, after strokes on the whole
-network also gave 3 km paths; agent in crests/); the note section "Memory and long lags" in `story/sections/memory.tex` (agent).
-Also running: step 5 (Q8: route + other clock, model zeta(q); `story/sections/model.tex`). Then: step 4, step 6,
-clarity review of the note. The user is away (2026-11-29): Claude decides open points itself and records each choice
-here with its reason; the PDF must explain every step with no obscure point.
+**Where we are** (kept current; read first on resume): 2026-11-29. Done: steps 0–3 (crests main-branch 5dad4ff),
+4A geometry (f6a082b), 5 model (4644b50), memory and long lags (36b53c6); Obs/Home written for each. Running: 4B
+pairing + clock on crests (agent, `story/sections/against_pairing.tex`), 6 group (agent, `story/sections/group.tex`,
+ch. 7–8 of the group story moved). Then: write their Obs/Home; assemble the note (\input of sections/*.tex and
+generated/*_macros, refs merged, opening and Answers); clarity review; README, plan "Later", logbook. Caches:
+see the README of motion. The user is away: Claude decides open points and records them here.
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
 
