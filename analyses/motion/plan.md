@@ -4,8 +4,8 @@ Status: plan, 2026-11-28, after an independent review and a pass on the question
 
 **Where we are** (kept current; read first on resume): 2026-11-29. Done: steps 0–2; step 3A (cffff44); step 3B first
 pass (5419916: paths too short, median 3 km, longest 33 km); autocorrelations and asymptotic alpha* (df3d627).
-Running: step 3B redone with strokes on the whole divide network, then selection of whole strokes (user's decision,
-2026-11-29; agent in crests/); the note section "Memory and long lags" in `story/sections/memory.tex` (agent).
+Running: step 3B with main-branch paths (user's decision 2026-11-29, after strokes on the whole
+network also gave 3 km paths; agent in crests/); the note section "Memory and long lags" in `story/sections/memory.tex` (agent).
 Then: step 4. The whole plan runs without stops between steps (user, 2026-11-29); stop only on a contradiction.
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
@@ -190,7 +190,11 @@ thinning breaks long crests).
 **Test of the method**, on a few tiles against the current `ridges`: precision and recall against the OSM lines
 `natural=ridge` and `natural=arete` within a distance; pieces per OSM crest; each threshold at ×0.5 and ×2.
 
-**Crest paths.** At each junction the path goes on along the branch that turns least, up to a maximum deflection:
+**Crest paths.** Changed 2026-11-29 with the user: the good-continuation strokes below gave short paths (median
+3 km, longest 28–33 km, in both orders of selection and strokes): in the mountains the divide network is a tree with a
+side crest every 3–4 km. Paths now follow the main branch: a longest-path decomposition of the selected network, at
+each junction the branch with the largest $d_d$ below it; split only at U-turns (> 135° over 500 m). The text below
+is the first design. At each junction the path goes on along the branch that turns least, up to a maximum deflection:
 the "good continuation" strokes of Thomson & Richardson (1999). Why: a long crest stays one path, and we study open
 flights. Each path kept whole. The maximum deflection is fixed before any comparison with the flights, as the one
 that keeps the OSM crests in one piece. Why: tuning it on the route lengths would also set $H_\mathrm{crest}$.
