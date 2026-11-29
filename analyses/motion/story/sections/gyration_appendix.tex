@@ -1,0 +1,45 @@
+\section{The gyration tensor}\label{app:gyration}
+
+The gyration tensor describes the shape of a cloud of points: how far it extends along its long axis and how far across. We use
+it on the stretches of a path (Sec.~\ref{sec:against-geometry}) to tell a self-similar path from a self-affine one.
+
+\begin{itemize}
+\item \textbf{Definition.} A stretch of $n$ points $x_1,\dots,x_n$ in the plane, with mean $\bar x$. The gyration tensor is the
+  $2\times2$ matrix
+  \[ G_{ij}=\frac1n\sum_{k=1}^{n}\bigl(x_{k,i}-\bar x_i\bigr)\bigl(x_{k,j}-\bar x_j\bigr),\qquad i,j\in\{1,2\}. \]
+  It is symmetric and positive semi-definite.
+\item \textbf{Eigenvalues.} $\lambda_1\ge\lambda_2\ge0$, the variances of the points along the principal axes: the extent along
+  the long axis and across it,
+  \[ \lambda_{1,2}=\tfrac12\Bigl(G_{11}+G_{22}\pm\sqrt{(G_{11}-G_{22})^2+4G_{12}^2}\Bigr). \]
+  The axes are those of the data: they follow the stretch, whatever its direction.
+\item \textbf{Radius of gyration.} $R_g^2=\lambda_1+\lambda_2=\mathrm{tr}\,G$, the mean squared distance of the points to
+  their centre. It does not depend on the axes.
+\item \textbf{Shape ratio and asphericity.} $\lambda_2/\lambda_1$ is 0 for a straight line and 1 for a round cloud. The asphericity
+  $A=(\lambda_1-\lambda_2)^2/(\lambda_1+\lambda_2)^2$ carries the same information on the scale from 0 (round) to 1 (a line);
+  its average over random walks is their aspherity (Rudnick and Gaspari 1986 \cite{rudnick}).
+\item \textbf{Self-similar.} If a stretch of arc length $s$ is a copy of a stretch of arc length $s'$ magnified by the same
+  factor in every direction, both eigenvalues scale as $s^{2H}$: $\lambda_2/\lambda_1$ does not depend on $s$, and the
+  dimension is $D=1/H$ (Sec.~\ref{sec:against-geometry}).
+\item \textbf{Self-affine.} If the two axes are magnified by different factors, $\lambda_1\propto s^{2H_\parallel}$ and
+  $\lambda_2\propto s^{2H_\perp}$, and the ratio goes as $\lambda_2/\lambda_1\propto s^{2(H_\perp-H_\parallel)}$. The slopes of
+  $\log\lambda_1$ and $\log\lambda_2$ against $\log s$ are $2H_\parallel$ and $2H_\perp$. Three cases.
+  \begin{itemize}
+  \item $\lambda_2/\lambda_1$ falls with $s$ ($H_\perp<H_\parallel$): the stretch is rougher across its axis at small scales and
+    thinner at large ones, a self-affine path (Mandelbrot 1985 \cite{mandelbrot}). The roughness across the main axis is
+    $H_\perp/H_\parallel$, and the dimension is $D=2-H_\perp/H_\parallel$ at small scales and tends to 1 at large ones.
+  \item $\lambda_2/\lambda_1$ is constant: self-similar, $H_\perp=H_\parallel=H_s$, $D=1/H_s$.
+  \item $\lambda_2/\lambda_1$ rises with $s$ ($H_\perp>H_\parallel$): the stretch is nearly a straight line at small scales and
+    bends as $s$ grows. No single exponent describes the shape, and $D=1/H_s$ holds at no scale.
+  \end{itemize}
+\item \textbf{Why the tensor and not the chord.} The chord from the start to the end of a stretch rests on two points, and on a
+  stretch that turns back (a turn point, a crest bending as an arc) it is short and its direction arbitrary. The tensor uses every
+  point and takes its axes from the data, at the same cost.
+\item \textbf{What we compute.} A stretch of arc length $s$ holds $s/\agStepM+1$ points of a path resampled every \agStepM~m;
+  the stretches of a path start every half stretch. The ratio and the eigenvalues of a path at $s$ are the medians over its
+  stretches; their value at $s$ is the median over the paths that enter $s$ (Sec.~\ref{sec:against-geometry}), weighted by the draws
+  of the bands.
+\item \textbf{Uses.} The shape of polymer chains and random flights (\v{S}olc 1971 \cite{solc}; Rudnick and Gaspari 1986
+  \cite{rudnick}). The characteristic distance and the anisotropy of individual human trajectories (Gonz\'alez, Hidalgo and
+  Barab\'asi 2008 \cite{gonzalez}). The asymmetry of the tracks of single particles, to tell a random walk from confined or
+  directed motion (Saxton 1993 \cite{saxton}).
+\end{itemize}
