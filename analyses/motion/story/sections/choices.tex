@@ -17,7 +17,7 @@ Window of $H$ & From \dcWindowStart~s to \dcWindowEnd~s, the largest lag where e
   depends on the window. \\
 Product rule & $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\times h$, with $h=\alpha^*_\mathrm{clock}$. & The clock acts
   as a power of the time, so the exponents multiply rather than add (Appendix~\ref{app:composition}). \\
-Chord error & $(\alpha^*_\mathrm{route+clock}-\alpha^*_\mathrm{flight})/\alpha^*_\mathrm{flight}$, lag by lag. & The error is a share of
+Chord error & Eq.~\eqref{eq:chord}, lag by lag. & The error is a share of
   the observed exponent, with no pass/fail threshold. \\
 Chained $\mathrm{MSD}^*$ & Each step $\tau_k\to\tau_{k+1}$ is taken on the same pieces; bands are 90\% intervals from the
   pilot $\times$ block draws. & No composition term. \\
@@ -87,15 +87,14 @@ Censoring & A phase cut by a gap, at the start or at the end of its piece, is ce
   complete would shorten the laws. Take-off and landing end a phase for real. \\
 Threshold $x_0$ & The fits use the phases longer than $x_0=\duXZero$~s and are repeated at \duXZeroAlt~s. & Three intervals of the
   coarsest logger (5~s). The shortest phases are mostly flicker of the labelling, in whole seconds, and would steer the fit. \\
-Laws and likelihood & Exponential, gamma, Weibull, lognormal, Lomax (survival $(1+x/\sigma)^{-\mu}$, a power-law tail). Maximum
-  likelihood conditional on exceeding $x_0$: the events enter with $\log f(x)/S(x_0)$, the censored with $\log S(x)/S(x_0)$.
+Laws and likelihood & Exponential, gamma, Weibull, lognormal, Lomax (Eq.~\eqref{eq:lomax}, a power-law tail). Maximum
+  likelihood conditional on exceeding $x_0$ (Eq.~\eqref{eq:lik}).
   Durations are integers, so the conditioning point is $x_0+\tfrac12$ and the fit runs on the counts per second. & The censored
   phases carry the long tail, and the truncation removes the flicker without a bias at $x_0$. The Lomax tail exponent is the
   exponent $\mu$ of the survival that Vilpellet fits. \\
-Choice of law & The law of the lowest AIC (Akaike information criterion). The tail score
-  $\ell_\mathrm{tail}=\sum_{x_i>x_t}\log[f(x_i)/S(x_t)]$, with the parameters of the whole fit, the censored above $x_t$ entering with
-  $\log[S(x_i)/S(x_t)]$; $x_t$ is the \duTailPercent th percentile of the phase by the Kaplan--Meier survival (the estimate that
-  keeps the censored durations). & AIC chooses the law that describes the durations, $\ell_\mathrm{tail}$ the law of a simulated
+Choice of law & The law of the lowest AIC (Eq.~\eqref{eq:aic}). The tail score $\ell_\mathrm{tail}$ (Eq.~\eqref{eq:tail}), with
+  the parameters of the whole fit; $x_t$ is the \duTailPercent th percentile of the phase by the Kaplan--Meier survival
+  (Eq.~\eqref{eq:kaplan}, the estimate that keeps the censored durations). & AIC chooses the law that describes the durations, $\ell_\mathrm{tail}$ the law of a simulated
   clock: the long breaks weigh on $H$. Where they differ, the note says so. \\
 Median and mean & The Kaplan--Meier median, and the mean restricted to a horizon: the pooled Kaplan--Meier
   \duHorizonPercent th percentile of the phase, rounded up to two digits. & A mean needs a horizon with censored phases. The
@@ -136,13 +135,13 @@ Whole DEM & The segments within \crEdgeM~m of a cell without data or of the edge
   the selected segments in the Alps, \crEdgeSegmentSharePyrenees{} in the Pyrenees. & $d_d$ is not local, and a basin cut by the edge
   of the DEM makes a false divide with a short $d_d$. The DEM ends at the edge of its tiles, in places beyond the national border.
   \\
-$d_d$ & The longest distance from an endpoint to the end of the segment along the network, sorted from the endpoints inwards;
-  minimum \crDdMinKm~km. & It grows linearly with the distance down both sides to a common stream point, so it measures how
+$d_d$ & The longest distance from an endpoint to the end of the segment along the network, sorted from the endpoints inwards
+  (Eq.~\eqref{eq:dd}); minimum \crDdMinKm~km. & It grows linearly with the distance down both sides to a common stream point, so it measures how
   main a crest is: main crests have a long $d_d$, side spurs a short one. The \crPaperDdKm~km of the paper is a cut for its
   statistics; \crDdMinKm~km gives a recall of the OSM crests of \crWinBaseRecall{}, against \crWinOldRecall{} for the old crest curves
   (mean of four windows), at a similar length (\crWinBaseKm{} and \crWinOldKm~km). \\
-HR & The mean over the two cells of a side of the height above the stream cell they drain to; the HR of a segment is the median
-  over its sides; minimum \crHrMin~m. & A flat divide (a plateau, a plain) has a low HR, a crest between two valleys a high one.
+HR & The mean over the two cells of a side of the height above the stream cell they drain to (Eq.~\eqref{eq:hr}); the HR of a
+  segment is the median over its sides; minimum \crHrMin~m. & A flat divide (a plateau, a plain) has a low HR, a crest between two valleys a high one.
   Half the \crPaperHrM~m under which the paper calls the relief of a divide low; the effect is small. \\
 Stream threshold & \crStreamKm~km$^2$. & The streams of the old crest pipeline, with a result stable at $\times0.5$ and $\times2$
   (Table~\ref{tab:crests-osm}). \\
@@ -177,7 +176,7 @@ Geometry in arc length & The chained $\alpha^*(s)$ on the arc length of the path
   increment. Neighbouring paths share their network, so the bands resample paths that are not independent and are narrower than
   the real uncertainty. \\
 Box counting & $N(r)$ the number of squares of side $r$ that hold a point, on \crBoxShifts{} shifted grids, per length of path, one
-  weight per path; $D(r)=-d\log N/d\log r$ on the sizes up to the class length over \crBoxRatio. The paths of the longest of the
+  weight per path; $D(r)$ of Eq.~\eqref{eq:box} on the sizes up to the class length over \crBoxRatio. The paths of the longest of the
   length classes of \crDClasses~km that holds at least \crMinDPaths{} paths: at least \crDClassKmAlps~km in the Alps
   (\crDPathsAlps{} paths), at least \crDClassKmPyrenees~km in the Pyrenees (\crDPathsPyrenees{} paths). Bands: 90\%, the same draws
   over the paths. & No divider~\cite{breyer}, which walks the curve with a ruler of opening $r$: its ruler step is a chord of
@@ -236,7 +235,7 @@ Support and $s_\mathrm{max}$ & A piece (a route or a crest path) enters the lag 
 Bands & 90\%, \agNBoot{} draws; the routes by pilot and block (Sec.~\ref{sec:data}), the crest paths by resampling the paths with
   replacement. The band of the share comes from the draws of the routes and of the crest paths together: the draw $i$ of the routes
   with the draw $i$ (mod \agNBoot) of the crest paths. & The routes and the crest paths are independent samples. \\
-Share explained & $(1-\alpha^*_\mathrm{crest}(s))/(1-\alpha^*_\mathrm{route}(s))$ at 1, 3 and 10~km and at $s_\mathrm{max}$. &
+Share explained & The share of Eq.~\eqref{eq:share} at 1, 3 and 10~km and at $s_\mathrm{max}$. &
   $1-\alpha^*$ is how far a path departs from a straight line ($\alpha^*=1$). The ratio is 1 when the crest paths bend as the
   routes do, below 1 when the routes bend more. It is noisy at short $s$, where both $1-\alpha^*$ are small. \\
 Box dimension & The local $D(r)$ by box counting on the routes of at least \agClassKm~km (\agRoutesOver{} routes of
@@ -274,7 +273,7 @@ $\alpha^*$ only the displacement, so small wiggles weigh more in $D$.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{against_dimension.pdf}
-\caption{The local box dimension $D(r)=-\mathrm d\log N/\mathrm d\log r$, $N(r)$ the squares of side $r$ that hold a point (solid, 90\% band) and $1/\alpha^*(s=r)$ of the same curves (dashed). (a) Routes of at
+\caption{The local box dimension $D(r)$ of Eq.~\eqref{eq:box}, $N(r)$ the squares of side $r$ that hold a point (solid, 90\% band) and $1/\alpha^*(s=r)$ of the same curves (dashed). (a) Routes of at
 least \agClassKm~km. (b) Crest paths: the Alps of at least \agCrestClassAlpsKm~km, the Pyrenees of at least \agCrestClassPyreneesKm~km;
 dotted, $D(r)$ of the routes.}
 \label{fig:ag-dimension}
@@ -300,7 +299,7 @@ from \agGyrationSMinM{} m to \agSplitKm{} km and from \agSplitKm{} km to the las
 \begin{choices}
 Nearest crest & Each point of the route $R(s)$ of every piece (\apPieces{} pieces of \apFlights{} flights, resampled every
   \apStepM~m of arc length) is paired with the nearest point of the crest paths of its range (Sec.~\ref{sec:crests}; a route belongs
-  to the range whose mask holds most of it): a KD-tree on the crest points, horizontal distance. The signed distance $d(s)$ is
+  to the range whose mask holds most of it): a KD-tree on the crest points, horizontal distance. The signed distance $d(s)$ (Eq.~\eqref{eq:d}) is
   positive on the left of the direction of the crest path. & The distance to the nearest crest is what a flight that follows a
   crest keeps small. The direction of a crest path is arbitrary, so the sign tells on which side of one path the route is,
   and says nothing of the range. \\
@@ -312,9 +311,9 @@ Hold & The arc length of route over which the nearest path stays the same, from 
   less than \apHoldMinM~m is ignored: the run joins the one before it. The first and the last run end at the ends of the route, not
   at a switch, and are not counted. & Where two paths are almost equally near, the nearest path flips back and forth along tens of
   metres without the route changing crest. \apHoldMinM~m is our choice: twice the cut-off of the crest spline (\crSmoothM~m). \\
-Pull & $E[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\,]$ with $\Delta s=\apPullDsKm$~km, in the bins of $|d(s)|$ of
+Pull & The expectation of Eq.~\eqref{eq:pull} with $\Delta s=\apPullDsKm$~km, in the bins of $|d(s)|$ of
   Fig.~\ref{fig:ap-pairing}c, for the routes and for a null route made from each of them. & $|d|$ is bounded below by 0 and, in the
-  mountains, above by the spacing of the crests, so $E[\Delta|d|\mid|d|]$ is positive near a crest and negative far from it for any
+  mountains, above by the spacing of the crests, so the expectation is positive near a crest and negative far from it for any
   path. Only the difference between the routes and their nulls, which have the same shape and size, shows a pull. \\
 Null route & The route turned by a random angle about its centroid and moved so that its centroid is a random point of the mask of
   its range, kept when at least \apMinMask{} of it lies inside the mask (up to \apMaxTries{} tries; \apNoNullPieces{} routes,
@@ -364,7 +363,7 @@ Geometry & A correlated random walk in arc length~\cite{kareiva}, steps of \meSt
 Clock & Intermittent~\cite{benichou}: fast phases (the glides, at their speed) and slow phases (the breaks, flown along their chord
   at constant speed). It enters by subordination, $s\to S(t)$, so that $X(t)=R(S(t))$ (Appendix~\ref{app:composition}). & The
   alternation of fast and slow phases with finite means is what Sec.~\ref{sec:durations} measures. \\
-Simulation & As in Sec.~\ref{sec:memory}: a Gaussian tangent angle with $\mathrm{Var}[\theta(s+u)-\theta(s)]=-2\ln C(u)$, the
+Simulation & As in Sec.~\ref{sec:memory}: a Gaussian tangent angle with the variance of Eq.~\eqref{eq:gauss}, the
   measured $C$ with its exponential tail, the real clocks of the \moModelClocks{} pieces drawn in random order and concatenated,
   \moModelPaths{} paths. & The model has to give $\zeta(q)$ and not only $H$ (Sec.~\ref{sec:decomposition}). \\
 $\zeta(q)$ of the model & \moSynPaths{} paths of \moSynPathSeconds~s with all the clocks of the cohort are cut into pieces with the
@@ -399,7 +398,7 @@ Error of the model & The error of the model as a share of the observed exponent,
 \begin{choices}
 Direction memory & The route is resampled every \meStepM~m, $t_i$ are the unit tangents of the steps, and $C$ at the lag
   $u=k\times\meStepM$~m is the mean of $t_i\cdot t_{i+k}$. The same for the flight path, with its spirals. & $C(u)$ holds the shape
-  alone. The velocity autocorrelation in time, $C_v(\tau)=\langle\mathbf v(t)\cdot\mathbf v(t+\tau)\rangle/\langle v^2\rangle$, mixes
+  alone. The velocity autocorrelation in time, $C_v(\tau)$ of Eq.~\eqref{eq:Cv}, mixes
   the turns of the route, the clock (the net velocity drops in a break) and the spirals of the climbs, so a fall of $C_v$ can be a
   turn or a break. In arc length the clock is gone and the spirals are replaced by the chords (Fig.~\ref{fig:me-velocity}). \\
 Support and bands & A piece enters the lag $u$ when its length $L$ is at least $u/\meSupport$, and a lag is kept while at least
@@ -410,15 +409,15 @@ Support and bands & A piece enters the lag $u$ when its length $L$ is at least $
 Form of the tail & On the lags from where $C$ falls below \meTailStart{} to the last lag whose 90\% band lies above 0
   (\meTailFirstKm--\meTailLastKm~km, \meTailLags{} lags): a fit of $\log C$ against $u$ (a straight line is an exponential,
   $C\propto e^{-u/\ell}$) and a fit of $\log C$ against $\log u$ (a straight line is a power law, $C\propto u^{-\beta}$), with their
-  rms residuals. & The tail sets $H_\infty$. A finite $\ell=\int_0^\infty C\,du$ gives $\mathrm{MSD}\to2\ell s$ and
-  $H_\infty=\tfrac12$, and the exponential is one such case. A power law $C\sim u^{-\beta}$ with $\beta<1$ gives
+  rms residuals. & The tail sets $H_\infty$. A finite $\ell$ (Eq.~\eqref{eq:ell}) gives $\mathrm{MSD}\to2\ell s$ and
+  $H_\infty=\tfrac12$ (Eq.~\eqref{eq:long}), and the exponential is one such case. A power law $C\sim u^{-\beta}$ with $\beta<1$ gives
   $H_\infty=1-\beta/2$. \\
-MSD of the route & $M_R(s)=2\int_0^s(s-u)\,C(u)\,du$; in steps of \meStepM~m,
+MSD of the route & $M_R(s)$ of Eq.~\eqref{eq:MR}; in steps of \meStepM~m,
   $M_R(ka)=a^2\,[k+2\sum_{m<k}(k-m)\,C(ma)]$ with $a=\meStepM$~m and $C$ linear in $\log u$ between its lags. Checked on the real
   routes against the chained $\mathrm{MSD}^*$ in arc length, both as $\alpha^*(s)$ (Fig.~\ref{fig:me-msdcheck}). &
   $|x(s)-x(0)|^2$ is the double integral of $\mathbf t(s_1)\cdot\mathbf t(s_2)$ over the stretch, and
   $\langle\mathbf t(s_1)\cdot\mathbf t(s_2)\rangle=C(|s_1-s_2|)$: exact for a path whose direction memory depends only on $u$. \\
-MSD in time & $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$ with $X(t)=R(S(t))$ (Appendix~\ref{app:composition}): the expectation
+MSD in time & $\mathrm{MSD}_X(\tau)$ of Eq.~\eqref{eq:msdx} for $X(t)=R(S(t))$ (Appendix~\ref{app:composition}): the expectation
   over the increments $\Delta S(\tau)=S(t+\tau)-S(t)$ of real clocks, the 1~s speeds of the \meClocks{} pieces that cover
   \meClockCoverS~s, drawn in random order, each at most once per path, and concatenated end to end for \meSynSeconds~s
   (\meSynDays{} days), \meNPaths{} paths, at the lags up to \meTauMax~s. The band is the 90\% interval of the bootstrap over the
@@ -428,9 +427,9 @@ Cut and tails & The cut of $C$ at the last lag with its band above 0 (\meLastPos
   exponential fit, the power-law fit, $C=0$. A variant keeps the negative lobe of $C$ (where it falls below 0) up to the last lag
   that keeps \meMinFlights{} flights (\meLastSupportedKm~km). & Beyond the cut $C$ is negative, from routes that turn back near
   their end. That depends on the place in the flight, which a path with stationary direction memory does not have. \\
-Gaussian simulation & The tangent angle $\theta(s)$ has stationary increments with $\mathrm{Var}[\theta(s+u)-\theta(s)]=-2\ln C(u)$,
+Gaussian simulation & The tangent angle $\theta(s)$ has stationary increments with the variance of Eq.~\eqref{eq:gauss},
   so that $\langle\cos\Delta\theta\rangle=C(u)$ exactly, simulated by circulant embedding (an FFT method for stationary Gaussian
-  series); $C$ is the measured one to the end of the tail window, then the exponential fit. \meNPaths{} paths of \meSynSeconds~s,
+  series) with the covariance of Eq.~\eqref{eq:cov}; $C$ is the measured one to the end of the tail window, then the exponential fit. \meNPaths{} paths of \meSynSeconds~s,
   with the clocks of a random \meSimClockShare{} of the pieces (\meSimClocks). & A check of the formula: the MSD of the simulated
   motion and the formula, with the same $C$ and the same clocks, must agree. \\
 \end{choices}
@@ -480,7 +479,7 @@ Parameters apart & For S, A and G: the direction memory $C(u)$ of the route and 
   Sec.~\ref{sec:durations}: the Kaplan-Meier median, the mean restricted to one horizon, and the law of lowest AIC above
   \grXZero~s. & The horizon is one per phase for the three populations, the pooled one of Sec.~\ref{sec:durations}: a restricted
   mean depends on its horizon (Table~\ref{tab:gr-durations}). \\
-Model by population & $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$ (Sec.~\ref{sec:memory}) with $M_R$ of $C_A$ and the clocks of
+Model by population & $\mathrm{MSD}_X(\tau)$ of Eq.~\eqref{eq:msdx} (Sec.~\ref{sec:memory}) with $M_R$ of $C_A$ and the clocks of
   A, then $M_R$ of $C_G$ and the clocks of G, each piece with its own clock; the same chain, the same pieces and the same draws as
   the data (bands: 90\%, \grNBoot{} draws of each one-way bootstrap of pilot, block and cell, the same for the three populations,
   so that a gap has its own band). The prediction is the gap $\alpha^*_\mathrm{model}(C_G,\text{clocks of

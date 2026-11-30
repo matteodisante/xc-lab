@@ -6,11 +6,21 @@ suspect. To test it we need the crests, and no complete vector map of them exist
 \paragraph{What we did.} We build the crests from the digital elevation model (DEM). We take the divide network of Scherler
 and Schwanghart~\cite{scherler} on the whole \crCellM~m DEM of each range, because the divide distance below is not local, and
 a basin cut by the edge of a window would make a false divide. The divides are the cell sides between cells that drain to
-different stream links (D8 flow~\cite{ocallaghan}, streams where more than \crStreamKm~km$^2$ drain). We rank each segment by
-its divide distance $d_d$, the longest distance from an endpoint to its end along the network, because it grows linearly with the
-distance down both sides to a common stream point and so measures how main a crest is. We also use the hillslope relief HR,
-the height of a side above the stream cell it drains to, because a flat divide has a low HR and a crest between two valleys a
-high one. We keep whole segments with $d_d\ge\crDdMinKm$~km and HR $\ge\crHrMin$~m, so that the crests have no gaps.
+different stream links (D8 flow~\cite{ocallaghan}, streams where more than \crStreamKm~km$^2$ drain). We rank each segment $e$ by
+its divide distance $d_d$, the longest distance from an endpoint to its end along the network. The network is sorted from its
+endpoints inwards,
+\begin{equation}\label{eq:dd}
+d_d(e)=\ell_e+\max_{e'}d_d(e'),
+\end{equation}
+with $\ell_e$ the length of $e$ and $e'$ the sorted segments that reach its start (at an endpoint there is none, and
+$d_d(e)=\ell_e$). We use $d_d$ because it grows linearly with the distance down both sides to a common stream point and so
+measures how main a crest is. We also use the hillslope relief HR, the height of a side above the stream cell it drains to,
+\begin{equation}\label{eq:hr}
+\mathrm{HR}=\frac12\sum_{c=1}^{2}\big[z(c)-z(\mathrm{stream}(c))\big],
+\end{equation}
+over the two cells $c$ of the side, with $z$ the height and $\mathrm{stream}(c)$ the stream cell that $c$ drains to. The HR of
+a segment is the median over its sides. We use it because a flat divide has a low HR and a crest between two valleys a high one.
+We keep whole segments with $d_d\ge\crDdMinKm$~km and HR $\ge\crHrMin$~m, so that the crests have no gaps.
 
 We cut the selected segments into crest paths by the main-branch rule: in each tree the trunk is the longest path, and every
 branch that hangs off a path starts a path of its own and follows, at each junction, the child that reaches the farthest
@@ -19,9 +29,13 @@ main one; the strokes of Thomson and Richardson~\cite{thomson} gave only short p
 $\crTurnDeg^\circ$ over \crDirectionM~m, drop the paths shorter than \crMinPathKm~km, and smooth each path by a spline and
 resample it every \crStepM~m of arc length. This is the step of the routes, so that $H(s)$ and $D$ are comparable. We then
 measure the geometry in arc length: the exponent $\alpha^*(s)$, the chained $\mathrm{MSD}^*$ with the lag $s$ in place of $\tau$;
-the direction memory $C(u)=\langle\cos\Delta\theta(u)\rangle$; and the dimension $D(r)$ by box counting on single paths. We
-compare $D(r)$ with $1/\alpha^*(s=r)$ scale by scale, because a self-similar curve has $D=1/H_s$, so a gap between the two
-says at which scale the curve stops being self-similar.
+the direction memory $C(u)$ (Eq.~\eqref{eq:C}); and the dimension by box counting on single paths. With $N(r)$ the number of
+squares of side $r$ that hold a point of the path,
+\begin{equation}\label{eq:box}
+N(r)\propto r^{-D},\qquad D(r)=-\frac{d\log N}{d\log r},
+\end{equation}
+the second being the local dimension at the scale $r$. We compare $D(r)$ with $1/\alpha^*(s=r)$ scale by scale, because a
+self-similar curve has $D=1/H_s$, so a gap between the two says at which scale the curve stops being self-similar.
 
 \paragraph{What we see.} The main-branch rule gives long trunks: \crPathsOverThirtyTwoAlps{} paths of at least 32~km in the
 Alps and \crPathsOverThirtyTwoPyrenees{} in the Pyrenees, the longest \crPathsMaxKmAlps{} and \crPathsMaxKmPyrenees~km. Most

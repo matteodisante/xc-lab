@@ -9,7 +9,7 @@ in arc length~\cite{kareiva}, with steps of \meStepM~m whose direction keeps the
 is many such steps, so the route follows its real shape. With an exponential $C$ it is the worm-like chain of polymer physics.
 The clock is intermittent~\cite{benichou}: fast phases, the glides at their speed, and slow phases, the breaks flown along their
 chord at constant speed. The clock enters by subordination, $s\to S(t)$, so that $X(t)=R(S(t))$ (Appendix~\ref{app:composition}).
-No parameter is fitted to the motion in time, so the $\alpha^*(\tau)$ of the model is a prediction. We simulate it as in
+Sec.~\ref{sec:model-built} writes the model in equations. No parameter is fitted to the motion in time, so the $\alpha^*(\tau)$ of the model is a prediction. We simulate it as in
 Sec.~\ref{sec:memory}: a path with a Gaussian tangent angle that keeps the measured $C$ with its exponential tail, flown with
 the real clocks of the pieces drawn in random order and concatenated. We ask the model for $\zeta(q)$ as well as for $H$,
 because the clock bends the moments (Sec.~\ref{sec:decomposition}).
@@ -58,5 +58,125 @@ over the paths for the model.}
 routes, flown with a clock of fast glides and slow breaks, the two independent. Matching the exponents does not mean matching
 the motion, because the model drops the motion inside the breaks.
 \end{takehome}
+
+\subsection{How the model is built}\label{sec:model-built}
+
+The model has three parts, written in turn: the route in arc length, the clock in time, and their composition. Two things are
+measured, the direction memory $C(u)$ of the routes and the clocks of the pieces. Nothing else enters.
+
+\paragraph{The route.} A route is a curve of arc length $s$ and direction $\theta(s)$,
+\begin{equation}\label{eq:route}
+R(s)=R(0)+\int_0^s e\big(\theta(s')\big)\,ds',\qquad e(\theta)=(\cos\theta,\sin\theta).
+\end{equation}
+Its direction memory is the mean cosine of the turn over a distance $u$, the mean running over the points $s$ of the routes,
+\begin{equation}\label{eq:C}
+C(u)=\big\langle\cos[\theta(s+u)-\theta(s)]\big\rangle .
+\end{equation}
+The memory fixes the mean squared displacement of the route. The increment $R(s'+s)-R(s')$ is the integral of $e(\theta(a))$ over
+$a$ from $s'$ to $s'+s$, so its squared norm is a double integral of
+$e(\theta(a))\cdot e(\theta(b))=\cos[\theta(a)-\theta(b)]$. For a path whose memory depends on the distance alone, the mean of
+this cosine is $C(|a-b|)$. The pairs $(a,b)$ at the distance $u$ have the measure $2(s-u)\,du$ in the square $[0,s]^2$, so
+\begin{equation}\label{eq:MR}
+M_R(s)=\big\langle|R(s'+s)-R(s')|^2\big\rangle=2\int_0^s(s-u)\,C(u)\,du .
+\end{equation}
+An exponential memory, $C(u)=e^{-u/\ell}$, is the worm-like chain of polymer physics. Eq.~\eqref{eq:MR} gives
+\begin{equation}\label{eq:wlc}
+M_R(s)=2\ell s-2\ell^2\big(1-e^{-s/\ell}\big),
+\end{equation}
+which goes as $s^2$ for $s\ll\ell$, a straight line, and as $2\ell s$ for $s\gg\ell$, a random walk.
+
+\paragraph{The clock.} In time, the piece is flown at the path speed $w(t)$, and the clock is the arc length reached,
+\begin{equation}\label{eq:clock}
+S(t)=\int_0^t w(t')\,dt',\qquad
+w(t)=\begin{cases}\text{the path speed}&\text{in the glide }k,\\ c_j/T_j&\text{in the break }j,\end{cases}
+\end{equation}
+with $c_j$ the length of the chord of the break $j$ and $T_j$ its duration. Fast and slow phases alternate, so the clock is
+intermittent.
+
+\paragraph{The composition.} The model flies the route of Eq.~\eqref{eq:route} with the clock of Eq.~\eqref{eq:clock},
+\begin{equation}\label{eq:sub}
+X(t)=R(S(t)).
+\end{equation}
+Take the route stationary in arc length and independent of the clock. The increment of $X$ of Eq.~\eqref{eq:sub} over the lag $\tau$ is then an
+increment of $R$ over the arc length $\Delta S(\tau)=S(t+\tau)-S(t)$. Averaging over the route at a given clock gives
+\begin{equation}\label{eq:msdx}
+\mathrm{MSD}_X(\tau)=E\big[M_R(\Delta S(\tau))\big],
+\end{equation}
+the mean over the increments of the clock. This is the whole prediction. It needs the increments of the clock and no law for it.
+
+\paragraph{The exponents.} If $M_R\propto s^{2H_R}$ and $\langle\Delta S^q\rangle\propto\tau^{\zeta_S(q)}$, Eq.~\eqref{eq:msdx}
+gives
+\begin{equation}\label{eq:zetaS}
+\mathrm{MSD}_X\propto\tau^{\zeta_S(2H_R)},
+\end{equation}
+which is $\tau^{2H_Rh}$ for a monofractal clock, $\zeta_S(q)=qh$ (Appendix~\ref{app:composition}). A clock that bends the moments,
+$\zeta_S(q)\ne qh$, puts the exponent of the motion at $\zeta_S(2H_R)/2$.
+
+\paragraph{Long lags.} Let the memory length
+\begin{equation}\label{eq:ell}
+\ell=\int_0^\infty C(u)\,du
+\end{equation}
+be finite. Eq.~\eqref{eq:MR} then gives $M_R(s)\to2\ell s$ for $s\gg\ell$, as Eq.~\eqref{eq:wlc} does for the exponential memory. The phases of the clock have finite means
+(Sec.~\ref{sec:durations}), so $E[\Delta S(\tau)]=\bar v\tau$ with $\bar v$ the mean path speed, and for $\tau$ long enough that
+nearly every increment $\Delta S(\tau)$ exceeds $\ell$,
+\begin{equation}\label{eq:long}
+\mathrm{MSD}_X(\tau)\to2\ell\,E[\Delta S(\tau)]=2\ell\bar v\,\tau .
+\end{equation}
+The motion is then diffusive, $H_\infty=\tfrac12$, and the crossover lag is
+\begin{equation}\label{eq:tauc}
+\tau_c\approx\ell/\bar v .
+\end{equation}
+
+\paragraph{What is measured and what is assumed.} We measure $C(u)$ on the routes in arc length. Where its 90\% band reaches 0
+(\meLastPositiveKm~km) we cut it and extend it by three tails: the exponential fit, the power-law fit and $C=0$
+(Sec.~\ref{sec:memory}). The clocks are the real clocks of the pieces, drawn in random order and concatenated. No parameter is
+fitted to the motion in time, and the tail of $C$ is the one free choice. We assume that the route is stationary in arc length
+and independent of the clock, and the route + other clock above tests the second.
+
+\paragraph{The simulation check.} Eq.~\eqref{eq:msdx} is exact for the measured $C$ and the real clocks, and a simulation checks
+it. We take the tangent angle $\theta(s)$ as a Gaussian with stationary increments. For a Gaussian,
+$\langle\cos\Delta\theta\rangle=e^{-\mathrm{Var}[\Delta\theta]/2}$, so the variance that gives the measured memory is
+\begin{equation}\label{eq:gauss}
+\gamma(u)=\mathrm{Var}\big[\theta(s+u)-\theta(s)\big]=-2\ln C(u).
+\end{equation}
+In steps of $a=\meStepM$~m, the increments $\theta_{i+1}-\theta_i$ then have the covariance
+\begin{equation}\label{eq:cov}
+r(m)=\tfrac12\big[\gamma((m+1)a)-2\gamma(ma)+\gamma((m-1)a)\big],
+\end{equation}
+and we draw them exactly by circulant embedding, an FFT method for stationary Gaussian series (a negative eigenvalue is set to 0
+and its share counted). The route is the integral of Eq.~\eqref{eq:route} over the angles drawn, flown with the real clocks. Its
+$\alpha^*$ agrees with that of Eq.~\eqref{eq:msdx} within \meSimGap{} (Sec.~\ref{sec:memory}).
+
+\subsection{Strengths and weaknesses}\label{sec:model-assess}
+
+\paragraph{Strengths.}
+\begin{itemize}
+\item Two measured ingredients and no free parameter. The memory $C(u)$ comes from the routes in arc length and the clocks from
+  the pieces in time. Only the tail of $C$ beyond \meLastPositiveKm~km is a choice.
+\item It reproduces $\alpha^*$ within a few percent up to a few hours: the error is \moErrFlightSixty{} at 60~s,
+  \moErrFlightFiveZeroEighty{} at 5\,080~s and \moErrFlightElevenFourFifty{} at 11\,450~s. It reproduces the bending of the
+  moments too: $\zeta(4)-4H$ is \moDevFourModel{} for the model and \moDevFourRouteClock{} for route + clock.
+\item Its key assumption is tested. With the clock of another flight, $H$ moves by \moHDiff{} and $\alpha^*$ by at most
+  \moMaxDiff{} (Fig.~\ref{fig:mo-alpha}c).
+\item The MSD follows from $C$ and the clocks by an exact formula, Eq.~\eqref{eq:msdx}. The simulation only checks it, within
+  \meSimGap{} in $\alpha^*$.
+\item It gives the long-lag limit, $H_\infty=\tfrac12$, and the crossover lag $\ell/\bar v$ (Eq.~\eqref{eq:tauc}).
+\end{itemize}
+
+\paragraph{Weaknesses.}
+\begin{itemize}
+\item It drops the motion inside the breaks, the spirals and the drift off the chord, so it cannot give the MSD of a phase. The
+  chords alone make an error of \dcChordSixty{} at \dcLagSixty~s, the shortest lag (Sec.~\ref{sec:decomposition}).
+\item Its direction memory is stationary, so a route cannot turn back. The negative lobe of $C$ (\meCRouteHundredKm{} at
+  \meUHundredKm~km) is out of reach, and after a few hours the model misses the data below $\alpha^*=\tfrac12$: the error is
+  \moErrFlightMax{} at \moErrFlightMaxLag~s.
+\item The clock is borrowed from the data. The duration laws of Sec.~\ref{sec:durations} do not generate it.
+\item It has no wind, and no terrain beyond what $C(u)$ holds.
+\item The limit $H_\infty=\tfrac12$ rests on the tail of $C$ beyond \meLastPositiveKm~km, an extrapolation. At $10^6$~s the exponential, the
+  zero and the power-law tail give $\alpha^*=\meAlphaExpMillion$, \meAlphaNoneMillion{} and \meAlphaPowerMillion.
+\item The bands hold the sampling of the clocks only. The uncertainty of $C$ is outside them.
+\item It misses the peak of the group gap near 1\,000~s (Sec.~\ref{sec:group}): the measured gap peaks at \grPeakDataSize{}
+  at \grPeakDataLag~s, and the model keeps rising.
+\end{itemize}
 
 The model fails only at the longest lags, where the routes turn back. What it predicts beyond the flights is the next question.

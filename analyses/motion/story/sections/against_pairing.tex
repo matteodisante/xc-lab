@@ -6,14 +6,22 @@ along them, and whether the terrain, with the clock of a flight, gives its motio
 
 \paragraph{What we did.} We pair each point of the route $R(s)$ of every piece (\apPieces{} pieces of \apFlights{} flights,
 resampled every \apStepM~m of arc length) with the nearest point of the crest paths of its range, by a KD-tree on the crest
-points and the horizontal distance, because the distance to the nearest crest is what a flight that follows a crest keeps
-small. We read the distribution of $|d|$ over the points of the routes, and the shares of the route within 250~m, 500~m and 1~km
-of a crest. We measure the hold, the arc length of route over which the nearest path stays the same, from one switch of path to
-the next. We measure the pull, $E[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\,]$ with $\Delta s=\apPullDsKm$~km, in bins of $|d(s)|$,
+points and the horizontal distance. The signed distance is
+\begin{equation}\label{eq:d}
+d(s)=\pm\min_{p\in\text{crests}}|R(s)-p|,
+\end{equation}
+positive on the left of the direction of the crest path. We use it because the distance to the nearest crest is what a flight
+that follows a crest keeps small. We read the distribution of $|d|$ over the points of the routes, and the shares of the route
+within 250~m, 500~m and 1~km of a crest. We measure the hold, the arc length of route over which the nearest path stays the same,
+from one switch of path to the next. We measure the pull, the mean change of $|d|$ over $\Delta s=\apPullDsKm$~km of route,
+given its value at the start, in bins $b$ of $|d(s)|$,
+\begin{equation}\label{eq:pull}
+E\big[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\in b\,\big],
+\end{equation}
 and we measure it for the routes and for null routes: each route turned by a random angle about its centroid and moved to a random
 point of the mask of its range. We need the nulls because $|d|$ is bounded below by 0 and above by the spacing of the crests, so
-$E[\Delta|d|\mid|d|]$ is positive near a crest and negative far from it for any path. Only the difference between the routes and
-their nulls, which have the same shape and size, shows a pull.
+the expectation of Eq.~\eqref{eq:pull} is positive near a crest and negative far from it for any path. Only its difference
+between the routes and their nulls, which have the same shape and size, shows a pull.
 
 For the second question we put the clock of a flight on a crest path. The crest + clock $X_c(t)=P(S(t))$ applies the clock $S(t)$
 of a piece (glides at their real speed, breaks along their chord) to a crest path $P$ of the same range at least as long as its

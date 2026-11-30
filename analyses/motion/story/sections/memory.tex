@@ -3,19 +3,21 @@
 \storyQ{Q9}{Where does $H$ go at lags longer than the flights: is the observed $H$ a crossover or already the limit? The model
 of Sec.~\ref{sec:model} works inside the flights. Its two ingredients are measured, so we can take it beyond them.}
 
-\paragraph{What we did.} We measure the direction memory of the route in arc length, $C(u)=\langle\cos\Delta\theta(u)\rangle$.
+\paragraph{What we did.} We measure the direction memory of the route in arc length, $C(u)$ of Eq.~\eqref{eq:C}.
 The route is resampled every \meStepM~m, $t_i$ are the unit tangents of the steps, and $C$ at the lag $u=k\times\meStepM$~m is
-the mean of $t_i\cdot t_{i+k}$. We use arc length because $C(u)$ then holds the shape alone: the velocity autocorrelation in
-time mixes the turns of the route, the clock (the net velocity drops in a break) and the spirals of the climbs. We fit the tail
+the mean of $t_i\cdot t_{i+k}$. We use arc length because $C(u)$ then holds the shape alone. The velocity autocorrelation in time,
+\begin{equation}\label{eq:Cv}
+C_v(\tau)=\frac{\langle\mathbf v(t)\cdot\mathbf v(t+\tau)\rangle}{\langle v^2\rangle},
+\end{equation}
+mixes the turns of the route, the clock (the net velocity drops in a break) and the spirals of the climbs. We fit the tail
 of $C(u)$ twice, as an exponential ($\log C$ against $u$, $C\propto e^{-u/\ell}$) and as a power law ($\log C$ against
-$\log u$, $C\propto u^{-\beta}$), because the tail sets $H_\infty$. A finite $\ell=\int_0^\infty C\,du$ gives
-$\mathrm{MSD}\to2\ell s$ and $H_\infty=\tfrac12$, and a power law with $\beta<1$ gives $H_\infty=1-\beta/2$.
+$\log u$, $C\propto u^{-\beta}$), because the tail sets $H_\infty$. A finite memory length (Eq.~\eqref{eq:ell}) gives
+$\mathrm{MSD}\to2\ell s$ and $H_\infty=\tfrac12$ (Eq.~\eqref{eq:long}), and a power law with $\beta<1$ gives $H_\infty=1-\beta/2$.
 
-We turn the memory into a prediction in two steps. The MSD of the route follows from its memory,
-$M_R(s)=2\int_0^s(s-u)\,C(u)\,du$, exact for a path whose direction memory depends only on $u$; we checked it on the real
-routes against the chained $\mathrm{MSD}^*$ in arc length. The MSD in time is then $\mathrm{MSD}_X(\tau)=E\,[M_R(\Delta S(\tau))]$
-with $X(t)=R(S(t))$ (Appendix~\ref{app:composition}), where the expectation runs over the increments $\Delta S(\tau)$ of the
-real clocks of the pieces, drawn in random order and concatenated end to end for \meSynSeconds~s (\meSynDays{} days). This takes
+We turn the memory into a prediction in two steps. The MSD of the route follows from its memory (Eq.~\eqref{eq:MR}), exact for a
+path whose direction memory depends only on $u$; we checked it on the real routes against the chained $\mathrm{MSD}^*$ in arc
+length. The MSD in time is then given by Eq.~\eqref{eq:msdx} for $X(t)=R(S(t))$ (Appendix~\ref{app:composition}), where the expectation
+runs over the increments $\Delta S(\tau)$ of the real clocks of the pieces, drawn in random order and concatenated end to end for \meSynSeconds~s (\meSynDays{} days). This takes
 the route as independent of the clock, as the model does, and it needs no law for the clock. Beyond the last lag where the band
 of $C$ lies above 0 we cut $C$ and extend it by three tails: the exponential fit, the power-law fit and $C=0$. We cut there
 because $C$ turns negative from routes that turn back near their end. That depends on the place in the flight, which a path with

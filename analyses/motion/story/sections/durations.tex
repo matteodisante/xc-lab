@@ -10,13 +10,32 @@ because its duration is the time to find a thermal. A phase cut by a gap is cens
 dropping the cut phases would drop the long ones, and keeping them as complete would shorten the laws.
 
 We fit five laws: the
-exponential, the gamma, the Weibull, the lognormal and the Lomax, whose survival $(1+x/\sigma)^{-\mu}$ has a power-law tail. We
-fit by maximum likelihood on the phases longer than $x_0=\duXZero$~s, with the censored phases entering through the survival,
-because the shortest phases are mostly flicker of the labelling and would steer the fit. We pick the law of lowest AIC (Akaike
-information criterion), which describes the durations, and we also score the tail beyond $x_t$, the
-\duTailPercent th percentile of the Kaplan--Meier survival, because the law of a simulated clock must fit the long phases:
-they weigh on $H$. We summarise each phase by the Kaplan--Meier median and by the mean restricted to a horizon, because a mean
-needs a horizon when phases are censored. The 90\% bands are those of the pilot $\times$ block draws of Sec.~\ref{sec:data}.
+exponential, the gamma, the Weibull, the lognormal and the Lomax, whose survival
+\begin{equation}\label{eq:lomax}
+S(x)=(1+x/\sigma)^{-\mu}
+\end{equation}
+has a power-law tail of exponent $\mu$. We fit by maximum likelihood on the phases longer than $x_0=\duXZero$~s, because the
+shortest phases are mostly flicker of the labelling and would steer the fit. For a law of density $f$ and survival $S$, the
+censored phases enter through the survival, and the likelihood is conditional on exceeding $x_0$,
+\begin{equation}\label{eq:lik}
+\ell_\mathrm{lik}=\sum_{\text{events }i}\log\frac{f(x_i)}{S(x_0)}+\sum_{\text{censored }i}\log\frac{S(x_i)}{S(x_0)}.
+\end{equation}
+We pick the law of lowest AIC (Akaike information criterion), which describes the durations,
+\begin{equation}\label{eq:aic}
+\mathrm{AIC}=2k-2\ell_\mathrm{lik},
+\end{equation}
+with $k$ the number of parameters of the law. The Kaplan--Meier survival keeps the censored phases: with $d_j$ the events at the
+duration $x_j$ and $n_j$ the phases still running just before it,
+\begin{equation}\label{eq:kaplan}
+\hat S(x)=\prod_{x_j\le x}\Big(1-\frac{d_j}{n_j}\Big).
+\end{equation}
+We also score the tail beyond $x_t$, the \duTailPercent th percentile of $\hat S$, with the parameters of the whole fit,
+\begin{equation}\label{eq:tail}
+\ell_\mathrm{tail}=\sum_{\text{events }x_i>x_t}\log\frac{f(x_i)}{S(x_t)}+\sum_{\text{censored }x_i>x_t}\log\frac{S(x_i)}{S(x_t)},
+\end{equation}
+because the law of a simulated clock must fit the long phases: they weigh on $H$. We summarise each phase by the Kaplan--Meier
+median and by the mean restricted to a horizon, because a mean needs a horizon when phases are censored. The 90\% bands are those
+of the pilot $\times$ block draws of Sec.~\ref{sec:data}.
 
 \paragraph{What we see.} No phase has a power-law tail (Fig.~\ref{fig:du-survival}). Glides follow a Lomax with tail exponent
 \duGlideTail{}, close to an exponential over the observed durations. Searches follow a lognormal. Climbs and breaks follow a

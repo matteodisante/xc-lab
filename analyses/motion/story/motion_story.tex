@@ -66,6 +66,8 @@
 
 \begin{document}
 \maketitle
+\tableofcontents
+\newpage
 
 \section{The story in one page}\label{sec:story}
 
@@ -182,21 +184,20 @@ Clock $S(t)$ & The arc length against time, on a straight line. Dynamics only. I
   $\langle\Delta S^q\rangle\propto\tau^{qh}$, so $\mathrm{MSD}_S\propto\tau^{2h}$ and $\alpha^*_\mathrm{clock}=h$. \\
 Flight & The real trajectory: the route + clock plus the motion inside the breaks. \\
 Stasis + jump & The foil of the chord: still during the break, then the jump of the chord on its last second. \\
-$\mathrm{MSD}^*$ & The chained mean squared displacement (MSD) of every object, defined by the recursion below the
-  table. \\
-$\alpha^*(\tau)$ & The local exponent, the local $H$: $\alpha^*(\tau)=\tfrac12\,d\log\mathrm{MSD}^*/d\log\tau$, the
-  half-slope of the least-squares line through the lags within $\pm\frac14$ decade of $\tau$. A straight flight has
+$\mathrm{MSD}^*$ & The chained mean squared displacement (MSD) of every object, defined by Eqs.~\eqref{eq:ratio} and
+  \eqref{eq:msd} below the table. \\
+$\alpha^*(\tau)$ & The local exponent, the local $H$ (Eq.~\eqref{eq:alpha}). A straight flight has
   $\alpha^*=1$, a random walk $\tfrac12$. \\
-$H$, $H_\infty$ & $H$: one fit of $\mathrm{MSD}^*\propto\tau^{2H}$ on a window of lags common to every object
-  (Sec.~\ref{sec:decomposition}). $H_\infty$: its limit at lags far beyond the flights (Sec.~\ref{sec:memory}). \\
+$H$, $H_\infty$ & $H$: one fit of $\mathrm{MSD}^*$ on a window of lags common to every object (Eq.~\eqref{eq:H},
+  Sec.~\ref{sec:decomposition}). $H_\infty$: its limit at lags far beyond the flights (Sec.~\ref{sec:memory}). \\
 $H_s$, $\alpha^*(s)$ & The same exponents of a curve in arc length $s$: $\mathrm{MSD}^*\propto s^{2H_s}$, the lag $s$ in
   place of $\tau$. \\
-$\zeta(q)$ & The exponent of the structure function $S_q(\tau)=\langle|\Delta r/v|^q\rangle\propto\tau^{\zeta(q)}$, with
-  $\Delta r=x(t+\tau)-x(t)$ (Sec.~\ref{sec:decomposition}). One exponent for all moments gives $\zeta(q)=qH$; the note says
-  $\zeta(q)$ bends when $\zeta(q)-qH\ne0$. \\
-$C(u)$, $\ell$ & The direction memory of a path in arc length, $C(u)=\langle\cos\Delta\theta(u)\rangle$: the mean cosine of
-  the angle between the directions of the path at two points a distance $u$ apart. 1 for a straight path, 0 once the direction
-  is forgotten. $\ell=\int_0^\infty C\,du$ is the memory length; $C\propto e^{-u/\ell}$ for an exponential tail
+$\zeta(q)$ & The exponent of the structure function $S_q(\tau)$ of Eq.~\eqref{eq:Sq} (Sec.~\ref{sec:decomposition}). One
+  exponent for all moments gives $\zeta(q)=qH$ (Eq.~\eqref{eq:zeta}); the note says $\zeta(q)$ bends when
+  $\zeta(q)-qH\ne0$. \\
+$C(u)$, $\ell$ & The direction memory of a path in arc length (Eq.~\eqref{eq:C}): the mean cosine of the angle between the
+  directions of the path at two points a distance $u$ apart. 1 for a straight path, 0 once the direction is forgotten. $\ell$,
+  the integral of $C$ (Eq.~\eqref{eq:ell}), is the memory length; $C\propto e^{-u/\ell}$ for an exponential tail
   (Sec.~\ref{sec:memory}). \\
 $D$ & The dimension of a curve: 1 for a line, 2 for a curve that fills the plane. For a self-similar curve $D=1/H_s$
   (Sec.~\ref{sec:crests}). \\
@@ -207,13 +208,30 @@ S, A, G & The populations of Sec.~\ref{sec:group}: S, the flights never in a gro
   time alone; G, their time in a group. \\
 \end{longtable}
 
-For $\mathrm{MSD}^*$, let $n_p(\tau)$ be the origins of the piece $p$ at the lag $\tau$ and
-$\overline{\delta^2_p}(\tau)=\frac{1}{n_p(\tau)}\sum_t|x(t+\tau)-x(t)|^2$. Then
-\[ \mathrm{MSD}^*(\tau_1)=\big\langle\overline{\delta^2_p}(\tau_1)\big\rangle_p,\qquad
-   \mathrm{MSD}^*(\tau_{k+1})=\mathrm{MSD}^*(\tau_k)\,
-   \frac{\big\langle\overline{\delta^2_p}(\tau_{k+1})\big\rangle_{p:\,T_p\ge\tau_{k+1}/\dcSupport}}
-        {\big\langle\overline{\delta^2_p}(\tau_k)\big\rangle_{p:\,T_p\ge\tau_{k+1}/\dcSupport}}, \]
-one weight per piece, the pieces of each step the same at both of its lags.
+The estimators follow. For $\mathrm{MSD}^*$, let $n_p(\tau)$ be the origins of the piece $p$ at the lag $\tau$ and
+$\overline{\delta^2_p}(\tau)=\frac{1}{n_p(\tau)}\sum_t|x(t+\tau)-x(t)|^2$. The first lag is the mean over the pieces, and each
+step $\tau_k\to\tau_{k+1}$ is a ratio of means over the same pieces at both of its lags, those with
+$T_p\ge\tau_{k+1}/\dcSupport$. $\mathrm{MSD}^*$ is the product of the steps,
+\begin{align}
+r_k&=\frac{\big\langle\overline{\delta^2_p}(\tau_{k+1})\big\rangle_{p:\,T_p\ge\tau_{k+1}/\dcSupport}}
+          {\big\langle\overline{\delta^2_p}(\tau_k)\big\rangle_{p:\,T_p\ge\tau_{k+1}/\dcSupport}},\label{eq:ratio}\\
+\mathrm{MSD}^*(\tau_K)&=\big\langle\overline{\delta^2_p}(\tau_1)\big\rangle_p\prod_{k=1}^{K-1}r_k,\label{eq:msd}
+\end{align}
+with one weight per piece. The local exponent is half the slope of $\log\mathrm{MSD}^*$ against $\log\tau$, the least-squares
+line through the lags within $\pm\frac14$ decade of $\tau$,
+\begin{equation}\label{eq:alpha}
+\alpha^*(\tau)=\tfrac12\,\frac{d\log\mathrm{MSD}^*}{d\log\tau}.
+\end{equation}
+$H$ is one fit on a window of lags common to every object,
+\begin{equation}\label{eq:H}
+\mathrm{MSD}^*(\tau)\propto\tau^{2H}.
+\end{equation}
+For the moments, let $\Delta r=x(t+\tau)-x(t)$ and $v=L/T$ of the piece. The structure function of order $q$ and the exponent of
+a motion with one exponent for every moment are
+\begin{align}
+S_q(\tau)&=\big\langle|\Delta r/v|^q\big\rangle\propto\tau^{\zeta(q)},\label{eq:Sq}\\
+\zeta(q)&=qH .\label{eq:zeta}
+\end{align}
 
 \section{Data}\label{sec:data}
 
@@ -300,8 +318,8 @@ The clock alone has $\mathrm{MSD}_S=\langle\Delta S^2\rangle\propto\tau^{2h}$, s
 $R(vt)$ is the same curve in constant-speed time ($s=vt$), so its exponent in time is its exponent in arc length,
 $H_R$.
 
-If the clock is not monofractal, the exponent of route + clock is $\zeta_S(2H_R)/2$, with $\zeta_S(q)$ the exponent of
-the moment $q$ of $\Delta S$, while the clock object measures $q=2$. They agree only if $\zeta_S(q)=qh$ (Q2, Q3).
+If the clock is not monofractal, the exponent of route + clock is $\zeta_S(2H_R)/2$ (Eq.~\eqref{eq:zetaS}), with $\zeta_S(q)$
+the exponent of the moment $q$ of $\Delta S$, while the clock object measures $q=2$. They agree only if $\zeta_S(q)=qh$ (Q2, Q3).
 
 \input{sections/gyration_appendix}
 
@@ -327,10 +345,11 @@ segment ends that meet there and by the stream that may cross it (Table~A1 of th
 segments form the divide segments, between endpoints and junctions.
 
 \paragraph{Divide distance.} The network is sorted from its endpoints inwards: a corner with one unsorted segment left passes
-the longest distance reached to it. $d_d$ of a segment is the longest distance from an endpoint to its end.
+the longest distance reached to it. $d_d$ of a segment is the longest distance from an endpoint to its end
+(Eq.~\eqref{eq:dd}).
 
 \paragraph{Relief and selection.} The hillslope relief HR of a side is the height of its two cells above the stream cell they
-drain to. The selection keeps the whole segments with $d_d\ge\crDdMinKm$~km and median HR $\ge\crHrMin$~m
+drain to (Eq.~\eqref{eq:hr}). The selection keeps the whole segments with $d_d\ge\crDdMinKm$~km and median HR $\ge\crHrMin$~m
 (Table~\ref{tab:crests-osm} gives the test of each constant against the OSM crests).
 
 \paragraph{Main branch.} The selected segments form trees. A cycle is cut at its shortest chain, a maximum spanning forest by
