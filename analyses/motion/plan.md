@@ -5,7 +5,17 @@ Status: plan, 2026-11-28, after an independent review and a pass on the question
 **Where we are** (final status, 2026-11-29): all steps done, Q1 to Q10 answered. The note is `story/motion_story.pdf`
 (48 pages; `story/motion_story.tex` and `story/sections/*.tex`), rewritten as a story on 2026-11-29: a page of story, then
 one section per step with four paragraphs (Question, What we did, What we see, Take home) and one appendix of choices and
-checks per section. The decisions taken on the way are recorded in the sections of this plan. Scripts, outputs and caches:
+checks per section. The decisions taken on the way are recorded in the sections of this plan. Open since 2026-12-01:
+the second round, two models with a synthetic clock (section below).
+
+**Paused 2026-12-01, resume after the Thursday slides** (the story stays as it is until then; the second round goes
+into a separate pdf, not into motion_story). Done and reviewed: step 1 (`turnback.py`), step 2 and the parametric
+clock (`synclock.py`, `synfit.py`, variant `par3` chosen), the route memory by class of $L$ (`route_memory.py`).
+Interrupted by the usage limit, outputs not reviewed:
+(a) `route_types.py`, `course.py`, `run_legs.py`: $C(u\mid L)$ by declared type (verdict on the lobe not yet
+reported), then turn points, angle law, leg fractions, joint law within legs, simulation check;
+(b) the constant-speed variants of the clock (iv to xi, judged on 200–3 600 s; goal: the two-speed clock).
+Resume: rerun or finish (a) and (b), review them, then level 1 and level 2 of step 3 by type and pooled. Scripts, outputs and caches:
 [`README.md`](README.md).
  This topic replaces `analyses/ridges/` and
 `analyses/phases/`. Keep it simple: a check only where a result depends on it.
@@ -332,16 +342,125 @@ simple; its phase at entry and exit differs little from time alone (`phase_joins
 A and G pieces are shorter than whole flights: $C(u)$ and the gap only up to the arc length and lag where enough
 pieces remain; stated.
 
+## Second round: two models with a synthetic clock (decided 2026-12-01)
+
+Why: the model borrows the real clocks, so the duration laws generate nothing; and $H_\infty=1/2$ rests on $C(u)$ up
+to 46 km, measured on routes that already turn back. Goal: an intermittent correlated random walk with a synthetic
+clock, compared with the real flights at every lag.
+
+Decisions:
+
+- Q7 (crest + clock) dropped. Why: for a path $P$ flown with a clock independent of it,
+  $\mathrm{MSD}=E[M_P(\Delta S)]$ (Eq. msdx), so $P$ + clock against the flight holds nothing beyond $P$ against the
+  route in arc length (Q5) and the clock; and a crest is terrain, not a trajectory. Q5 and Q6 stay as the
+  explanation. The questions after Q7 are renumbered when the story is rewritten.
+- The topology of both models comes from the routes: $C(u)$ in arc length. Why: the model describes the flights; the
+  crest paths differ below 3 km and above 10 km, and their shape depends on our construction. The crests enter only as
+  the reference for the tail beyond the routes (step 4).
+- One synthetic clock for both models. It matters over minutes (dynamics share 39% at 210 s, clock dip at 470 s); at
+  long lags it runs linearly and leaves $H_\infty$ unchanged.
+- Stated limit: breaks flown along their chords, no spirals; this costs 2.8% of $\alpha^*$ at 60 s, 0.9% at 320 s.
+
+Steps:
+
+1. **Diagnosis of the turn back.** The negative lobe gives $\int C\,du=-2.2$ km, impossible for a stationary path.
+   $C(u)$ by position in the flight (first half against the last part, not conditioned on the direction) and by
+   distance from the edge of the mask. Flight plan: turn back near the end, towards the take-off. Confinement: near
+   the edge, at any time. Output: which of the two, and the free part of the routes.
+   **Found (2026-12-01, `model/turnback.py`):** neither. Near the edge the routes head out ($\cos\psi\approx-0.05$,
+   $-0.09$ in the late half): no reflection, so no confinement. The heading to the take-off $h(p)$ stays negative and
+   only rises towards the end ($-0.38$ to $-0.18$ far from the start): no homing. The memory depends on the route
+   length: $C(46\ \mathrm{km})=0.42$ for $L\ge266$ km, $0.06$ for $L\ge100$ km; the 266 km cohort has no negative
+   lobe up to 117 km ($C(100\ \mathrm{km})=0.12$, against $-0.12$ pooled). The pooled lobe is at least partly a
+   composition effect: at lag $u$ only routes with $L\ge u$ enter. So the pooled $C(u)$ breaks the fixed-population
+   rule at large $u$, and $\ell$ and $H_\infty$ are redone on fixed cohorts. The late half has a slightly shorter
+   memory (0.02–0.09), a stated limit, not an ingredient.
+2. **Synthetic clock.** Glides and breaks alternate; durations from the laws of "Durations" (glide Lomax, break
+   gamma); the phases below $x_0$ from their empirical distribution. Speeds: glide ground speed and break chord speed
+   $c_j/T_j$, divided by the $v=L/T$ of the piece, drawn jointly with the duration if correlated (check first).
+   Phases independent: $C_{\dot S}$ reaches zero in about one phase, and the coupling of successive durations is
+   weak (logbook 2026-11-26). Why the division by $v$: pooled speeds add the variance between pieces to
+   $\sigma^2/v^2$ and deepen the dip. Test: $\alpha^*_\mathrm{clock}(\tau)$ and $\zeta_S(q)$ for $q$ in $[1,2]$
+   (Eq. msdx uses $q=2H_R$) against the real clocks, 90% bands.
+   **Found (2026-12-01, `model/synclock.py`):** with empirical speeds drawn by duration bin, $\alpha^*_\mathrm{clock}$
+   within 0.005 up to 5 000 s, dip 0.948 against 0.951 at 470 s; $\zeta_S(q)$ bent about 15% less (constant speed
+   inside a phase). Break speed and duration $\rho=-0.50$, glide $+0.08$.
+   **Parametric clock (2026-12-01, `synfit.py`, variant `par3`), chosen:** $T$ a lognormal + Weibull mixture (bimodal:
+   fragments and flights); $\log v=a+b\log T$ + Gaussian; phases Lomax / gamma cut at $x_0$, share of first glides;
+   glide $u$ log-logistic; break $\log u=a+b\log d$ + Gaussian. Against the polynomial laws chosen by AIC it
+   differs by at most 0.0017 in $\alpha^*_\mathrm{clock}$ up to 3 600 s, so the simple laws stay. Against the real
+   clock: max gap 0.009, dip 0.003 deeper at 470 s, $\zeta_S(q)-qH$ about 10% less bent.
+3. **Model 1, the real flights, fully synthetic** (decided 2026-12-01: as synthetic as possible). Every ingredient is a
+   law with few parameters, each fitted on its own ingredient, none on $\alpha^*(\tau)$:
+   - pieces: a law of $T$ (its tail decides which pieces enter the long lags) and of $v$ given $T$;
+   - phases: glide Lomax, break gamma, truncated at $x_0$ (the shorter phases are flicker); the share of first glides;
+   - speeds: glide $u=$ speed$/v$ from one law, independent of the duration; break $\log u=a+b\log d+\sigma\varepsilon$;
+   - route: $C(u)$ of a parametric form (e.g. two exponentials) whose long memory $\ell$ depends on $L$, measured by
+     class of $L$ on fixed cohorts. Why: the memory depends on the length (step 1), and $\ell(L)$ couples route and
+     clock through $L=S(T)$, the coupling that route + other clock could not see.
+   Generation: $T,v\to$ clock $\to L=S(T)\to\ell(L)\to$ route $\to X(t)=R(S(t))$. Order: each law with its check; the
+   parametric clock repeats the test of step 2 (first on the real $(T,v)$, then with the laws of the pieces); then the
+   model against the flights, $\alpha^*(\tau)$ and $\zeta(q)$ at every lag, with the chained estimator, with figures:
+   first by declared type (Dist libre, 1, 2, 3 pts; the model of a type has its K turn points and the laws of $T$,
+   and of $v$ given $T$ if they differ, of that type), then pooled, with the types in their real shares. Why by type:
+   the types should differ only by the turn points, so a model that matches the pooled curve but not the types hides
+   errors that cancel. The pooled
+   lobe and the late memory loss are not built in: the error at long lags says whether they are needed. The
+   semi-empirical version (real $(T,v,L)$, empirical speeds) is run only if the synthetic model fails, to find which
+   law is to blame.
+4. **The tail beyond the routes.** (a) A goal: $C(u)$ on the fixed cohorts of step 3, tail fitted per class. A plateau $c>0$ means ballistic,
+   $H_\infty=1$; a fall to zero means the direction is lost. (b) The terrain: the memory of a walk on the whole divide
+   network (`run_divides`, not the cut paths) over hundreds of km, with two limit rules at the junctions, follow one
+   divide ($H=1/D$) and a random branch (diffusive), and the rule of the routes, measured on them, in between. Says
+   whether the topology or the choices of the pilot make the motion diffusive.
+   Structure by scale (user, 2026-12-01), mirroring the objects of the decomposition:
+   - level 1, topology: the synthetic route flown at constant speed, $R_\mathrm{syn}(vt)$; twin of the route;
+     describes the flight from the long lags (about an hour);
+   - level 2, + the synthetic clock, $R_\mathrm{syn}(S_\mathrm{syn}(t))$; twin of route + clock; from about 200–300 s;
+   - level 3, + the motion inside the breaks (spirals, drift); twin of the flight; future work, below 200 s.
+   Each level against its real twin (the error of the model alone) and against the flight (the scale from which the
+   level describes the motion), by type and pooled. In level 1, the share of the fall of $\alpha^*$ due to the turn
+   points: the same synthetic routes with and without turns. Why: a CRW with $C>0$ cannot go below $\alpha^*=1/2$, so
+   the fall of the flights below 0.5 (from about 17 000 s) needs the anticorrelation of the turns, while the fall from
+   1 to about 0.5 is the finite memory inside the legs. Order: level 1 first (the route is the main ingredient at long
+   lags), then level 2.
+   Principle (user, 2026-12-01): the simplest complete model. An ingredient stays only if it changes a curve (for
+   the clock laws: more than 0.002 in $\alpha^*$ on lags from 200 s). Target: $\alpha^*(\tau)$ of the flights from
+   about 200 s up, by number of turn points and pooled; below 200 s the error of the missing motion inside the
+   breaks is accepted. Durations always from the laws; speeds constant (the two-speed intermittent clock) unless a
+   test shows a law is needed. The clock serves the short and middle lags, the route memory and
+   the turn points the middle and long lags.
+5. **Infinity, by type.** Since $\ell_2=3.09\,L^{0.40}$ km grows with $L$, two limits differ. (a) The family of ever
+   longer flights: $\mathrm{MSD}(L)\approx2\ell(L)L\propto L^{1.4}$, so $H=0.7$ across lengths; turn points at fixed
+   fractions of $L$ change the prefactor, not the exponent. Measurable: take-off to landing distance against $L$, by
+   type. (b) One flight that never ends: needs a stated choice of $\ell$ (fixed: $H_\infty=1/2$; growing with no
+   bound: ballistic). The turn points act at $u\sim L/(K+1)$, where $\alpha^*$ falls earlier the larger $K$.
+   The old step 5 below is read through (a) and (b).
+   **Old step 5, model 2, an endless massif.** Alps or Pyrenees statistically the same without end, a pilot who never turns
+   back: $C(u)$ per class of length, the tail of step 4, the synthetic clock; $H_\infty$ per class. Against the flights up to about 11 000 s,
+   where the turn back does not count; beyond, $\alpha^*(\tau)$ towards $H_\infty$.
+
+Execution: Opus orchestrates and reviews; Sonnet agents implement and run the well-defined tasks (python through
+`common/memguard.sh`).
+
+The story changes in one pass at the end of the round, once the numbers exist (the chain of the one-page story
+depends on them), with \add/\del:
+
+- Questions, one-page story, Answers: Q7 out and renumbered; Q8 asks for the synthetic model; Q9 per class of $L$.
+- Flights against crests: the crest + clock half out (figure `against_clock`, macros `\apErrCrestClock…`); the
+  section ends with geometry and pairing.
+- Durations: the laws of the pieces and of the speeds join the laws of the phases.
+- Model: the two models, the synthetic clock and its test, the weaknesses list rewritten ("the clock is borrowed"
+  goes).
+- Memory and long lags: $C(u)$ on fixed cohorts by class of $L$, the turn-back diagnosis, $H_\infty$ per class, the
+  two tail tests.
+- Choices appendix: the checks of each new law.
+
 ## Later, only if needed
 
 - No chords (the drift of the breaks).
-- A simulated clock (on the routes and on the crests): the laws of "Durations"; chord length given the duration;
-  glide speed; coupling of successive durations (first check, logbook 2026-11-26: weak; only climb → next glide,
-  ρ ≈ 0.12–0.17). Not needed: the real clocks are used.
 - The peak and the fall of the group gap near 1000 s: not given by stationary parameters.
-- The negative lobe of $C(u)$ (routes that turn back) in a non-stationary model.
 - $D$ below 1 km of the crests at 5 m.
-- More draws of crest paths for crest + clock at long lags (few long trunks).
 
 ## What exists and where it goes
 

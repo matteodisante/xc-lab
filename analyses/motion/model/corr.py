@@ -22,9 +22,9 @@ CLOCK_MIN_S = 3600  # s; why: the clocks kept for the model are those of the pie
 VELOCITIES = ("flight", "route_clock", "route", "clock")  # the series of vel_num, in this order
 
 
-def arc_resample(xy, s):
-    """Points of the polyline xy (N, 2) with arc length s (N,) every H_M metres of arc length, from s = 0 on."""
-    grid = np.arange(int(s[-1] // H_M) + 1) * H_M
+def arc_resample(xy, s, step=H_M):
+    """Points of the polyline xy (N, 2) with arc length s (N,) every `step` metres of arc length, from s = 0 on."""
+    grid = np.arange(int(s[-1] // step) + 1) * step
     return np.column_stack([np.interp(grid, s, xy[:, c]) for c in (0, 1)])
 
 

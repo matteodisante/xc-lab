@@ -26,8 +26,10 @@ def increments(x, tau):
     return np.abs(d) if d.ndim == 1 else np.hypot(d[:, 0], d[:, 1])
 
 
-def moments(a):
-    """sum of a ** q for q in Q, from sqrt(a), a and a few products."""
+def moments(a, q=None):
+    """sum of a ** q for q in Q, from sqrt(a), a and a few products; for another list `q`, the powers."""
+    if q is not None:
+        return np.array([(a ** x).sum() for x in q])
     s, a2 = np.sqrt(a), a * a
     return np.array([s.sum(), a.sum(), (a * s).sum(), a2.sum(), (a2 * s).sum(), (a2 * a).sum(), (a2 * a * s).sum(),
                      (a2 * a2).sum()])
@@ -39,20 +41,20 @@ def histogram(a):
     return np.bincount(np.clip(k, 0, N_BINS - 1), minlength=N_BINS)
 
 
-def piece_sums(objects, v, names=OBJECTS):
+def piece_sums(objects, v, names=OBJECTS, q=None):
     """The sums of a piece, for the objects `names` of the dict `objects`, at every lag of LAGS (zeros past the piece):
-    n (n_lags), sum2 (objects, n_lags), sumq (objects, Q, n_lags), hist (objects, HIST_TAUS, N_BINS)."""
+    n (n_lags), sum2 (objects, n_lags), sumq (objects, Q, n_lags), hist (objects, HIST_TAUS, N_BINS); `q` replaces Q in sumq."""
     n_fixes = len(objects[names[0]])
     n = np.where(LAGS <= n_fixes - 1, n_fixes - LAGS, 0)
     sum2 = np.zeros((len(names), len(LAGS)))
-    sumq = np.zeros((len(names), len(Q), len(LAGS)))
+    sumq = np.zeros((len(names), len(Q if q is None else q), len(LAGS)))
     hist = np.zeros((len(names), len(HIST_TAUS), N_BINS), np.int64)
     for i, name in enumerate(names):
         x = objects[name]
         for j in np.flatnonzero(n > 0):
             d = increments(x, int(LAGS[j]))
             sum2[i, j] = (d * d).sum()
-            sumq[i, :, j] = moments(d / v)
+            sumq[i, :, j] = moments(d / v, q)
         for j, tau in enumerate(HIST_TAUS):
             if tau <= n_fixes - 1:
                 hist[i, j] = histogram(increments(x, tau) / v)
