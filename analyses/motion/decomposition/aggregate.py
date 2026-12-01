@@ -239,12 +239,14 @@ def opening_chain(files, cell, n_cells, counts, min_flights, support):
             "alpha": {k: twoway.quote(alpha[:, :, INDEX[k]]) for k in OPENING_OBJECTS}}
 
 
-def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohort_s=COHORT_S, support=SUPPORT, openings_path=None):
+def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohort_s=COHORT_S, support=SUPPORT, openings_path=None,
+              in_run=False):
     """Everything of the module from the chunks of the cache; `takeoff`: Series of the take-off site by flight id;
-    `openings_path`: the parquet of openings.py, or None to leave the opening check out."""
+    `openings_path`: the parquet of openings.py, or None to leave the opening check out; `in_run`: keep only the flights of the
+    grouping run (a check)."""
     t0 = time.time()
     meta = read_meta(files)
-    keep = meta["n_glides"] >= MIN_GLIDES
+    keep = (meta["n_glides"] >= MIN_GLIDES) & ((meta["block"] >= 0) if in_run else True)
     opening = None if openings_path is None else read_openings(meta, openings_path)[keep]
     dropped = {"cache_pieces": int(len(keep)), "pieces": int((~keep).sum()), "time_share": float(meta["T"][~keep].sum() / meta["T"].sum())}
     meta = {k: v[keep] for k, v in meta.items()}
@@ -267,6 +269,8 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
     o = INDEX
     clock, rc, route, flight = (alpha[:, :, o[k]] for k in ("clock", "route_clock", "route", "flight"))
     product = route * clock  # h = alpha*_clock: the clock MSD goes as tau^(2 h), so its half-slope is h
+    with np.errstate(invalid="ignore", divide="ignore"):  # alpha* <= 0 only on tiny test samples
+        ln_flight, ln_rc, ln_route, ln_clock = np.log(flight), np.log(rc), np.log(route), np.log(clock)
     zeta, _ = structure(Rc, cohort_s)
     h_obj = zeta[:, :, list(sums.Q).index(2.0)] / 2
     dev = zeta - np.array(sums.Q) * h_obj[:, :, None]
@@ -291,8 +295,19 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
                   "msd": by(10 ** logs, 2), "alpha": by(alpha, 2), "flight_below_half_lag": int(lags[below[0]]) if len(below) else None},
         "window": {"start": H_START_S, "end": int(lags[-1]), "lags": lags[window].tolist(), "H": by(H, 1)},
         "clock": {"h": twoway.quote(clock), "product": twoway.quote(product), "route_clock": twoway.quote(rc),
-                  "product_minus_route_clock": twoway.quote(product - rc), "chord_error": twoway.quote((rc - flight) / flight)},
-        "topology_share": twoway.quote((1 - route) / (1 - flight)),
+                  "product_minus_route_clock": twoway.quote(product - rc)},
+        # eps_route = eps_route_clock + clock_term + product_term, exactly
+        "error": {"route_clock": twoway.quote((rc - flight) / flight), "route": twoway.quote((route - flight) / flight),
+                  "clock_term": twoway.quote((1 - clock) * route / flight), "product_term": twoway.quote((product - rc) / flight)},
+        # -ln alpha_flight = -ln alpha_route - ln h + (ln alpha_route + ln h - ln alpha_rc) + (ln alpha_rc - ln alpha_flight):
+        # topology, dynamics, composition gap and breaks, in the log where the product rule adds; the four shares sum to one
+        "topology_share": twoway.quote(ln_route / ln_flight),
+        "dynamics_share": twoway.quote(ln_clock / ln_flight),
+        "gap_share": twoway.quote((ln_rc - ln_route - ln_clock) / ln_flight),
+        "breaks_share": twoway.quote((ln_flight - ln_rc) / ln_flight),
+        # the dynamics share of an additive split of 1 - alpha_flight, which depends on the order of the steps
+        "additive_dynamics": {"route_first": twoway.quote((route - rc) / (1 - flight)),
+                              "clock_first": twoway.quote((1 - clock) / (1 - flight))},
         "zeta": {"lags": LAGS[(LAGS >= H_START_S) & (LAGS <= cohort_s)].tolist(), "zeta": by(zeta, 1), "H": by(h_obj, 1), "dev": by(dev, 1)},
         "collapse": {k: collapse(hist[o[k]], h_obj[0, o[k]]) for k in MAIN},
     }
@@ -315,13 +330,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path, default=OUT)
     p.add_argument("--support", type=float, default=SUPPORT, help="a piece enters the lag tau when T >= tau / support")
+    p.add_argument("--in-run", action="store_true", help="only the flights of the grouping run (a check)")
     args = p.parse_args()
     files = sorted((CACHE / NAME).glob("chunk_*.npz"))
     cat = pd.read_csv(selection.PARA / "catalog/catalog.csv", usecols=["flight_id", "takeoff"], dtype=str)
     takeoff = cat.drop_duplicates("flight_id").assign(flight_id=lambda d: d["flight_id"].astype(np.int64)).set_index("flight_id")["takeoff"]
-    res = aggregate(files, takeoff, support=args.support, openings_path=openings.PATH if openings.PATH.exists() else None)
+    res = aggregate(files, takeoff, support=args.support, openings_path=openings.PATH if openings.PATH.exists() else None, in_run=args.in_run)
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / ("decomposition.json" if args.support == SUPPORT else f"decomposition_support{args.support:g}.json")).write_text(json.dumps(res))
+    name = "decomposition" + ("" if args.support == SUPPORT else f"_support{args.support:g}") + ("_inrun" if args.in_run else "")
+    (args.out / f"{name}.json").write_text(json.dumps(res))
     print(f"{len(files)} chunks, {res['counts']['pieces']} pieces, {res['seconds']:.0f} s, peak {res['peak_rss_mb']:.0f} MB", flush=True)
 
 

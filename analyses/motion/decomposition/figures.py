@@ -22,6 +22,7 @@ FIGURES = HERE.parent / "story" / "figures"
 OBJ = {"flight": ("#000000", "flight"), "route_clock": ("#0072B2", "route + clock"), "route": ("#E69F00", "route"),
        "clock": ("#009E73", "clock"), "stasis_jump": ("#CC79A7", "stasis + jump")}
 MAIN = ("flight", "route_clock", "route", "clock")
+BREAKS = "#777777"  # the share of the motion inside the breaks
 AXIS_TAU = r"$\tau$ (s)"
 BAND_ALPHA = 0.25
 
@@ -41,19 +42,21 @@ def lag_axis(ax, lags):
 
 
 def alpha_figure(r, path):
-    """(a) alpha* of the four objects with the window of H; (b) the product alpha*_route h against alpha*_route+clock;
-    (c) the error of the chords as a share of the flight's alpha*."""
+    """(a) alpha* of the four objects with the window of H; (b) the topology, dynamics, composition gap and breaks shares of
+    -ln alpha*_flight; (c) the product alpha*_route alpha*_clock against alpha*_route+clock; (d) the errors of route and
+    route + clock as a share of the flight's alpha*."""
     lags = np.array(r["chain"]["lags"])
-    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 5.4))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.25, 1], hspace=0.5, wspace=0.35)
-    top, left, right = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
+    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 7.6))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.25, 1, 1], hspace=0.55, wspace=0.35)
+    top, middle = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, :])
+    left, right = fig.add_subplot(gs[2, 0]), fig.add_subplot(gs[2, 1])
     w = r["window"]
     top.axvspan(w["start"], w["end"], color=fs.GUIDE, alpha=0.15, lw=0, label="window of $H$")
     at_guide(top)
     at_guide(top, 0.5)
     for k in MAIN:
         color, label = OBJ[k]
-        curve(top, lags, r["chain"]["alpha"][k], color, label if k != "clock" else r"clock ($=h$)")
+        curve(top, lags, r["chain"]["alpha"][k], color, label)
         h = r["window"]["H"][k]["value"]
         top.plot([w["start"], w["end"]], [h, h], color=color, lw=0.8, ls=fs.FIT_DASH)
     top.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.25, 1.03), xlabel=AXIS_TAU)
@@ -64,18 +67,33 @@ def alpha_figure(r, path):
     c = r["clock"]
     at_guide(left, 0.5)
     curve(left, lags, c["route_clock"], OBJ["route_clock"][0], "route + clock")
-    curve(left, lags, c["product"], "#000000", r"$\alpha^*_\mathrm{route}\times h$", ls="--", lw=1.0)
+    curve(left, lags, c["product"], "#000000", r"$\alpha^*_\mathrm{route}\,\alpha^*_\mathrm{clock}$", ls="--", lw=1.0)
     left.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.25, 1.03), xlabel=AXIS_TAU)
     lag_axis(left, lags)
     left.legend(frameon=False, loc="lower left")
-    fs.letter(left, "b")
+    fs.letter(left, "c")
 
-    err = {"value": (100 * np.array(c["chord_error"]["value"])).tolist(), "band": (100 * np.array(c["chord_error"]["band"])).tolist()}
-    curve(right, lags, err, OBJ["route_clock"][0])
+    for k in ("route", "route_clock"):
+        e = r["error"][k]
+        color, label = OBJ[k]
+        curve(right, lags, {"value": 100 * np.array(e["value"]), "band": 100 * np.array(e["band"])}, color, label)
+    right.plot(lags, 100 * np.array(r["error"]["clock_term"]["value"]), color=OBJ["clock"][0], lw=1.0, ls="--",
+               label=r"clock term of $\varepsilon_\mathrm{route}$")
     at_guide(right, 0.0)
-    right.set(ylabel=r"chord error (%)", xlabel=AXIS_TAU)
+    right.set(ylabel=r"$\varepsilon(\tau)$ (%)", xlabel=AXIS_TAU, ylim=(-4.5, None))
     lag_axis(right, lags)
-    fs.letter(right, "c")
+    right.legend(frameon=False, loc="lower left")
+    fs.letter(right, "d")
+
+    for k, color, label, ls in (("topology_share", OBJ["route"][0], "topology", "-"), ("dynamics_share", OBJ["clock"][0], "dynamics", "-"),
+                                ("gap_share", "#000000", "composition gap", "--"), ("breaks_share", BREAKS, "motion inside the breaks", "-")):
+        curve(middle, lags, r[k], color, label, ls=ls)
+    at_guide(middle, 0.0)
+    at_guide(middle, 1.0)
+    middle.set(ylabel="share", xlabel=AXIS_TAU, ylim=(-0.1, 1.4))
+    lag_axis(middle, lags)
+    middle.legend(frameon=False, ncol=2, loc="upper left")
+    fs.letter(middle, "b")
     fig.savefig(path)
     plt.close(fig)
 

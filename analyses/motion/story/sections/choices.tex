@@ -15,15 +15,15 @@ Break along its chord & The break is flown along its chord at constant speed. & 
 Window of $H$ & From \dcWindowStart~s to \dcWindowEnd~s, the largest lag where every object keeps at least \dcMinFlights{}
   flights, the same for the four main objects. & Start past one turn of a spiral. One window: $\alpha^*$ is not flat, so $H$
   depends on the window. \\
-Product rule & $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\times h$, with $h=\alpha^*_\mathrm{clock}$. & The clock acts
+Product rule & $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\times\text{\del{$h$}}\,\add{\alpha^*_\mathrm{clock}}$\del{, with $h=\alpha^*_\mathrm{clock}$}. & The clock acts
   as a power of the time, so the exponents multiply rather than add (Appendix~\ref{app:composition}). \\
-Chord error & Eq.~\eqref{eq:chord}, lag by lag. & The error is a share of
+\del{Chord error}\add{Errors $\varepsilon_X$} & Eq.~\eqref{eq:error}, lag by lag\add{, for the route and route + clock}. & The error is a share of
   the observed exponent, with no pass/fail threshold. \\
 Chained $\mathrm{MSD}^*$ & Each step $\tau_k\to\tau_{k+1}$ is taken on the same pieces; bands are 90\% intervals from the
   pilot $\times$ block draws. & No composition term. \\
 Cohort for $\zeta(q)$ & The fixed cohort of the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s (\dcCohortFlights{} flights),
   $q$ from 0.5 to 4, fitted from \dcWindowStart~s to \dcCohortSeconds~s. & Each increment is divided by the $v=L/T$ of its piece:
-  pooling slow and fast pieces would make fat tails and a false multifractal. The cohort is fixed, so the chain is exact.
+  pooling slow and fast pieces would make fat tails\del{ and a false multifractal}\add{, and every piece then enters each moment on the same scale}. The cohort is fixed, so the chain is exact.
   $q\le4$: high moments rest on a few events. \\
 Histograms & $\log_{10}(|\Delta r|/v)$ at 60, 300, 1\,200 and 3\,600~s, rescaled by $\tau^{H_\mathrm{object}}$ with
   $H_\mathrm{object}=\zeta(2)/2$. & Tests whether the distributions of the four lags collapse on one law. \\
@@ -31,7 +31,7 @@ Histograms & $\log_{10}(|\Delta r|/v)$ at 60, 300, 1\,200 and 3\,600~s, rescaled
 
 \paragraph{Chords against stasis + jump (Fig.~\ref{fig:dc-stasis}).} A stasis + jump lowers the short lags: $\alpha^*=\dcAlphaStasisJumpSixty$
 at \dcLagSixty~s, against \dcAlphaRouteClockSixty{} with the chords and \dcAlphaFlightSixty{} for the flight. The chords lose
-little: the chord error is \dcChordSixty{} at \dcLagSixty~s and \dcChordThreeTwenty{} at \dcLagThreeTwenty~s, then smaller.
+little: \del{the chord error is}\add{$\varepsilon_\mathrm{route+clock}$ is} \dcErrRouteClockSixty{} at \dcLagSixty~s and \dcErrRouteClockThreeTwenty{} at \dcLagThreeTwenty~s, then smaller.
 
 \begin{figure}[H]
 \centering
@@ -315,6 +315,11 @@ Pull & The expectation of Eq.~\eqref{eq:pull} with $\Delta s=\apPullDsKm$~km, in
   Fig.~\ref{fig:ap-pairing}c, for the routes and for a null route made from each of them. & $|d|$ is bounded below by 0 and, in the
   mountains, above by the spacing of the crests, so the expectation is positive near a crest and negative far from it for any
   path. Only the difference between the routes and their nulls, which have the same shape and size, shows a pull. \\
+\add{Heading} & \add{$\cos\varphi$ of Eq.~\eqref{eq:heading} on every step of \apStepM~m, in the bins of $|d|$ of the pull, for the
+  routes and the nulls: its mean and the share of the steps with $|\cos\varphi|<\apParallelCos$.} & \add{The pull alone cannot tell
+  an attraction from a route that runs along the crest: both keep $|d|$ small. An attraction turns the route towards the crest,
+  a mean $\cos\varphi>0$; running along it raises the share near 0. \apParallelCos{} is our choice, two bins of 0.1 on each side of
+  0.} \\
 Null route & The route turned by a random angle about its centroid and moved so that its centroid is a random point of the mask of
   its range, kept when at least \apMinMask{} of it lies inside the mask (up to \apMaxTries{} tries; \apNoNullPieces{} routes,
   \apNoNullLengthShare{} of the route length, have no null and are left out of the comparison). \apNNull{} nulls per route, the
@@ -479,6 +484,12 @@ Parameters apart & For S, A and G: the direction memory $C(u)$ of the route and 
   Sec.~\ref{sec:durations}: the Kaplan-Meier median, the mean restricted to one horizon, and the law of lowest AIC above
   \grXZero~s. & The horizon is one per phase for the three populations, the pooled one of Sec.~\ref{sec:durations}: a restricted
   mean depends on its horizon (Table~\ref{tab:gr-durations}). \\
+\add{Crest reference} & \add{$C(u)$ of the \grCrestPaths{} crest paths of both ranges, one weight per path, on the lags of S, A
+  and G; a lag is kept while \grCrestMinPaths{} paths enter it, up to \grTailLastKmCrest~km. Bands: 90\%, draws of the paths (there are no
+  pilots). Compared at 3, 10 and \grTailLastKmCrest~km, not by $\ell$.} & \add{It says whether a route keeps the memory of the terrain or more.
+  The fit of the crest tail runs only from \grTailFirstKmCrest{} to \grTailLastKmCrest~km and gives $\ell=\grEllCrest$~km (from
+  \grEllCrestLo{} to \grEllCrestHi), a band that holds both A and G, so $\ell$ does not tell them apart and $C$ at fixed lags
+  does. The crest paths are cut at a U-turn, so their memory is an upper bound of the terrain's: G above them is conservative.} \\
 Model by population & $\mathrm{MSD}_X(\tau)$ of Eq.~\eqref{eq:msdx} (Sec.~\ref{sec:memory}) with $M_R$ of $C_A$ and the clocks of
   A, then $M_R$ of $C_G$ and the clocks of G, each piece with its own clock; the same chain, the same pieces and the same draws as
   the data (bands: 90\%, \grNBoot{} draws of each one-way bootstrap of pilot, block and cell, the same for the three populations,
@@ -517,7 +528,7 @@ the three populations, and $\ell$ of the exponential tail is \grEllG~km in group
 \centering
 \includegraphics[width=0.85\textwidth]{group_params.pdf}
 \caption{(a) The direction memory $C(u)$ of the route of S, A and G, with 90\% bands where positive, and the exponential fit of
-each tail (dashed; $\ell$ in the legend). (b) Kaplan-Meier median and (c) mean restricted to the pooled horizon of each phase, with
+each tail (dashed; $\ell$ in the legend)\add{; grey, $C(u)$ of the crest paths, the reference}. (b) Kaplan-Meier median and (c) mean restricted to the pooled horizon of each phase, with
 90\% bands.}
 \label{fig:gr-params}
 \end{figure}

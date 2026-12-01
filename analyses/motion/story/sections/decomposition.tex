@@ -17,17 +17,86 @@ pilot $\times$ block draws. The chain takes each step $\tau_k\to\tau_{k+1}$ on t
 composition term. We summarise a curve by $H$, one fit of $\mathrm{MSD}^*\propto\tau^{2H}$ on a single window of lags, from
 \dcWindowStart~s to \dcWindowEnd~s and the same for every object, because $\alpha^*$ is not flat and $H$ depends on the
 window. We test how the exponents combine with the product rule $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}
-\times h$, with $h=\alpha^*_\mathrm{clock}$, because a clock that acts as a power of the time multiplies the exponents
-(Appendix~\ref{app:composition}). We read two shares lag by lag. The topology share is the part of the departure from a
-straight line that the route holds, because $1-\alpha^*$ is how far a path is from a straight line. The chord error is the error of
-route + clock as a share of the observed exponent,
+\times\text{\del{$h$}}\,\add{\alpha^*_\mathrm{clock}}$\del{, with $h=\alpha^*_\mathrm{clock}$}, because a clock that acts as a power of the time multiplies the exponents
+(Appendix~\ref{app:composition}). We read \del{two}\add{four} shares ag by lag. The topology share is the part of the departure from a
+straight line that the route holds, because \del{$1-\alpha^*$}\add{a fall of $\alpha^*$ below 1} is how far a path is from a straight line. \add{Topology and dynamics do not add,
+they multiply: by the product rule $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}$,
+which holds within \dcProductGapMax{} in $\alpha^*$ (Fig.~\ref{fig:dc-alpha}c). With
+$\alpha^*_\mathrm{route}=1-a$ and $\alpha^*_\mathrm{clock}=1-b$, the departure of the product is
+\[
+1-\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}=a+b-ab .
+\]
+It is not the sum of the two departures: the cross term $ab$, the interaction, belongs to both ingredients at once. A split
+of $1-\alpha^*$ would have to give it to one of them by hand, and the share of each would depend on that choice (box below).
+The logarithm turns the product into a sum with no cross term,
+\[
+-\ln(\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock})=-\ln\alpha^*_\mathrm{route}-\ln\alpha^*_\mathrm{clock},
+\]
+so each ingredient gets its own part, measured on its own object. We therefore measure the departure by $-\ln\alpha^*$,
+which is 0 for a straight line and close to $1-\alpha^*$ when $\alpha^*$ is near 1. The departure of the flight then splits
+exactly into four parts:
+\begin{equation}\label{eq:shares}
+-\ln\alpha^*_\mathrm{flight}=\underbrace{-\ln\alpha^*_\mathrm{route}}_\text{topology}
+\underbrace{-\ln\alpha^*_\mathrm{clock}}_\text{dynamics}
++\underbrace{\ln\frac{\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}}{\alpha^*_\mathrm{route+clock}}}_\text{composition gap}
++\underbrace{\ln\frac{\alpha^*_\mathrm{route+clock}}{\alpha^*_\mathrm{flight}}}_\text{breaks}.
+\end{equation}
+\begin{itemize}
+\item The topology is the departure of the route alone: the shape of the path, flown at constant speed.
+\item The dynamics is the departure of the clock alone: the way the path is flown in time, on a straight line.
+\item The composition gap is how far route + clock is from the product of the two. It is zero when the product rule holds,
+  and positive when route + clock bends more than the product.
+\item The breaks term is the step from route + clock to the flight, where only the breaks change: flown along their chords
+  in the first, with their spirals, drift and changes of speed in the second.
+\end{itemize}
+Each part $T_k$ divided by $-\ln\alpha^*_\mathrm{flight}$ is its share, and the four shares sum to one. No order of the
+ingredients enters, because topology and dynamics are each measured on their own object.}
+
+\begin{whatif}{we split $1-\alpha^*$ directly?}
+\add{We add one ingredient at a time to a straight line, and each step takes the change of $1-\alpha^*$.
+
+\textbf{Split 1, route first.}
+\[
+\text{straight line}\xrightarrow{\ \text{topology}\ }\text{route}\xrightarrow{\ \text{dynamics}\ }\text{route + clock}
+\]
+\[
+1-\alpha^*_\mathrm{route+clock}
+=\underbrace{1-\alpha^*_\mathrm{route}}_\text{topology}
++\underbrace{\alpha^*_\mathrm{route}-\alpha^*_\mathrm{route+clock}}_\text{dynamics}
+\approx\underbrace{a}_\text{topology}+\underbrace{b-ab}_\text{dynamics}
+\]
+
+\textbf{Split 2, clock first.}
+\[
+\text{straight line}\xrightarrow{\ \text{dynamics}\ }\text{clock}\xrightarrow{\ \text{topology}\ }\text{route + clock}
+\]
+\[
+1-\alpha^*_\mathrm{route+clock}
+=\underbrace{1-\alpha^*_\mathrm{clock}}_\text{dynamics}
++\underbrace{\alpha^*_\mathrm{clock}-\alpha^*_\mathrm{route+clock}}_\text{topology}
+\approx\underbrace{b}_\text{dynamics}+\underbrace{a-ab}_\text{topology}
+\]
+
+The two splits have the same terms, made of different quantities, so the terms have different shares: at
+\dcLagThousand~s the dynamics takes \dcAddDynRouteFirstThousand{} in split 1 and \dcAddDynClockFirstThousand{} in split 2.
+Neither split is more natural than the other, and we cannot accept a topology or a dynamics that depends on how we split the
+motion. It depends on it because topology and dynamics do not add, they multiply: the cross term $-ab$ goes to the
+ingredient added second. In the log split of Eq.~\eqref{eq:shares} the cross term vanishes and no order enters: at
+\dcLagThousand~s the dynamics is \dcDynamicsThousand{}, measured on the clock alone. What the product rule misses has its
+own term, the composition gap, \dcGapShareThousand{}.}
+\end{whatif}
+
+The \del{chord error is the error of
+route + clock}\add{error $\varepsilon_X$ of an object $X$, the route or route + clock, is its departure from the flight} as a share of the observed exponent,
 \begin{align}
-\text{topology share}&=\frac{1-\alpha^*_\mathrm{route}}{1-\alpha^*_\mathrm{flight}},\label{eq:topology}\\
-\text{chord error}&=\frac{\alpha^*_\mathrm{route+clock}-\alpha^*_\mathrm{flight}}{\alpha^*_\mathrm{flight}}.\label{eq:chord}
+\text{\del{topology share}}\add{\mathrm{share}_k}&=\frac{\text{\del{$1-\alpha^*_\mathrm{route}$}}\add{T_k}}{\text{\del{$1-\alpha^*_\mathrm{flight}$}}\add{-\ln\alpha^*_\mathrm{flight}}},\add{\quad k\in\{\text{topology},\ \text{dynamics},\ \text{composition gap},\ \text{breaks}\},}\label{eq:topology}\\
+\text{\del{chord error}}\add{\varepsilon_X}&=\frac{\alpha^*_{\text{\del{route+clock}}\add{X}}-\alpha^*_\mathrm{flight}}{\alpha^*_\mathrm{flight}}.\label{eq:error}
 \end{align}
 Last, we ask whether one exponent serves every moment, through the structure functions of Eq.~\eqref{eq:Sq} for $q$ from 0.5 to 4,
 on the fixed cohort of the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s. We divide each increment by the
-$v=L/T$ of its piece, because pooling slow and fast pieces would make fat tails and a false multifractal.
+$v=L/T$ of its piece, because pooling slow and fast pieces would make fat tails\del{ and a false multifractal}\add{: every piece then enters each moment and each histogram on the same scale}. \add{The MSD sees
+only the second moment; if $\zeta(q)$ bends, small and large displacements scale with different exponents, and a clock that
+bends them changes the product rule (Eq.~\eqref{eq:zetaS}).}
 
 \paragraph{What we see.} Panel (a) of Fig.~\ref{fig:dc-alpha} shows the four exponents. The flight is close to a straight
 line at short lags, $\alpha^*=\dcAlphaFlightSixty$ at \dcLagSixty~s, and falls to \dcAlphaFlightTwoSevenSixty{} at
@@ -35,25 +104,80 @@ line at short lags, $\alpha^*=\dcAlphaFlightSixty$ at \dcLagSixty~s, and falls t
 one number on a falling curve (Table~\ref{tab:decomposition}). The route falls in the same way and holds most of the
 departure from a straight line: its share (Eq.~\eqref{eq:topology}) is
 \dcTopologySixty{} at \dcLagSixty~s, \dcTopologyThousand{} at \dcLagThousand~s, \dcTopologyTwoSevenSixty{} at
-\dcLagTwoSevenSixty~s and \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s. The clock is almost
-straight: $h$ stays between \dcSmallhMin{} and \dcSmallhMax{} over the window. The exponents multiply, with
-$\alpha^*_\mathrm{route}\times h$ and $\alpha^*_\mathrm{route+clock}$ at most \dcProductGapMax{} apart (panel b). The chords
-lose little: the chord error is \dcChordSixty{} at \dcLagSixty~s and \dcChordThreeTwenty{} at \dcLagThreeTwenty~s, then
-smaller (panel c).
+\dcLagTwoSevenSixty~s and \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s. \add{The dynamics share rises to
+\dcDynamicsMax{} at \dcDynamicsMaxLag~s, then falls to \dcDynamicsTwoSevenSixty{} at \dcLagTwoSevenSixty~s and
+\dcDynamicsNineThreeFifty{} at \dcLagNineThreeFifty~s. The breaks share is large only at the shortest lags, where the spirals bend the flight:
+\dcBreaksSixty{} at \dcLagSixty~s, \dcBreaksThreeTwenty{} at \dcLagThreeTwenty~s and \dcBreaksThousand{} at \dcLagThousand~s.
+The composition gap is near zero up to a few minutes and largest around \dcLagThousand~s, \dcGapShareThousand{}: there
+route + clock bends more than the product of route and clock, the gap of panel (c).
+At long lags the topology holds the whole departure from a straight line (panel b).} The clock is almost
+straight: \del{$h$}\add{$\alpha^*_\mathrm{clock}$} stays between \dcSmallhMin{} and \dcSmallhMax{} over the window. \addo{It is straight because $S$ never goes back: every window advances by $v\tau$ on average, so
+\begin{equation}\label{eq:clock-msd}
+\langle\Delta S^2\rangle=v^2\tau^2+\mathrm{Var}(\Delta S),
+\end{equation}
+and the first term is the MSD of a straight line. The changes of speed enter only the spread $\mathrm{Var}(\Delta S)$, and
+they bend the clock only where the spread stops growing as $\tau^2$. The memory of the clock speed says where. The clock
+speed $\dot S=\mathrm{d}S/\mathrm{d}t$ is a scalar: the ground speed in a glide, the chord over the duration in a break. Its
+autocorrelation, centred on the mean $v=L/T$ of the piece,
+\begin{equation}\label{eq:CS}
+C_{\dot S}(\tau)=\frac{\langle(\dot S(t)-v)(\dot S(t+\tau)-v)\rangle}{\langle(\dot S-v)^2\rangle},
+\end{equation}
+says how long the clock remembers whether it is in a fast or a slow phase. It falls to $1/e$ in \meVelClockEFold~s and to
+zero at \meVelClockZero~s (Fig.~\ref{fig:me-velocity}), about the length of one phase (median glide \duGlideMedian~s, median
+break \duBreakMedian~s). The spread is the integral of this autocorrelation,
+\[
+\mathrm{Var}(\Delta S)=2\sigma^2\int_0^\tau(\tau-u)\,C_{\dot S}(u)\,\mathrm{d}u,\qquad \sigma^2=\langle(\dot S-v)^2\rangle.
+\]
+Over a lag shorter than the memory, a window lies inside one glide or one break and advances at that speed:
+$C_{\dot S}\approx1$, the spread grows as $\sigma^2\tau^2$ and $\alpha^*_\mathrm{clock}=1$. Over a few phases, a window mixes
+fast glides and slow breaks: the spread grows more slowly than $\tau^2$ and $\alpha^*_\mathrm{clock}$ falls below 1, lowest at
+\dcSmallhMinLag~s. Over many phases $C_{\dot S}$ has fallen to zero, the spread grows as $2\sigma^2\tau_c\,\tau$, with
+$\tau_c=\int_0^\infty C_{\dot S}\,\mathrm{d}u$, and
+\begin{equation}\label{eq:renewal}
+\langle\Delta S^2\rangle\simeq v^2\tau^2+c\,\tau,\qquad c=2\sigma^2\tau_c ,
+\end{equation}
+so the first term wins and $\alpha^*_\mathrm{clock}\to1$. The dip is deeper the more the speed varies about its mean,
+$\sigma^2/v^2$; the memory sets only where it falls. No independence of the phases is needed, only the loss of memory of
+Fig.~\ref{fig:me-velocity}.} The exponents multiply, with
+$\alpha^*_\mathrm{route}\times\text{\del{$h$}}\,\add{\alpha^*_\mathrm{clock}}$ and $\alpha^*_\mathrm{route+clock}$ at most \dcProductGapMax{} apart (panel \del{b}\add{c}). \add{So the product rule holds within \dcProductGapMax{} in $\alpha^*$ from
+\dcLagSixty{} to \dcLagNineThreeFifty~s, and we read the effect of the clock as a factor $\alpha^*_\mathrm{clock}$ on the exponent of the route; the gap is largest
+around \dcProductGapMaxLag~s.} The chords
+lose little: \del{the chord error is}\add{$\varepsilon_\mathrm{route+clock}$ is} \dcErrRouteClockSixty{} at \dcLagSixty~s and \dcErrRouteClockThreeTwenty{} at \dcLagThreeTwenty~s, then
+smaller (panel \del{c}\add{d}). \add{The route errs more than route + clock at every lag. Its error is \dcErrRouteSixty{} at
+\dcLagSixty~s, rises to \dcErrRouteMax{} at \dcErrRouteMaxLag~s and falls to \dcErrRouteEnd{} at \dcLagEnd~s. Writing
+$\alpha^*_\mathrm{route+clock}=\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}-(\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}-\alpha^*_\mathrm{route+clock})$ splits it exactly
+into three terms, each the gap between two objects:
+\begin{equation}
+\varepsilon_\mathrm{route}=\underbrace{\varepsilon_\mathrm{route+clock}}_{\substack{\text{breaks:}\\\text{route + clock vs flight}}}
++\underbrace{\frac{(1-\alpha^*_\mathrm{clock})\,\alpha^*_\mathrm{route}}{\alpha^*_\mathrm{flight}}}_{\substack{\text{clock:}\\\text{route vs route}\times\text{clock}}}
++\underbrace{\frac{\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}-\alpha^*_\mathrm{route+clock}}{\alpha^*_\mathrm{flight}}}_{\substack{\text{product rule:}\\\text{route}\times\text{clock vs route + clock}}}.\label{eq:error-split}
+\end{equation}
+Here route $\times$ clock is the exponent the product rule predicts, $\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}$. The breaks
+term is what the chords lose, the clock term is what the clock removes from the exponent of the route, and the product rule
+term is the error of that rule.
+The clock term makes the bump (dashed in panel d). It peaks at \dcErrClockTermMax{} at \dcErrClockTermMaxLag~s, where $\alpha^*_\mathrm{clock}$ is
+lowest, \addo{at the dip of the clock explained above.} At the peak of
+$\varepsilon_\mathrm{route}$ the three terms are \dcErrRouteClockAtRouteMax, \dcErrClockTermAtRouteMax{} and
+\dcErrProductTermAtRouteMax. At long lags $\alpha^*_\mathrm{clock}$ returns close to 1, the terms are small and partly cancel, so the route alone
+describes the flight.}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{decomposition_alpha.pdf}
-\caption{(a) $\alpha^*(\tau)$ of flight, route + clock, route and clock ($=h$), with 90\% bands; grey line at 1
+\caption{(a) $\alpha^*(\tau)$ of flight, route + clock, route and clock\protect\del{ ($=h$)}, with 90\% bands; grey line at 1
 (a straight line) and at 0.5; the shade is the window of $H$, from \dcWindowStart{} to \dcWindowEnd~s; dashed, the fitted $H$ of
-each object. (b) The product $\alpha^*_\mathrm{route}\times h$ against $\alpha^*_\mathrm{route+clock}$.
-(c) The chord error, in percent of $\alpha^*_\mathrm{flight}$.}
+each object. \add{(b) The topology, dynamics, composition gap and breaks shares of Eq.~\eqref{eq:topology}, with 90\% bands;
+grey lines at 0 and 1.} \protect\del{(b)}\add{(c)} The product $\alpha^*_\mathrm{route}\times\add{\alpha^*_\mathrm{clock}}$\protect\del{$h$} against $\alpha^*_\mathrm{route+clock}$.
+\protect\del{(c)}\add{(d)} The \protect\del{chord error}\add{errors $\varepsilon$ of route and route + clock (Eq.~\eqref{eq:error})}, in percent of $\alpha^*_\mathrm{flight}$\add{;
+dashed, the clock term of Eq.~\eqref{eq:error-split}}.}
 \label{fig:dc-alpha}
 \end{figure}
 
 The clock does not break the exponent, but it bends the moments. $\zeta(4)-4H$ is \dcDevFourRoute{} for the route and
 \dcDevFourClock{} for the clock, \dcDevFourRouteClock{} for route + clock and \dcDevFourFlight{} for the flight
-(Fig.~\ref{fig:dc-zeta}). The fall at long lags does not come only from flights that return to their start: the pieces that stay
+(Fig.~\ref{fig:dc-zeta}). \add{A negative $\zeta(4)-4H$ means that large displacements grow more slowly than $H$
+predicts (panel b). At short lags an increment is either a glide, long, or a break, short; at long lags it averages several
+phases and the spread narrows (Sec.~\ref{sec:durations}).} The fall at long lags does not come only from flights that return to their start: the pieces that stay
 open fall too (Appendix~\ref{app:checks}).
 
 \begin{figure}[H]
@@ -66,10 +190,32 @@ dashed, the line $qH_\mathrm{object}$. (b) $\zeta(q)-qH_\mathrm{object}$.}
 
 \input{generated/decomposition_table}
 
+\paragraph{\add{What we deduce.}} \add{Which ingredient bends the flight depends on the scale. Below a minute the motion
+inside the breaks does most of it: the spirals turn the glider on the spot, and the breaks share is still \dcBreaksSixty{} at
+\dcLagSixty~s. Over minutes the clock and the shape of the route share the work: the dynamics share peaks at
+\dcDynamicsMax{} at \dcDynamicsMaxLag~s, the scale of a few phases, where the alternation of glides and breaks bends the
+clock; around \dcLagThousand~s route and clock also interact, and route + clock bends more than their product. Past an hour the clock is straight again, because its phases are close to independent and their durations have light
+tails, and the shape of the route alone makes the departure from a straight line: its share is \dcTopologyNineThreeFifty{}
+at \dcLagNineThreeFifty~s.
+
+So the objects describe the flight from different scales on. Route + clock describes it from a few minutes on, since the
+chords lose at most \dcErrRouteClockThreeTwenty{} of the exponent from \dcLagThreeTwenty~s. The route alone approaches it
+later: its error falls from \dcErrRouteMax{} at \dcErrRouteMaxLag~s to \dcErrRouteTwoSevenSixty{} at \dcLagTwoSevenSixty~s
+and \dcErrRouteEnd{} at \dcLagEnd~s.
+
+The clock enters as a factor on the exponent of the route, by the product rule within \dcProductGapMax, and this factor
+tends to 1. So at long lags the exponent of the flight is the exponent of its route.
+
+The flight has no single exponent. The topology makes $\alpha^*$ fall with the lag, and the clock makes the moments bend.
+So $H$ is one number on a falling curve, and it depends on the window.}
+
 \begin{takehome}
-\Th The shape of the route makes the motion: the clock takes a few hundredths off the exponent, and past a few minutes the
+\Th \del{The shape of the route makes the motion: the clock takes a few hundredths off the exponent, and past a few minutes the
 chords lose almost nothing. The motion has no single $H$, because the topology makes $\alpha^*$ fall with the lag and the
-clock makes the moments bend. The fall leads from a persistent to a non-persistent motion inside the flights, at a few hours
+clock makes the moments bend.}\add{Different things bend the flight at different scales. Below a minute, the spirals inside
+the breaks. Over minutes, the alternation of glides and breaks, through the clock, together with the shape of the route.
+Past an hour, the shape of the route alone, because the clock straightens out. So the motion has no single $H$: $\alpha^*$
+falls with the lag and the moments bend.} The fall leads from a persistent to a non-persistent motion inside the flights, at a few hours
 (Q9).
 \end{takehome}
 

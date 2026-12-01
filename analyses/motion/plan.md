@@ -140,8 +140,10 @@ Reading of $\zeta(q)$ (Q2), and on which object it departs from $qH$ (Q3):
 If not linear, the $H$ of the MSD is only $\zeta(2)/2$, one moment of the motion: stated in the note. The model (Q8)
 must give $\zeta(q)$, not only $H$.
 
-Increments of each piece divided by its $v = L/T$ before pooling. Why: pooling slow and fast pieces makes fat tails
-and a false multifractal; one scale per piece, independent of $\tau$, keeps the test honest. The pieces covering
+Increments of each piece divided by its $v = L/T$ before pooling. Why: pooling slow and fast pieces makes fat tails;
+one scale per piece, independent of $\tau$, puts every piece on the same scale in each moment and histogram. It does not
+guard against a false multifractal: equal H with different scales leaves $\zeta(q)$ linear, and different H bend it with
+or without the division. The pieces covering
 1 h, with their number. $q \le 4$. Why: high moments rest on a few events.
 
 ## Durations (second step, Q4)
