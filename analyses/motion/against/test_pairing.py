@@ -56,6 +56,17 @@ def test_pull_of_a_route_that_leaves_the_crest():
     assert np.isclose(total.sum() / n.sum(), 100 * 20.0)
 
 
+def test_heading_towards_and_along_a_crest():
+    crests = straight_crests([2000])
+    towards = np.column_stack([np.full(100, 5000.0), 2000.0 - 10.0 * np.arange(100)])  # straight at the crest, from 2 km to 1 km
+    along = np.column_stack([10.0 * np.arange(300), np.full(300, 150.0)])
+    for route, cos in ((towards, 1.0), (along, 0.0)):
+        row = P.route_row(crests, route)
+        head = row[P.SLICE["head"]].reshape(P.N_P, P.N_C)
+        assert head.sum() == len(route) - 1 and np.isclose(row[P.SLICE["head_sum"]].sum() / head.sum(), cos)
+    assert head.sum(0).argmax() == np.digitize(0.0, P.COS_EDGES) - 1
+
+
 def test_null_route_keeps_the_shape_and_respects_the_mask():
     mask = P.Mask(np.ones((100, 100), bool), 0.0, 100e3, 1000.0)
     route = np.column_stack([10.0 * np.arange(500), 5.0 * np.sin(np.arange(500) / 20)])

@@ -1,6 +1,7 @@
 """The aggregation of the pairing cache of run_pairing.py, with the pilot x block bands of twoway.py: the distribution of |d|, the holds,
-the share of route length on crest paths of at least pairing.LONG_PATH_M, and the pull E[|d(s + PULL_DS_M)| - |d(s)| | |d(s)|] of the routes
-against the null routes. Writes out/pairing.json.
+the share of route length on crest paths of at least pairing.LONG_PATH_M, the pull E[|d(s + PULL_DS_M)| - |d(s)| | |d(s)|] of the routes
+against the null routes, and the heading: the distribution and the mean of cos phi (phi between the route and the direction to the nearest
+crest point) per bin of |d|. Writes out/pairing.json.
 
 One pass over the chunks reduces the rows of the pieces to sums per (pilot, block) cell; every draw of the bands is then a weighted sum of the
 cells. Four blocks of columns are summed: `real` (every route), `paired` (the routes that have a null), `null` (the first null of those) and
@@ -26,6 +27,7 @@ QUANTILES = (0.1, 0.25, 0.5, 0.75, 0.9)
 WITHIN_M = (250.0, 500.0, 1000.0)  # m; why: the plan reads the share of the route within these distances of a crest
 HOLD_QUANTILES = (0.5, 0.9)  # why: the plan, the median and the 90th percentile of the holds
 STEP_M = P.STEP_M
+PARALLEL_COS = 0.2  # a step with |cos phi| below this runs along the crest (within 12 deg of its direction); why: two bins of P.COS_EDGES each side of 0
 
 
 def read_meta(files):
@@ -110,6 +112,20 @@ def pull(R, block):
         return part(R, block, "pull_sum") / n, n
 
 
+def heading(R, block):
+    """Per bin of P.PULL_EDGES of |d|: the mean of cos phi, and the share of the steps in each bin of P.COS_EDGES, (rows, bins, N_C)."""
+    h = part(R, block, "head").reshape(len(R), P.N_P, P.N_C)
+    n = h.sum(2)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return part(R, block, "head_sum") / n, h / n[:, :, None]
+
+
+def parallel(dist):
+    """The share of the steps with |cos phi| < PARALLEL_COS, per bin of |d|: (rows, bins)."""
+    centre = (P.COS_EDGES[1:] + P.COS_EDGES[:-1]) / 2
+    return dist[:, :, np.abs(centre) < PARALLEL_COS].sum(2)
+
+
 def aggregate_pairing(files, size=twoway.N_BOOT):
     t0 = time.time()
     meta = read_meta(files)
@@ -117,6 +133,7 @@ def aggregate_pairing(files, size=twoway.N_BOOT):
     R = weighted(cell_sums(files, cell, len(pilot)), pilot, blk, size)
     real, null, null2 = pull(R, "paired")[0], pull(R, "null")[0], pull(R, "null2")[0]
     n_paired = pull(R, "paired")[1]
+    (cos_real, dist_real), (cos_null, dist_null) = heading(R, "paired"), heading(R, "null")
     sc = part(R, "real", "scalars")[0, 0] * STEP_M
     miss = ~meta["has_null"]
     return {
@@ -130,6 +147,10 @@ def aggregate_pairing(files, size=twoway.N_BOOT):
         "holds": {b: holds(R, b) for b in ("real", "paired", "null")},
         "pull": {"edges": P.PULL_EDGES.tolist(), "origins": quote(n_paired), "real": quote(real), "null": quote(null), "null2": quote(null2),
                  "diff": quote(real - null), "diff2": quote(real - null2), "null_gap": quote(null - null2)},
+        "heading": {"edges": P.PULL_EDGES.tolist(), "cos_edges": P.COS_EDGES.tolist(), "parallel_cos": PARALLEL_COS,
+                    "real": quote(cos_real), "null": quote(cos_null), "diff": quote(cos_real - cos_null),
+                    "parallel_real": quote(parallel(dist_real)), "parallel_null": quote(parallel(dist_null)),
+                    "dist_real": quote(dist_real.reshape(len(R), -1)), "dist_null": quote(dist_null.reshape(len(R), -1))},
         "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, "seconds": time.time() - t0}
 
 

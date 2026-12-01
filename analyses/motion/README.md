@@ -96,8 +96,8 @@ Run from the root, in this order, every python command through `common/memguard.
 |---|---|---|
 | `against/route_cache.py --workers 5` (3) | the route $R(s)$ of every kept piece, resampled every 10 m; resumable by chunk | `SSD_DATA/xc-lab/motion/against/refit_declared_dt5_mask90_glide1_step10m/` |
 | `against/run_against.py` (3) | $\alpha^*(s)$, $C(u)$, share of the bend explained, $D(r)$, gyration tensor, routes against crest paths | `against/out/against.json` |
-| `against/run_pairing.py --workers 4` (3) | per piece: distance to the nearest crest path, holds, pull, null routes | `SSD_DATA/xc-lab/motion/against/<paths>_pairing_hold200_pull1000_null2/` |
-| `against/aggregate_pairing.py` (2) | distribution of $|d|$, holds, pull, bands | `against/out/pairing.json` |
+| `against/run_pairing.py --workers 4` (3) | per piece: distance to the nearest crest path, holds, pull, heading $\cos\varphi$, null routes | `SSD_DATA/xc-lab/motion/against/<paths>_pairing_hold200_pull1000_null2_cos20/` |
+| `against/aggregate_pairing.py` (2) | distribution of $|d|$, holds, pull, heading, bands | `against/out/pairing.json` |
 | `against/run_clock.py --workers 4` (3) | crest + clock of each piece, 20 draws | `SSD_DATA/xc-lab/motion/against/<paths>_clock20/` |
 | `against/aggregate_clock.py` (2) | $\alpha^*(\tau)$, $H$, $\zeta(q)$ and errors of flight, route + clock, crest + clock | `against/out/clock.json` |
 | `against/against_figures.py`, `against/pairing_figures.py` | figures and macros | `story/figures/against_{geometry,dimension,gyration,pairing,clock}.pdf`, `story/generated/against_{,pairing_}macros.tex` |
@@ -151,6 +151,6 @@ of `story/figures/`. Build: `cd story && latexmk -pdf motion_story.tex`.
 | SSD_DISANTE | `model/refit_declared_dt5_mask90_glide1_h10m_u15_v1-300s_clock3600/`, `model/refit_declared_dt5_mask90_glide1_otherclock_c4_min100/` | `model/run_model.py`, `model/run_other.py` |
 | SSD_DISANTE | `group/refit_declared_dt5_mask90_glide1_d120_eh500_ez300_th45_g120_q0.1_legstate/` | `group/run_group.py`, `group/phase_states.py` |
 | SSD_DATA | `crests/bdalti25_stream0.5/` (divide network), `crests/..._dd3000_hr100/` (selected segments), `crests/..._mainbranch_turn135-500_min2000_smooth100_step10/` (the crest paths of the note; the same without `min2000` before the length cut), `crests/..._defl60_...` and `..._defl75_...` (strokes, dropped), `crests/osm/` | `crests/run_divides.py`, `run_paths.py`, `divides_osm.py --fetch` |
-| SSD_DATA | `against/refit_declared_dt5_mask90_glide1_step10m/` (routes), `against/<paths>_pairing_hold200_pull1000_null2/`, `against/<paths>_clock20/` | `against/route_cache.py`, `run_pairing.py`, `run_clock.py` |
+| SSD_DATA | `against/refit_declared_dt5_mask90_glide1_step10m/` (routes), `against/<paths>_pairing_hold200_pull1000_null2_cos20/`, `against/<paths>_clock20/` | `against/route_cache.py`, `run_pairing.py`, `run_clock.py` |
 
 The masks of the decomposition are read from `SSD_DATA/xc-lab/ridges/` (the old crest pipeline); each cache folder has a `PARAMETERS.md`.

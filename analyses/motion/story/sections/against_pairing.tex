@@ -21,7 +21,15 @@ E\big[\,|d(s+\Delta s)|-|d(s)|\;\big|\;|d(s)|\in b\,\big],
 and we measure it for the routes and for null routes: each route turned by a random angle about its centroid and moved to a random
 point of the mask of its range. We need the nulls because $|d|$ is bounded below by 0 and above by the spacing of the crests, so
 the expectation of Eq.~\eqref{eq:pull} is positive near a crest and negative far from it for any path. Only its difference
-between the routes and their nulls, which have the same shape and size, shows a pull.
+between the routes and their nulls, which have the same shape and size, shows a pull. \add{To tell an attraction from a route
+that runs along the crest, we measure the heading of each step of \apStepM~m, the cosine of the angle $\varphi$ between the route
+and the direction to the nearest crest point,
+\begin{equation}\label{eq:heading}
+\cos\varphi=-\frac{|d(s+\delta s)|-|d(s)|}{\delta s},\qquad \delta s=\apStepM~\text{m},
+\end{equation}
+exact because $|d|$ changes by at most the step. $\cos\varphi=1$ heads to the crest, 0 runs along it. In each bin of $|d|$ we read
+the mean of $\cos\varphi$ and the share of the steps along the crest, $|\cos\varphi|<\apParallelCos$ (within $\apParallelDeg^\circ$ of its
+direction), for the routes and the nulls.}
 
 For the second question we put the clock of a flight on a crest path. The crest + clock $X_c(t)=P(S(t))$ applies the clock $S(t)$
 of a piece (glides at their real speed, breaks along their chord) to a crest path $P$ of the same range at least as long as its
@@ -38,9 +46,15 @@ missing ingredient of crest + clock.
 \apDistMedianReal~m of the nearest crest path, against \apDistMedianNull~m for the same routes moved at random, and
 \apWithinTwoFiftyReal{} of the route lies within 250~m, against \apWithinTwoFiftyNull. They follow a crest for about a
 kilometre: the median hold is \apHoldMedianReal~m (\apHoldNinetyReal~m at the 90th percentile), shorter than the null's
-\apHoldMedianNull~m, so a route goes from crest to crest more often than a random line. There is a pull towards the crest at
-every distance up to 5~km: over 1~km of route, the change of $|d|$ minus that of the null is \apPullDiffOne~m within 100~m of the
-crest and \apPullDiffNine~m between 3 and 5~km, negative meaning a shrink (panel d). The long trunks carry \apLongShareReal{} of the length of a route against
+\apHoldMedianNull~m, so a route goes from crest to crest more often than a random line. \del{There is a pull towards the crest at
+every distance up to 5~km:} Over 1~km of route, the change of $|d|$ minus that of the null is \apPullDiffOne~m within 100~m of the
+crest and \apPullDiffNine~m between 3 and 5~km, negative meaning a shrink (panel d). \add{The heading says that this is no
+attraction. The mean $\cos\varphi$ of the routes minus the nulls is \apCosDiffOne{} within 100~m and \apCosDiffSix{} between 1 and
+1.5~km (panel f): a route does not turn towards the crest. Close to a crest it runs along it: \apParallelRealOne{} of its steps
+within 100~m are along the crest, against \apParallelNullOne{} for the null, so $|d|$ stays small. Far from it, it crosses the
+valley: \apParallelRealSix{} of the steps between 1 and 1.5~km are along a crest, against \apParallelNullSix{} (panel e), so $|d|$
+falls faster than for a line of random direction. The pull comes from the direction of the routes with respect to the crests,
+along them when close and across the valleys when far.} The long trunks carry \apLongShareReal{} of the length of a route against
 \apLongShareNull{} for the null.
 
 \begin{figure}[H]
@@ -51,7 +65,9 @@ crest and \apPullDiffNine~m between 3 and 5~km, negative meaning a shrink (panel
 500~m and 1~km. (b) Share of the holds longer than $\ell$. (c) $E[\Delta|d|]$ over \apPullDsKm~km of route in the bins of $|d(s)|$
 (upper limits of the bins in m: \apPullEdgeOne, \apPullEdgeTwo, \apPullEdgeThree, \apPullEdgeFour, \apPullEdgeFive, \apPullEdgeSix,
 \apPullEdgeSeven, \apPullEdgeEight, \apPullEdgeNine, the last one open); dotted, the second null. (d) The routes minus the null routes: negative
-means a pull towards the crest. (a--d) use the routes that have a null.}
+means \protect\del{a pull towards the crest} \add{that $|d|$ shrinks faster than for the null}. \add{(e) The share of the steps along the crest,
+$|\cos\varphi|<\apParallelCos$ (Eq.~\eqref{eq:heading}), in the same bins of $|d|$. (f) The mean $\cos\varphi$ of the routes minus
+the null routes; positive would mean heading to the crest.} (a--\protect\del{d}\add{f}) use the routes that have a null.}
 \label{fig:ap-pairing}
 \end{figure}
 
@@ -74,8 +90,9 @@ crest paths as long as the route among the pieces that enter the lag.}
 \end{figure}
 
 \begin{takehome}
-\Th The flights follow the crests: they fly close to them, are pulled towards them, and pass from one crest to the next about
-every kilometre. A ball on the crests with the real clock gives the observed motion up to about an hour. Beyond, the crest paths
+\Th The flights follow the crests: they fly close to them, \del{are pulled towards them,} \add{run along them when close and cross the valleys when
+far,} and pass from one crest to the next about
+every kilometre. A ball on the crests with \del{the real clock}\add{the clock of the flight} gives the observed motion up to about an hour. Beyond, the crest paths
 are straighter than the routes: the routes turn back and change crest, the crests do not.
 \end{takehome}
 

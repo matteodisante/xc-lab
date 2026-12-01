@@ -248,6 +248,10 @@ References from memory: checked on the papers when this section is written.
 Distribution of $d$; length held on one crest before a switch. Pull towards the crest: $E[\Delta d \mid d]$ against
 $d$, real against the same route moved and turned at random inside the mask. Why: $d$ is bounded, so only the
 difference from the null shows a pull.
+Heading (added 2026-11-30): $\cos\varphi=-\Delta|d|/\delta s$ on each 10 m step, its mean and the share along the crest
+($|\cos\varphi|<0.2$) by bin of $|d|$, real against null. Why: the pull alone cannot tell an attraction (mean
+$\cos\varphi>0$) from a route that runs along the crest. Found: no attraction; along the crests when close, across the
+valleys when far.
 
 **Clock on the crests (Q7).** Crest route + clock: the clock $S(t)$ of a piece applied to a crest path of the same
 range at least as long as its route, 20 draws of (path, start, direction) per piece. Against route + clock: same

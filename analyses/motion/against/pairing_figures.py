@@ -46,10 +46,11 @@ def save(fig, name):
 
 
 def pairing_figure(p):
-    """against_pairing: the distribution of |d| (a), the holds (b), the pull of the routes and of the nulls (c) and their difference (d)."""
+    """against_pairing: the distribution of |d| (a), the holds (b), the pull of the routes and of the nulls (c) and their difference (d), the
+    share of the steps along the crest (e) and the mean cos phi of the routes minus the null routes (f), per bin of |d|."""
     fs.apply()
-    fig, axes = plt.subplots(2, 2, figsize=(fs.TEXT_WIDTH_IN, 5.0), gridspec_kw=dict(wspace=0.35, hspace=0.5))
-    a, b, c, d = axes.ravel()
+    fig, axes = plt.subplots(3, 2, figsize=(fs.TEXT_WIDTH_IN, 7.4), gridspec_kw=dict(wspace=0.35, hspace=0.55))
+    a, b, c, d, f, g = axes.ravel()
     D = p["distance"]
     x = np.array(D["paired"]["edges"])
     curve(a, x, D["paired"]["cdf"], ROUTE, "routes")
@@ -78,7 +79,17 @@ def pairing_figure(p):
     d.plot(centre, q["value"], color=ROUTE, lw=fs.LW, marker="o", ms=2.5)
     at_guide(d, 0.0)
     d.set(xscale="log", xlabel=r"$|d(s)|$ (m)", ylabel="routes minus null routes (m)")
-    for ax, letter in zip(axes.ravel(), "abcd"):
+    h = p["heading"]
+    for k, color, label in (("parallel_real", ROUTE, "routes"), ("parallel_null", NULL, "null routes")):
+        f.fill_between(centre, *h[k]["band"], color=color, alpha=BAND_ALPHA, lw=0)
+        f.plot(centre, h[k]["value"], color=color, lw=fs.LW, marker="o", ms=2.5, label=label)
+    f.set(xscale="log", xlabel=r"$|d|$ (m)", ylabel=rf"share of steps with $|\cos\varphi|<{h['parallel_cos']:g}$", ylim=(0, None))
+    f.legend(frameon=False, loc="upper right")
+    g.fill_between(centre, *h["diff"]["band"], color=ROUTE, alpha=BAND_ALPHA, lw=0)
+    g.plot(centre, h["diff"]["value"], color=ROUTE, lw=fs.LW, marker="o", ms=2.5)
+    at_guide(g, 0.0)
+    g.set(xscale="log", xlabel=r"$|d|$ (m)", ylabel=r"$\langle\cos\varphi\rangle$, routes minus null routes")
+    for ax, letter in zip(axes.ravel(), "abcdef"):
         fs.letter(ax, letter)
     save(fig, "against_pairing")
 
@@ -171,6 +182,14 @@ def pairing_macros(p, m):
         m["PullStrongestBin"] = WORD[j]
     m["PullNullGapMax"] = count(np.abs(pull["null_gap"]["value"]).max())
     m["PullBandHalfMax"] = count(max(np.array(pull["diff"]["band"][1]) - np.array(pull["diff"]["value"])))
+    h = p["heading"]
+    m["ParallelCos"] = num(h["parallel_cos"], 1)
+    m["ParallelDeg"] = count(round(90 - np.degrees(np.arccos(h["parallel_cos"]))))  # the angle from the crest direction
+    for j in range(len(e) - 1):
+        W = WORD[j]
+        put(m, f"ParallelReal{W}", h["parallel_real"], lambda x: percent(x, 0), j)
+        put(m, f"ParallelNull{W}", h["parallel_null"], lambda x: percent(x, 0), j)
+        put(m, f"CosDiff{W}", h["diff"], lambda x: signed(x, 3), j)
 
 
 def clock_macros(c, m):
