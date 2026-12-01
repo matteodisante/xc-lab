@@ -16,6 +16,12 @@
 \usepackage{xcolor}
 \usepackage{tcolorbox}
 \usepackage{float}
+\usepackage[normalem]{ulem}
+
+% Revision marks: new text in blue, deleted text struck through in red.
+\newcommand{\add}[1]{{\color{blue}#1}}
+\newcommand{\addo}[1]{{\color{orange!85!black}#1}}
+\newcommand{\del}{\bgroup\markoverwith{\textcolor{red}{\rule[0.5ex]{2pt}{0.6pt}}}\ULon}
 
 \graphicspath{{figures/}}
 \setlist{itemsep=4pt, topsep=6pt, parsep=0pt, leftmargin=1.3em}
@@ -43,6 +49,9 @@
 \newtcolorbox{takehome}{colback=answer!6!white, colframe=answer!60!white, boxrule=0.5pt, arc=0pt,
   left=5pt, right=5pt, top=3pt, bottom=3pt, before skip=8pt, after skip=8pt}
 \newcommand{\Th}{\textbf{\textcolor{answer}{Take home.}}\ }
+% What if: what a different choice would have given.
+\newtcolorbox{whatif}[1]{colback=orange!6!white, colframe=orange!75!black, boxrule=0.5pt, arc=0pt,
+  left=5pt, right=5pt, top=3pt, bottom=3pt, before skip=8pt, after skip=8pt, fonttitle=\bfseries, title={What if #1}}
 
 % Choices and checks: a table choice | value | why.
 \newenvironment{choices}
@@ -76,7 +85,9 @@ crests. How much of its motion comes from the shape of the path (the topology), 
 flown in time (the dynamics)?
 
 \paragraph{The idea.} We write a flight as $X(t)=R(S(t))$: a route $R(s)$, the path as a function of its arc length $s$,
-flown with a clock $S(t)$, the arc length reached at time $t$. The route holds the topology and the clock the dynamics. One
+flown with a clock $S(t)$, the arc length reached at time $t$. \add{The clock never decreases, so $X$ is a subordinated
+process in the broad sense, a random change of time; $S$ is not a L\'evy subordinator, because its increments are
+correlated.} The route holds the topology and the clock the dynamics. One
 tool measures every object: the local exponent $\alpha^*(\tau)$ of the mean squared displacement at the lag $\tau$
 (Sec.~\ref{sec:definitions}).
 
@@ -97,9 +108,14 @@ goes (Sec.~\ref{sec:memory}). The last step asks whether a group changes the mod
 factor between \dcSmallhMin{} and \dcSmallhMax. No single exponent describes the motion: $\alpha^*$ falls from
 \dcAlphaFlightSixty{} to \dcAlphaFlightEnd, and the moments bend. The durations have light tails (glides a Lomax with tail
 exponent \duGlideTail{}, close to an exponential; searches a lognormal; climbs and breaks a gamma), so the clock is no L\'evy
-walk. Between 3 and 10~km the routes and the crests have the same bend (share \agShareTenKmPooled{} at 10~km). Half of a route
-lies within \apDistMedianReal~m of a crest (\apDistMedianNull~m for a route placed at random), a route changes crest about
-every \apHoldMedianReal~m, and a ball on a crest with the real clock gives the exponent of the flight within
+walk. \del{Between 3 and 10~km the routes and the crests have the same bend (share \agShareTenKmPooled{} at 10~km).}
+\add{Between 3 and 10~km a route bends as a crest path does: at 10~km the crests explain a share \agShareTenKmPooled{} of
+its departure from a straight line.}
+\del{Half of a route lies within \apDistMedianReal~m of a crest (\apDistMedianNull~m for a route placed at random), a
+route changes crest about every \apHoldMedianReal~m,}
+\add{The median distance of a route point from the nearest crest is \apDistMedianReal~m (\apDistMedianNull~m for a route
+placed at random), and the nearest crest changes about every \apHoldMedianReal~m of route, a third of a crest path (median
+\crPathsMedianKmAlps{}--\crPathsMedianKmPyrenees~km),} and a ball on a crest with \del{the real clock}\add{the clock of the flight} gives the exponent of the flight within
 \apErrCrestClockTwoSevenSixty{} at 2\,760~s. A path with the direction memory of the routes, flown with an independent
 intermittent clock, reproduces the exponents within a few percent up to a few hours. The memory is finite
 ($\ell=\meEllFit$~km), so the observed $H$ is a crossover and $\alpha^*$ goes to $1/2$: \meAlphaExpHundredThousand{} at
@@ -180,27 +196,42 @@ Crest path, crest + clock & A crest is a divide of the digital elevation model (
 Main branch, stroke & Two rules that cut the divide network into crest paths. Main branch: at a junction a path goes on
   along the branch that reaches the farthest endpoint; the rule kept. Stroke (Thomson and Richardson): at a junction a path
   goes on along the branch that turns least; tried and dropped (Sec.~\ref{sec:crests}). \\
-Clock $S(t)$ & The arc length against time, on a straight line. Dynamics only. Its increments obey
-  $\langle\Delta S^q\rangle\propto\tau^{qh}$, so $\mathrm{MSD}_S\propto\tau^{2h}$ and $\alpha^*_\mathrm{clock}=h$. \\
+Clock $S(t)$ & The arc length against time, on a straight line. Dynamics only. \del{Its increments obey
+  $\langle\Delta S^q\rangle\propto\tau^{qh}$, so $\mathrm{MSD}_S\propto\tau^{2h}$ and $\alpha^*_\mathrm{clock}=h$.}
+  \add{Its local exponent is $\alpha^*_\mathrm{clock}$, between \dcSmallhMin{} and \dcSmallhMax. Appendix~\ref{app:composition}
+  assumes a monofractal clock with a constant exponent $h$, $\langle\Delta S^q\rangle\propto\tau^{qh}$ for every $q$, so that
+  $\alpha^*_\mathrm{clock}=h$; the measured clock bends the higher
+  moments, $\zeta_S(q)\ne qh$.} \\
 Flight & The real trajectory: the route + clock plus the motion inside the breaks. \\
-Stasis + jump & The foil of the chord: still during the break, then the jump of the chord on its last second. \\
+Stasis + jump & \del{The foil of the chord:} \add{The alternative to the chord, kept as a check:} still during the break, then the jump of the chord on its last second. \\
 $\mathrm{MSD}^*$ & The chained mean squared displacement (MSD) of every object, defined by Eqs.~\eqref{eq:ratio} and
   \eqref{eq:msd} below the table. \\
 $\alpha^*(\tau)$ & The local exponent, the local $H$ (Eq.~\eqref{eq:alpha}). A straight flight has
   $\alpha^*=1$, a random walk $\tfrac12$. \\
+\add{Bend} & \add{$1-\alpha^*$: the departure of a path from a straight line at the lag $\tau$, or at the scale $s$ of a curve
+  in arc length.} \\
 $H$, $H_\infty$ & $H$: one fit of $\mathrm{MSD}^*$ on a window of lags common to every object (Eq.~\eqref{eq:H},
   Sec.~\ref{sec:decomposition}). $H_\infty$: its limit at lags far beyond the flights (Sec.~\ref{sec:memory}). \\
 $H_s$, $\alpha^*(s)$ & The same exponents of a curve in arc length $s$: $\mathrm{MSD}^*\propto s^{2H_s}$, the lag $s$ in
   place of $\tau$. \\
-$\zeta(q)$ & The exponent of the structure function $S_q(\tau)$ of Eq.~\eqref{eq:Sq} (Sec.~\ref{sec:decomposition}). One
+\add{$S_q(\tau)$} & \add{The structure function of order $q$,
+  $S_q(\tau)=\big\langle\overline{|x_p(t+\tau)-x_p(t)|^q}/v_p^q\big\rangle_p$: the bar is the mean over the origins $t$ of the
+  piece $p$, $v_p=L/T$, and $\langle\cdot\rangle_p$ the mean over the fixed cohort of the pieces with $T\ge\dcCohortSeconds$~s
+  (Eq.~\eqref{eq:Sq}).} \\
+$\zeta(q)$ & The exponent of the structure function $S_q(\tau)$ of Eq.~\eqref{eq:Sq} (Sec.~\ref{sec:decomposition}). \add{It is
+  the slope of $\log S_q$ against $\log\tau$, one fit from \dcWindowStart{} to \dcCohortSeconds~s. The name and $\zeta(q)$ come
+  from turbulence~\cite{frisch}; a $\zeta(q)$ that is not linear in $q$ is the strong anomalous diffusion
+  of~\cite{castiglione}.} One
   exponent for all moments gives $\zeta(q)=qH$ (Eq.~\eqref{eq:zeta}); the note says $\zeta(q)$ bends when
   $\zeta(q)-qH\ne0$. \\
 $C(u)$, $\ell$ & The direction memory of a path in arc length (Eq.~\eqref{eq:C}): the mean cosine of the angle between the
   directions of the path at two points a distance $u$ apart. 1 for a straight path, 0 once the direction is forgotten. $\ell$,
   the integral of $C$ (Eq.~\eqref{eq:ell}), is the memory length; $C\propto e^{-u/\ell}$ for an exponential tail
   (Sec.~\ref{sec:memory}). \\
-$D$ & The dimension of a curve: 1 for a line, 2 for a curve that fills the plane. For a self-similar curve $D=1/H_s$
-  (Sec.~\ref{sec:crests}). \\
+$D$ & \del{The dimension of a curve: 1 for a line, 2 for a curve that fills the plane.} \add{The box dimension of a curve,
+  $N(r)\propto r^{-D}$ with $N(r)$ the boxes of side $r$ that cover it. 1 for a smooth line; 2 for a curve that bends at every
+  scale, so that its boxes grow like those of an area, as the path of a random walk in the plane.} For a self-similar curve
+  $D=1/H_s$ (Sec.~\ref{sec:crests}). \\
 Opening & $|x(T)-x(0)|/L$ of a piece: the distance between its first and last position over the length of its
   route. 1 for a straight piece, 0 for a closed one. A piece is open above \dcOpeningThreshold{}, the open-flight
   threshold of groups. \\
@@ -235,10 +266,14 @@ S_q(\tau)&=\big\langle|\Delta r/v|^q\big\rangle\propto\tau^{\zeta(q)},\label{eq:
 
 \section{Data}\label{sec:data}
 
-We use paragliders only, declared open flights with a logger interval up to 5~s, all mountain flights together:
-\dcFlights{} flights and \dcPieces{} pieces. The unit is the whole flight (a piece), every mountain flight, grouped or not,
-because the object is the motion of a mountain flight and whole flights give the longest lags. A piece is kept when at least
-90\% of its route lies inside the masks of the Alps or the Pyrenees, and it holds at least one glide. Positions are the tracks
+We use paragliders only, declared open flights with a logger interval up to 5~s, \del{all mountain flights together:}
+\add{in the French Alps (with the Provence pre-Alps) and Pyrenees:} \dcFlights{} flights and \dcPieces{} pieces. The unit is the
+whole flight (a piece), \del{every mountain flight,} \add{every flight of the two ranges,} grouped or not, because the object is
+the motion of a mountain flight and whole flights give the longest lags. A piece is kept when at least 90\% of its route lies
+inside the masks of the Alps or the Pyrenees, and it holds at least one glide. \add{A mask is the mountain area of
+UNEP-WCMC~\cite{kapos} on 1~km cells of the DEM, computed on the departments of the range (Alps 04, 05, 06, 26, 38, 73, 74,
+83, 84; Pyrenees 09, 11, 31, 64, 65, 66). The other ranges (Massif Central, Jura, Vosges, Corsica) and the flights abroad are
+left out, except where the tiles of the DEM cross the border.} Positions are the tracks
 of the refit labels, on their 1~s time base (5~s loggers splined to 1~s). The phase labels are our refit of the hidden Markov
 model of Vilpellet (glide, search, climb, at 1~Hz). The groups come from the grouping run of
 \texttt{methods/\allowbreak group-identification}; the group story is the note
@@ -279,9 +314,10 @@ block is the take-off site of the catalogue and the day (\dcBlockSiteDayShare{} 
 \item[Q5.] Yes, between 3 and 10~km: routes and crest paths have the same $\alpha^*(s)$ and $C(u)$, and the crests explain
   the whole bend there (share \agShareTenKmPooled{} at 10~km); below, the pilots add turns (\agShareOneKmPooled{} at
   1~km). $D$ follows $1/\alpha^*$ for the crests; for both curves it grows with the scale.
-\item[Q6.] Yes: half of the route lies within \apDistMedianReal~m of a crest (null \apDistMedianNull~m), a pull towards the
-  crest acts at every distance up to 5~km, and a route changes crest about every \apHoldMedianReal~m.
-\item[Q7.] Up to about an hour: the real clock on a crest path gives the exponent of the flight within
+\item[Q6.] Yes: half of the route lies within \apDistMedianReal~m of a crest (null \apDistMedianNull~m), \del{a pull towards the
+  crest acts at every distance up to 5~km,} \add{a route runs along the crest when close to it and crosses the valley when far,
+  with no turn towards the crest,} and a route changes crest about every \apHoldMedianReal~m.
+\item[Q7.] Up to about an hour: \del{the real clock}\add{the clock of the flight} on a crest path gives the exponent of the flight within
   \apErrCrestClockTwoSevenSixty{} at 2\,760~s; beyond, the crests are straighter (\apErrCrestClockNineThreeFifty{} at
   9\,350~s).
 \item[Q8.] Yes, within a few percent up to a few hours: a path with the memory $C(u)$ of the routes, flown with an
@@ -289,7 +325,7 @@ block is the take-off site of the catalogue and the day (\dcBlockSiteDayShare{} 
 \item[Q9.] A crossover. The route memory is finite (exponential tail, $\ell_\mathrm{fit}=\meEllFit$~km), so
   $\alpha^*\to1/2$: \meAlphaExpHundredThousand{} at $10^5$~s and \meAlphaExpMillion{} at $10^6$~s.
 \item[Q10.] Through one parameter: the memory of the route is longer in group ($\ell$ \grEllG{} against \grEllA~km),
-  the clock is the same. The model gives the size of the gap up to 1\,000~s but not its peak and fall; far beyond
+  the clock is the same. \add{Alone the route keeps about the memory of the crests, in a group more.} The model gives the size of the gap up to 1\,000~s but not its peak and fall; far beyond
   the flights the gap vanishes.
 \end{itemize}
 
@@ -442,6 +478,12 @@ doi:10.1063/1.1675527
 \emph{Nature} \textbf{453}, 779--782 (2008). doi:10.1038/nature06958
 \bibitem{saxton} M.\,J.\ Saxton, Lateral diffusion in an archipelago. Single-particle diffusion, \emph{Biophys.\ J.}\ \textbf{64},
 1766--1780 (1993). doi:10.1016/S0006-3495(93)81548-0
+\bibitem{kapos} \add{V.\ Kapos, J.\ Rhind, M.\ Edwards, M.\,F.\ Price and C.\ Ravilious, Developing a map of the world's mountain
+forests, in \emph{Forests in Sustainable Mountain Development: A State of Knowledge Report for 2000}, M.\,F.\ Price and N.\ Butt
+(eds.), 4--19 (CAB International, 2000).}
+\bibitem{frisch} \add{U.\ Frisch, \emph{Turbulence: The Legacy of A.\,N.\ Kolmogorov} (Cambridge University Press, 1995).}
+\bibitem{castiglione} \add{P.\ Castiglione, A.\ Mazzino, P.\ Muratore-Ginanneschi and A.\ Vulpiani, On strong anomalous diffusion,
+\emph{Physica D} \textbf{134}, 75--93 (1999).}
 \end{thebibliography}
 
 \end{document}
