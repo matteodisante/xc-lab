@@ -50,10 +50,16 @@ def memory(R, flights):
     n = len(U_M)
     with np.errstate(divide="ignore", invalid="ignore"):
         C = R[:, :n] / R[:, n:]
-        K = autocorr.kept(flights)
+    K = autocorr.kept(flights)
+    return {**tail(C, K, twoway.quote), "flights": flights[:K].tolist()}
+
+
+def tail(C, K, quote):
+    """C on its first K lags (rows: the estimate, then the draws that `quote` turns into a band), the tail and its fits."""
+    with np.errstate(divide="ignore", invalid="ignore"):
         c0 = C[0, :K]
         i0 = autocorr.first_below(c0, TAIL_START)
-        band = twoway.band(c0, C[1:, :K])
+        band = quote(C[:, :K])["band"]
         below = np.flatnonzero(np.array(band[0])[i0:] <= 0)
         i1 = i0 + int(below[0]) - 1 if len(below) else K - 1
         fits = autocorr.tail_fits(U_M, C, i0, i1)
@@ -62,13 +68,12 @@ def memory(R, flights):
     ell, intercept = fits["exp"][0][1:], fits["exp"][1][1:]
     ok = ~np.isnan(ell)
     pick = [int(np.flatnonzero(ok)[np.argsort(ell[ok])[int(q * (ok.sum() - 1))]]) for q in (0.05, 0.95)]
-    tail = {"first_lag_m": float(U_M[i0]), "last_lag_m": float(U_M[i1]), "lags": int(i1 - i0 + 1), "last_supported_m": float(U_M[K - 1]),
-            "exp": {"ell_m": twoway.quote(fits["exp"][0]), "intercept": float(fits["exp"][1][0]), "rms": twoway.quote(fits["exp"][2]),
-                    "envelope": [{"ell_m": float(ell[k]), "intercept": float(intercept[k])} for k in pick]},
-            "power": {"beta": twoway.quote(fits["power"][0]), "intercept": float(fits["power"][1][0]), "rms": twoway.quote(fits["power"][2])},
-            "exp_better_share": autocorr.better_share(fits["exp"][2][1:], fits["power"][2][1:])}
-    return {"u_m": U_M[:K].tolist(), "flights": flights[:K].tolist(), "C": twoway.quote(C[:, :K]), "tail": tail,
-            "ell_to_last_positive_m": twoway.quote(ell_pos)}
+    t = {"first_lag_m": float(U_M[i0]), "last_lag_m": float(U_M[i1]), "lags": int(i1 - i0 + 1), "last_supported_m": float(U_M[K - 1]),
+         "exp": {"ell_m": quote(fits["exp"][0]), "intercept": float(fits["exp"][1][0]), "rms": quote(fits["exp"][2]),
+                 "envelope": [{"ell_m": float(ell[k]), "intercept": float(intercept[k])} for k in pick]},
+         "power": {"beta": quote(fits["power"][0]), "intercept": float(fits["power"][1][0]), "rms": quote(fits["power"][2])},
+         "exp_better_share": autocorr.better_share(fits["exp"][2][1:], fits["power"][2][1:])}
+    return {"u_m": U_M[:K].tolist(), "C": quote(C[:, :K]), "tail": t, "ell_to_last_positive_m": quote(ell_pos)}
 
 
 def main():

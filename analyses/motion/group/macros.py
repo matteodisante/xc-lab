@@ -1,5 +1,5 @@
-"""The macros of the section "The group" of the note, from the JSON of alpha.py, memory.py, model.py, durations.py and
-the far part of model.py: story/generated/group_macros.tex (one \\newcommand per number, names of letters only, prefix gr).
+"""The macros of the section "The group" of the note, from the JSON of alpha.py, memory.py, crest_memory.py, model.py,
+durations.py and the far part of model.py: story/generated/group_macros.tex (one \\newcommand per number, names of letters only, prefix gr).
 
     uv run python -m analyses.motion.group.macros
 """
@@ -17,7 +17,7 @@ from analyses.motion.model.macros import km, nearest
 GENERATED = load.OUT.parent.parent.parent / "story" / "generated"
 LAG = {"Short": 300, "Mid": 1000, "Long": 3000}  # s; the lags the note reads, at the nearest lag of the grid
 FAR = {"TenThousand": 1e4, "HundredThousand": 1e5, "Million": 1e6}  # s; the lags beyond the flights
-C_AT = {"OneKm": 1000, "TenKm": 10_000}  # m
+C_AT = {"OneKm": 1000, "ThreeKm": 3000, "TenKm": 10_000, "TwentyOneKm": 21_540}  # m; 21.5 km: the last lag of the crest paths
 PHASE = {"glide": "Glide", "search": "Search", "climb": "Climb", "break": "Break"}
 
 
@@ -25,7 +25,7 @@ def at(q, j):
     return q["value"][j], (q["band"][0][j], q["band"][1][j])
 
 
-def macros(a, mem, m, d, far):
+def macros(a, mem, m, d, far, crest):
     out = {}
     out.update(Pilots=count(a["cells"]["pilots"]), Blocks=count(a["cells"]["blocks"]), Cells=count(a["cells"]["cells"]), NBoot=count(a["params"]["n_boot"]),
                MinFlights=count(a["params"]["min_flights"]), PeakLo=count(a["params"]["peak_range"][0]), PeakHi=count(a["params"]["peak_range"][1]))
@@ -72,6 +72,15 @@ def macros(a, mem, m, d, far):
         out[f"TailFirstKm{k}"], out[f"TailLastKm{k}"], out[f"TailLags{k}"] = km(t["first_lag_m"]), km(t["last_lag_m"]), count(t["lags"])
         out[f"ExpBetter{k}"] = percent(t["exp_better_share"])
         est(out, f"EllPos{k}", r["ell_to_last_positive_m"]["value"], r["ell_to_last_positive_m"]["band"], km)
+    # the crests, the reference of the memory
+    r = crest["crests"]
+    u = np.array(r["u_m"])
+    for name, metres in C_AT.items():
+        est(out, f"CCrest{name}", *at(r["C"], nearest(u, metres)))
+    t = r["tail"]
+    est(out, "EllCrest", t["exp"]["ell_m"]["value"], t["exp"]["ell_m"]["band"], km)
+    out["TailFirstKmCrest"], out["TailLastKmCrest"], out["CrestPaths"] = km(t["first_lag_m"]), km(t["last_lag_m"]), count(crest["params"]["paths"])
+    out["CrestMinPaths"] = count(crest["params"]["min_paths"])
     # the durations
     for phase, tag in PHASE.items():
         v = d["phases"][phase]
@@ -140,8 +149,8 @@ def durations_table(d):
 
 
 def main():
-    a, mem, m, d, far = (load.read(f"{n}.json") for n in ("alpha", "memory", "model", "durations", "far"))
-    out = macros(a, mem, m, d, far)
+    a, mem, m, d, far, crest = (load.read(f"{n}.json") for n in ("alpha", "memory", "model", "durations", "far", "crest_memory"))
+    out = macros(a, mem, m, d, far, crest)
     GENERATED.mkdir(parents=True, exist_ok=True)
     (GENERATED / "group_macros.tex").write_text("".join(f"\\newcommand{{\\gr{k}}}{{{v}}}\n" for k, v in sorted(out.items())))
     (GENERATED / "group_table.tex").write_text(counts_table(a, mem))

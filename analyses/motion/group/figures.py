@@ -1,5 +1,5 @@
-"""The figures of the group step, from the JSON of alpha.py, memory.py, model.py and durations.py, as PDF in story/figures/:
-group_alpha (main: the measured gap G - A, the gap of the model and the two swaps), group_params (C(u) and the duration laws of S, A, G) and
+"""The figures of the group step, from the JSON of alpha.py, memory.py, crest_memory.py, model.py and durations.py, as PDF in story/figures/:
+group_alpha (main: the measured gap G - A, the gap of the model and the two swaps), group_params (C(u) of S, A, G and of the crest paths, and the duration laws of S, A, G) and
 group_asymptotic (the model of A and G far beyond the flights).
 
     uv run python -m analyses.motion.group.figures
@@ -26,6 +26,7 @@ LABEL = {"S": "S, solo flights", "A": "A, solo time of group flights", "G": "G, 
 TITLE = {"glide": "glide", "search": "found search", "climb": "climb", "break": "break"}
 SWAP = "#CC79A7"
 MODEL = "#0072B2"
+CREST = "0.45"  # grey: the crest paths, a reference and not a population
 ENDS = ("low", "estimate", "high")
 LIMIT_KM = 70  # km; the figure of C(u) ends here, as model/autocorr.LIMIT_KM
 GAP_YLIM = (-0.03, 0.08)  # the gap of the last lags, which keep about 100 flights, has a band far wider than this
@@ -66,8 +67,8 @@ def forest(ax, d, key, unit):
     ax.invert_yaxis()
 
 
-def params_figure(mem, d, path):
-    """(a) C(u) of the route of S, A, G with the exponential fit of each tail; (b) the median and (c) the restricted mean of the durations."""
+def params_figure(mem, crest, d, path):
+    """(a) C(u) of the route of S, A, G, with the exponential fit of each tail, and of the crest paths; (b) the median and (c) the restricted mean of the durations."""
     fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 5.4))
     gs = fig.add_gridspec(2, 2, height_ratios=[1.2, 1], hspace=0.5, wspace=0.35)
     top, left, right = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
@@ -82,6 +83,10 @@ def params_figure(mem, d, path):
         t = r["tail"]
         w = (u * 1e3 >= t["first_lag_m"]) & (u * 1e3 <= t["last_lag_m"])
         top.plot(u[w], np.exp(t["exp"]["intercept"] - u[w] * 1e3 / t["exp"]["ell_m"]["value"]), color=COLOR[k], ls="--", lw=0.9)
+    r = crest["crests"]
+    u, q = np.array(r["u_m"]) / 1e3, r["C"]
+    top.fill_between(u, q["band"][0], q["band"][1], color=CREST, alpha=0.3, lw=0)
+    top.plot(u, q["value"], color=CREST, lw=fs.LW, label="crest paths (a reference)")
     top.set(yscale="log", xlim=(0, LIMIT_KM), ylim=(1e-2, 1.1), xlabel="$u$ (km)", ylabel="$C(u)$")
     top.legend(frameon=False, loc="lower left")
     forest(left, d, "median", "Kaplan-Meier median (s)")
@@ -129,9 +134,9 @@ def asymptotic_figure(a, m, far, path):
 def main():
     fs.apply()
     FIGURES.mkdir(parents=True, exist_ok=True)
-    a, m, mem, d, far = (load.read(f"{n}.json") for n in ("alpha", "model", "memory", "durations", "far"))
+    a, m, mem, d, far, crest = (load.read(f"{n}.json") for n in ("alpha", "model", "memory", "durations", "far", "crest_memory"))
     alpha_figure(a, m, FIGURES / "group_alpha.pdf")
-    params_figure(mem, d, FIGURES / "group_params.pdf")
+    params_figure(mem, crest, d, FIGURES / "group_params.pdf")
     asymptotic_figure(a, m, far, FIGURES / "group_asymptotic.pdf")
     print(f"three figures in {FIGURES}")
 

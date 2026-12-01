@@ -131,6 +131,7 @@ Run from the root, in this order, through `common/memguard.sh <GB>`; needs the c
 | `group/run_group.py --workers 6` (3) | the pieces cut into S, A, G; sums of route + clock, $C(u)$, clock speeds | `SSD_DISANTE/xc-lab/motion/group/refit_declared_dt5_mask90_glide1_d120_eh500_ez300_th45_g120_q0.1_legstate/` |
 | `group/phase_states.py` (3) | the phases with the population of each | `phase_states.parquet` in that folder |
 | `group/alpha.py`, `group/memory.py`, `group/durations.py` (2) | $\alpha^*$ and the gaps; $C(u)$ and $\ell$; duration laws of S, A, G | `group/out/full/{alpha,memory,durations}.json` |
+| `group/crest_memory.py` (2) | $C(u)$ and $\ell$ of the crest paths, the reference of the memory, after `crests/run_paths.py` | `group/out/full/crest_memory.json` |
 | `group/model.py --part semi`, `--part far` (2) | model by population, swaps; far beyond the flights | `group/out/full/{model,far}.json` |
 | `group/figures.py`, `group/macros.py` | figures, macros and tables | `story/figures/group_{alpha,params,asymptotic}.pdf`, `story/generated/group_*.tex` |
 

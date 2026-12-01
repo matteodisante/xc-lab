@@ -321,6 +321,11 @@ simple; its phase at entry and exit differs little from time alone (`phase_joins
    the group story; here by another method on the same data, so a check, not an independent sample.
 4. Long lags: $H_\infty$ from $C_A$ and $C_G$. Does the gap vanish (the same tail of $C$: both lose the memory of
    the start direction past ~1000 s, as the group story suggests) or does a residue remain?
+5. The crests as a reference (added 2026-11-30): $C(u)$ and $\ell$ of the crest paths, by the same tail fit as S, A, G
+   (lags of `model/corr.KS`, tail from C < 0.5 to the last lag whose band is above 0), bands by resampling the paths.
+   Why: it says what the memory of the route means. Alone the route keeps about the memory of the terrain, in a group
+   more. The crest paths are cut at a U-turn and end at about 21 km, so their $\ell$ is an upper bound of the terrain's;
+   a G above it is conservative, an A or S close to it is read with this caution.
 
 A and G pieces are shorter than whole flights: $C(u)$ and the gap only up to the arc length and lag where enough
 pieces remain; stated.
