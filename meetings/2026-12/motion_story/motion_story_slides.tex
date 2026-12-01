@@ -1,0 +1,293 @@
+% Meeting slides from the motion story: analyses/motion/story/motion_story.tex (expanded, 48 pp.)
+% and motion_story_schematic.tex (condensed). Snappy deck, schematic style: one question per frame
+% (in the title), the tool, the key plot, a few numbers, the take home. Numbers: same generated
+% macros as the note.
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{mathpazo}
+\usefonttheme{serif}
+\usepackage{amsmath,amssymb,booktabs,array,tabularx,graphicx,microtype}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% Figures and numbers of the story: same paths as the note.
+\graphicspath{{../../../analyses/motion/story/figures/}}
+\input{../../../analyses/motion/story/generated/decomposition_macros}
+\input{../../../analyses/motion/story/generated/durations_macros}
+\input{../../../analyses/motion/story/generated/crests_macros}
+\input{../../../analyses/motion/story/generated/against_macros}
+\input{../../../analyses/motion/story/generated/against_pairing_macros}
+\input{../../../analyses/motion/story/generated/model_macros}
+\input{../../../analyses/motion/story/generated/memory_macros}
+\input{../../../analyses/motion/story/generated/group_macros}
+
+% Sober palette: ink on white, one steel accent; questions purple, answers green as in the note.
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{steel}{RGB}{74,96,121}
+\definecolor{steellight}{RGB}{192,206,220}
+\definecolor{question}{HTML}{7B2D8E}
+\definecolor{answer}{HTML}{1E7B34}
+
+\setbeamercolor{structure}{fg=steel}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=steel}
+\setbeamercolor{takeaway}{fg=ink,bg=answer!9!white}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
+\setbeamertemplate{itemize subitem}{\textcolor{steel}{\textendash}}
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.3em}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=7.4mm,dp=2.4mm,center]{frametitle}\large\insertframetitle\strut\end{beamercolorbox}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,text=white,inner sep=0pt,xshift=-2.3mm,yshift=-4.2mm] at(current page.north east){\small\insertframenumber};
+  \end{tikzpicture}}
+\setbeamertemplate{footline}{}
+
+% Helpers: the tool line, the take-home box, a figure.
+\newcommand{\tool}[1]{{\small\textbf{\textcolor{steel}{Tool.}} #1}\par\vspace{1mm}}
+\newcommand{\take}[1]{\par\vfill\begin{beamercolorbox}[wd=\textwidth,sep=4pt]{takeaway}\small\textbf{\textcolor{answer}{Take home.}} #1\end{beamercolorbox}}
+\newcommand{\fig}[2][0.5\textheight]{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics{#2}}\par}
+\newcommand{\src}[1]{\par\vspace{1mm}{\fontsize{7}{8.3}\selectfont\color{ink2}#1\par}}
+
+\hypersetup{pdftitle={The motion of a mountain flight},pdfauthor={Matteo Di Sante},colorlinks=true,urlcolor=steel,linkcolor=steel}
+
+\begin{document}
+
+%% ------------------------------------------------------------------ title
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \fill[steellight](current page.south west)rectangle([yshift=20mm]current page.south east);
+ \node[text=white,align=center,text width=.86\paperwidth]at([yshift=8mm]current page.center)
+   {{\huge\bfseries The motion of a mountain flight}\\[4mm]{\Large topology or dynamics?}};
+ \node[text=steel,align=center]at([yshift=10mm]current page.south)
+   {{\normalsize Matteo Di Sante}\\[1.5mm]{\footnotesize December 2026}};
+\end{tikzpicture}
+\end{frame}
+
+%% ------------------------------------------------------------------ the question
+\begin{frame}{How much is the path, how much is the clock?}
+\begin{center}{\LARGE\[ X(t)=R(S(t)) \]}\end{center}
+\begin{itemize}
+  \item $R(s)$: the \textbf{route} (path in arc length) \ $\to$ \emph{topology};
+  \item $S(t)$: the \textbf{clock} (arc length reached at $t$) \ $\to$ \emph{dynamics}; never decreasing: $X$ is subordinated.
+\end{itemize}
+\vspace{2mm}
+One tool measures every object: the local exponent $\alpha^*(\tau)$ of the MSD.
+\end{frame}
+
+%% ------------------------------------------------------------------ objects (definitions, as in the schematic)
+\begin{frame}{Definitions: the objects, one ingredient at a time}
+\centering\vspace{2mm}\input{tikz/objects}
+\vspace{3mm}
+{\centering flight $X(t)=R(S(t))$: glides at real speed, breaks along their chord; plus the spirals and the drift inside the breaks.\par}
+\end{frame}
+
+%% ------------------------------------------------------------------ tools and data
+\begin{frame}{Definitions: the tools, and the data}
+\begin{columns}[T,onlytextwidth]
+\column{.50\textwidth}\footnotesize
+\[
+\alpha^*(\tau)=\tfrac12\,\frac{d\log\mathrm{MSD}^*}{d\log\tau},\qquad
+\mathrm{MSD}^*\propto\tau^{2H}
+\]
+chained MSD$^*$ (each step on the same pieces, $T_p\ge\tau_{k+1}/\dcSupport$):
+\[
+r_k=\frac{\langle\overline{\delta^2_p}(\tau_{k+1})\rangle}{\langle\overline{\delta^2_p}(\tau_k)\rangle},\quad
+\mathrm{MSD}^*(\tau_K)=\langle\overline{\delta^2_p}(\tau_1)\rangle\prod_{k=1}^{K-1}r_k
+\]
+straight line $\alpha^*=1$, random walk $\alpha^*=\tfrac12$.
+\column{.46\textwidth}\footnotesize
+\[
+S_q(\tau)=\langle|\Delta r/v|^q\rangle\propto\tau^{\zeta(q)},\qquad \zeta(q)=qH
+\]
+\[
+C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle,\qquad \ell=\int_0^\infty C\,du
+\]
+composition: $\alpha^*_{\mathrm{route+clock}}\approx\alpha^*_{\mathrm{route}}\,\alpha^*_{\mathrm{clock}}$.
+\end{columns}
+\vspace{2mm}
+{\small Data: paragliders, Alps + Pyrenees — \textbf{\dcFlights{} flights}, \textbf{\dcPieces{} pieces}, 1~s grid, phases glide/search/climb; bands 90\% bootstrap over pilots (\dcPilots), blocks (\dcBlocks), cells (\dcCells).\par}
+\end{frame}
+
+%% ------------------------------------------------------------------ the path
+\begin{frame}{The path: ten questions, one chain}
+\centering\vspace{5mm}\input{tikz/path}
+\src{Each step below: the question, the tool, the plot, the take home. Full story: \texttt{analyses/motion/story/motion\_story.pdf} (48 pp.); condensed: \texttt{motion\_story\_schematic.pdf}.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q1-3
+\begin{frame}{Q1--Q3 · Topology or dynamics? One exponent?}
+\begin{columns}[T,onlytextwidth]
+\column{.46\textwidth}
+\fig[0.66\textheight]{decomposition_alpha.pdf}
+\column{.50\textwidth}\small
+\tool{$\alpha^*(\tau)$ of flight, route + clock, route, clock; exact split of $-\ln\alpha^*$ in logs (product rule).}
+\begin{itemize}\setlength{\itemsep}{0.5em}
+\item breaks (spirals) below 1~min: \dcBreaksSixty{} at \dcLagSixty~s;
+\item dynamics peaks at minutes: \dcDynamicsMax{} at \dcDynamicsMaxLag~s;
+\item topology dominates past an hour: \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s;
+\item $\alpha^*$ falls \dcAlphaFlightSixty{} $\to$ \dcAlphaFlightEnd{} $\Rightarrow$ no single $H$.
+\end{itemize}
+\end{columns}
+\take{Different things bend the flight at different scales. {\bfseries No single $H$}: $\alpha^*$ falls with the lag.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q2-3 moments
+\begin{frame}{Q2--Q3 · Does one exponent describe every moment?}
+\fig[0.36\textheight]{moments_toy.pdf}
+\vspace{1mm}
+\begin{itemize}\small\setlength{\itemsep}{0.5em}
+\item flatness $F=S_4/S_2^2$: the shape of the law — $F=1$ straight, $F=2$ Gaussian random walk; $\zeta(4)-2\zeta(2)$ = slope of $\log F$;
+\item clock: $F>1$ at short lags (one phase, two speeds), $F\to1$ at long lags; route: $F=1$ straight, $F=2$ beyond $\ell/v$;
+\item both ends have one exponent ($\zeta(q)=q$ short, $q/2$ long) $\Rightarrow$ a \textbf{crossover}, not a L\'evy walk.
+\end{itemize}
+\take{The law of the increments changes shape with $\tau$: the MSD alone is not enough; route and clock both bend it.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q4 durations
+\begin{frame}{Q4 · What is the clock made of?}
+\begin{columns}[T,onlytextwidth]
+\column{.44\textwidth}
+\fig[0.64\textheight]{durations_survival.pdf}
+\column{.52\textwidth}\small
+\tool{5 laws (exponential, gamma, Weibull, lognormal, Lomax), AIC above $x_0=\duXZero$~s; censored phases via the survival.}
+\begin{itemize}\setlength{\itemsep}{0.5em}
+\item \textbf{no power law}: glides Lomax $\mu=\duGlideTail$ ($\approx$ exponential), searches lognormal, climbs and breaks gamma;
+\item medians: glide \duGlideMedian, search \duSearchMedian, climb \duClimbMedian, break \duBreakMedian~s; every mean finite.
+\end{itemize}
+\end{columns}
+\take{Light tails $\Rightarrow$ no L\'evy walk: the clock is an \textbf{alternation of phases}; finite means $\Rightarrow$ it cannot move $H_\infty$.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q5 crests
+\begin{frame}{Q5 · The crests: which geometry?}
+\tool{Divides of the DEM (BD ALTI, \crCellM~m), kept if $d_d\ge\crDdMinKm$~km and HR $\ge\crHrMin$~m; paths by the main-branch rule, every \crStepM~m.}
+\begin{columns}[c,onlytextwidth]
+\column{.46\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.36\textheight}{\includegraphics{crests_map.pdf}}
+\column{.50\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.36\textheight}{\includegraphics{crests_geometry.pdf}}
+\end{columns}
+\vspace{1mm}
+\begin{itemize}\small\setlength{\itemsep}{0.4em}
+\item straight below 1~km ($\alpha^*=\crAlphaAlpsOneKm$), bends at 10~km ($\alpha^*=\crAlphaAlpsTenKm$, $C=\crCosAlpsTenKm$); Alps and Pyrenees agree;
+\item $D$ follows $1/\alpha^*$ scale by scale: \crDAlpsEnd{} at \crDEndKmAlps~km $\Rightarrow$ self-similar scale by scale.
+\end{itemize}
+\take{A crest path bends slowly: straight below 1~km, direction memory over several km.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q5 routes vs crests
+\begin{frame}{Q5 · Do the routes have the geometry of the crests?}
+\begin{columns}[T,onlytextwidth]
+\column{.44\textwidth}
+\fig[0.64\textheight]{against_geometry.pdf}
+\column{.52\textwidth}\small
+\tool{Share explained $=(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$, routes and crest paths in arc length.}
+\begin{itemize}\setlength{\itemsep}{0.5em}
+\item 1~km: \agShareOneKmPooled{} — the routes bend more (pilot's turns);
+\item 3--10~km: \agShareThreeKmPooled{} at 3~km, \agShareTenKmPooled{} at 10~km — the same geometry;
+\item \agSMaxKmPooled~km: \agShareSMaxPooled{} — the crests are straighter (routes turn back).
+\end{itemize}
+\end{columns}
+\take{Between 3 and 10~km a route has the geometry of a crest path.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q6-7 following
+\begin{frame}{Q6--Q7 · Do the flights follow the crests? Crest + clock?}
+\begin{columns}[T,onlytextwidth]
+\column{.44\textwidth}
+\fig[0.64\textheight]{against_pairing.pdf}
+\column{.52\textwidth}\small
+\begin{itemize}\setlength{\itemsep}{0.5em}
+\item median distance to a crest \textbf{\apDistMedianReal~m} (null \apDistMedianNull~m); hold \apHoldMedianReal~m — about a third of a crest path;
+\item within 100~m: \apParallelRealOne{} of the steps along the crest (null \apParallelNullOne{}); $\cos\varphi$ minus null \apCosDiffOne{} $\Rightarrow$ \textbf{no pull} towards the crest: along when close, across when far;
+\item crest + clock error: \apErrCrestClockTwoSevenSixty{} at 2\,760~s, but \apErrCrestClockNineThreeFifty{} at 9\,350~s.
+\end{itemize}
+\end{columns}
+\take{Flights follow the crests and change crest about every kilometre; crest + clock = the flight \textbf{up to about an hour}.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q8 model
+\begin{frame}{Q8 · An intermittent correlated random walk?}
+{\small\[
+R(s)=\int_0^s e(\theta)\,ds',\quad M_R(s)=2\int_0^s(s-u)\,C(u)\,du,\qquad
+\mathrm{MSD}_X(\tau)=E\big[M_R(\Delta S(\tau))\big]\quad\text{(no parameter fitted in time)}\]}
+\vspace{1mm}
+\begin{columns}[c,onlytextwidth]
+\column{.48\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.38\textheight}{\includegraphics{model_alpha.pdf}}
+\column{.48\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.38\textheight}{\includegraphics{model_zeta.pdf}}
+\end{columns}
+\vspace{1mm}
+\begin{itemize}\small\setlength{\itemsep}{0.4em}
+\item route and clock independent (route + other clock: $H$ moves by \moHDiff, $\alpha^*$ by at most \moMaxDiff);
+\item model error \moErrFlightSixty{} at 60~s, \moErrFlightFiveZeroEighty{} at 5\,080~s, max \moErrFlightMax{} at \moErrFlightMaxLag~s; moments \moDevFourModel{} (model) vs \moDevFourRouteClock{} (route + clock).
+\end{itemize}
+\take{The motion is an \textbf{ICRW}: route memory $C(u)$ + independent intermittent clock, within a few percent up to a few hours.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q9 long lags
+\begin{frame}{Q9 · Where does $H$ go beyond the flights?}
+\begin{columns}[T,onlytextwidth]
+\column{.44\textwidth}
+\fig[0.64\textheight]{memory_asymptotic.pdf}
+\column{.52\textwidth}\small
+{\small\[
+\text{finite }\ell\ \Rightarrow\ M_R\to2\ell s\ \Rightarrow\ \mathrm{MSD}_X\to2\ell\bar v\tau
+\]}
+{\small\[
+\Rightarrow\ H_\infty=\tfrac12,\qquad \tau_c\approx\ell/\bar v
+\]}
+\begin{itemize}\setlength{\itemsep}{0.5em}
+\item exponential tail of $C(u)$ ($C=\meCRouteTenKm$ at 10~km), $\ell_{\rm fit}=\meEllFit$~km;
+\item model within \meErrExpElevenThousand{} up to \meErrLagElevenThousand~s (clocks over \meSynDays{} days);
+\item $\alpha^*$ = \meAlphaExpHundredThousand{} at $10^5$~s, \meAlphaExpMillion{} at $10^6$~s.
+\end{itemize}
+\end{columns}
+\take{$H=\dcHFlight$ is a \textbf{crossover}; the finite route memory sets the limit $H_\infty=\tfrac12$ after a few hours.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q10 group
+\begin{frame}{Q10 · Does a group change only the parameters?}
+\begin{columns}[T,onlytextwidth]
+\column{.44\textwidth}
+\fig[0.64\textheight]{group_alpha.pdf}
+\column{.52\textwidth}\small
+\tool{Populations $\mathrm{S}$ / $\mathrm{A}$ / $\mathrm{G}$ ($\mathrm{A}$ is the control of $\mathrm{G}$); model per population; swaps of $C$ and clocks.}
+\begin{itemize}\setlength{\itemsep}{0.4em}
+\item memory length $\ell$: $\mathrm{G}$ \grEllG, $\mathrm{A}$ \grEllA, $\mathrm{S}$ \grEllS~km; durations barely differ;
+\item swap at \grLagMid~s: route \grSwapRouteMid, clock \grSwapClockMid $\Rightarrow$ the gap is the \textbf{route memory}, not the clock;
+\item gap peaks at \grPeakDataSize{} at \grPeakDataLag~s (model: size up to 1\,000~s, no peak); crossover \grCrossoverLagA~s alone $\to$ \grCrossoverLagG~s in group.
+\end{itemize}
+\end{columns}
+\take{A group acts through \textbf{one parameter, the memory of the route}; the peak of the gap is unexplained.}
+\end{frame}
+
+%% ------------------------------------------------------------------ answers: question -> answer
+\begin{frame}{Answers: the questions and what we found}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{question}}p{1.35cm} X@{}}
+Q1 & topology or dynamics? $\to$ mostly topology: \dcTopologyThousand{} at \dcLagThousand~s, \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s \\
+Q2 & one $H$ for all? $\to$ no: $\alpha^*$ falls \dcAlphaFlightSixty{} $\to$ \dcAlphaFlightEnd, $\zeta(q)$ bends \\
+Q3 & who breaks it? $\to$ topology: exponent with scale; clock: moments \\
+Q4 & duration laws? $\to$ light tails: Lomax \duGlideTail (glides), lognormal (searches), gamma (climbs, breaks); no L\'evy walk \\
+Q5 & routes = crests? $\to$ same geometry 3--10~km (share \agShareTenKmPooled{} at 10~km); pilots' turns below, straighter above \\
+\end{tabularx}
+\column{.49\textwidth}\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{question}}p{1.35cm} X@{}}
+Q6 & follow the crests? $\to$ yes: median \apDistMedianReal~m (null \apDistMedianNull~m), along when close, across when far; new crest every \apHoldMedianReal~m \\
+Q7 & crest + clock? $\to$ the flight up to $\approx$1~h (\apErrCrestClockTwoSevenSixty{} at 2\,760~s) \\
+Q8 & ICRW? $\to$ yes, within a few percent up to a few hours \\
+Q9 & $H$ beyond the flights? $\to$ crossover; finite $\ell=\meEllFit$~km $\Rightarrow$ $H_\infty=\tfrac12$ \\
+Q10 & the group? $\to$ one parameter, route memory ($\ell$ \grEllG{} vs \grEllA~km); peak of the gap unexplained \\
+\end{tabularx}
+\end{columns}
+\take{Sources: \texttt{analyses/motion/story/motion\_story.pdf} (full methods, appendices) and \texttt{motion\_story\_schematic.pdf}; plots in \texttt{analyses/motion/story/figures/}.}
+\end{frame}
+
+\end{document}
