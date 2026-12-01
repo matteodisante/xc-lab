@@ -1,0 +1,70 @@
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[sc]{mathpazo}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.1cm,top=1.9cm,bottom=1.9cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable,array}
+\usepackage{enumitem}
+\usepackage[font=footnotesize,labelfont=bf,labelsep=colon,skip=3pt]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{float}
+\usepackage[normalem]{ulem}
+
+% Revision marks: new text in blue, deleted text struck through in red.
+\newcommand{\add}[1]{{\color{blue}#1}}
+\newcommand{\addo}[1]{{\color{orange!85!black}#1}}
+\newcommand{\del}{\bgroup\markoverwith{\textcolor{red}{\rule[0.5ex]{2pt}{0.6pt}}}\ULon}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=4pt, topsep=6pt, parsep=0pt, leftmargin=1.3em}
+\setlength{\parskip}{6pt}
+\linespread{1.08}
+\setlength{\parindent}{0pt}
+\input{generated/decomposition_macros}
+\input{generated/durations_macros}
+\input{generated/crests_macros}
+\input{generated/against_macros}
+\input{generated/against_pairing_macros}
+\input{generated/model_macros}
+\input{generated/memory_macros}
+\input{generated/group_macros}
+
+% Colors: questions in purple (whole text); answers in green.
+\definecolor{question}{HTML}{7B2D8E}
+\definecolor{answer}{HTML}{1E7B34}
+
+% One section per step: Question, What we did, What we see, Take home (in a box).
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{0.8ex plus 0.4ex minus 0.2ex}{-1em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\newcommand{\storyQ}[2]{\paragraph{\textcolor{question}{Question (#1).}}{\color{question}#2\par}}
+\newtcolorbox{takehome}{colback=answer!6!white, colframe=answer!60!white, boxrule=0.5pt, arc=0pt,
+  left=5pt, right=5pt, top=3pt, bottom=3pt, before skip=8pt, after skip=8pt}
+\newcommand{\Th}{\textbf{\textcolor{answer}{Take home.}}\ }
+% What if: what a different choice would have given.
+\newtcolorbox{whatif}[1]{colback=orange!6!white, colframe=orange!75!black, boxrule=0.5pt, arc=0pt,
+  left=5pt, right=5pt, top=3pt, bottom=3pt, before skip=8pt, after skip=8pt, fonttitle=\bfseries, title={What if #1}}
+
+% Choices and checks: a table choice | value | why.
+\newenvironment{choices}
+  {\small\setlength{\tabcolsep}{4pt}%
+   \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{7.4cm}@{}}
+   \toprule choice & value & why \\ \midrule \endhead \bottomrule \endlastfoot}
+  {\end{longtable}}
+
+% Item labels of the group story appendix (sections/group_story_results.tex).
+\newcommand{\Q}{\item[\textcolor{question}{\textbf{Q.}}]\color{question}}
+\newcommand{\Res}{\item[\textcolor{answer}{\textbf{Result.}}]\color{black}}
+\newcommand{\Home}{\item[\textcolor{answer}{\textbf{Take home.}}]\color{black}}
+\newcommand{\Obs}{\item[\textcolor{answer}{\textbf{Observation.}}]\color{black}}
+\newcommand{\Why}{\item[\textcolor{black}{\textbf{Why.}}]\color{black}}
+\newcommand{\Tool}{\item[\textcolor{black}{\textbf{Tool.}}]\color{black}}
+\newenvironment{step}{\begin{description}[leftmargin=0pt, itemsep=7pt, topsep=8pt]}{\end{description}}
+

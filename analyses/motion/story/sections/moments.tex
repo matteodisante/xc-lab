@@ -1,0 +1,90 @@
+\section{What a negative $\zeta(4)-4H_\mathrm{object}$ means}\label{app:moments}
+
+\paragraph{The objects.} For a piece $p$ of speed $v_p=L/T$ and a lag $\tau$, the increment and its size are
+\[
+\Delta r_p(t,\tau)=x_p(t+\tau)-x_p(t),\qquad a=\frac{|\Delta r_p(t,\tau)|}{v_p}\quad(\text{a length over a speed: a time}).
+\]
+For the clock, $\Delta r$ is the arc length $\Delta S=S(t+\tau)-S(t)\ge0$; for the route, route + clock and the flight it is the
+planar displacement. The moments are those of Eq.~\eqref{eq:Sq}, over all origins $t$ and the pieces of the cohort:
+\[
+S_2(\tau)=\langle a^2\rangle\ \ (\text{the MSD, over }v^2),\qquad S_4(\tau)=\langle a^4\rangle .
+\]
+
+\paragraph{The one number to read.} The flatness of the increments,
+\begin{equation}\label{eq:flatness}
+F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}=\Big\langle\Big(\frac{a}{\sqrt{S_2}}\Big)^4\Big\rangle ,
+\end{equation}
+is the fourth moment of the size once it is rescaled to unit mean square, so it holds the shape of the law and not its width.
+\begin{itemize}
+\item $F\ge1$ always ($\langle a^2\rangle^2\le\langle a^4\rangle$), and $F=1$ only if every increment has the same size: a straight
+  line at constant speed.
+\item $F=2$ for a Gaussian displacement in the plane ($|\Delta r|^2$ is then exponential): a random walk.
+\item $F$ large: a few increments are much larger than the typical one. If a share $p$ of the increments has the size $A$ and the
+  rest has 0, $F=1/p$.
+\end{itemize}
+$\zeta(q)$ is a least-squares slope on the lags from \dcWindowStart{} to \dcCohortSeconds~s, and a slope is linear in the data, so
+\begin{equation}\label{eq:dev-flatness}
+\zeta(4)-4H_\mathrm{object}=\zeta(4)-2\zeta(2)=\text{slope of }\log F\text{ against }\log\tau
+\end{equation}
+exactly. So:
+\[
+\zeta(4)-4H_\mathrm{object}<0\iff F\text{ falls with }\tau\iff\text{the law of }a/\sqrt{S_2}\text{ loses weight in its tails as the lag grows.}
+\]
+\[
+\zeta(4)-4H_\mathrm{object}>0\iff F\text{ rises}\iff\text{the sizes spread out relative to their mean square.}
+\]
+Either way the law changes shape with the lag: no single law of $\Delta r/\tau^{H}$ holds at every lag (the collapse fails,
+Fig.~\ref{fig:dc-collapse}). It is a statement about the shape, not about one increment growing slowly.
+
+\paragraph{Where the sign comes from (toy, Fig.~\ref{fig:moments-toy}).} An illustration, not a fit: glides and breaks with
+exponential durations of mean \duGlideMean{} and \duBreakMean~s, a break chord speed a quarter of the glide speed, a mean speed
+of 7~m/s, and a route with $C(u)=e^{-u/\ell}$, $\ell=\meEllFit$~km; the flight is the route flown with the clock.
+\begin{itemize}
+\item \textbf{Clock: $F$ falls} (green). Lag shorter than a phase: the window lies in one phase, $\Delta S=u\tau$ with $u$ the glide
+  or the break speed, so
+  \[
+  S_q=\langle u^q\rangle\tau^q\ \Rightarrow\ F=\frac{\langle u^4\rangle}{\langle u^2\rangle^2}>1\ \text{(two speeds, two peaks, panel a)},\qquad \zeta(q)=q .
+  \]
+  Lag longer than the memory of the clock: $\Delta S=v\tau+$ a spread of variance $c\tau$ (Eq.~\eqref{eq:renewal}), so with
+  $\varepsilon=c/(v^2\tau)$
+  \[
+  S_2=v^2\tau^2(1+\varepsilon),\quad S_4\simeq v^4\tau^4(1+6\varepsilon)\ \Rightarrow\ F\simeq1+4\varepsilon\to1 .
+  \]
+  In between, $F$ falls from $\langle u^4\rangle/\langle u^2\rangle^2$ to 1: a window mixes fast and slow phases and its mean speed
+  tends to $v$ (one peak, narrowing as $\tau^{-1/2}$, panel a). The fall happens where the clock forgets its phase,
+  $C_{\dot S}$ at zero by \meVelClockZero~s.
+\item \textbf{Route: $F$ rises} (orange). Lag $\ll\ell/v$: a straight line, $|\Delta r|=v\tau$, $F=1$. Lag $\gg\ell/v$: the sum of
+  many independent stretches, a Gaussian in the plane, $F=2$. In between some windows are still straight and others already folded, so
+  the sizes spread: $F$ rises from 1 to 2 around $\ell/v\approx$ half an hour.
+\item \textbf{Flight: the two in turn} (black). At short lags the route is straight and the flight has the $F$ of the clock; at long
+  lags the clock is straight and the flight has the $F$ of the route. Over \dcWindowStart--\dcCohortSeconds~s the falling clock wins.
+\end{itemize}
+The data have the same signs: $\zeta(4)-4H_\mathrm{object}$ is \dcDevFourClock{} for the clock, \dcDevFourRoute{} for the route,
+\dcDevFourRouteClock{} for route + clock and \dcDevFourFlight{} for the flight.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{moments_toy.pdf}
+\caption{Toy clock, route and flight (parameters in the text). (a) Density of $\Delta S/(v\tau)$ of the clock at four lags: two
+speeds at 20~s, one narrowing peak at long lags. (b) The flatness $F=S_4/S_2^2$; grey lines at 1 (straight line) and 2 (random walk
+in the plane), dotted at $\langle u^4\rangle/\langle u^2\rangle^2$; shade, the window of $\zeta(q)$. (c) Its local slope, the local
+$\zeta(4)-2\zeta(2)$: negative where the clock mixes its phases, positive where the route folds.}
+\label{fig:moments-toy}
+\end{figure}
+
+\paragraph{Consequences.}
+\begin{itemize}
+\item The MSD is not enough: $H$ fixes the width of the law, not its shape, and the shape changes with $\tau$. A model must give the
+  law of $\Delta S$, not only its variance: Eq.~\eqref{eq:msdx} uses the whole law, and the model keeps the bending because it keeps
+  the real clocks (Sec.~\ref{sec:model}).
+\item In the window, the large displacements come mostly from the glides at short lags and are averaged away at long lags. So a
+  high moment measured at short lags says more about the glide speed than about the route.
+\item The bending is a crossover, not a property of the limit:
+  \[
+  \tau\to0:\ \zeta(q)=q\ \ (\text{straight}),\qquad
+  \tau\gg\ell/v\ \text{and the memory of the clock}:\ \zeta(q)=q/2,\ F=2\ \ (\text{Gaussian}).
+  \]
+  Both ends have one exponent for every moment. This needs light tails: phases of finite variance (Sec.~\ref{sec:durations}) and a
+  finite $\ell$ (Sec.~\ref{sec:memory}). A L\'evy walk, with power-law phases, keeps a bent $\zeta(q)$ at every
+  lag~\cite{castiglione}.
+\end{itemize}

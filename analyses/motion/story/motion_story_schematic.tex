@@ -1,0 +1,353 @@
+\documentclass[10pt,a4paper]{article}
+\input{preamble}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+% One block per step: Question, Tools, Analysis, Deductions, Take home.
+\newcommand{\Qs}[1]{\item[\textcolor{question}{\textbf{Question}}]{\color{question}#1}}
+\newcommand{\Tl}{\item[\textbf{Tools}]}
+\newcommand{\An}{\item[\textbf{Analysis}]}
+\newcommand{\Dd}{\item[\textbf{Deductions}]}
+\newcommand{\Take}[1]{\item[\textcolor{answer}{\textbf{Take home}}]\textbf{#1}}
+\newenvironment{block}{\begin{description}[leftmargin=2.2cm, labelwidth=2.0cm, labelsep=0.2cm, itemsep=3pt, topsep=4pt,
+  font=\normalfont]}{\end{description}}
+\setlist[itemize]{itemsep=1pt, topsep=1pt, leftmargin=1.1em}
+\newcommand{\then}{$\;\Rightarrow\;$}
+
+\title{\textbf{The motion of a mountain flight}\\[2pt]\large schematic version}
+\author{Authors}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent The expanded version (\texttt{motion\_story.pdf}) holds the full methods, the figures not shown here and every
+appendix. The two share the numbers (same macros).
+
+\section*{The path}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.35cm and 0.5cm, box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+  minimum height=0.9cm, text width=2.5cm}, >={Stealth[length=2mm]}]
+\node[box] (dc) {\textbf{Q1--3}\\ Decomposition\\ route vs clock};
+\node[box, right=of dc] (du) {\textbf{Q4}\\ Durations\\ what the clock is};
+\node[box, right=of du] (cr) {\textbf{Q5}\\ Crests\\ geometry of routes};
+\node[box, right=of cr] (ap) {\textbf{Q6--7}\\ Following\\ crest + clock};
+\node[box, below=0.7cm of ap] (mo) {\textbf{Q8}\\ Model\\ ICRW};
+\node[box, left=of mo] (me) {\textbf{Q9}\\ Long lags\\ $H_\infty$};
+\node[box, left=of me] (gr) {\textbf{Q10}\\ Group\\ which parameter};
+\draw[->] (dc) -- (du); \draw[->] (du) -- (cr); \draw[->] (cr) -- (ap); \draw[->] (ap) -- (mo);
+\draw[->] (mo) -- (me); \draw[->] (me) -- (gr);
+\end{tikzpicture}
+\end{center}
+
+\section*{Objects and tools}
+
+\begin{itemize}
+\item Flight $X(t)=R(S(t))$: route $R(s)$ (path in arc length, the \emph{topology}) flown with clock $S(t)$ (arc length reached
+  at $t$, the \emph{dynamics}).
+\item Objects, one ingredient at a time:
+  \begin{itemize}
+  \item route $R(vt)$: the path at constant speed $v=L/T$ \then topology only;
+  \item clock $S(t)$ on a straight line \then dynamics only;
+  \item route + clock $R(S(t))$: glides at real speed, breaks along their chord \then both;
+  \item flight: route + clock + the motion inside the breaks (spirals, drift).
+  \end{itemize}
+\item Tools:
+  \begin{itemize}
+  \item $\mathrm{MSD}^*(\tau)$, chained on the same pieces at each step; $\alpha^*(\tau)=\frac12\,d\log\mathrm{MSD}^*/d\log\tau$
+    \then 1 straight line, $\frac12$ random walk;
+  \item $H$: one fit $\mathrm{MSD}^*\propto\tau^{2H}$ from \dcWindowStart{} to \dcWindowEnd~s;
+  \item $S_q(\tau)=\langle|\Delta r/v|^q\rangle\propto\tau^{\zeta(q)}$ on the cohort $T\ge\dcCohortSeconds$~s;
+    $H_\mathrm{object}=\zeta(2)/2$; one exponent for all moments $\iff\zeta(q)=qH_\mathrm{object}$;
+  \item direction memory $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$, memory length $\ell=\int_0^\infty C\,du$;
+  \item bands: 90\%, bootstrap over pilots, blocks and cells.
+  \end{itemize}
+\item Data: paragliders, Alps and Pyrenees, \dcFlights{} flights, \dcPieces{} pieces, 1~s grid, phases glide/search/climb.
+\end{itemize}
+
+\section{Decomposition (Q1--Q3)}
+
+\begin{block}
+\Qs{How much of the motion is topology, how much dynamics? One exponent for every scale and every moment?}
+\Tl
+\begin{itemize}
+\item $\alpha^*(\tau)$ of flight, route + clock, route, clock.
+\item Product rule $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\,\alpha^*_\mathrm{clock}$ \then split in logs
+  (no cross term, no order):
+  \[
+  -\ln\alpha^*_\mathrm{flight}=\underbrace{-\ln\alpha^*_\mathrm{route}}_\text{topology}\ \underbrace{-\ln\alpha^*_\mathrm{clock}}_\text{dynamics}
+  +\underbrace{\ln\tfrac{\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}}{\alpha^*_\mathrm{route+clock}}}_\text{gap}
+  +\underbrace{\ln\tfrac{\alpha^*_\mathrm{route+clock}}{\alpha^*_\mathrm{flight}}}_\text{breaks}.
+  \]
+\item $\zeta(q)$, $q=0.5\dots4$, and $\zeta(4)-4H_\mathrm{object}$.
+\end{itemize}
+\An
+\begin{itemize}
+\item Flight: $\alpha^*$ \dcAlphaFlightSixty{} at \dcLagSixty~s \then \dcAlphaFlightEnd{} at \dcLagEnd~s; below $\frac12$ from
+  \dcFlightBelowHalfLag~s.
+\item Shares by scale:
+  \begin{itemize}
+  \item $<1$~min: breaks (spirals), \dcBreaksSixty{} at \dcLagSixty~s;
+  \item minutes: dynamics peaks, \dcDynamicsMax{} at \dcDynamicsMaxLag~s; gap \dcGapShareThousand{} at \dcLagThousand~s;
+  \item hours: topology, \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s.
+  \end{itemize}
+\item Clock nearly straight: $\alpha^*_\mathrm{clock}\in[\dcSmallhMin,\dcSmallhMax]$; product rule within \dcProductGapMax.
+\item Chords lose at most \dcErrRouteClockThreeTwenty{} of the exponent from \dcLagThreeTwenty~s.
+\item Moments: $\zeta(4)-4H_\mathrm{object}$ = \dcDevFourRoute{} route, \dcDevFourClock{} clock, \dcDevFourRouteClock{} route + clock,
+  \dcDevFourFlight{} flight.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item $\langle\Delta S^2\rangle=v^2\tau^2+\mathrm{Var}(\Delta S)$ \then the clock bends only where the spread stops growing as
+  $\tau^2$ \then a dip at a few phases, back to 1 once $C_{\dot S}$ is 0 (\meVelClockZero~s).
+\item $\alpha^*$ falls with $\tau$ \then $H=\dcHFlight$ is one number on a falling curve, it depends on the window.
+\item Clock added to route: $H$ \dcHRoute{} \then \dcHRouteClock{} (product rule), but $\zeta(4)-4H_\mathrm{object}$
+  \dcDevFourRoute{} \then \dcDevFourRouteClock.
+\end{itemize}
+\Take{Different things bend the flight at different scales: spirals below a minute, clock and route over minutes, route alone past an
+hour. No single $H$: $\alpha^*$ falls with the lag and the moments bend.}
+\end{block}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{decomposition_alpha.pdf}
+\caption{(a) $\alpha^*$ of the four objects; (b) the four shares; (c) product rule; (d) errors of route and route + clock.}
+\end{figure}
+
+\subsection*{Box: the moments, $\zeta(4)$ against $2\zeta(2)$}
+
+\begin{itemize}
+\item $a=|\Delta r|/v$; flatness $F(\tau)=S_4/S_2^2=\langle(a/\sqrt{S_2})^4\rangle$ \then the shape of the law, not its width.
+\item $F\ge1$; $F=1$ all sizes equal (straight line); $F=2$ Gaussian in the plane (random walk); $F$ large \then few large increments.
+\item $\zeta(4)-4H_\mathrm{object}=\zeta(4)-2\zeta(2)=$ slope of $\log F$ (exact on the same lags).
+\item Sign:
+  \begin{itemize}
+  \item $<0$ \then $F$ falls \then tails lighter relative to the width. Clock: at short lags one phase, two speeds ($F>1$); at long
+    lags many phases averaged ($F\simeq1+4c/(v^2\tau)\to1$).
+  \item $>0$ \then $F$ rises \then sizes spread. Route: straight at short lags ($F=1$), Gaussian beyond $\ell/v$ ($F=2$).
+  \end{itemize}
+\item Consequences:
+  \begin{itemize}
+  \item the law changes shape with $\tau$ \then the MSD is not enough, a model needs the whole law of $\Delta S$;
+  \item both ends have one exponent: $\zeta(q)=q$ at short lags, $q/2$ at long lags \then the bending is a crossover;
+  \item it needs light tails and finite $\ell$; a L\'evy walk would keep $\zeta(q)$ bent at every lag.
+  \end{itemize}
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{moments_toy.pdf}
+\caption{Toy (an illustration, not a fit). (a) Density of the clock increments at four lags. (b) $F(\tau)$ of clock, route, flight;
+grey at 1 and 2. (c) Local slope of $\log F$, the local $\zeta(4)-2\zeta(2)$. Shade: window of $\zeta(q)$.}
+\end{figure}
+
+\section{Durations (Q4)}
+
+\begin{block}
+\Qs{What is the clock made of? Which laws for glides, searches, climbs, breaks?}
+\Tl
+\begin{itemize}
+\item Censored phases (cut by a gap) enter through the survival; maximum likelihood above $x_0=\duXZero$~s.
+\item Five laws (exponential, gamma, Weibull, lognormal, Lomax $S(x)=(1+x/\sigma)^{-\mu}$), chosen by AIC; tail score above the
+  \duTailPercent th percentile; Kaplan--Meier medians.
+\end{itemize}
+\An
+\begin{itemize}
+\item No power law. Glides: Lomax with $\mu=\duGlideTail$ (close to exponential). Searches: lognormal. Climbs, breaks: gamma.
+\item Medians: glide \duGlideMedian, search \duSearchMedian, climb \duClimbMedian, break \duBreakMedian~s. Every mean finite.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item Light tails \then no L\'evy walk \then an intermittent correlated random walk.
+\item Finite means \then the clock is linear at long lags \then it cannot change $H_\infty$.
+\item Bending of $\zeta(q)$ \then from the alternation of fast and slow phases, not from rare long glides.
+\end{itemize}
+\Take{The clock is an alternation of phases with light tails.}
+\end{block}
+
+\section{Crests (Q5, first half)}
+
+\begin{block}
+\Qs{Which crests, and what is their geometry?}
+\Tl
+\begin{itemize}
+\item Divide network from the DEM; segments ranked by divide distance $d_d$ and hillslope relief; kept if $d_d\ge\crDdMinKm$~km and
+  HR $\ge\crHrMin$~m.
+\item Crest paths by the main-branch rule, resampled every \crStepM~m.
+\item $\alpha^*(s)$, $C(u)$, box dimension $D(r)$ against $1/\alpha^*(s=r)$.
+\end{itemize}
+\An
+\begin{itemize}
+\item Almost straight below 1~km ($\alpha^*=\crAlphaAlpsOneKm$), bend at 10~km (\crAlphaAlpsTenKm); $C=\crCosAlpsTenKm$ at 10~km.
+\item $D$ follows $1/\alpha^*$ scale by scale; \crDAlpsEnd{} at \crDEndKmAlps~km. Alps and Pyrenees agree.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item $D=1/H_s$ at each scale \then crests are self-similar curves scale by scale, with $D$ growing with the scale.
+\end{itemize}
+\Take{A crest path bends slowly: straight below 1~km, direction memory over several km.}
+\end{block}
+
+\section{Routes against crests: geometry (Q5)}
+
+\begin{block}
+\Qs{Do the routes have the geometry of the crests? How much of their bend do the crests explain?}
+\Tl
+\begin{itemize}
+\item Routes and crest paths in arc length (no clock), same step.
+\item Share explained $=(1-\alpha^*_\mathrm{crest})/(1-\alpha^*_\mathrm{route})$ at 1, 3, 10~km and $s_\mathrm{max}$.
+\end{itemize}
+\An
+\begin{itemize}
+\item 3--10~km: same $\alpha^*$ and $C(u)$; share \agShareThreeKmPooled{} at 3~km, \agShareTenKmPooled{} at 10~km.
+\item 1~km: share \agShareOneKmPooled{} \then routes bend more.
+\item \agSMaxKmPooled~km: share \agShareSMaxPooled{} \then crests straighter.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item Route = crest + small turns of the pilot (moves between thermals) below 3~km.
+\item Above 10~km the routes turn back, the crests do not.
+\item No single $D$: both curves go from a line to a random walk.
+\end{itemize}
+\Take{Between 3 and 10~km a route has the geometry of a crest path.}
+\end{block}
+
+\section{Routes against crests: following and the clock (Q6, Q7)}
+
+\begin{block}
+\Qs{Do flights follow the crests? A ball on a crest with the clock of the flight: is it the motion?}
+\Tl
+\begin{itemize}
+\item Signed distance to the nearest crest $d(s)$; null routes turned and moved at random.
+\item Hold (route length on one crest); pull $E[\Delta|d|\mid|d|]$; heading $\cos\varphi$ (1 to the crest, 0 along it).
+\item Crest + clock $P(S(t))$: the clock of a piece on a random crest path.
+\end{itemize}
+\An
+\begin{itemize}
+\item Median distance \apDistMedianReal~m (null \apDistMedianNull~m); hold \apHoldMedianReal~m (null \apHoldMedianNull~m).
+\item Within 100~m: \apParallelRealOne{} of the steps along the crest (null \apParallelNullOne); $\cos\varphi$ minus null
+  \apCosDiffOne{} \then no turn towards the crest.
+\item Crest + clock error: \apErrCrestClockTwoSevenSixty{} at 2\,760~s, \apErrCrestClockNineThreeFifty{} at 9\,350~s.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item Close to a crest \then run along it; far \then cross the valley \then $|d|$ shrinks, with no attraction.
+\item Terrain + clock \then the motion up to about an hour; beyond, the routes turn back and the crests do not.
+\end{itemize}
+\Take{Flights follow the crests and change crest about every kilometre; crest + clock gives the motion up to an hour.}
+\end{block}
+
+\section{An intermittent correlated random walk (Q8)}
+
+\begin{block}
+\Qs{Is the motion a path with the memory $C(u)$ of the routes, flown with an intermittent clock?}
+\Tl
+\begin{itemize}
+\item Route: $R(s)=\int_0^s e(\theta)\,ds'$, $M_R(s)=2\int_0^s(s-u)\,C(u)\,du$; exponential $C$ \then worm-like chain.
+\item Clock: real clocks, glides and breaks, in random order.
+\item Composition: $\mathrm{MSD}_X(\tau)=E[M_R(\Delta S(\tau))]$; no parameter fitted in time.
+\item Independence test: route + other clock (clock of another piece of similar duration).
+\end{itemize}
+\An
+\begin{itemize}
+\item Route and clock independent: $H$ moves by \moHDiff, $\alpha^*$ by at most \moMaxDiff.
+\item Model error: \moErrFlightSixty{} at 60~s, \moErrFlightFiveZeroEighty{} at 5\,080~s, \moErrFlightElevenFourFifty{} at 11\,450~s;
+  \moErrFlightMax{} at \moErrFlightMaxLag~s.
+\item Moments: $\zeta(4)-4H$ \moDevFourModel{} model, \moDevFourRouteClock{} route + clock.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item Two measured ingredients \then exponents and bending of the moments, within a few percent up to a few hours.
+\item Fails only where routes turn back (negative lobe of $C$, out of reach of a stationary memory).
+\end{itemize}
+\Take{The motion is an intermittent correlated random walk: route memory $C(u)$ + clock of fast glides and slow breaks, independent.}
+\end{block}
+
+\section{Memory and long lags (Q9)}
+
+\begin{block}
+\Qs{Where does $H$ go beyond the flights: crossover or limit?}
+\Tl
+\begin{itemize}
+\item $C(u)$ of the routes; tail fitted as exponential and as power law; cut where its band reaches 0, extended by three tails.
+\item $\mathrm{MSD}_X=E[M_R(\Delta S)]$ with real clocks concatenated over \meSynDays{} days; Gaussian simulation as a check.
+\end{itemize}
+\An
+\begin{itemize}
+\item $C=\meCRouteTenKm$ at 10~km; exponential tail better than power law; $\ell_\mathrm{fit}=\meEllFit$~km.
+\item Model within \meErrExpElevenThousand{} up to \meErrLagElevenThousand~s; data below $\frac12$ from \meDataBelowHalfLag~s,
+  model not.
+\item $\alpha^*$: \meAlphaExpHundredThousand{} at $10^5$~s, \meAlphaExpMillion{} at $10^6$~s.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item Finite $\ell$ \then $M_R\to2\ell s$ \then $\mathrm{MSD}_X\to2\ell\bar v\tau$ \then $H_\infty=\frac12$, crossover at
+  $\tau_c\approx\ell/\bar v$.
+\item Finite means of the clock \then the clock does not move the limit.
+\end{itemize}
+\Take{$H=\dcHFlight$ is a crossover; the route memory sets the limit $H_\infty=\frac12$ after a few hours.}
+\end{block}
+
+\section{The group (Q10)}
+
+\begin{block}
+\Qs{Does a group change the model only through its parameters? Which one makes the gap G $-$ A?}
+\Tl
+\begin{itemize}
+\item Populations: S (never in a group), A (time alone of flights with a group), G (their group time); A is the control of G.
+\item $C(u)$, $\ell$ and durations by population; crests as reference.
+\item Model by population; swaps ($C_G$ with clocks of A, $C_A$ with clocks of G).
+\end{itemize}
+\An
+\begin{itemize}
+\item $\ell$: G \grEllG, A \grEllA, S \grEllS~km; durations barely differ.
+\item A $\approx$ crest memory from 3~km; G above, S below.
+\item Gap peaks at \grPeakDataSize{} at \grPeakDataLag~s; the model gives its size up to 1\,000~s, no peak.
+\item Swap at \grLagMid~s: route \grSwapRouteMid, clock \grSwapClockMid.
+\item Crossover to diffusion: \grCrossoverLagA~s alone \then \grCrossoverLagG~s in group.
+\end{itemize}
+\Dd
+\begin{itemize}
+\item The gap comes from the route memory, not the clock.
+\item Longer memory \then later crossover, same limit.
+\item Peak and fall of the gap \then something that acts while the group lasts, beyond stationary parameters.
+\end{itemize}
+\Take{A group acts through one parameter, the memory of the route: alone about that of the crests, in a group more.}
+\end{block}
+
+\section*{Answers}
+
+\begin{itemize}
+\item[Q1] Mostly topology: \dcTopologyThousand{} at \dcLagThousand~s, \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s.
+\item[Q2] No: $\alpha^*$ falls (\dcAlphaFlightSixty{} \then \dcAlphaFlightEnd) and $\zeta(q)$ bends.
+\item[Q3] Topology \then exponent changes with scale; clock \then moments bend.
+\item[Q4] Light tails \then no L\'evy walk.
+\item[Q5] Same geometry 3--10~km; pilots add turns below, crests straighter above.
+\item[Q6] Close (\apDistMedianReal~m), along when close, across when far, new crest every \apHoldMedianReal~m.
+\item[Q7] Crest + clock = flight up to about an hour.
+\item[Q8] Yes, within a few percent up to a few hours.
+\item[Q9] Crossover; $H_\infty=\frac12$.
+\item[Q10] Through the route memory only; peak of the gap unexplained.
+\end{itemize}
+
+\section*{Appendices}
+
+Only in the expanded version: they hold choices, checks and derivations, read when a step is in doubt.
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+appendix (expanded version) & for \\
+\midrule
+Choices and checks, one per section & every step \\
+The composition $X(t)=R(S(t))$ & product rule, $\zeta_S(2H_R)$ \\
+What a negative $\zeta(4)-4H_\mathrm{object}$ means & the box above, in full \\
+The gyration tensor & Q5 \\
+The crest method & Q5 \\
+Dynamics and geometry of group time & Q10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
