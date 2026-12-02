@@ -92,10 +92,10 @@ Laws and likelihood & Exponential, gamma, Weibull, lognormal, Lomax (Eq.~\eqref{
   Durations are integers, so the conditioning point is $x_0+\tfrac12$ and the fit runs on the counts per second. & The censored
   phases carry the long tail, and the truncation removes the flicker without a bias at $x_0$. The Lomax tail exponent is the
   exponent $\mu$ of the survival that Vilpellet fits. \\
-Choice of law & The law of the lowest AIC (Eq.~\eqref{eq:aic}). The tail score $\ell_\mathrm{tail}$ (Eq.~\eqref{eq:tail}), with
+Choice of law & \del{The law of the lowest AIC (Eq.~\eqref{eq:aic}). The tail score}\add{The law of the highest tail score} $\ell_\mathrm{tail}$ (Eq.~\eqref{eq:tail}), with
   the parameters of the whole fit; $x_t$ is the \duTailPercent th percentile of the phase by the Kaplan--Meier survival
-  (Eq.~\eqref{eq:kaplan}, the estimate that keeps the censored durations). & AIC chooses the law that describes the durations, $\ell_\mathrm{tail}$ the law of a simulated
-  clock: the long breaks weigh on $H$. Where they differ, the note says so. \\
+  (Eq.~\eqref{eq:kaplan}, the estimate that keeps the censored durations)\add{; a Lomax at its exponential limit is the exponential. AIC (Eq.~\eqref{eq:aic}) is reported}. & \del{AIC chooses the law that describes the durations, $\ell_\mathrm{tail}$ the law of a simulated
+  clock: the long breaks weigh on $H$. Where they differ, the note says so.}\add{The law of a simulated clock must fit the long phases: they weigh on $H$. AIC weighs every duration, so the short ones lead it.} \\
 Median and mean & The Kaplan--Meier median, and the mean restricted to a horizon: the pooled Kaplan--Meier
   \duHorizonPercent th percentile of the phase, rounded up to two digits. & A mean needs a horizon with censored phases. The
   horizon covers nearly every phase; the same one is shared by the three populations of Sec.~\ref{sec:group}. \\
@@ -112,13 +112,13 @@ Unit & The phases of the \duPieces{} pieces of the decomposition: \duPhases{} ph
 \centering
 \includegraphics[width=0.85\textwidth]{durations_hazard.pdf}
 \caption{Hazard of each phase above $x_0=\duXZero$~s: the Kaplan--Meier survival in log-spaced bins (dots) and the
-hazard $f/S$ of the five fits; the law of lowest AIC is bold.}
+hazard $f/S$ of the five fits; \add{the chosen law} is bold.}
 \label{fig:du-hazard}
 \end{figure}
 
-\paragraph{The threshold and the tail.} The law chosen by AIC moves with the threshold for glides and climbs (to a
+\paragraph{The threshold and the tail.} \del{The law chosen by AIC moves with the threshold for glides and climbs (to a
 \duGlideLawAicAlt{} at the higher threshold); the law of the tail does not move. For breaks AIC and the tail score differ, but
-the tail law there is a Lomax at its exponential limit: the long breaks decay exponentially.
+the tail law there is a Lomax at its exponential limit: the long breaks decay exponentially.}\add{The law of the tail keeps its form at $x_0=\duXZeroAlt$~s: for breaks it is a Lomax with a finite but large tail exponent, still close to the exponential. The law of lowest AIC moves with the threshold for glides and climbs (to a \duGlideLawAicAlt{} at the higher threshold), and for breaks it is a gamma at both thresholds.}
 
 \paragraph{Against Vilpellet.} Vilpellet's $\mu=\duVilpelletMu$ for the glides is fitted on the far tail only, above his
 $x_\mathrm{min}$; ours, \duOurMu, is one Lomax over every glide above $x_0$. They measure different parts of the law.

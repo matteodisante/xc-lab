@@ -17,11 +17,12 @@ import numpy as np
 from matplotlib.lines import Line2D
 
 from analyses.motion import figstyle as fs
+from analyses.motion.durations.fit import chosen
 from common.laws import FIVE, logpdf, logsf
 
 HERE = Path(__file__).parent
 FIGURES = HERE.parent / "story" / "figures"
-TITLE = {"glide": "glide", "search": "found search", "climb": "climb", "break": "break"}
+TITLE = {"glide": "glide", "search": "search (time to find a thermal)", "climb": "climb", "break": "break"}
 COLOR = {"exponential": "#E69F00", "gamma": "#56B4E9", "weibull": "#009E73", "lognormal": "#CC79A7", "lomax": "#D55E00"}
 LABEL = {"exponential": "exponential", "gamma": "gamma", "weibull": "Weibull", "lognormal": "lognormal", "lomax": "Lomax"}
 BOLD, THIN = 2.4, 0.8  # line widths of the chosen law and of the others
@@ -46,7 +47,7 @@ def panels(r, data, model, path, ylabel, label):
         x, s = np.array(d["curve"]["x"]), np.array(d["curve"]["survival"])
         t = np.geomspace(x0 + 1, x[-1], 300)
         for law in FIVE:
-            model(ax, fitted(fit, law, t, x0), t, COLOR[law], BOLD if law == fit["best_aic"] else THIN)
+            model(ax, fitted(fit, law, t, x0), t, COLOR[law], BOLD if law == chosen(fit) else THIN)
         data(ax, x, s, x0)
         ax.axvline(d["xt"], color=fs.GUIDE, lw=0.8, ls=fs.FIT_DASH)
         ax.set(xscale="log", yscale="log", xlim=(x0, x[-1]), xlabel="duration (s)", ylabel=ylabel,
@@ -82,7 +83,7 @@ def main():
     fs.apply()
     r = json.loads(args.json.read_text())
     args.out.mkdir(parents=True, exist_ok=True)
-    panels(r, survival_data, lambda ax, y, t, c, lw: ax.plot(t, y[0], color=c, lw=lw), args.out / "durations_survival.pdf", r"$S(t)\,/\,S(x_0)$", "Kaplan-Meier")
+    panels(r, survival_data, lambda ax, y, t, c, lw: ax.plot(t, y[0], color=c, lw=lw), args.out / "durations_survival.pdf", r"$S(t)\,/\,S(x_0)$", "empirical")
     panels(r, hazard_data, lambda ax, y, t, c, lw: ax.plot(t, y[1], color=c, lw=lw), args.out / "durations_hazard.pdf", "hazard (1/s)", "empirical")
     print(f"two figures in {args.out}")
 

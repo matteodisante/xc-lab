@@ -20,7 +20,7 @@ censored phases enter through the survival, and the likelihood is conditional on
 \begin{equation}\label{eq:lik}
 \ell_\mathrm{lik}=\sum_{\text{events }i}\log\frac{f(x_i)}{S(x_0)}+\sum_{\text{censored }i}\log\frac{S(x_i)}{S(x_0)}.
 \end{equation}
-We pick the law of lowest AIC (Akaike information criterion), which describes the durations,
+\del{We pick the law of lowest AIC (Akaike information criterion), which describes the durations,}\add{We report the AIC (Akaike information criterion) of each law, which weighs every duration,}
 \begin{equation}\label{eq:aic}
 \mathrm{AIC}=2k-2\ell_\mathrm{lik},
 \end{equation}
@@ -29,17 +29,17 @@ duration $x_j$ and $n_j$ the phases still running just before it,
 \begin{equation}\label{eq:kaplan}
 \hat S(x)=\prod_{x_j\le x}\Big(1-\frac{d_j}{n_j}\Big).
 \end{equation}
-We also score the tail beyond $x_t$, the \duTailPercent th percentile of $\hat S$, with the parameters of the whole fit,
+\del{We also score the tail}\add{We pick the law of the best score in the tail} beyond $x_t$, the \duTailPercent th percentile of $\hat S$, with the parameters of the whole fit,
 \begin{equation}\label{eq:tail}
 \ell_\mathrm{tail}=\sum_{\text{events }x_i>x_t}\log\frac{f(x_i)}{S(x_t)}+\sum_{\text{censored }x_i>x_t}\log\frac{S(x_i)}{S(x_t)},
 \end{equation}
-because the law of a simulated clock must fit the long phases: they weigh on $H$. We summarise each phase by the Kaplan--Meier
+because the law of a simulated clock must fit the long phases: they weigh on $H$. \add{A Lomax at its exponential limit is the exponential.} We summarise each phase by the Kaplan--Meier
 median and by the mean restricted to a horizon, because a mean needs a horizon when phases are censored. The 90\% bands are those
 of the pilot $\times$ block draws of Sec.~\ref{sec:data}.
 
 \paragraph{What we see.} No phase has a power-law tail (Fig.~\ref{fig:du-survival}). Glides follow a Lomax with tail exponent
-\duGlideTail{}, close to an exponential over the observed durations. Searches follow a lognormal. Climbs and breaks follow a
-gamma, with shape \duClimbBestOne{} and \duBreakBestOne, and their Lomax fit runs to its exponential limit. The
+\duGlideTail{}, close to an exponential over the observed durations. Searches follow a lognormal. \del{Climbs and breaks follow a
+gamma, with shape \duClimbBestOne{} and \duBreakBestOne, and their Lomax fit runs to its exponential limit.}\add{Climbs follow a gamma with shape \duClimbBestOne. Breaks follow an exponential of scale \duBreakBestOne~s: their Lomax fit runs to its exponential limit. AIC prefers a gamma for the breaks, because it follows the short ones.} The
 Kaplan--Meier medians are \duGlideMedian~s for the glides, \duSearchMedian~s for the searches, \duClimbMedian~s for the climbs
 and \duBreakMedian~s for the breaks, and the restricted means are \duGlideMean, \duSearchMean, \duClimbMean{} and
 \duBreakMean~s (Table~\ref{tab:durations}). Every phase has a finite mean.
@@ -48,7 +48,7 @@ and \duBreakMedian~s for the breaks, and the restricted means are \duGlideMean, 
 \centering
 \includegraphics[width=0.8\textwidth]{durations_survival.pdf}
 \caption{Kaplan--Meier survival of each phase given a duration above $x_0=\duXZero$~s (log-log axes), with the five
-fits; the law of lowest AIC is bold; dashed, $x_t$, the Kaplan--Meier \duTailPercent th percentile. (b) A found
+fits; \add{the chosen law, of highest $\ell_\mathrm{tail}$,} is bold; dashed, $x_t$, the Kaplan--Meier \duTailPercent th percentile. (b) A found
 search: the found and refound searches are the events, the failed and the cut ones are censored.}
 \label{fig:du-survival}
 \end{figure}

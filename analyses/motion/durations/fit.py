@@ -121,6 +121,12 @@ def point_fits(vals, e, c, x0, xt):
             "agree": best == tail, "limit": [n for n in FIVE if n == "lomax" and (out[n]["params"][0] > LOMAX_LIMIT[0] or out[n]["params"][1] > LOMAX_LIMIT[1])]}
 
 
+def chosen(point):
+    """The law of a fit at one x0: the one of highest l_tail; a Lomax at its exponential limit is the exponential."""
+    law = point["best_tail"]
+    return "exponential" if law in point["limit"] else law
+
+
 def run_phase(name):
     """Everything of one phase: counts, Kaplan-Meier numbers, fits at each x0, and the draws of their bands."""
     vals, E, C = _STATE["matrices"][name]
