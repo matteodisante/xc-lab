@@ -1,7 +1,6 @@
 % Meeting slides from the motion story: analyses/motion/story/motion_story.tex (expanded, 48 pp.)
-% and motion_story_schematic.tex (condensed). Snappy deck, schematic style: one question per frame
-% (in the title), the tool, the key plot, a few numbers, the take home. Numbers: same generated
-% macros as the note.
+% and motion_story_schematic.tex (condensed). Snappy deck: one question per frame (in the title),
+% one big plot, a couple of numbers, the take home. Numbers: same generated macros as the note.
 \documentclass[11pt,aspectratio=169]{beamer}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -11,7 +10,9 @@
 \usepackage{amsmath,amssymb,booktabs,array,tabularx,graphicx,microtype}
 \usepackage{adjustbox}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\tikzset{role/.style={draw=#1,line width=1pt,rounded corners=3pt,text width=62mm,inner sep=3mm,align=left,font=\normalsize},
+  head/.style={fill=#1,text=white,rounded corners=2pt,inner sep=1.5mm,font=\bfseries}}
 
 % Figures and numbers of the story: same paths as the note.
 \graphicspath{{../../../analyses/motion/story/figures/}}
@@ -31,6 +32,10 @@
 \definecolor{steellight}{RGB}{192,206,220}
 \definecolor{question}{HTML}{7B2D8E}
 \definecolor{answer}{HTML}{1E7B34}
+\definecolor{orangeJ}{HTML}{EB6834}
+\definecolor{greenJ}{HTML}{009E73}
+\definecolor{greyJ}{HTML}{777777}
+\definecolor{routeC}{HTML}{E69F00}
 
 \setbeamercolor{structure}{fg=steel}
 \setbeamercolor{normal text}{fg=ink,bg=white}
@@ -49,13 +54,23 @@
   \end{tikzpicture}}
 \setbeamertemplate{footline}{}
 
-% Helpers: the tool line, the take-home box, a figure.
-\newcommand{\tool}[1]{{\small\textbf{\textcolor{steel}{Tool.}} #1}\par\vspace{1mm}}
+% Helpers: take-home box, figures (optionally cropped), key formula, Obs./deduction lines, links.
 \newcommand{\take}[1]{\par\vfill\begin{beamercolorbox}[wd=\textwidth,sep=4pt]{takeaway}\small\textbf{\textcolor{answer}{Take home.}} #1\end{beamercolorbox}}
 \newcommand{\fig}[2][0.5\textheight]{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics{#2}}\par}
+\newcommand{\ans}[2]{\item[\textbf{\textcolor{question}{#1}}] #2}
+\newcommand{\figc}[3][50mm]{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics[trim=#2,clip]{#3}}\par}
+\newcommand{\boxpanel}[2]{\begin{tikzpicture}[baseline=(im.south)]\node[inner sep=0,anchor=south west](im){\includegraphics[height=45mm,trim=#1,clip]{durations_survival.pdf}};\begin{scope}[x={(im.south east)},y={(im.north west)}]\node[anchor=south west,fill=white,draw=ink2,line width=0.3pt,inner sep=1.5pt,font=\scriptsize,align=left]at(0.21,0.21){#2};\end{scope}\end{tikzpicture}}
+\newcommand{\key}[1]{{\centering\Large #1\par}\vspace{1mm}}
+\newcommand{\obs}[1]{\par\vspace{1mm}{\small\textbf{\textcolor{steel}{Obs.}} #1\par}}
+\newcommand{\ded}[1]{\par{\small\textbf{\textcolor{steel}{$\Rightarrow$}} #1\par}}
+\newcommand{\tgt}[1]{\hypertarget{#1}{}}
+\newcommand{\lnk}[2]{\hyperlink{#1}{$\to$ #2}}
+\newcommand{\toplinks}[1]{\begin{tikzpicture}[remember picture,overlay]\node[anchor=north east,inner sep=0pt,xshift=-7mm,yshift=-11.5mm,align=right]at(current page.north east){#1};\end{tikzpicture}}
+\newcommand{\backlink}[1]{\toplinks{\hyperlink{#1}{\small$\leftarrow$ back}}}
+\newcommand{\foot}[2]{\par\vspace{0.5mm}{\fontsize{8}{9.5}\selectfont\color{ink2}#1\hfill#2\par}}
 \newcommand{\src}[1]{\par\vspace{1mm}{\fontsize{7}{8.3}\selectfont\color{ink2}#1\par}}
 
-\hypersetup{pdftitle={The motion of a mountain flight},pdfauthor={Matteo Di Sante},colorlinks=true,urlcolor=steel,linkcolor=steel}
+\hypersetup{pdftitle={The motion of the open mountain flights},pdfauthor={Matteo Di Sante},colorlinks=true,urlcolor=steel,linkcolor=steel}
 
 \begin{document}
 
@@ -65,229 +80,556 @@
  \fill[steel](current page.south west)rectangle(current page.north east);
  \fill[steellight](current page.south west)rectangle([yshift=20mm]current page.south east);
  \node[text=white,align=center,text width=.86\paperwidth]at([yshift=8mm]current page.center)
-   {{\huge\bfseries The motion of a mountain flight}\\[4mm]{\Large topology or dynamics?}};
+   {{\huge\bfseries The motion of the open mountain flights}\\[4mm]{\Large}};
  \node[text=steel,align=center]at([yshift=10mm]current page.south)
    {{\normalsize Matteo Di Sante}\\[1.5mm]{\footnotesize December 2026}};
 \end{tikzpicture}
 \end{frame}
 
 %% ------------------------------------------------------------------ the question
-\begin{frame}{How much is the path, how much is the clock?}
-\begin{center}{\LARGE\[ X(t)=R(S(t)) \]}\end{center}
-\begin{itemize}
-  \item $R(s)$: the \textbf{route} (path in arc length) \ $\to$ \emph{topology};
-  \item $S(t)$: the \textbf{clock} (arc length reached at $t$) \ $\to$ \emph{dynamics}; never decreasing: $X$ is subordinated.
-\end{itemize}
+\begin{frame}{The motion as a subordinated process}
+\key{$X(t)=R\big(S(t)\big)+\text{motion inside the breaks}$}
+{\centering\adjustbox{max width=\linewidth}{\input{tikz/motion}}\par}
 \vspace{2mm}
-One tool measures every object: the local exponent $\alpha^*(\tau)$ of the MSD.
+{\centering\adjustbox{max width=\linewidth}{\begin{tabular}{@{}llcll@{}}\toprule
+object & what it is & & property & in words\\\midrule
+\textbf{\textcolor{routeC}{route}} $R(s)$ & position at distance $s$ along the path, breaks as chords & $\to$ & topology & turns\\
+\textbf{\textcolor{greenJ}{clock}} $S(t)$ & distance $s$ along the route reached at time $t$ & $\to$ & intermittency & stop-and-go\\
+\textbf{\textcolor{greyJ}{breaks}} & the motion inside the breaks & $\to$ & breaks & spirals\\\bottomrule
+\end{tabular}}\par}
+\vfill
+{\footnotesize Data: paragliders, Alps + Pyrenees, \dcFlights{} flights, \dcPieces{} pieces, 1~s grid.\par}
 \end{frame}
 
-%% ------------------------------------------------------------------ objects (definitions, as in the schematic)
-\begin{frame}{Definitions: the objects, one ingredient at a time}
-\centering\vspace{2mm}\input{tikz/objects}
-\vspace{3mm}
-{\centering flight $X(t)=R(S(t))$: glides at real speed, breaks along their chord; plus the spirals and the drift inside the breaks.\par}
-\end{frame}
-
-%% ------------------------------------------------------------------ tools and data
-\begin{frame}{Definitions: the tools, and the data}
-\begin{columns}[T,onlytextwidth]
-\column{.50\textwidth}\footnotesize
-\[
-\alpha^*(\tau)=\tfrac12\,\frac{d\log\mathrm{MSD}^*}{d\log\tau},\qquad
-\mathrm{MSD}^*\propto\tau^{2H}
-\]
-chained MSD$^*$ (each step on the same pieces, $T_p\ge\tau_{k+1}/\dcSupport$):
-\[
-r_k=\frac{\langle\overline{\delta^2_p}(\tau_{k+1})\rangle}{\langle\overline{\delta^2_p}(\tau_k)\rangle},\quad
-\mathrm{MSD}^*(\tau_K)=\langle\overline{\delta^2_p}(\tau_1)\rangle\prod_{k=1}^{K-1}r_k
-\]
-straight line $\alpha^*=1$, random walk $\alpha^*=\tfrac12$.
-\column{.46\textwidth}\footnotesize
-\[
-S_q(\tau)=\langle|\Delta r/v|^q\rangle\propto\tau^{\zeta(q)},\qquad \zeta(q)=qH
-\]
-\[
-C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle,\qquad \ell=\int_0^\infty C\,du
-\]
-composition: $\alpha^*_{\mathrm{route+clock}}\approx\alpha^*_{\mathrm{route}}\,\alpha^*_{\mathrm{clock}}$.
-\end{columns}
-\vspace{2mm}
-{\small Data: paragliders, Alps + Pyrenees — \textbf{\dcFlights{} flights}, \textbf{\dcPieces{} pieces}, 1~s grid, phases glide/search/climb; bands 90\% bootstrap over pilots (\dcPilots), blocks (\dcBlocks), cells (\dcCells).\par}
-\end{frame}
-
-%% ------------------------------------------------------------------ the path
-\begin{frame}{The path: ten questions, one chain}
-\centering\vspace{5mm}\input{tikz/path}
-\src{Each step below: the question, the tool, the plot, the take home. Full story: \texttt{analyses/motion/story/motion\_story.pdf} (48 pp.); condensed: \texttt{motion\_story\_schematic.pdf}.}
-\end{frame}
-
-%% ------------------------------------------------------------------ Q1-3
-\begin{frame}{Q1--Q3 · Topology or dynamics? One exponent?}
-\begin{columns}[T,onlytextwidth]
+%% ------------------------------------------------------------------ the two ranges
+\begin{frame}{Data · The Alps and the Pyrenees}
+\tgt{ranges}
+\begin{columns}[c,onlytextwidth]
+\column{.52\textwidth}
+\fig[60mm]{crests_mask_slide.pdf}
 \column{.46\textwidth}
-\fig[0.66\textheight]{decomposition_alpha.pdf}
-\column{.50\textwidth}\small
-\tool{$\alpha^*(\tau)$ of flight, route + clock, route, clock; exact split of $-\ln\alpha^*$ in logs (product rule).}
-\begin{itemize}\setlength{\itemsep}{0.5em}
-\item breaks (spirals) below 1~min: \dcBreaksSixty{} at \dcLagSixty~s;
-\item dynamics peaks at minutes: \dcDynamicsMax{} at \dcDynamicsMaxLag~s;
-\item topology dominates past an hour: \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s;
-\item $\alpha^*$ falls \dcAlphaFlightSixty{} $\to$ \dcAlphaFlightEnd{} $\Rightarrow$ no single $H$.
-\end{itemize}
+\textbf{A 1~km cell is mountain if}\par\vspace{2mm}
+{\small
+\renewcommand{\arraystretch}{1.25}\begin{tabular}{@{}l@{}}
+$z\ge\crMtZHigh$~m\\
+or $z\ge\crMtZMid$~m and $s\ge\crMtSlopeMid^\circ$\\
+or $z\ge\crMtZLow$~m and ($s\ge\crMtSlopeLow^\circ$ or $R>\crMtLer$~m)\\
+or $z\ge\crMtZFoot$~m and $R>\crMtLer$~m
+\end{tabular}\par}
+\vspace{2mm}
+{\footnotesize\color{ink2}$z$: mean height;\ $s$: slope;\ $R$: max $-$ min of $z$ within \crMtRadiusKm~km\par}
 \end{columns}
-\take{Different things bend the flight at different scales. {\bfseries No single $H$}: $\alpha^*$ falls with the lag.}
+\foot{grey: DEM of the departments (IGN BD ALTI \crCellM~m); rule: UNEP-WCMC, Kapos et al.\ (2000)}{\lnk{tranges}{step by step}}
+\take{\textbf{Flights}: $\ge\dcMinMask$ of the route in the mountain area. \textbf{Crests}: from the whole grey area, so no valley is cut.}
 \end{frame}
 
-%% ------------------------------------------------------------------ Q2-3 moments
-\begin{frame}{Q2--Q3 · Does one exponent describe every moment?}
-\fig[0.36\textheight]{moments_toy.pdf}
-\vspace{1mm}
-\begin{itemize}\small\setlength{\itemsep}{0.5em}
-\item flatness $F=S_4/S_2^2$: the shape of the law — $F=1$ straight, $F=2$ Gaussian random walk; $\zeta(4)-2\zeta(2)$ = slope of $\log F$;
-\item clock: $F>1$ at short lags (one phase, two speeds), $F\to1$ at long lags; route: $F=1$ straight, $F=2$ beyond $\ell/v$;
-\item both ends have one exponent ($\zeta(q)=q$ short, $q/2$ long) $\Rightarrow$ a \textbf{crossover}, not a L\'evy walk.
-\end{itemize}
-\take{The law of the increments changes shape with $\tau$: the MSD alone is not enough; route and clock both bend it.}
+%% ------------------------------------------------------------------ Q1 product
+\begin{frame}{Q1 · Route-clock coupling: can the route and the clock be studied apart?}
+\tgt{q1prod}
+\key{$\alpha^*_{\rm route+clock}(\tau)\overset{?}{=}\alpha^*_{\rm route}(\tau)\,\alpha^*_{\rm clock}(\tau)$}
+\fig[54mm]{decomposition_product.pdf}
+\foot{$\alpha^*$: half the log-slope of MSD$^*$; bands 90\%}{\lnk{tq1msd}{MSD$^*$}\quad\lnk{q1}{next: the split}}
+\take{The motion is almost a route part plus a clock part; what is left is their coupling.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q1
+\begin{frame}{Q1 · Decoupling the motion: what slows the growth of $|\Delta r|$?}
+\tgt{q1}
+{\centering
+$-\ln\alpha^*_{\rm flight}
+=\textcolor{orangeJ}{\underbrace{-\ln\alpha^*_{\rm route}}_{\rm topology\ (turns)}}
++\textcolor{greenJ}{\underbrace{-\ln\alpha^*_{\rm clock}}_{\rm intermittency\ (stop\text{-}and\text{-}go)}}
++\textcolor{greyJ}{\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*_{\rm flight}}}_{\rm breaks}}
++\underbrace{\ln\tfrac{\alpha^*_{\rm route}\,\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\rm coupling}$\par}
+
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.2\textwidth}\centering\scriptsize
+\begin{tabular}{@{}lc@{}}\toprule
+curve & $H$\\\midrule
+flight & \dcHFlight\\
+route + clock & \dcHRouteClock\\
+route & \dcHRoute\\
+clock & \dcHClock\\\bottomrule
+\end{tabular}\\[1.5mm]
+fit: $\tau\in[\dcWindowStart,\,\dcWindowEnd]$~s
+\end{column}
+\begin{column}{.79\textwidth}\fig[50mm]{decomposition_regimes.pdf}\end{column}
+\end{columns}
+\foot{(a) dashed: $H$;\ (b) term$/(-\ln\alpha^*_{\rm flight})$;\ coupling: \dcGapShareThousand{} at \dcLagThousand~s}{\lnk{q1prod}{back}\quad\lnk{tq1full}{full}\quad\lnk{q2}{next}}
+\take{\textbf{What lowers $\alpha^*$}: spirals below 50~s, turns and stop-and-go 50--600~s, turns alone beyond: \textbf{no single $H$}.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q2-Q3
+\begin{frame}{Q2 · Below an hour, is the flight self-similar?}
+\tgt{q2}
+{\centering
+$S_q(\tau)=\langle|\Delta r/v|^q\rangle\sim\tau^{\zeta(q)}$\qquad
+self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(2)/2$\par}
+{\centering\fontsize{7}{7.5}\selectfont\color{ink2}$S_q$: structure function of order $q$;\ \ $\zeta(q)$: scaling exponents;\ \ linear: monofractal, bent: multiscaling\par}
+\vspace{1mm}\fig[51mm]{decomposition_moments_slide.pdf}
+\foot{fit \dcWindowStart--\dcCohortSeconds~s, pieces $\ge$\dcCohortSeconds~s ($\ge$12\,500~s: same below 1~h)}{\lnk{q1}{back}\quad\lnk{tq2sq}{how $\zeta$}\quad\lnk{tq2ss}{why}\quad\lnk{q1collapse}{distributions}\quad\lnk{q3}{next}}
+\take{\textbf{The motion is nearly self-similar below 1~h}: $\zeta(q)$ within \dcDevRelMaxFlight{} of $q\,\zeta(2)/2$.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q3 flatness
+\begin{frame}{Q3 · How alike are the steps at each lag?}
+\tgt{q3}
+\key{$F(\tau)=S_4/S_2^{\,2}=1+\mathrm{Var}(a^2)/\langle a^2\rangle^2$,\quad $a=|\Delta r|/v$}
+{\centering\fontsize{7}{7.5}\selectfont\color{ink2}$v=L/T$: route length over duration of the piece, one per piece, the same for the four curves\par}
+\begin{columns}[c,onlytextwidth]
+\column{.6\textwidth}
+\fig[48mm]{decomposition_flatness_slide.pdf}
+\column{.38\textwidth}
+\small
+\textbf{\textcolor{greenJ}{clock}} \dcFlatStartClock{} $\to$ \dcFlatEndClock{}\\
+\hspace*{3mm}stop-and-go averages out\\
+\hspace*{3mm}\underline{steps grow more alike with the lag}\par\vspace{2.5mm}
+\textbf{\textcolor{routeC}{route}} \dcFlatStartRoute{} $\to$ \dcFlatEndRoute{}\\
+\hspace*{3mm}turns spread the steps\\
+\hspace*{3mm}\underline{steps grow less alike with the lag}\par\vspace{2.5mm}
+\textbf{flight} \dcFlatStartFlight{} $\to$ \dcFlatEndFlight{}\\
+\hspace*{3mm}$\approx$ route $\times$ clock\\
+\hspace*{3mm}\underline{steps grow more alike with the lag}
+\end{columns}
+\foot{from \dcWindowStart~s to \dcCohortSeconds~s; bands 90\%}{\lnk{q2}{back}\quad\lnk{tq3f}{how $F$}\quad\lnk{q13}{next: who does what}}
+\take{\textbf{Steps never equal}: unequal by stop-and-go in the minutes, by turns at the hour.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q1-Q3 roles
+\begin{frame}{Q1--Q3 · Summarizing: who does what}
+\tgt{q13}
+\key{$R\big(S(t)\big)$: a route run on an intermittent clock}
+\vspace{2mm}
+\begin{center}
+\begin{tikzpicture}[x=30mm,y=1mm]
+\def\ta{1.699}\def\tb{2.778}\def\te{4.41}% log10 of 50 s, 10 min, 7 h; the axis starts at 10 s
+\fill[greyJ!20](1,0)rectangle(\ta,7);
+\fill[greenJ!20](\ta,0)rectangle(\tb,7);
+\fill[routeC!20](\tb,0)rectangle(\te,7);
+\node[text=greyJ,font=\small\bfseries]at({(1+\ta)/2},3.5){breaks};
+\node[text=greenJ,font=\small\bfseries]at({(\ta+\tb)/2},3.5){clock + route};
+\node[text=routeC,font=\small\bfseries]at({(\tb+\te)/2},3.5){route};
+\draw[ink2,-{Stealth}](1,0)--(\te+0.12,0)node[right,font=\scriptsize]{$\tau$};
+\foreach \x/\l in {1/10~s,1.778/1~min,2.778/10~min,3.556/1~h,4.41/7~h}{\draw[ink2](\x,0)--(\x,-1);\node[below,font=\scriptsize,text=ink2]at(\x,-1){\l};}
+\node[anchor=east,font=\small\bfseries]at(0.7,-13){growth ($\alpha^*$)};
+\node[font=\footnotesize,align=center]at({(1+\ta)/2},-13){spirals\\in the climbs};
+\node[font=\footnotesize,align=center]at({(\ta+\tb)/2},-13){stop-and-go\\+ turns};
+\node[font=\footnotesize,align=center]at({(\tb+\te)/2},-13){turns:\\$\alpha^*$ falls};
+\node[anchor=east,font=\small\bfseries]at(0.7,-30){alike ($F$)};
+\draw[greenJ,line width=1.2pt,-{Stealth}](1.778,-25)--(3.556,-25)node[midway,above,font=\footnotesize]{clock: stop-and-go};
+\node[anchor=east,text=greenJ,font=\footnotesize]at(1.74,-25){steps unequal, \dcFlatStartClock};
+\node[anchor=west,text=greenJ,font=\footnotesize]at(3.59,-25){\dcFlatEndClock: steps nearly alike};
+\draw[routeC,line width=1.2pt,-{Stealth}](1.778,-35)--(3.556,-35)node[midway,above,font=\footnotesize]{route: turns};
+\node[anchor=east,text=routeC,font=\footnotesize]at(1.74,-35){steps alike, \dcFlatStartRoute};
+\node[anchor=west,text=routeC,font=\footnotesize]at(3.59,-35){\dcFlatEndRoute: steps spread};
+\end{tikzpicture}
+\end{center}
+\foot{bands as in Q1; $F$ from \dcWindowStart~s to \dcCohortSeconds~s (Q3)}{\lnk{q3}{back}}
+\take{\textbf{Growth} ($\alpha^*$): turns slow it at every scale, stop-and-go only in the minutes.\\ \textbf{Alike} ($F$): steps unequal by stop-and-go in the minutes, by turns at the hour.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q4 durations
 \begin{frame}{Q4 · What is the clock made of?}
-\begin{columns}[T,onlytextwidth]
-\column{.44\textwidth}
-\fig[0.64\textheight]{durations_survival.pdf}
-\column{.52\textwidth}\small
-\tool{5 laws (exponential, gamma, Weibull, lognormal, Lomax), AIC above $x_0=\duXZero$~s; censored phases via the survival.}
-\begin{itemize}\setlength{\itemsep}{0.5em}
-\item \textbf{no power law}: glides Lomax $\mu=\duGlideTail$ ($\approx$ exponential), searches lognormal, climbs and breaks gamma;
-\item medians: glide \duGlideMedian, search \duSearchMedian, climb \duClimbMedian, break \duBreakMedian~s; every mean finite.
+\tgt{q4}
+\vspace*{-4mm}
+{\centering\includegraphics[width=.86\textwidth,trim=0 358 0 0,clip]{durations_survival.pdf}\\
+\boxpanel{0 173 212 40}{\textbf{\duGlideLaw}, $\mu=\duGlideTail$\\$\approx$ exponential}%
+\hspace{6mm}%
+\boxpanel{213 0 0 211}{search + climb:\\\textbf{\duBreakLaw}}\par}
+{\footnotesize\centering $S(x)/S(x_0)=P(X>x\mid X>x_0)$, $x_0=\duXZero$~s;\quad chosen: best tail score beyond $x_t$ (dashed), bold\par}
+{\small\centering\bfseries\boldmath no heavy tail ($\mu=\duGlideTail\gg2$) $\Rightarrow$ no L\'evy walk; finite means $\Rightarrow$ the clock cannot move $H_\infty$\par}
+\foot{}{\lnk{tq4full}{all four phases}\quad\lnk{tq4def}{AIC and tail}\quad\lnk{tq4km}{censoring}\quad\lnk{tq4laws}{fitted laws}}
+\take{An \textbf{intermittent} clock, slow and fast phases, with \textbf{no effect on the asymptotic motion}.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q5 why the crests
+\begin{frame}{Q5 · Why the crests?}
+\tgt{q5why}
+\key{The route sets $H$: where do its turns come from?}
+\vspace{3mm}
+\begin{itemize}
+\item Q1: beyond 10~min only the \textbf{topology} of the route lowers $\alpha^*$.
+\item In the xc-viewer the flights \textbf{run along the crests}.
+\item No complete vector map of the crests exists: we build them from the DEM.
 \end{itemize}
+\vfill
+{\centering\large\textbf{\textcolor{question}{Do the routes have the topology of the crests?}}\par}
+\vfill
+\foot{}{\lnk{q5d8}{next: the crests}}
+\take{The terrain is the natural suspect for the turns of the route.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q5 extraction
+\begin{frame}{Q5 · Crest extraction (1): where the water parts}
+\tgt{q5d8}
+\begin{columns}[c,onlytextwidth]
+\column{.45\textwidth}
+{\centering\adjustbox{max width=\linewidth,max totalheight=58mm}{\input{tikz/d8_grid}}\par}
+\column{.53\textwidth}
+\small
+\textbf{numbers}: height of each DEM cell (m), \crCellM~m cells\par\vspace{2mm}
+\textbf{arrow}: the water goes to the steepest downhill of the 8 neighbours (D8)\par\vspace{2mm}
+\textbf{\textcolor{steel}{blue}}: a stream, a cell that collects the water of $>\crStreamKm$~km$^2$ upstream\par\vspace{2mm}
+\textbf{\textcolor{routeC}{orange}} / \textbf{\textcolor{greenJ}{green}}: the basin of each stream\par\vspace{2mm}
+\textbf{\textcolor{question}{purple}}: the \textbf{divide}, the cell sides between two basins
 \end{columns}
-\take{Light tails $\Rightarrow$ no L\'evy walk: the clock is an \textbf{alternation of phases}; finite means $\Rightarrow$ it cannot move $H_\infty$.}
+\foot{toy heights}{\lnk{q5why}{back}\quad\lnk{q5ext}{next}}
+\take{A \textbf{divide} is where the water parts: on one side it reaches one stream, on the other another.}
+\end{frame}
+
+\begin{frame}{Q5 · Crest extraction (2): segments and $d_d$}
+\tgt{q5ext}
+{\centering\adjustbox{max width=\linewidth,max totalheight=50mm}{\input{tikz/crest_divides}}\par}
+\vspace{2mm}
+\small
+\textbf{Segment.} A stretch of divide with no junction inside: it stops at the first junction or at a free end.\par\vspace{0.5mm}
+\textbf{$\boldsymbol{d_d}$.} The longest way along the divides from a free end to the end of the segment: how much crest lies behind it.
+\foot{toy lengths}{\lnk{q5d8}{back}\quad\lnk{q5hr}{next}}
+\take{A segment deep in a long crest has a large $d_d$, even if it is short; a lone short spur has a small one.}
+\end{frame}
+
+\begin{frame}{Q5 · Crest extraction (3): keep the long, high segments}
+\tgt{q5hr}
+\begin{columns}[c,onlytextwidth]
+\column{.45\textwidth}
+{\centering\adjustbox{max width=\linewidth,max totalheight=52mm}{\input{tikz/crest_hr}}\par}
+\column{.53\textwidth}
+\small
+\textbf{HR} (hillslope relief): the height of the divide above the stream of each side, averaged over the two sides\par\vspace{3mm}
+\textbf{Keep} a segment if\par\vspace{1mm}
+\hspace*{4mm}$d_d\ge\crDdMinKm$~km\quad and\quad HR $\ge\crHrMin$~m\par\vspace{3mm}
+\textbf{Why}: without it, every small rib between two gullies, and every flat divide on a plateau, would be a crest
+\end{columns}
+\foot{}{\lnk{q5ext}{back}\quad\lnk{q5ext2}{next}}
+\take{Crest segments: the divides that are \textbf{long} ($d_d$) and \textbf{high} (HR).}
+\end{frame}
+
+\begin{frame}{Q5 · Crest extraction (4): from segments to crest paths}
+\tgt{q5ext2}
+{\centering\adjustbox{max width=\linewidth,max totalheight=57mm}{\input{tikz/crest_paths}}\par}
+\vfill
+\foot{paths meet only at junctions; each path: a point every \crStepM~m, the step of the routes}{\lnk{q5hr}{back}\quad\lnk{q5paths}{next}}
+\take{Each segment ends in \textbf{exactly one} crest path: a path follows one crest from end to end, side crests become paths of their own.}
+\end{frame}
+
+\begin{frame}{Q5 · The crest paths}
+\tgt{q5paths}
+\begin{columns}[c,onlytextwidth]
+\column{.64\textwidth}
+\fig[62mm]{crests_map_slide.pdf}
+\column{.34\textwidth}
+{\centering\small\begin{tabular}{@{}lrr@{}}\toprule
+ & Alps & Pyrenees\\\midrule
+paths & \crPathsAlps & \crPathsPyrenees\\
+total (km) & \crPathsKmAlps & \crPathsKmPyrenees\\
+median (km) & \crPathsMedianKmAlps & \crPathsMedianKmPyrenees\\
+longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
+\end{tabular}\par}
+\end{columns}
+\foot{}{\lnk{q5ext2}{back}\quad\lnk{q5}{next: their geometry}}
+\take{Mostly \textbf{short side crests}, a few long trunks.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q5 crests
 \begin{frame}{Q5 · The crests: which geometry?}
-\tool{Divides of the DEM (BD ALTI, \crCellM~m), kept if $d_d\ge\crDdMinKm$~km and HR $\ge\crHrMin$~m; paths by the main-branch rule, every \crStepM~m.}
-\begin{columns}[c,onlytextwidth]
-\column{.46\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.36\textheight}{\includegraphics{crests_map.pdf}}
-\column{.50\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.36\textheight}{\includegraphics{crests_geometry.pdf}}
-\end{columns}
-\vspace{1mm}
-\begin{itemize}\small\setlength{\itemsep}{0.4em}
-\item straight below 1~km ($\alpha^*=\crAlphaAlpsOneKm$), bends at 10~km ($\alpha^*=\crAlphaAlpsTenKm$, $C=\crCosAlpsTenKm$); Alps and Pyrenees agree;
-\item $D$ follows $1/\alpha^*$ scale by scale: \crDAlpsEnd{} at \crDEndKmAlps~km $\Rightarrow$ self-similar scale by scale.
-\end{itemize}
-\take{A crest path bends slowly: straight below 1~km, direction memory over several km.}
+\tgt{q5}
+\key{$C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$,\quad $\ell=\int_0^\infty C\,du$}
+\fig[44mm]{crests_geometry.pdf}
+\obs{$\alpha^*$: \crAlphaAlpsOneKm{} at 1~km, \crAlphaAlpsTenKm{} at 10~km; $D$ follows $1/\alpha^*$ (\crDAlpsEnd{} at \crDEndKmAlps~km).}
+\ded{$D=1/H_s$ scale by scale: self-similar curves, $D$ grows with the scale.}
+\foot{}{\lnk{q5paths}{back}}
+\take{Crest paths bend slowly: \textbf{straight} below 1~km, memory over several km.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q5 routes vs crests
 \begin{frame}{Q5 · Do the routes have the geometry of the crests?}
-\begin{columns}[T,onlytextwidth]
-\column{.44\textwidth}
-\fig[0.64\textheight]{against_geometry.pdf}
-\column{.52\textwidth}\small
-\tool{Share explained $=(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$, routes and crest paths in arc length.}
-\begin{itemize}\setlength{\itemsep}{0.5em}
-\item 1~km: \agShareOneKmPooled{} — the routes bend more (pilot's turns);
-\item 3--10~km: \agShareThreeKmPooled{} at 3~km, \agShareTenKmPooled{} at 10~km — the same geometry;
-\item \agSMaxKmPooled~km: \agShareSMaxPooled{} — the crests are straighter (routes turn back).
-\end{itemize}
-\end{columns}
-\take{Between 3 and 10~km a route has the geometry of a crest path.}
+\tgt{q5b}
+\key{share $=(1-\alpha^*_\mathrm{crest})/(1-\alpha^*_\mathrm{route})$}
+\fig[48mm]{against_geometry_slide.pdf}
+\obs{share \agShareOneKmPooled{} at 1~km, \agShareThreeKmPooled{} at 3~km, \agShareTenKmPooled{} at 10~km, \agShareSMaxPooled{} at \agSMaxKmPooled~km.}
+\ded{below 3~km: crest + small turns of the pilot; above 10~km the routes turn back.}
+\foot{}{\lnk{tq5full}{full figure}}
+\take{Between 3 and 10~km a \textbf{route} has the geometry of a crest path.}
 \end{frame}
 
-%% ------------------------------------------------------------------ Q6-7 following
-\begin{frame}{Q6--Q7 · Do the flights follow the crests? Crest + clock?}
-\begin{columns}[T,onlytextwidth]
-\column{.44\textwidth}
-\fig[0.64\textheight]{against_pairing.pdf}
-\column{.52\textwidth}\small
-\begin{itemize}\setlength{\itemsep}{0.5em}
-\item median distance to a crest \textbf{\apDistMedianReal~m} (null \apDistMedianNull~m); hold \apHoldMedianReal~m — about a third of a crest path;
-\item within 100~m: \apParallelRealOne{} of the steps along the crest (null \apParallelNullOne{}); $\cos\varphi$ minus null \apCosDiffOne{} $\Rightarrow$ \textbf{no pull} towards the crest: along when close, across when far;
-\item crest + clock error: \apErrCrestClockTwoSevenSixty{} at 2\,760~s, but \apErrCrestClockNineThreeFifty{} at 9\,350~s.
-\end{itemize}
-\end{columns}
-\take{Flights follow the crests and change crest about every kilometre; crest + clock = the flight \textbf{up to about an hour}.}
+%% ------------------------------------------------------------------ Q6 following
+\begin{frame}{Q6 · Do the flights follow the crests?}
+\tgt{q6}
+\key{$d(s)$: distance of the route to the nearest crest}
+\figc[44mm]{0 317 0 0}{against_pairing.pdf}
+\obs{median distance \apDistMedianReal~m (null \apDistMedianNull~m); hold \apHoldMedianReal~m (null \apHoldMedianNull~m).}
+\ded{close to a crest: along it; far: across the valley, $|d|$ shrinks, no pull.}
+\foot{}{\lnk{tq6full}{full figure}}
+\take{Flights \textbf{follow the crests}, new crest about every kilometre.}
 \end{frame}
 
-%% ------------------------------------------------------------------ Q8 model
-\begin{frame}{Q8 · An intermittent correlated random walk?}
-{\small\[
-R(s)=\int_0^s e(\theta)\,ds',\quad M_R(s)=2\int_0^s(s-u)\,C(u)\,du,\qquad
-\mathrm{MSD}_X(\tau)=E\big[M_R(\Delta S(\tau))\big]\quad\text{(no parameter fitted in time)}\]}
+%% ------------------------------------------------------------------ answers: Q1-Q6
+\begin{frame}{Answers}
+\begin{itemize}\setlength{\itemsep}{0.7em}
+\ans{Q1}{topology or intermittency? $\to$ \textbf{mostly topology}: \dcTopologyThousand{} at \dcLagThousand~s, \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s; clock nearly straight}
+\ans{Q2}{one $H$? $\to$ \textbf{below 1~h nearly} ($\zeta(q)$ within \dcDevRelMaxFlight{} of linear); over all lags no: $\alpha^*$ falls \dcAlphaFlightSixty{} $\to$ \dcAlphaFlightEnd}
+\ans{Q3}{route and clock? $\to$ \textbf{stop-and-go, then steady}: within the hour the clock averages out; the route spreads the steps}
+\ans{Q4}{duration laws? $\to$ \textbf{light tails}: no L\'evy walk}
+\ans{Q5}{routes = crests? $\to$ \textbf{same geometry 3--10~km}; pilots' turns below, crests straighter above}
+\ans{Q6}{follow the crests? $\to$ \textbf{yes}: median \apDistMedianReal~m (null \apDistMedianNull~m), new crest every \apHoldMedianReal~m}\end{itemize}
+\src{Full story: \texttt{analyses/motion/story/motion\_story.pdf}; condensed: \texttt{motion\_story\_schematic.pdf}.}
+\end{frame}
+
+%% ================================================================== preliminary work (Q7-Q9)
+\section{Preliminary work}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,align=center]at(current page.center){{\huge\bfseries Preliminary work}\\[3mm]{\Large Q7--Q9: model, long lags, group}};
+\end{tikzpicture}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q7 model
+\begin{frame}{Q7 · An intermittent correlated random walk?}
+\tgt{q7}
+{\centering\large $R(s)=\int_0^s e(\theta)\,ds'$,\quad $M_R(s)=2\int_0^s(s-u)\,C(u)\,du$\par\vspace{1mm}
+$\mathrm{MSD}_X(\tau)=E\big[M_R(\Delta S(\tau))\big]$\par}
 \vspace{1mm}
-\begin{columns}[c,onlytextwidth]
-\column{.48\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.38\textheight}{\includegraphics{model_alpha.pdf}}
-\column{.48\textwidth}\centering\adjustbox{max width=\linewidth,max totalheight=0.38\textheight}{\includegraphics{model_zeta.pdf}}
+\begin{columns}[T,onlytextwidth]
+\column{.66\textwidth}
+\figc[44mm]{0 173 0 0}{model_alpha.pdf}
+\column{.32\textwidth}
+\obs{error \moErrFlightSixty{} at 60~s, \moErrFlightFiveZeroEighty{} at 5\,080~s, \moErrFlightElevenFourFifty{} at 11\,450~s; max \moErrFlightMax{} at \moErrFlightMaxLag~s.}
+\ded{independent ingredients; fails only where the routes turn back (negative lobe of $C$).}
 \end{columns}
+\foot{}{\lnk{tq7zeta}{panels b, c and $\zeta(q)$ of the model}}
+\take{The motion is an \textbf{ICRW}: route memory $C(u)$ + independent intermittent clock.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q8 long lags
+\begin{frame}{Q8 · Where does $H$ go beyond the flights?}
+\tgt{q8}
+\key{finite $\ell\ \Rightarrow\ M_R\to2\ell s\ \Rightarrow\ \mathrm{MSD}_X\to2\ell\bar v\tau\ \Rightarrow\ H_\infty=\tfrac12$}
+\begin{columns}[T,onlytextwidth]
+\column{.63\textwidth}
+\figc[54mm]{0 179 0 0}{memory_asymptotic.pdf}
+\column{.35\textwidth}
+\obs{data fall below $\tfrac12$ from \meDataBelowHalfLag~s, the model does not; $\alpha^*$ \meAlphaExpHundredThousand{} at $10^5$~s.}
+\ded{$H_\infty=\tfrac12$ is the limit of the model with finite $\ell$ ($\ell_\mathrm{fit}=\meEllFit$~km); crossover at $\tau_c\approx\ell/\bar v$.}
+\end{columns}
+\foot{}{\lnk{tq8full}{full figure}}
+\take{$H=\dcHFlight$ is a \textbf{crossover}; with finite $\ell$ the model tends to $H_\infty=\tfrac12$.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q9 group
+\begin{frame}{Q9 · Does a group change only the parameters?}
+\key{$\ell_\mathrm{G}=\grEllG\ >\ \ell_\mathrm{A}=\grEllA\ >\ \ell_\mathrm{S}=\grEllS$~km}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\figc[50mm]{0 224 0 0}{group_alpha.pdf}
+\column{.49\textwidth}
+\figc[50mm]{0 0 0 188}{group_alpha.pdf}
+\end{columns}
+\obs{local peak of the gap, \grPeakDataSize{} at \grPeakDataLag~s (the model has none); swap at \grLagMid~s: route \grSwapRouteMid, clock \grSwapClockMid.}
+\ded{the gap is the route memory; the crossover moves from \grCrossoverLagA~s alone to \grCrossoverLagG~s in a group.}
+\take{\textbf{One parameter, the route memory}: alone $\approx$ crests, in a group more.}
+\end{frame}
+
+%% ------------------------------------------------------------------ answers of the preliminary work (Q7-Q9)
+\begin{frame}{Preliminary work: answers}
+\begin{itemize}\setlength{\itemsep}{1.2em}\setlength{\labelwidth}{1.2cm}
+\ans{Q7}{ICRW? $\to$ \textbf{yes}, within a few percent up to a few hours; fails where routes turn back}
+\ans{Q8}{$H$ beyond the flights? $\to$ \textbf{crossover}; finite $\ell=\meEllFit$~km $\Rightarrow$ $H_\infty=\tfrac12$ in the model; data below $\tfrac12$ from \meDataBelowHalfLag~s}
+\ans{Q9}{the group? $\to$ \textbf{one parameter, the route memory} ($\ell$ \grEllG{} in group vs \grEllA~km alone); local peak of the gap unexplained}
+\end{itemize}
+\end{frame}
+
+%% ================================================================== technical slides
+\section{Technical slides}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,align=center]at(current page.center){{\huge\bfseries Technical slides}\\[3mm]{\Large full figures and methods}};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Data · The mountain area, step by step}
+\tgt{tranges}\backlink{ranges}
+\small
+\textbf{1. DEM.} IGN BD ALTI \crCellM~m tiles of the departments, Lambert-93\\
+\hspace*{4mm}{\footnotesize Alps \crDepartmentsAlps;\quad Pyrenees \crDepartmentsPyrenees}\par\vspace{1.5mm}
+\textbf{2. 1~km cells.} $z$ = mean height of the $\crMtBlockCells\times\crMtBlockCells$ DEM cells; no data if $<\crMtMinValid$ of them have a height or the cell is outside the departments\par\vspace{1.5mm}
+\textbf{3. Slope and relief.}\quad $s=\arctan|\nabla z|$, $\nabla z$ by central differences between 1~km cells;\quad $R=\max z-\min z$ within \crMtRadiusKm~km\par\vspace{1.5mm}
+\textbf{4. Mountain cells} (UNEP-WCMC, Kapos et al.\ 2000):\par
+\hspace*{4mm}$z\ge\crMtZHigh$~m,\quad or $z\ge\crMtZMid$~m and $s\ge\crMtSlopeMid^\circ$,\\
+\hspace*{4mm}or $z\ge\crMtZLow$~m and ($s\ge\crMtSlopeLow^\circ$ or $R>\crMtLer$~m),\quad or $z\ge\crMtZFoot$~m and $R>\crMtLer$~m\par\vspace{1.5mm}
+\textbf{5. Holes.} A piece of non-mountain cells is added if it is $\le\crMtBasinKm$~km$^2$ and touches neither the border nor no-data cells\par\vspace{1.5mm}
+\textbf{6. One piece.} The largest connected piece is kept (cells joined by sides or corners)\par\vspace{2mm}
+{\centering\textbf{Result:} Alps \crMaskAreaKmAlps~km$^2$,\quad Pyrenees \crMaskAreaKmPyrenees~km$^2$\par}
+\end{frame}
+
+\begin{frame}{Q1 · Chained MSD$^*$}
+\tgt{tq1msd}\backlink{q1prod}
+\vspace{4mm}
+\begin{center}
+{\Large
+$\displaystyle r_k=\frac{\langle\overline{\delta^2_p}(\tau_{k+1})\rangle}{\langle\overline{\delta^2_p}(\tau_k)\rangle}$\\[4mm]
+$\displaystyle\mathrm{MSD}^*(\tau_K)=\langle\overline{\delta^2_p}(\tau_1)\rangle\prod_{k=1}^{K-1}r_k$}
+\end{center}
+\take{Each step uses the \textbf{same pieces}: $T_p\ge\tau_{k+1}/\dcSupport$.}
+\end{frame}
+
+\begin{frame}{Q1 · Full figure}
+\tgt{tq1full}\backlink{q1}
+\fig[68mm]{decomposition_alpha.pdf}
+\src{(a) $\alpha^*$ of the four objects; (b) the four shares; (c) product rule; (d) errors of route and route + clock.}
+\end{frame}
+
+\begin{frame}{Q2 · How $\zeta(q)$ is found}
+\tgt{tq2sq}\backlink{q2}
+\begin{columns}[T,onlytextwidth]
+\column{.6\textwidth}
+\fig[62mm]{decomposition_sq_slide.pdf}
+\column{.38\textwidth}
+\vspace{6mm}
+$S_q(\tau)=\big\langle|\Delta r/v|^q\big\rangle$\par\vspace{2mm}
+mean over all origins and the pieces $\ge$\dcCohortSeconds~s (fixed cohort)\par\vspace{2mm}
+$\zeta(q)$: least-squares slope of $\log S_q$ vs $\log\tau$, \dcWindowStart--\dcCohortSeconds~s
+\end{columns}
+\end{frame}
+
+\begin{frame}{Q3 · How the plot of $F(\tau)$ is built}
+\tgt{tq3f}\backlink{q3}
+\small
+\textbf{1. Pieces.} The fixed cohort: the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s, 1~s grid; $v_p=L_p/T_p$, the mean speed of piece $p$.\par\vspace{1.5mm}
+\textbf{2. Objects.} For each piece, four curves $x_p(t)$: flight (the fixes), route + clock $R(S(t))$, route $R(v_pt)$, clock $S(t)$ (one-dimensional).\par\vspace{1.5mm}
+\textbf{3. Steps.} At each lag $\tau$ (log-spaced, \dcWindowStart--\dcCohortSeconds~s), from every origin $t$:
+\[
+a_p(t,\tau)=\frac{|x_p(t+\tau)-x_p(t)|}{v_p}\qquad(\text{a time; }v_p\text{ removes the speed of the piece})
+\]
+\textbf{4. Moments.} Mean over the origins, then over the pieces (one weight per piece):
+\[
+S_q(\tau)=\frac{1}{N}\sum_{p}\frac{1}{T_p-\tau}\sum_{t}a_p(t,\tau)^q,\qquad F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}
+\]
+\textbf{5. Band.} 90\%: the same $F$ on bootstrap draws of the pilots, of the blocks and of the pilot $\times$ block cells.\par\vspace{1.5mm}
+\textbf{6. Slope.} $\log F=\log S_4-2\log S_2$, so its slope on the window is $\zeta(4)-2\zeta(2)$ (Q2): $<0$, $F$ falls; $>0$, $F$ rises.
+\end{frame}
+
+\begin{frame}{Q2 · Why self-similar $\iff\zeta(q)=q\,\zeta(2)/2$}
+\tgt{tq2ss}\backlink{q2}
+\vspace{2mm}
+\textbf{\textcolor{steel}{$\Rightarrow$}}\quad $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)$ for every $\tau$:
+\[
+S_q(\tau)=\langle|\Delta(\tau)|^q\rangle=\tau^{qH}\langle|\Delta(1)|^q\rangle=\tau^{qH}S_q(1)
+\ \Rightarrow\ \zeta(q)=qH,\qquad q=2:\ H=\zeta(2)/2 .
+\]
+\textbf{\textcolor{steel}{$\Leftarrow$}}\quad $\zeta(q)=qH$ for every $q$:
+\[
+\Big\langle\Big|\frac{\Delta(\tau)}{\tau^{H}}\Big|^q\Big\rangle=\frac{S_q(\tau)}{\tau^{qH}}=S_q(1)\quad\text{independent of }\tau
+\]
+all the moments of $|\Delta(\tau)|/\tau^H$ are those of $|\Delta(1)|$ $\Rightarrow$ the same law, if the moments fix it.
+\vspace{2mm}
+\src{Self-similar here: one law of $|\Delta|/\tau^H$ at every lag (not the joint laws of the process). The data reach only the $q$ of the figure.}
+\take{\textbf{Linear $\zeta(q)$ $\iff$ self-similar}.}
+\end{frame}
+
+\begin{frame}{Q2 · The same test on the distributions}
+\tgt{q1collapse}\backlink{q2}
+{\centering $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\ \Rightarrow\ \log_{10}\dfrac{|\Delta|}{v}-H\log_{10}\tau$: the same density at every $\tau$\par}\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\column{.62\textwidth}
+\fig[46mm]{decomposition_collapse_slide.pdf}
+\column{.36\textwidth}
+\scriptsize
+$\Delta$: increment over the lag $\tau$; $v=L/T$: mean speed of the piece.\par\vspace{0.5mm}
+$H$: half the slope of $\log\mathrm{MSD}$ vs $\log\tau$, fitted on \dcWindowStart--\dcCohortSeconds~s, one per object.\par\vspace{0.5mm}
+KS: largest Kolmogorov--Smirnov distance between two of the four lags.\par
+\normalsize\vspace{1mm}
+\obs{KS: flight \dcKsFlight{} and route + clock \dcKsRouteClock{} (close); route \dcKsRoute{} and clock \dcKsClock{} (not).}
+\end{columns}
+\take{\textbf{No $H$ collapses them}: flight and route + clock come closest, but only up to \dcCohortSeconds~s, before the bend.}
+\end{frame}
+
+\begin{frame}{Q5 · Routes and crests: full figure}
+\tgt{tq5full}\backlink{q5b}
+\fig[70mm]{against_geometry.pdf}
+\end{frame}
+
+\begin{frame}{Q6 · Pairing: full figure}
+\tgt{tq6full}\backlink{q6}
+\fig[70mm]{against_pairing.pdf}
+\end{frame}
+
+\begin{frame}{Q4 · All four phases}
+\tgt{tq4full}\backlink{q4}
+\fig[60mm]{durations_survival.pdf}
+\obs{glides: Lomax; \textbf{searches}: lognormal; \textbf{climbs}: gamma (shape \duClimbBestOne); breaks: exponential (scale \duBreakBestOne~s). Search = time to find a thermal: found + refound events, failed + cut censored.}
+\end{frame}
+
+\begin{frame}{Q4 · Five laws, AIC and tail score}
+\tgt{tq4def}\backlink{q4}
+\small
+{\centering exponential $e^{-x/\theta}$;\quad gamma $\dfrac{\Gamma(k,x/\theta)}{\Gamma(k)}$;\quad Weibull $e^{-(x/\lambda)^k}$;\quad lognormal $\tfrac12\operatorname{erfc}\dfrac{\ln x-\mu_{\ln}}{\sqrt2\,\sigma_{\ln}}$;\quad Lomax $(1+x/\sigma)^{-\mu}$\par}
+\src{survival $S(x)$ of each law, used as $S(x)/S(x_0)$ above $x_0=\duXZero$~s; Lomax with $\mu\to\infty$ at fixed mean: the exponential}
+\vspace{2mm}
+{\centering$\displaystyle\ell_\mathrm{lik}=\sum_{\text{events}}\log\frac{f(x_i)}{S(x_0)}+\sum_{\text{censored}}\log\frac{S(x_i)}{S(x_0)}$\par}
+\src{a censored phase only says $X>x_i$: it enters through $S$}
 \vspace{1mm}
-\begin{itemize}\small\setlength{\itemsep}{0.4em}
-\item route and clock independent (route + other clock: $H$ moves by \moHDiff, $\alpha^*$ by at most \moMaxDiff);
-\item model error \moErrFlightSixty{} at 60~s, \moErrFlightFiveZeroEighty{} at 5\,080~s, max \moErrFlightMax{} at \moErrFlightMaxLag~s; moments \moDevFourModel{} (model) vs \moDevFourRouteClock{} (route + clock).
-\end{itemize}
-\take{The motion is an \textbf{ICRW}: route memory $C(u)$ + independent intermittent clock, within a few percent up to a few hours.}
+{\centering$\mathrm{AIC}=2n_\mathrm{par}-2\ell_\mathrm{lik}$,\qquad $\Delta\mathrm{AIC}=\mathrm{AIC}-\min\mathrm{AIC}$\par}
+\src{every phase above $x_0$: the many short phases lead it; lower is better}
+\vspace{1mm}
+{\centering$\displaystyle\ell_\mathrm{tail}=\sum_{\text{events}>x_t}\log\frac{f(x_i)}{S(x_t)}+\sum_{\text{censored}>x_t}\log\frac{S(x_i)}{S(x_t)}$,\qquad $\Delta\ell_\mathrm{tail}=\ell_\mathrm{tail}-\max\ell_\mathrm{tail}$\par}
+\src{same parameters, only the phases beyond $x_t$ (\duTailPercent th percentile); $e^{\Delta\ell_\mathrm{tail}}$: likelihood ratio on the tail}
+\take{\textbf{Chosen law}: $\Delta\ell_\mathrm{tail}=0$, because the long phases weigh on $H$; a Lomax at its limit is the exponential.}
 \end{frame}
 
-%% ------------------------------------------------------------------ Q9 long lags
-\begin{frame}{Q9 · Where does $H$ go beyond the flights?}
+\begin{frame}{Q4 · Censored phases and Kaplan--Meier}
+\tgt{tq4km}\backlink{q4}
 \begin{columns}[T,onlytextwidth]
-\column{.44\textwidth}
-\fig[0.64\textheight]{memory_asymptotic.pdf}
-\column{.52\textwidth}\small
-{\small\[
-\text{finite }\ell\ \Rightarrow\ M_R\to2\ell s\ \Rightarrow\ \mathrm{MSD}_X\to2\ell\bar v\tau
-\]}
-{\small\[
-\Rightarrow\ H_\infty=\tfrac12,\qquad \tau_c\approx\ell/\bar v
-\]}
-\begin{itemize}\setlength{\itemsep}{0.5em}
-\item exponential tail of $C(u)$ ($C=\meCRouteTenKm$ at 10~km), $\ell_{\rm fit}=\meEllFit$~km;
-\item model within \meErrExpElevenThousand{} up to \meErrLagElevenThousand~s (clocks over \meSynDays{} days);
-\item $\alpha^*$ = \meAlphaExpHundredThousand{} at $10^5$~s, \meAlphaExpMillion{} at $10^6$~s.
-\end{itemize}
+\column{.50\textwidth}
+\obs{\textbf{censored}: the end of the phase is not seen, we only know $X>x_i$: a gap in the track cuts it, or a search ends in a glide without a thermal (failed).}
+\ded{the long phases are the most often cut: dropping them, or taking them as complete, shortens the law.}
+\vspace{2mm}
+\key{$\displaystyle\hat S(x)=\prod_{x_j\le x}\Big(1-\frac{d_j}{n_j}\Big)$}
+\src{$d_j$: phases that end at $x_j$; $n_j$: phases still running just before $x_j$; a censored one counts until it is cut, then leaves. No law assumed: the black curve.}
+\column{.46\textwidth}
+\vspace{4mm}
+{\centering\small example: 10, 20+, 30, 40+, 50~s\\(+: censored)\\[2mm]
+\begin{tabular}{@{}lll@{}}\toprule
+$x$ (s) & $n_j$ & $\hat S$\\ \midrule
+10 & 5 & $4/5=0.80$\\
+20+ & 4 & leaves, $\hat S$ stays\\
+30 & 3 & $0.80\cdot 2/3=0.53$\\
+40+ & 2 & leaves\\
+50 & 1 & 0\\ \bottomrule
+\end{tabular}\par}
 \end{columns}
-\take{$H=\dcHFlight$ is a \textbf{crossover}; the finite route memory sets the limit $H_\infty=\tfrac12$ after a few hours.}
+\take{Dropping the two censored gives $\hat S(30)=1/3=0.33$ instead of 0.53: \textbf{too short}.}
 \end{frame}
 
-%% ------------------------------------------------------------------ Q10 group
-\begin{frame}{Q10 · Does a group change only the parameters?}
-\begin{columns}[T,onlytextwidth]
-\column{.44\textwidth}
-\fig[0.64\textheight]{group_alpha.pdf}
-\column{.52\textwidth}\small
-\tool{Populations $\mathrm{S}$ / $\mathrm{A}$ / $\mathrm{G}$ ($\mathrm{A}$ is the control of $\mathrm{G}$); model per population; swaps of $C$ and clocks.}
-\begin{itemize}\setlength{\itemsep}{0.4em}
-\item memory length $\ell$: $\mathrm{G}$ \grEllG, $\mathrm{A}$ \grEllA, $\mathrm{S}$ \grEllS~km; durations barely differ;
-\item swap at \grLagMid~s: route \grSwapRouteMid, clock \grSwapClockMid $\Rightarrow$ the gap is the \textbf{route memory}, not the clock;
-\item gap peaks at \grPeakDataSize{} at \grPeakDataLag~s (model: size up to 1\,000~s, no peak); crossover \grCrossoverLagA~s alone $\to$ \grCrossoverLagG~s in group.
-\end{itemize}
-\end{columns}
-\take{A group acts through \textbf{one parameter, the memory of the route}; the peak of the gap is unexplained.}
+\begin{frame}{Q4 · Fitted laws: glides and breaks}
+\tgt{tq4laws}\backlink{q4}
+{\centering\scriptsize\textbf{glide}, $n=\duGlideTotal$\\[0.5mm]\adjustbox{max width=\linewidth}{\input{../../../analyses/motion/story/generated/durations_laws_glide}}\\[2mm]
+\textbf{break} (search + climb), $n=\duBreakTotal$\\[0.5mm]\adjustbox{max width=\linewidth}{\input{../../../analyses/motion/story/generated/durations_laws_break}}\par}
+\src{$x_0=\duXZero$~s; band: pilot $\times$ block bootstrap; bold: chosen. Break: the likelihood of the Lomax keeps rising as $\mu\to\infty$ (no finite maximum; the fit stops at the bound of $\mu$), so it is the exponential and is not ranked.}
+\take{Glides: tail and AIC agree (\textbf{Lomax}). Breaks: AIC a gamma, tail an \textbf{exponential}.}
 \end{frame}
 
-%% ------------------------------------------------------------------ answers: question -> answer
-\begin{frame}{Answers: the questions and what we found}
+\begin{frame}{Q4 · Fitted laws: searches and climbs}
+\tgt{tq4laws2}\backlink{q4}
+{\centering\scriptsize\textbf{search} (time to find a thermal), $n=\duSearchTotal$\\[0.5mm]\adjustbox{max width=\linewidth}{\input{../../../analyses/motion/story/generated/durations_laws_search}}\\[3mm]
+\textbf{climb}, $n=\duClimbTotal$\\[0.5mm]\adjustbox{max width=\linewidth}{\input{../../../analyses/motion/story/generated/durations_laws_climb}}\par}
+\src{$x_0=\duXZero$~s; band: pilot $\times$ block bootstrap; bold: chosen ($\Delta\ell_\mathrm{tail}=0$).}
+\take{Tail and AIC agree: searches \textbf{lognormal}, climbs \textbf{gamma}.}
+\end{frame}
+
+\begin{frame}{Q7 · Full figure and the moments of the model}
+\tgt{tq7zeta}\backlink{q7}
 \begin{columns}[T,onlytextwidth]
-\column{.49\textwidth}\footnotesize
-\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{question}}p{1.35cm} X@{}}
-Q1 & topology or dynamics? $\to$ mostly topology: \dcTopologyThousand{} at \dcLagThousand~s, \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s \\
-Q2 & one $H$ for all? $\to$ no: $\alpha^*$ falls \dcAlphaFlightSixty{} $\to$ \dcAlphaFlightEnd, $\zeta(q)$ bends \\
-Q3 & who breaks it? $\to$ topology: exponent with scale; clock: moments \\
-Q4 & duration laws? $\to$ light tails: Lomax \duGlideTail (glides), lognormal (searches), gamma (climbs, breaks); no L\'evy walk \\
-Q5 & routes = crests? $\to$ same geometry 3--10~km (share \agShareTenKmPooled{} at 10~km); pilots' turns below, straighter above \\
-\end{tabularx}
-\column{.49\textwidth}\footnotesize
-\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{question}}p{1.35cm} X@{}}
-Q6 & follow the crests? $\to$ yes: median \apDistMedianReal~m (null \apDistMedianNull~m), along when close, across when far; new crest every \apHoldMedianReal~m \\
-Q7 & crest + clock? $\to$ the flight up to $\approx$1~h (\apErrCrestClockTwoSevenSixty{} at 2\,760~s) \\
-Q8 & ICRW? $\to$ yes, within a few percent up to a few hours \\
-Q9 & $H$ beyond the flights? $\to$ crossover; finite $\ell=\meEllFit$~km $\Rightarrow$ $H_\infty=\tfrac12$ \\
-Q10 & the group? $\to$ one parameter, route memory ($\ell$ \grEllG{} vs \grEllA~km); peak of the gap unexplained \\
-\end{tabularx}
+\column{.50\textwidth}\fig[56mm]{model_alpha.pdf}
+\column{.48\textwidth}\fig[56mm]{model_zeta.pdf}
 \end{columns}
-\take{Sources: \texttt{analyses/motion/story/motion\_story.pdf} (full methods, appendices) and \texttt{motion\_story\_schematic.pdf}; plots in \texttt{analyses/motion/story/figures/}.}
+\take{$\zeta(4)-4H$: \moDevFourModel{} model, \moDevFourRouteClock{} route + clock.}
+\end{frame}
+
+\begin{frame}{Q8 · Long lags: full figure}
+\tgt{tq8full}\backlink{q8}
+\fig[70mm]{memory_asymptotic.pdf}
 \end{frame}
 
 \end{document}

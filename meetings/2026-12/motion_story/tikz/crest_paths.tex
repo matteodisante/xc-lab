@@ -1,0 +1,47 @@
+% Step 4 of the crest extraction as four panels (2 x 2) on the same tree of kept segments:
+% (a) the tree; (b) the trunk, its longest path; (c) each branch a new path, at a junction toward the farthest end;
+% (d) a turn above the threshold splits a path, a path below the minimum length is dropped.
+\def\pT{(0,0) .. controls (0.8,0.3) and (1.4,-0.1) .. (2,0.1) .. controls (2.8,0.4) and (3.8,0.2) .. (4.5,0.5) .. controls (5.3,0.8) and (6.2,0.3) .. (7.2,0.6)}
+\def\pB{(2,0.1) .. controls (2.3,-0.4) and (2.4,-0.7) .. (2.6,-1.0) .. controls (2.5,-1.4) and (2.2,-1.7) .. (2.1,-2.3)}
+\def\pD{(2.6,-1.0) .. controls (2.9,-1.1) and (3.1,-1.25) .. (3.4,-1.35)}
+\def\pHa{(4.5,0.5) .. controls (4.6,1.0) and (4.7,1.5) .. (4.95,1.95)}
+\def\pHb{(4.95,1.95) .. controls (5.15,1.6) and (5.25,1.3) .. (5.45,0.95)}
+\def\pdots{\foreach \p in {(2,0.1),(4.5,0.5),(2.6,-1.0)} \node[jn] at \p {};
+  \foreach \p in {(0,0),(7.2,0.6),(2.1,-2.3),(3.4,-1.35),(5.45,0.95)} \node[ep] at \p {};}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  seg/.style={greyJ!70,line width=1.3pt,line cap=round},
+  pth/.style={line width=2pt,line cap=round,preaction={draw=white,line width=4pt}},
+  drop/.style={greyJ,line width=1.3pt,dash pattern=on 2.5pt off 1.5pt,line cap=round},
+  jn/.style={circle,fill=ink,inner sep=1.1pt},
+  ep/.style={circle,draw=ink,fill=white,line width=0.6pt,inner sep=1pt},
+  cpt/.style={font=\small,text=ink,align=left,text width=2.6cm,anchor=west},
+  lt/.style={font=\small\bfseries,text=ink,anchor=south west}]
+%% (a) the tree
+\begin{scope}[shift={(0,0)},scale=0.62]
+\draw[seg] \pT; \draw[seg] \pB; \draw[seg] \pD; \draw[seg] \pHa; \draw[seg] \pHb; \pdots
+\end{scope}
+\node[lt] at (-0.3,1.2) {a};
+\node[cpt] at (4.6,0) {kept segments that touch: a \textbf{tree}};
+%% (b) the trunk
+\begin{scope}[shift={(7.3,0)},scale=0.62]
+\draw[seg] \pB; \draw[seg] \pD; \draw[seg] \pHa; \draw[seg] \pHb;
+\draw[pth,routeC] \pT; \pdots
+\end{scope}
+\node[lt] at (7.0,1.2) {b};
+\node[cpt] at (11.9,0) {\textbf{\textcolor{routeC}{trunk}}: the longest path};
+%% (c) the branches
+\begin{scope}[shift={(0,-3.3)},scale=0.62]
+\draw[pth,routeC] \pT; \draw[pth,greenJ] \pB; \draw[pth,steel] \pD;
+\draw[pth,question] \pHa; \draw[pth,question] \pHb; \pdots
+\end{scope}
+\node[lt] at (-0.3,-2.1) {c};
+\node[cpt] at (4.6,-3.3) {each \textbf{branch}: a new path from a junction to the \textbf{farthest end}};
+%% (d) split and drop
+\begin{scope}[shift={(7.3,-3.3)},scale=0.62]
+\draw[pth,routeC] \pT; \draw[pth,greenJ] \pB; \draw[drop] \pD;
+\draw[pth,question] \pHa; \draw[pth,steel] \pHb;
+\draw[red!75!black,line width=1.4pt] (4.65,2.2) -- (5.25,1.75); \pdots
+\end{scope}
+\node[lt] at (7.0,-2.1) {d};
+\node[cpt] at (11.9,-3.3) {\textcolor{red!75!black}{\textbf{split}} at turns $>\crTurnDeg^\circ$ in \crDirectionM~m;\\\textcolor{greyJ}{\textbf{drop}} paths $<\crMinPathKm$~km};
+\end{tikzpicture}
