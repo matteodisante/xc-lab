@@ -11,6 +11,8 @@ from pathlib import Path
 
 import numpy as np
 
+from analyses.motion.decomposition import selection
+
 HERE = Path(__file__).parent
 GENERATED = HERE.parent / "story" / "generated"
 NAME = {"flight": "Flight", "route_clock": "RouteClock", "route": "Route", "clock": "Clock", "stasis_jump": "StasisJump"}
@@ -59,7 +61,7 @@ def macros(r):
     where = {n: lags.index(t) for t, n in LAG_NAME.items()} | {"End": len(lags) - 1}
     m.update(Pieces=count(c["pieces"]), Flights=count(c["flights"]), Pilots=count(c["pilots"]), Blocks=count(c["blocks"]),
              Cells=count(c["cells"]), CohortPieces=count(c["cohort_pieces"]), CohortFlights=count(c["cohort_flights"]),
-             CohortSeconds=count(r["params"]["cohort_s"]), MinFlights=count(r["params"]["min_flights"]), Support=f"{r['params']['support']:g}",
+             CohortSeconds=count(r["params"]["cohort_s"]), MinMask=percent(selection.MIN_MASK), MinFlights=count(r["params"]["min_flights"]), Support=f"{r['params']['support']:g}",
              WindowStart=count(w["start"]), WindowEnd=count(w["end"]), LagEnd=count(lags[-1]),
              CachePieces=count(d["cache_pieces"]), DroppedPieces=count(d["pieces"]),
              DroppedPiecesShare=percent(d["pieces"] / d["cache_pieces"]), DroppedTimeShare=percent(d["time_share"]),
@@ -81,6 +83,11 @@ def macros(r):
                 m[f"Zeta{name}{n}"] = num(z["value"][r["q"].index(float(q))])
         m[f"HObject{n}"] = num(r["zeta"]["H"][k]["value"])
         est(m, f"DevFour{n}", dev["value"][i4], (dev["band"][0][i4], dev["band"][1][i4]), signed)
+        hq = np.array(r["q"]) * r["zeta"]["H"][k]["value"]  # the line q zeta(2)/2 of a self-similar motion
+        m[f"DevRelMax{n}"] = percent(np.max(np.abs(np.array(dev["value"]) / hq)))
+        if "flatness" in r["zeta"]:  # S_4 / S_2^2 at the first and last lag of the fit of zeta
+            f = r["zeta"]["flatness"][k]["value"]
+            m[f"FlatStart{n}"], m[f"FlatEnd{n}"] = num(f[0]), num(f[-1])
         if k in r["collapse"]:
             m[f"Ks{n}"], m[f"Sup{n}"] = num(r["collapse"][k]["ks"]), num(r["collapse"][k]["sup_density"])
     for lag, j in where.items():

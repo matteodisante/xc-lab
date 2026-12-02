@@ -1,5 +1,6 @@
 """The figures of the decomposition, from out/full/decomposition.json (aggregate.py), as PDF in story/figures/:
-decomposition_alpha (main), decomposition_stasis, decomposition_zeta, decomposition_collapse and, when the file has the
+decomposition_alpha (main), decomposition_regimes (alpha* and the shares of the split, for the slides),
+decomposition_product (panel c of the main one, for the slides), decomposition_stasis, decomposition_zeta (and, for the slides, decomposition_moments_slide, decomposition_flatness_slide and decomposition_sq_slide), decomposition_collapse (and decomposition_collapse_slide, narrower, for the slides) and, when the file has the
 opening check, decomposition_opening.
 
     uv run python -m analyses.motion.decomposition.figures [--json PATH] [--out DIR]
@@ -24,7 +25,10 @@ OBJ = {"flight": ("#000000", "flight"), "route_clock": ("#0072B2", "route + cloc
 MAIN = ("flight", "route_clock", "route", "clock")
 BREAKS = "#777777"  # the share of the motion inside the breaks
 AXIS_TAU = r"$\tau$ (s)"
+REGIMES = (50, 600)  # s; the lags where the terms that lower alpha* change: breaks, topology + intermittency, topology alone
 BAND_ALPHA = 0.25
+REGIME_ALPHA = 0.15  # the shade of the regimes of lag in the slide figures
+SLIDE_WIDTH_IN = 5.7  # the width of the text of a 16:9 slide
 
 
 def curve(ax, lags, q, color, label=None, lw=fs.LW, ls="-", shade=BAND_ALPHA):
@@ -98,6 +102,67 @@ def alpha_figure(r, path):
     plt.close(fig)
 
 
+def regimes_figure(r, path):
+    """For the slides: (a) alpha* of the four objects, dashed their H over the window of H; (b) the four terms of -ln alpha*_flight (topology, dynamics, composition,
+    breaks; the composition term labelled "coupling") over -ln alpha*_flight, its three regimes of lag shaded: breaks, topology + intermittency, topology alone."""
+    lags = np.array(r["chain"]["lags"])
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.2, 1.7), gridspec_kw={"wspace": 0.28})
+    edges = (lags[0], *REGIMES, lags[-1])
+    colors = (BREAKS, OBJ["clock"][0], OBJ["route"][0])
+    names = ("breaks", "topology +\nintermittency", "topology")
+    for ax in (a, b):
+        for x, color in zip(REGIMES, (BREAKS, OBJ["route"][0])):
+            ax.axvline(x, color=color, lw=1.0, alpha=0.7)
+    for lo, hi, color, name, ha in zip(edges[:-1], edges[1:], colors, names, ("center", "left", "center")):
+        b.axvspan(lo, hi, color=color, alpha=REGIME_ALPHA, lw=0)
+        b.annotate(name, (np.sqrt(lo * hi) if ha == "center" else lo, 1.0), xycoords=("data", "axes fraction"), xytext=(0, 3),
+                   textcoords="offset points", ha=ha, va="bottom", color=color, fontsize=plt.rcParams["font.size"] - 1, fontweight="bold")
+    terms = (("topology", OBJ["route"][0], "topology", "-"), ("dynamics", OBJ["clock"][0], "intermittency", "-"),
+             ("breaks", BREAKS, "breaks", "-"), ("composition", "#000000", "coupling", "--"))
+    at_guide(a)
+    at_guide(a, 0.5)
+    w = r["window"]
+    for k in MAIN:
+        color, label = OBJ[k]
+        curve(a, lags, r["chain"]["alpha"][k], color, label)
+        a.hlines(w["H"][k]["value"], w["start"], w["end"], color=color, lw=0.8, ls=fs.FIT_DASH)
+    a.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.25, 1.03), xlabel=AXIS_TAU)
+    lag_axis(a, lags)
+    a.legend(frameon=False, loc="lower left")
+    for k, color, label, ls in terms:
+        curve(b, lags, r[f"{'gap' if k == 'composition' else k}_share"], color, label, ls=ls)
+    b.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 0.93))
+    at_guide(b, 0.0)
+    at_guide(b, 1.0)
+    b.set(ylabel=r"term / $(-\ln\alpha^*_\mathrm{flight})$", xlabel=AXIS_TAU, ylim=(-0.05, 1.05))
+    lag_axis(b, lags)
+    fs.letter(a, "a", y=1.1)
+    fs.letter(b, "b", y=1.1)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def product_figure(r, path):
+    """alpha* of route + clock against the product alpha*_route alpha*_clock; dotted, the same two from the H fitted on the
+    chained MSD* over the window of H."""
+    lags = np.array(r["chain"]["lags"])
+    fig, ax = plt.subplots(figsize=(fs.TEXT_WIDTH_IN * 0.5, 2.5))
+    c, w = r["clock"], r["window"]
+    h = {k: w["H"][k]["value"] for k in ("route_clock", "route", "clock")}
+    at_guide(ax, 0.5)
+    curve(ax, lags, c["route_clock"], OBJ["route_clock"][0], "route + clock")
+    curve(ax, lags, c["product"], "#000000", r"$\alpha^*_\mathrm{route}\,\alpha^*_\mathrm{clock}$", ls="--", lw=1.0)
+    ax.hlines(h["route_clock"], w["start"], w["end"], color=OBJ["route_clock"][0], lw=0.9, ls=":",
+              label=rf"$H_\mathrm{{route+clock}}={h['route_clock']:.2f}$")
+    ax.hlines(h["route"] * h["clock"], w["start"], w["end"], color="#000000", lw=0.9, ls=":",
+              label=rf"$H_\mathrm{{route}}\,H_\mathrm{{clock}}={h['route'] * h['clock']:.2f}$")
+    ax.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.25, 1.03), xlabel=AXIS_TAU)
+    lag_axis(ax, lags)
+    ax.legend(frameon=False, loc="lower left")
+    fig.savefig(path)
+    plt.close(fig)
+
+
 def stasis_figure(r, path):
     """alpha* of route + clock (chords), stasis + jump and the flight."""
     lags = np.array(r["chain"]["lags"])
@@ -136,9 +201,77 @@ def zeta_figure(r, path):
     plt.close(fig)
 
 
-def collapse_figure(r, path):
-    """One panel per object: the densities of log10(|d|/v) - H_object log10(tau) at the four lags of the histograms."""
-    fig, axes = plt.subplots(1, len(MAIN), figsize=(fs.TEXT_WIDTH_IN, 2.4), sharey=True, gridspec_kw={"wspace": 0.12})
+def moments_slide_figure(r, path):
+    """For the slides: (a) zeta(q) of the four objects, dashed the line q zeta(2)/2; (b) zeta(q) - q zeta(2)/2 in percent of
+    q zeta(2)/2."""
+    z, q = r["zeta"], np.array(r["q"])
+    fig, (a, b) = plt.subplots(1, 2, figsize=(SLIDE_WIDTH_IN, 2.4), gridspec_kw={"wspace": 0.38})
+    for k in MAIN:
+        color, label = OBJ[k]
+        zz, d = z["zeta"][k], z["dev"][k]
+        a.fill_between(q, *zz["band"], color=color, alpha=BAND_ALPHA, lw=0)
+        a.plot(q, zz["value"], color=color, lw=fs.LW, marker="o", ms=2.5, label=label)
+        a.plot(q, q * z["H"][k]["value"], color=color, lw=0.8, ls=fs.FIT_DASH)
+        line = 100 / (q * z["H"][k]["value"])
+        b.fill_between(q, *(np.array(d["band"]) * line), color=color, alpha=BAND_ALPHA, lw=0)
+        b.plot(q, np.array(d["value"]) * line, color=color, lw=fs.LW, marker="o", ms=2.5)
+    a.set(xlabel="$q$", ylabel=r"$\zeta(q)$")
+    a.set_title("dashed: $q\\,\\zeta(2)/2$", fontsize=plt.rcParams["font.size"])
+    a.legend(frameon=False, loc="lower right", fontsize=plt.rcParams["font.size"] - 1)
+    at_guide(b, 0.0)
+    b.set(xlabel="$q$", ylabel=r"$\dfrac{\zeta(q)-q\,\zeta(2)/2}{q\,\zeta(2)/2}$ (%)")
+    b.set_title("$=0$ if self-similar", fontsize=plt.rcParams["font.size"])
+    fs.letter(a, "a")
+    fs.letter(b, "b")
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def flatness_slide_figure(r, path):
+    """For the slides: the flatness F(tau) = S_4 / S_2^2 of the four objects, with the guides at 1 (all steps of one size)
+    and 2 (Gaussian walk in the plane)."""
+    z = r["zeta"]
+    lags = np.array(z["lags"])
+    fig, ax = plt.subplots(figsize=(SLIDE_WIDTH_IN * 0.62, 2.45))
+    for k in MAIN:
+        color, label = OBJ[k]
+        curve(ax, lags, z["flatness"][k], color, label)
+    for y, name in ((1, "$F=1$: all $|\\Delta r|/v$ equal"), (2, "Gaussian walk")):
+        at_guide(ax, y)
+        ax.text(lags[-1], y, name, ha="right", va="bottom", color="#888888", fontsize=plt.rcParams["font.size"] - 1)
+    ax.set(xscale="log", xlim=(lags[0], lags[-1]), xlabel=AXIS_TAU, ylabel=r"$F(\tau)=S_4/S_2^{\,2}$")
+    ax.legend(frameon=False, loc="center left", fontsize=plt.rcParams["font.size"] - 1)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def sq_slide_figure(r, path, shown=(1.0, 2.0, 3.0, 4.0)):
+    """For the slides: S_q(tau) / S_q(first lag) of the flight for the `shown` q, with the least-squares lines of slope zeta(q)."""
+    z, q = r["zeta"], np.array(r["q"])
+    lags = np.array(z["lags"])
+    x = np.log10(lags)
+    fig, ax = plt.subplots(figsize=(SLIDE_WIDTH_IN * 0.6, 2.6))
+    shades = plt.cm.viridis(np.linspace(0.05, 0.8, len(shown)))
+    for qq, color in zip(shown, shades):
+        i = list(q).index(qq)
+        s = np.array(z["s"]["flight"]["value"][i])
+        y = np.log10(s / s[0])
+        slope = z["zeta"]["flight"]["value"][i]
+        ax.plot(lags, 10 ** y, "o", color=color, ms=2.5, label=rf"$q={qq:g}$")
+        ax.plot(lags, 10 ** (y.mean() + slope * (x - x.mean())), color=color, lw=0.8, ls=fs.FIT_DASH)
+        ax.text(lags[-1] * 1.25, 10 ** y[-1], rf"$\zeta({qq:g})={slope:.2f}$", color=color, va="center", fontsize=plt.rcParams["font.size"] - 1)
+    ax.set(xscale="log", yscale="log", xlim=(lags[0] * 0.8, lags[-1] * 12), xlabel=AXIS_TAU,
+           ylabel=rf"$S_q(\tau)\,/\,S_q({lags[0]}\,\mathrm{{s}})$")
+    ax.set_title("flight; dashed: least squares", fontsize=plt.rcParams["font.size"])
+    ax.legend(frameon=False, loc="upper left", fontsize=plt.rcParams["font.size"] - 1)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def collapse_figure(r, path, size=(fs.TEXT_WIDTH_IN, 2.4)):
+    """One panel per object: the densities of log10(|d|/v) - H_object log10(tau) at the four lags of the histograms, on a
+    figure of `size` inches."""
+    fig, axes = plt.subplots(1, len(MAIN), figsize=size, sharey=True, gridspec_kw={"wspace": 0.12})
     shades = plt.cm.viridis(np.linspace(0.05, 0.85, len(r["collapse"]["flight"]["taus"])))
     x = np.array(r["collapse"]["flight"]["x"])
     seen = np.any([np.max(c["density"], axis=0) > 1e-3 for c in r["collapse"].values()], axis=0)
@@ -147,11 +280,12 @@ def collapse_figure(r, path):
         for d, t, color in zip(c["density"], c["taus"], shades):
             ax.plot(c["x"], np.maximum(d, 1e-4), color=color, lw=1.0, label=f"{t} s")
         ax.set(yscale="log", ylim=(1e-3, 8), xlim=(x[seen].min(), x[seen].max()))
-        ax.set_title(f"{letter}  {OBJ[k][1]}", loc="left", fontsize=plt.rcParams["font.size"])
+        ax.set_title(f"{letter}  {OBJ[k][1]}", loc="left", fontsize=plt.rcParams["font.size"] - 1)
         ax.text(0.96, 0.95, f"$H={c['H']:.2f}$", transform=ax.transAxes, ha="right", va="top")
-    fig.supxlabel(r"$\log_{10}(|\Delta|/v)-H\,\log_{10}\tau$", fontsize=plt.rcParams["font.size"], y=-0.04)
+    fig.supxlabel(r"$\log_{10}(|\Delta|/v)-H\,\log_{10}\tau$", fontsize=plt.rcParams["font.size"], y=-0.1)
     axes[0].set(ylabel="density")
-    axes[0].legend(frameon=False, loc="lower left", fontsize=plt.rcParams["font.size"] - 1)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=len(MAIN), frameon=False, bbox_to_anchor=(0.5, 1.14),
+               handlelength=1.5, columnspacing=1.2)
     fig.savefig(path)
     plt.close(fig)
 
@@ -184,9 +318,15 @@ def main():
     r = json.loads(args.json.read_text())
     args.out.mkdir(parents=True, exist_ok=True)
     alpha_figure(r, args.out / "decomposition_alpha.pdf")
+    regimes_figure(r, args.out / "decomposition_regimes.pdf")
+    product_figure(r, args.out / "decomposition_product.pdf")
     stasis_figure(r, args.out / "decomposition_stasis.pdf")
     zeta_figure(r, args.out / "decomposition_zeta.pdf")
+    moments_slide_figure(r, args.out / "decomposition_moments_slide.pdf")
+    flatness_slide_figure(r, args.out / "decomposition_flatness_slide.pdf")
+    sq_slide_figure(r, args.out / "decomposition_sq_slide.pdf")
     collapse_figure(r, args.out / "decomposition_collapse.pdf")
+    collapse_figure(r, args.out / "decomposition_collapse_slide.pdf", size=(4.6, 1.8))
     if "opening" in r:
         opening_figure(r, args.out / "decomposition_opening.pdf")
     print(f"figures in {args.out}")

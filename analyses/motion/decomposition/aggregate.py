@@ -271,8 +271,12 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
     product = route * clock  # h = alpha*_clock: the clock MSD goes as tau^(2 h), so its half-slope is h
     with np.errstate(invalid="ignore", divide="ignore"):  # alpha* <= 0 only on tiny test samples
         ln_flight, ln_rc, ln_route, ln_clock = np.log(flight), np.log(rc), np.log(route), np.log(clock)
-    zeta, _ = structure(Rc, cohort_s)
-    h_obj = zeta[:, :, list(sums.Q).index(2.0)] / 2
+    zeta, log_s = structure(Rc, cohort_s)
+    zlags = LAGS[:log_s.shape[-1]]
+    zwin = (zlags >= H_START_S) & (zlags <= cohort_s)
+    s_q = 10 ** log_s[..., zwin]  # (rows, objects, q, lags of the fit of zeta)
+    q_index = list(sums.Q).index
+    h_obj = zeta[:, :, q_index(2.0)] / 2
     dev = zeta - np.array(sums.Q) * h_obj[:, :, None]
 
     by = lambda x, axis: {k: twoway.quote(np.take(x, o[k], axis=axis)) for k in OBJECTS}  # a quote per object
@@ -301,6 +305,8 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
                   "clock_term": twoway.quote((1 - clock) * route / flight), "product_term": twoway.quote((product - rc) / flight)},
         # -ln alpha_flight = -ln alpha_route - ln h + (ln alpha_route + ln h - ln alpha_rc) + (ln alpha_rc - ln alpha_flight):
         # topology, dynamics, composition gap and breaks, in the log where the product rule adds; the four shares sum to one
+        "terms": {"flight": twoway.quote(-ln_flight), "topology": twoway.quote(-ln_route), "dynamics": twoway.quote(-ln_clock),
+                  "composition": twoway.quote(ln_route + ln_clock - ln_rc), "breaks": twoway.quote(ln_rc - ln_flight)},
         "topology_share": twoway.quote(ln_route / ln_flight),
         "dynamics_share": twoway.quote(ln_clock / ln_flight),
         "gap_share": twoway.quote((ln_rc - ln_route - ln_clock) / ln_flight),
@@ -308,7 +314,8 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
         # the dynamics share of an additive split of 1 - alpha_flight, which depends on the order of the steps
         "additive_dynamics": {"route_first": twoway.quote((route - rc) / (1 - flight)),
                               "clock_first": twoway.quote((1 - clock) / (1 - flight))},
-        "zeta": {"lags": LAGS[(LAGS >= H_START_S) & (LAGS <= cohort_s)].tolist(), "zeta": by(zeta, 1), "H": by(h_obj, 1), "dev": by(dev, 1)},
+        "zeta": {"lags": zlags[zwin].tolist(), "zeta": by(zeta, 1), "H": by(h_obj, 1), "dev": by(dev, 1), "s": by(s_q, 1),
+                 "flatness": by(s_q[:, :, q_index(4.0)] / s_q[:, :, q_index(2.0)] ** 2, 1)},
         "collapse": {k: collapse(hist[o[k]], h_obj[0, o[k]]) for k in MAIN},
     }
     if opening is not None:
