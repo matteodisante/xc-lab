@@ -22,7 +22,7 @@ from analyses.motion import figstyle as fs
 from analyses.motion.against import dimension, geometry, gyration
 from analyses.motion.crests import boxdim
 from analyses.motion.crests import crest_geometry as cg
-from analyses.motion.decomposition import twoway
+from analyses.motion.decomposition import run_objects, twoway
 from analyses.motion.decomposition.figures import BAND_ALPHA, OBJ, at_guide
 from analyses.motion.decomposition.macros import count, est, num
 
@@ -98,10 +98,20 @@ def geometry_figure(r, out):
     save(fig, out, "against_geometry")
 
 
-def geometry_slide_figure(r, out):
-    """against_geometry_slide: panels a-c of against_geometry (both ranges pooled) with s and u in km, for the slides."""
+def piece_speeds():
+    """v = L / T of the pieces with at least one glide (the pieces of the routes), from the chunks of decomposition/run_objects.py."""
+    v = []
+    for f in sorted((run_objects.CACHE / run_objects.NAME).glob("chunk_*.npz")):
+        z = np.load(f)
+        v.append(z["v"][z["n_glides"] >= 1])
+    return np.concatenate(v)
+
+
+def geometry_slide_figure(r, out, v):
+    """against_geometry_slide: panels a-c of against_geometry (both ranges pooled) with s and u in km, for the slides; on top the lag
+    tau = s / v of a piece at the speed v (m/s)."""
     fs.apply()
-    fig, axes = plt.subplots(1, 3, figsize=(5.7, 1.9), gridspec_kw=dict(wspace=0.4))
+    fig, axes = plt.subplots(1, 3, figsize=(6.6, 1.7), gridspec_kw=dict(wspace=0.4))
     P = r["sets"]["pooled"]
     km = np.array(P["s_m"]) / 1000
     for ax, key, ylabel, x in ((axes[0], "alpha", r"$\alpha^*(s)$", "$s$ (km)"), (axes[1], "cos", r"$C(u)$", "$u$ (km)")):
@@ -115,7 +125,9 @@ def geometry_slide_figure(r, out):
     curve(axes[2], km, P["share"], "#7A7A7A")
     axes[2].set(xscale="log", xlabel="$s$ (km)", ylabel="share explained", xlim=(km[0], km[-1]), ylim=(0, 2))
     for ax, letter in zip(axes, "abc"):
-        fs.letter(ax, letter)
+        top = ax.secondary_xaxis("top", functions=(lambda x: x * 1000 / v, lambda t: t * v / 1000))
+        top.set_xlabel(r"$\tau=s/\tilde v$ (s)")
+        fs.letter(ax, letter, y=1.32)
     save(fig, out, "against_geometry_slide")
 
 
@@ -252,10 +264,12 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     (STORY / "figures").mkdir(exist_ok=True)
     geometry_figure(r, args.out)
-    geometry_slide_figure(r, args.out)
+    v = piece_speeds()
+    geometry_slide_figure(r, args.out, float(np.median(v)))
     dimension_figure(r, args.out)
     gyration_figure(r, args.out)
     m = macros(r)
+    m.update(SpeedMedian=num(np.median(v), 1), SpeedTen=num(np.percentile(v, 10), 1), SpeedNinety=num(np.percentile(v, 90), 1))
     (STORY / "generated").mkdir(exist_ok=True)
     (STORY / "generated" / "against_macros.tex").write_text("".join(f"\\newcommand{{\\ag{k}}}{{{v}}}\n" for k, v in sorted(m.items())))
     print(f"{len(m)} macros, 4 figures in {STORY}")
