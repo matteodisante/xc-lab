@@ -1,5 +1,5 @@
 """The figures and macros of the section "Flights against crests: geometry" from out/against.json (run_against.py):
-story/figures/against_{geometry,dimension,gyration}.pdf and story/generated/against_macros.tex (prefix ag, names of letters only).
+story/figures/against_{geometry,geometry_slide,dimension,gyration}.pdf and story/generated/against_macros.tex (prefix ag, names of letters only).
 
     uv run python -m analyses.motion.against.against_figures [--json PATH] [--out DIR]
 
@@ -96,6 +96,27 @@ def geometry_figure(r, out):
     for ax, letter in zip(axes.ravel(), "abcdef"):
         fs.letter(ax, letter)
     save(fig, out, "against_geometry")
+
+
+def geometry_slide_figure(r, out):
+    """against_geometry_slide: panels a-c of against_geometry (both ranges pooled) with s and u in km, for the slides."""
+    fs.apply()
+    fig, axes = plt.subplots(1, 3, figsize=(5.7, 1.9), gridspec_kw=dict(wspace=0.4))
+    P = r["sets"]["pooled"]
+    km = np.array(P["s_m"]) / 1000
+    for ax, key, ylabel, x in ((axes[0], "alpha", r"$\alpha^*(s)$", "$s$ (km)"), (axes[1], "cos", r"$C(u)$", "$u$ (km)")):
+        if key == "alpha":
+            at_guide(ax)
+        curve(ax, km, P["routes"][key], ROUTE, "routes")
+        curve(ax, km, P["crests"][key], CREST, "crest paths")
+        ax.set(xscale="log", xlabel=x, ylabel=ylabel, xlim=(km[0], km[-1]))
+    axes[0].legend(frameon=False, loc="lower left")
+    at_guide(axes[2])
+    curve(axes[2], km, P["share"], "#7A7A7A")
+    axes[2].set(xscale="log", xlabel="$s$ (km)", ylabel="share explained", xlim=(km[0], km[-1]), ylim=(0, 2))
+    for ax, letter in zip(axes, "abc"):
+        fs.letter(ax, letter)
+    save(fig, out, "against_geometry_slide")
 
 
 def dimension_figure(r, out):
@@ -231,12 +252,13 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     (STORY / "figures").mkdir(exist_ok=True)
     geometry_figure(r, args.out)
+    geometry_slide_figure(r, args.out)
     dimension_figure(r, args.out)
     gyration_figure(r, args.out)
     m = macros(r)
     (STORY / "generated").mkdir(exist_ok=True)
     (STORY / "generated" / "against_macros.tex").write_text("".join(f"\\newcommand{{\\ag{k}}}{{{v}}}\n" for k, v in sorted(m.items())))
-    print(f"{len(m)} macros, 3 figures in {STORY}")
+    print(f"{len(m)} macros, 4 figures in {STORY}")
 
 
 if __name__ == "__main__":
