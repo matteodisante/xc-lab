@@ -1,9 +1,9 @@
-"""The figures, macros and tables of the section "Crests" of the note: story/figures/crests_{map,lengths,geometry}.pdf,
+"""The figures, macros and tables of the section "Crests" of the note: story/figures/crests_{map,map_slide,mask_slide,lengths,geometry}.pdf,
 story/generated/crests_macros.tex (prefix cr), crests_table.tex and crests_osmtest_table.tex.
 
     uv run python -m analyses.motion.crests.crest_figures
 
-Reads the folders of divides.network_folder() (counts_*.json) and crest_paths.paths_folder() (paths_*.json, whole_*.json,
+Reads the folders of divides.network_folder() (counts_*.json, mask_*.npz) and crest_paths.paths_folder() (paths_*.json, whole_*.json,
 paths_*.npz), out/geometry.json (crest_geometry.py), out/test/divides_<window>.json (divides_osm.py) and the lengths of the
 strokes tried first (STROKES, STROKES_WHOLE: caches of the code that was dropped).
 """
@@ -21,7 +21,7 @@ from matplotlib.collections import LineCollection
 from analyses.motion import figstyle as fs
 from analyses.motion.crests import crest_geometry as cg
 from analyses.motion.crests import crest_paths as cp
-from analyses.motion.crests import dem_resolution, divides, divides_osm, ridges, run_paths
+from analyses.motion.crests import dem_resolution, divides, divides_osm, geo, mountains, ridges, run_paths
 from analyses.motion.decomposition.figures import BAND_ALPHA, at_guide, curve
 from analyses.motion.decomposition.macros import count, est, num, percent
 
@@ -54,13 +54,15 @@ def inputs():
     return dict(counts={r: read(net, f"counts_{r}.json") for r in REGIONS}, paths={r: read(paths, f"paths_{r}.json") for r in REGIONS},
                 whole={r: read(paths, f"whole_{r}.json") for r in REGIONS}, geometry=json.loads((cg.OUT / "geometry.json").read_text()),
                 strokes={r: read(STROKES, f"paths_{r}.json") for r in REGIONS}, strokes_whole={r: read(STROKES_WHOLE, f"paths_{r}.json") for r in REGIONS},
-                windows={w: json.loads((divides_osm.OUT / f"divides_{w}.json").read_text()) for w in dem_resolution.WINDOWS})
+                windows={w: json.loads((divides_osm.OUT / f"divides_{w}.json").read_text()) for w in dem_resolution.WINDOWS},
+                masks={r: dict(np.load(net / f"mask_{r}.npz")) for r in REGIONS})
 
 
 # --- figures --------------------------------------------------------------------------------------------------
 
-def map_figure(d, path):
-    fig = plt.figure(figsize=(6.6, 3.9))
+def map_figure(d, path, osm=True, size=(6.6, 3.9)):
+    """The crest paths coloured by length, with the OSM crests over them if `osm`."""
+    fig = plt.figure(figsize=size)
     gs = fig.add_gridspec(2, 2, width_ratios=[275, 425], height_ratios=[200, 195], wspace=0.04, hspace=0.12)
     axes = {"alps": fig.add_subplot(gs[:, 0]), "pyrenees": fig.add_subplot(gs[0, 1])}
     cax = fig.add_subplot(gs[1, 1])
@@ -71,8 +73,9 @@ def map_figure(d, path):
         lines = [p[::MAP_STEP] / 1000 for p in paths]
         lc = LineCollection(lines, array=np.log10(z["length"] / 1000), cmap="viridis", norm=norm, linewidths=0.35, rasterized=True)
         ax.add_collection(lc)
-        osm, _ = divides_osm.osm_crests(r, divides_osm.boxes()[r][1])
-        ax.plot(*(osm[::5] / 1000).T, ".", color=OSM_COLOR, ms=0.5, mew=0, rasterized=True)
+        if osm:
+            pts, _ = divides_osm.osm_crests(r, divides_osm.boxes()[r][1])
+            ax.plot(*(pts[::5] / 1000).T, ".", color=OSM_COLOR, ms=0.5, mew=0, rasterized=True)
         x0, y0, x1, y1 = (v / 1000 for v in divides_osm.boxes()[r][1])
         ax.set(xlim=(x0, x1), ylim=(y0, y1), aspect="equal", xticks=[], yticks=[])
         ax.set_title(NAME[r], loc="left", fontsize=plt.rcParams["font.size"])
@@ -80,8 +83,35 @@ def map_figure(d, path):
     bar = fig.colorbar(lc, ax=cax, orientation="horizontal", fraction=0.5, pad=0.0, ticks=np.log10([1, 2, 5, 10, 20, 40]))
     bar.ax.set_xticklabels(["1", "2", "5", "10", "20", "40"])
     bar.set_label("length of the path (km)")
-    cax.plot([], [], ".", color=OSM_COLOR, ms=3, label="OSM ridge, arete")
-    cax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 1.0))
+    if osm:
+        cax.plot([], [], ".", color=OSM_COLOR, ms=3, label="OSM ridge, arete")
+        cax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 1.0))
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+
+
+def mask_figure(d, path, size=(4.2, 2.5)):
+    """The mountain area of each range (UNEP-WCMC classes on 1 km cells) over the DEM of its departments."""
+    fig = plt.figure(figsize=size)
+    gs = fig.add_gridspec(2, 2, width_ratios=[275, 425], height_ratios=[200, 195], wspace=0.04, hspace=0.12)
+    axes = {"alps": fig.add_subplot(gs[:, 0]), "pyrenees": fig.add_subplot(gs[0, 1])}
+    lax = fig.add_subplot(gs[1, 1])
+    lax.axis("off")
+    for r, ax in axes.items():
+        m = d["masks"][r]
+        ny, nx = m["mask"].shape
+        left, top, cell = (float(m[k]) / 1000 for k in ("left", "top", "cell"))
+        img = np.zeros((ny, nx, 4))
+        img[np.asarray(m["data"], float) > 0] = matplotlib.colors.to_rgba("0.85")
+        img[m["mask"]] = matplotlib.colors.to_rgba(fs.REGION_COLOR[r])
+        ax.imshow(img, extent=(left, left + nx * cell, top - ny * cell, top), interpolation="nearest")
+        ax.set(aspect="equal", xticks=[], yticks=[])
+        ax.set_title(NAME[r], loc="left", fontsize=plt.rcParams["font.size"])
+        ax.spines[:].set_visible(False)
+    lax.fill([], [], color="0.85", label="DEM of the departments")
+    for r in REGIONS:
+        lax.fill([], [], color=fs.REGION_COLOR[r], label=f"mountain area, {NAME[r]}")
+    lax.legend(frameon=False, loc="center left")
     fig.savefig(path, dpi=300)
     plt.close(fig)
 
@@ -163,10 +193,15 @@ def macros(d):
              DClasses=", ".join(f"{k / 1000:g}" for k in cg.D_CLASSES_M[:-1]) + f" and {cg.D_CLASSES_M[-1] / 1000:g}",
              CellM=f"{ridges.CELL:g}", OsmBufM=f"{divides_osm.BUF_M:g}", OsmMinCrestKm=f"{divides_osm.MIN_CREST_M / 1000:g}", OsmMinCoverM=f"{divides_osm.MIN_COVER_M:g}",
              GainHundred=num(cp.spline_gain(100.0), 2), HalfGainM=count(round(float(np.interp(0.5, [cp.spline_gain(w) for w in GAIN_GRID], GAIN_GRID)), -1)),
+             MtZHigh=count(mountains.Z_HIGH), MtZMid=count(mountains.Z_MID), MtZLow=count(mountains.Z_LOW), MtZFoot=count(mountains.Z_FOOT),
+             MtSlopeMid=f"{mountains.SLOPE_MID:g}", MtSlopeLow=f"{mountains.SLOPE_LOW:g}", MtLer=count(mountains.LER),
+             MtRadiusKm=f"{mountains.RADIUS * mountains.BLOCK_M / 1000:g}", MtBasinKm=count(mountains.BASIN_KM2), MtMinValid=percent(mountains.MIN_VALID), MtBlockCells=count(mountains.BLOCK),
              PaperDdKm=count(PAPER_DD_KM), PaperHrM=count(PAPER_HR_M), BoxShifts=count(cg.boxdim.N_OFFSETS), BoxRatio=count(cg.boxdim.EPS_OVER_LEN))
     for r in REGIONS:
         n, cc, pp, x, w, st, sw = NAME[r], c[r], p[r], g[r], d["whole"][r], d["strokes"][r], d["strokes_whole"][r]
         sel, o = cc["segment_selection"], pp["osm"]
+        m.update({f"MaskAreaKm{n}": count(int(d["masks"][r]["mask"].sum() * float(d["masks"][r]["cell"]) ** 2 / 1e6)),
+                  f"Departments{n}": ", ".join(geo.REGIONS[r])})
         m.update({f"Segments{n}": count(cc["segments"]), f"Selected{n}": count(sel["segments"]), f"SelectedKm{n}": count(sel["km"]),
                   f"DivideKm{n}": count(cc["divide_km"]), f"EdgeSegments{n}": count(sel["edge_segments"]),
                   f"EdgeSegmentShare{n}": percent(sel["edge_segment_share"], 2),
@@ -251,6 +286,8 @@ def main():
     fs.apply(8)
     FIGURES.mkdir(exist_ok=True)
     map_figure(d, FIGURES / "crests_map.pdf")
+    map_figure(d, FIGURES / "crests_map_slide.pdf", osm=False, size=(4.2, 2.5))
+    mask_figure(d, FIGURES / "crests_mask_slide.pdf")
     lengths_figure(d, FIGURES / "crests_lengths.pdf")
     geometry_figure(d, FIGURES / "crests_geometry.pdf")
     m = macros(d)
@@ -259,7 +296,7 @@ def main():
     (GENERATED / "crests_macros.tex").write_text("".join(f"\\newcommand{{\\cr{k}}}{{{v}}}\n" for k, v in sorted(m.items())))
     (GENERATED / "crests_table.tex").write_text(table(m))
     (GENERATED / "crests_osmtest_table.tex").write_text(osm_table(d))
-    print(f"{len(m)} macros, 3 figures and 2 tables in {FIGURES.parent}")
+    print(f"{len(m)} macros, 5 figures and 2 tables in {FIGURES.parent}")
 
 
 if __name__ == "__main__":
