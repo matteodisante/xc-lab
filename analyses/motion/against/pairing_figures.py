@@ -57,12 +57,12 @@ def pairing_figure(p):
     curve(a, x, D["null"]["cdf"], NULL, "null routes")
     for m in D["paired"]["within"]:
         a.axvline(float(m), color=fs.GUIDE, lw=0.6, zorder=0)
-    a.set(xscale="log", xlabel=r"$|d|$ (m)", ylabel=r"share of the route with distance $<|d|$", xlim=(20, 5000), ylim=(0, 1))
+    a.set(xscale="log", xlabel=r"$|d|$ (m)", title=r"share of the route with distance $<|d|$", xlim=(20, 5000), ylim=(0, 1))
     a.legend(frameon=False, loc="lower right")
     H = p["holds"]
     for k, color, label in (("paired", ROUTE, "routes"), ("null", NULL, "null routes")):
         curve(b, np.array(H[k]["edges"]), H[k]["survival"], color, label)
-    b.set(xscale="log", yscale="log", xlabel=r"hold $\ell$ (m)", ylabel=r"share of the holds longer than $\ell$", xlim=(200, 1e5), ylim=(1e-3, 1))
+    b.set(xscale="log", yscale="log", xlabel=r"hold $\ell$ (m)", title=r"share of the holds longer than $\ell$", xlim=(200, 1e5), ylim=(1e-3, 1))
     b.legend(frameon=False, loc="lower left")
     e = np.array(p["pull"]["edges"])
     centre = np.r_[50.0, np.sqrt(e[1:-2] * e[2:-1]), 7000.0]  # m; the bins at the ends are drawn at 50 m and 7 km
@@ -72,23 +72,23 @@ def pairing_figure(p):
             c.fill_between(centre, *q["band"], color=color, alpha=BAND_ALPHA, lw=0)
         c.plot(centre, q["value"], color=color, ls=ls, lw=fs.LW, marker="o", ms=2.5, label=label)
     at_guide(c, 0.0)
-    c.set(xscale="log", xlabel=r"$|d(s)|$ (m)", ylabel=rf"$E[\Delta|d|]$ over {p['params']['pull_ds_m'] / 1000:g} km (m)")
+    c.set(xscale="log", xlabel=r"$|d(s)|$ (m)", title=rf"$E[\Delta|d|]$ over {p['params']['pull_ds_m'] / 1000:g} km (m)")
     c.legend(frameon=False, loc="upper right")
     q = p["pull"]["diff"]
     d.fill_between(centre, *q["band"], color=ROUTE, alpha=BAND_ALPHA, lw=0)
     d.plot(centre, q["value"], color=ROUTE, lw=fs.LW, marker="o", ms=2.5)
     at_guide(d, 0.0)
-    d.set(xscale="log", xlabel=r"$|d(s)|$ (m)", ylabel="routes minus null routes (m)")
+    d.set(xscale="log", xlabel=r"$|d(s)|$ (m)", title="routes minus null routes (m)")
     h = p["heading"]
     for k, color, label in (("parallel_real", ROUTE, "routes"), ("parallel_null", NULL, "null routes")):
         f.fill_between(centre, *h[k]["band"], color=color, alpha=BAND_ALPHA, lw=0)
         f.plot(centre, h[k]["value"], color=color, lw=fs.LW, marker="o", ms=2.5, label=label)
-    f.set(xscale="log", xlabel=r"$|d|$ (m)", ylabel=rf"share of steps with $|\cos\varphi|<{h['parallel_cos']:g}$", ylim=(0, None))
+    f.set(xscale="log", xlabel=r"$|d|$ (m)", title=rf"share of steps with $|\cos\varphi|<{h['parallel_cos']:g}$", ylim=(0, None))
     f.legend(frameon=False, loc="upper right")
     g.fill_between(centre, *h["diff"]["band"], color=ROUTE, alpha=BAND_ALPHA, lw=0)
     g.plot(centre, h["diff"]["value"], color=ROUTE, lw=fs.LW, marker="o", ms=2.5)
     at_guide(g, 0.0)
-    g.set(xscale="log", xlabel=r"$|d|$ (m)", ylabel=r"$\langle\cos\varphi\rangle$, routes minus null routes")
+    g.set(xscale="log", xlabel=r"$|d|$ (m)", title=r"$\langle\cos\varphi\rangle$, routes minus null routes")
     for ax, letter in zip(axes.ravel(), "abcdef"):
         fs.letter(ax, letter)
     save(fig, "against_pairing")

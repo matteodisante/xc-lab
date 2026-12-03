@@ -1,4 +1,4 @@
-"""The figures, macros and tables of the section "Crests" of the note: story/figures/crests_{map,map_slide,mask_slide,lengths,geometry}.pdf,
+"""The figures, macros and tables of the section "Crests" of the note: story/figures/crests_{map,map_slide,zoom_slide,mask_slide,lengths,geometry}.pdf,
 story/generated/crests_macros.tex (prefix cr), crests_table.tex and crests_osmtest_table.tex.
 
     uv run python -m analyses.motion.crests.crest_figures
@@ -17,6 +17,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection
+from matplotlib.patches import Rectangle
+from scipy.spatial import cKDTree
 
 from analyses.motion import figstyle as fs
 from analyses.motion.crests import crest_geometry as cg
@@ -39,7 +41,11 @@ STROKES = divides.CACHE / "bdalti25_stream0.5_dd3000_hr100_defl60_dir500_smooth1
 STROKES_WHOLE = divides.CACHE / "bdalti25_stream0.5_dd3000_hr100_defl75_dir500_smooth100_step10"
 PAPER_DD_KM, PAPER_HR_M = 5, 200  # the d_d cut and the anomalous relief of Scherler and Schwanghart (2020), quoted in the note
 GAIN_GRID = np.arange(100.0, 401.0, 10.0)  # wavelengths (m) between which the spline gain crosses 0.5
-MAP_STEP = 40  # points of a path (10 m) skipped between the vertices drawn on the map
+ELBOW_KM = 1.2  # the scale (km) where alpha*(s) and C(u) bend, marked in the geometry figure
+MAP_STEP = 40 # points of a path (10 m) skipped between the vertices drawn on the map
+ZOOM_COLORS = ["#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7", "#332288", "#882255"]  # Okabe-Ito and Tol, no yellow
+TOUCH_M = 30.0  # an end of a path this close to another path touches it
+CLOSE_M = 300.0  # paths this close avoid sharing a colour when the palette allows
 SETTINGS = {"base": "the constants of the note", "valley x0.5": r"stream threshold $\times0.5$", "valley x2": r"stream threshold $\times2$",
             "dd x0.5": r"$d_d$ minimum $\times0.5$", "dd x2": r"$d_d$ minimum $\times2$", "hr x0.5": r"HR minimum $\times0.5$",
             "hr x2": r"HR minimum $\times2$", "all divides": "every divide (no selection)"}
@@ -60,8 +66,9 @@ def inputs():
 
 # --- figures --------------------------------------------------------------------------------------------------
 
-def map_figure(d, path, osm=True, size=(6.6, 3.9)):
-    """The crest paths coloured by length, with the OSM crests over them if `osm`."""
+def map_figure(d, path, osm=True, size=(6.6, 3.9), box=None, raster=True):
+    """The crest paths coloured by length, with the OSM crests over them if `osm`, and the Lambert-93 `box` (m) on the Alps.
+    The paths and the OSM points are drawn as an image if `raster`, as vectors otherwise."""
     fig = plt.figure(figsize=size)
     gs = fig.add_gridspec(2, 2, width_ratios=[275, 425], height_ratios=[200, 195], wspace=0.04, hspace=0.12)
     axes = {"alps": fig.add_subplot(gs[:, 0]), "pyrenees": fig.add_subplot(gs[0, 1])}
@@ -71,15 +78,17 @@ def map_figure(d, path, osm=True, size=(6.6, 3.9)):
     for r, ax in axes.items():
         paths, z = cg.load(r)
         lines = [p[::MAP_STEP] / 1000 for p in paths]
-        lc = LineCollection(lines, array=np.log10(z["length"] / 1000), cmap="viridis", norm=norm, linewidths=0.35, rasterized=True)
+        lc = LineCollection(lines, array=np.log10(z["length"] / 1000), cmap="viridis", norm=norm, linewidths=0.35, rasterized=raster)
         ax.add_collection(lc)
         if osm:
             pts, _ = divides_osm.osm_crests(r, divides_osm.boxes()[r][1])
-            ax.plot(*(pts[::5] / 1000).T, ".", color=OSM_COLOR, ms=0.5, mew=0, rasterized=True)
+            ax.plot(*(pts[::5] / 1000).T, ".", color=OSM_COLOR, ms=0.5, mew=0, rasterized=raster)
         x0, y0, x1, y1 = (v / 1000 for v in divides_osm.boxes()[r][1])
         ax.set(xlim=(x0, x1), ylim=(y0, y1), aspect="equal", xticks=[], yticks=[])
         ax.set_title(NAME[r], loc="left", fontsize=plt.rcParams["font.size"])
         ax.spines[:].set_visible(False)
+        if box is not None and r == "alps":
+            ax.add_patch(Rectangle((box[0] / 1000, box[1] / 1000), (box[2] - box[0]) / 1000, (box[3] - box[1]) / 1000, fill=False, ec="black", lw=0.6))
     bar = fig.colorbar(lc, ax=cax, orientation="horizontal", fraction=0.5, pad=0.0, ticks=np.log10([1, 2, 5, 10, 20, 40]))
     bar.ax.set_xticklabels(["1", "2", "5", "10", "20", "40"])
     bar.set_label("length of the path (km)")
@@ -88,6 +97,41 @@ def map_figure(d, path, osm=True, size=(6.6, 3.9)):
         cax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 1.0))
     fig.savefig(path, dpi=300)
     plt.close(fig)
+
+
+def zoom_figure(path, window="alps1", size=(4.2, 3.0)):
+    """The crest paths that enter a DEM window, one colour per path (touching paths differ), over its hillshade."""
+    region, box = dem_resolution.WINDOWS[window]
+    x0, y0, x1, y1 = box
+    z, org = dem_resolution.read_dem(25.0, box)
+    paths = [p for p in cg.load(region)[0] if dem_resolution.inside(p, box).any()]
+    paths.sort(key=lambda p: -len(p))
+    inner = [p[dem_resolution.inside(p, box)] for p in paths]
+    trees = [cKDTree(q) for q in inner]
+    ends = [np.array([e for e in (p[0], p[-1]) if dem_resolution.inside(e[None], box)[0]]).reshape(-1, 2) for p in paths]
+    reach = lambda a, t, m: len(a) > 0 and (t.query(a)[0] <= m).any()
+    color = {}
+    for i in range(len(paths)):  # longest first, a colour not used by a touching path, if possible not by a close one
+        js = [j for j in color if reach(ends[i], trees[j], TOUCH_M) or reach(ends[j], trees[i], TOUCH_M)]
+        close = [j for j in color if j not in js and reach(inner[i][::10], trees[j], CLOSE_M)]
+        free = lambda used: [c for c in ZOOM_COLORS if c not in used]
+        use = [color[j] for j in js]
+        color[i] = next(iter(free(use + [color[j] for j in close])), None) or next(iter(free(use)), None) or min(ZOOM_COLORS, key=use.count)
+    fig, ax = plt.subplots(figsize=size)
+    h = dem_resolution.hillshade(z, 25.0)
+    ax.imshow(h, cmap="gray", vmin=0, vmax=1.2, alpha=0.55, interpolation="bilinear",
+              extent=((org[0] - 12.5) / 1000, (org[0] + 25.0 * z.shape[1] - 12.5) / 1000, (org[1] - 25.0 * z.shape[0] + 12.5) / 1000, (org[1] + 12.5) / 1000))
+    for i, p in enumerate(paths):
+        ax.plot(*(p / 1000).T, color=color[i], lw=0.7, solid_capstyle="round")
+    e = np.concatenate(ends) / 1000
+    ax.plot(*e.T, "o", mfc="white", mec="0.15", ms=2.2, mew=0.5, ls="")
+    ax.plot([x0 / 1000, x0 / 1000 + 5], [y0 / 1000 - 0.8] * 2, color="black", lw=1.5, solid_capstyle="butt", clip_on=False)  # scale bar, below the map
+    ax.text(x0 / 1000 + 5.4, y0 / 1000 - 0.8, "5 km", ha="left", va="center")
+    ax.set(xlim=(x0 / 1000, x1 / 1000), ylim=(y0 / 1000, y1 / 1000), aspect="equal", xticks=[], yticks=[])
+    ax.spines[:].set_visible(False)
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+    print(f"zoom {window}: {len(paths)} paths, {len(e)} ends, {len(set(color.values()))} colours")
 
 
 def mask_figure(d, path, size=(4.2, 2.5)):
@@ -152,6 +196,8 @@ def geometry_figure(d, path):
         curve(c, eps, box["inv_alpha_cohort"], col, ls=fs.FIT_DASH, shade=BAND_ALPHA / 2)
     at_guide(a, 1.0)
     at_guide(b, 0.0)
+    for ax in (a, b):
+        ax.axvline(ELBOW_KM, color=fs.GUIDE, lw=0.8, ls=fs.FIT_DASH, zorder=0)
     a.set(xlabel="$s$ (km)", ylabel=r"$\alpha^*(s)$", xscale="log")
     b.set(xlabel="$u$ (km)", ylabel=r"$C(u)=\langle\cos\Delta\theta(u)\rangle$", xscale="log")
     c.set(xlabel="$r$ (km)", ylabel=r"$D(r)$, $1/\alpha^*(s=r)$", xscale="log", xticks=[0.2, 0.5, 1.0, 2.0, 4.0], xticklabels=["0.2", "0.5", "1", "2", "4"])
@@ -162,6 +208,46 @@ def geometry_figure(d, path):
     c.legend(frameon=False, loc="upper left")
     for ax, s in zip((a, b, c), "abc"):
         fs.letter(ax, s)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def boxcount_figure(path, region="alps", length_km=35.0, sizes_km=(1.0, 4.0)):
+    """How D(r) is read on one crest path (the one of the region whose length is closest to `length_km`): the grid cells that hold a
+    sample at the two box sizes `sizes_km` (a, b), and N(eps) - 1 against eps with the local slope at the larger size (c)."""
+    paths, z = cg.load(region)
+    p = paths[int(np.argmin(np.abs(z["length"] / 1000 - length_km)))]
+    bd = cg.boxdim
+    ox, oy = bd.offsets()[0]
+    x0, y0 = p.min(0)
+    eps = bd.eps_grid()
+    eps = eps[eps <= len(p) * 10.0 / bd.EPS_OVER_LEN]
+    idx = [min(int(np.argmin(np.abs(eps - s * 1000))), len(eps) - 2) for s in sizes_km]  # grid sizes, the last with a neighbour on each side
+    sizes_km = [eps[i] / 1000 for i in idx]
+    fig, axes = plt.subplots(1, 3, figsize=(6.6, 2.3), gridspec_kw=dict(width_ratios=[1, 1, 1.15], wspace=0.25))
+    for ax, e_km in zip(axes[:2], sizes_km):
+        e = e_km * 1000
+        cells = set(zip(*(((p - [x0, y0]) / e + [ox, oy]).astype(int).T)))
+        for ix, iy in cells:
+            ax.add_patch(Rectangle(((x0 + (ix - ox) * e) / 1000, (y0 + (iy - oy) * e) / 1000), e_km, e_km, fc="#E8E8E8", ec="#9A9A9A", lw=0.4))
+        ax.plot(*(p[::5] / 1000).T, color=fs.REGION_COLOR[region], lw=0.8)
+        ax.set(aspect="equal", xticks=[], yticks=[], title=rf"$\varepsilon={e_km:.1f}$ km: $N={len(cells)}$")
+        ax.autoscale_view()
+        ax.spines[:].set_visible(False)
+    n = bd.count_many(np.ascontiguousarray(p), np.array([0, len(p)], np.int64), eps, bd.offsets())[0] - bd.END_BOX
+    c = axes[2]
+    c.plot(eps / 1000, n, "o", color="black", ms=2)
+    k = idx[-1]
+    for j in idx:
+        c.plot(eps[j] / 1000, n[j], "o", color=OSM_COLOR, ms=4)
+    slope = bd.local_slope(eps, n)[k]
+    span = eps[[k - 1, k + 1]] / 1000
+    c.plot(span, n[k] * (span / (eps[k] / 1000)) ** slope, color=OSM_COLOR, lw=1.2)
+    c.annotate(r"slope $-D(r)$", (eps[k] / 1000, n[k]), xytext=(0.6, 0.78), textcoords="axes fraction", color=OSM_COLOR, arrowprops=dict(arrowstyle="-", color=OSM_COLOR, lw=0.5))
+    c.set(xscale="log", yscale="log", xlabel=r"$\varepsilon$ (km)", ylabel=r"$N(\varepsilon)-1$", xticks=[0.2, 0.5, 1, 2, 4], xticklabels=["0.2", "0.5", "1", "2", "4"])
+    c.minorticks_off()
+    for ax, s in zip(axes, "abc"):
+        fs.letter(ax, s, x=-0.04 if ax is not c else -0.2, y=1.14)
     fig.savefig(path)
     plt.close(fig)
 
@@ -286,10 +372,12 @@ def main():
     fs.apply(8)
     FIGURES.mkdir(exist_ok=True)
     map_figure(d, FIGURES / "crests_map.pdf")
-    map_figure(d, FIGURES / "crests_map_slide.pdf", osm=False, size=(4.2, 2.5))
+    map_figure(d, FIGURES / "crests_map_slide.pdf", osm=False, size=(4.2, 2.5), box=dem_resolution.WINDOWS["alps1"][1], raster=False)
+    zoom_figure(FIGURES / "crests_zoom_slide.pdf")
     mask_figure(d, FIGURES / "crests_mask_slide.pdf")
     lengths_figure(d, FIGURES / "crests_lengths.pdf")
     geometry_figure(d, FIGURES / "crests_geometry.pdf")
+    boxcount_figure(FIGURES / "crests_boxcount_slide.pdf")
     m = macros(d)
     assert all(k.isalpha() for k in m), [k for k in m if not k.isalpha()]
     GENERATED.mkdir(exist_ok=True)

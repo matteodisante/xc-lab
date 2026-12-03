@@ -18,7 +18,7 @@ from matplotlib.colors import LightSource, LinearSegmentedColormap
 from scipy.ndimage import gaussian_filter, zoom
 
 HERE = Path(__file__).parent
-LAND = LinearSegmentedColormap.from_list("land", ["#B5D195", "#E6DCC0", "#C49A6C"])
+LAND = LinearSegmentedColormap.from_list("land", ["#7FB356", "#D8CB98", "#A8723F"])
 OUTLET = np.array([-1.2, 0.0])
 
 
@@ -107,13 +107,14 @@ def fixed_cells():
 
 
 Z0, FIX = fixed_cells()
-GZ = gaussian_filter(harmonic(np.where(FIX, Z0, terrain(GX, GY)), FIX), 0.8)
+_DR, _ZC = nearest(GX, GY, list(DIVIDES.values()))
+# a sharp rise along each divide on top of the smooth surface, so that the spurs stand out as crests
+GZ = gaussian_filter(harmonic(np.where(FIX, Z0, terrain(GX, GY)), FIX) + 0.25 * _ZC * np.exp(-(_DR / 0.3) ** 2), 0.8)
 
 
 def main():
     z = zoom(GZ, 4, order=3)  # a finer image of the same smooth surface
-    rgb = LightSource(azdeg=235, altdeg=30).shade(z, cmap=LAND, vert_exag=90, blend_mode="soft", vmin=0, vmax=1.6)[..., :3]
-    rgb = 0.92 * rgb + 0.08  # a little lighter, so the network on top stays readable
+    rgb = LightSource(azdeg=235, altdeg=28).shade(z, cmap=LAND, vert_exag=160, blend_mode="soft", vmin=0, vmax=1.9)[..., :3]
     plt.imsave(HERE / "crest_relief.png", np.flipud(rgb), dpi=300)
 
 
