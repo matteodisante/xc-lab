@@ -200,3 +200,20 @@ def test_collapse_sees_a_scaling_and_a_wrong_exponent():
     assert good["ks"] < 0.03 and good["sup_density"] < 0.1
     assert bad["ks"] > 0.3
     assert len(good["density"]) == len(taus) and np.isclose(np.trapezoid(good["density"][0], good["x"]), 1, atol=0.02)
+
+
+def test_zeta_is_fitted_up_to_one_hour_on_a_longer_cohort():
+    zl = LAGS[LAGS <= 12500]
+    x = np.log10(zl)
+    q = np.array(sums.Q)
+    log_s = np.where(x <= np.log10(ag.H_END_S), 0.8 * x, 0.8 * np.log10(ag.H_END_S) + 0.3 * (x - np.log10(ag.H_END_S)))
+    Rc = np.ones((1, 1 + 2 * Q * len(zl)))
+    Rc[0, 1:] = (10 ** (q[None, :, None] * log_s[None, None, :] * np.ones((2, 1, 1)))).ravel()
+    zeta, got = ag.structure(Rc, cohort_s=12500, n_objects=2)
+    assert got.shape[-1] == len(zl)
+    assert np.allclose(zeta[0], q[None, :] * 0.8)
+
+
+def test_collapse_lags_stop_at_the_cohort_lag():
+    assert ag.hist_taus(3600) == (60, 300, 1200, 3600)
+    assert ag.hist_taus(12500) == sums.HIST_TAUS

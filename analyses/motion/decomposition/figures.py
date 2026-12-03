@@ -1,9 +1,11 @@
 """The figures of the decomposition, from out/full/decomposition.json (aggregate.py), as PDF in story/figures/:
-decomposition_alpha (main), decomposition_regimes (alpha* and the shares of the split, for the slides),
-decomposition_product (panel c of the main one, for the slides), decomposition_stasis, decomposition_zeta (and, for the slides, decomposition_moments_slide, decomposition_flatness_slide and decomposition_sq_slide), decomposition_collapse (and decomposition_collapse_slide, narrower, for the slides) and, when the file has the
+decomposition_alpha (main), decomposition_regimes (alpha* and the shares of the split, for the slides), decomposition_selfsim_slide (alpha* of the flight against alpha* = H),
+decomposition_product (panel c of the main one, for the slides), decomposition_stasis, decomposition_zeta (and, for the slides, decomposition_moments_slide, decomposition_flatness_slide and decomposition_sq_slide), decomposition_collapse (and, narrower, for the slides: decomposition_collapse_slide and decomposition_collapse_width_slide, rescaled by the measured width) and, when the file has the
 opening check, decomposition_opening.
 
-    uv run python -m analyses.motion.decomposition.figures [--json PATH] [--out DIR]
+When --long (the json of aggregate.py --cohort 12500) exists: decomposition_flatness_long_slide and decomposition_collapse_long_slide.
+
+    uv run python -m analyses.motion.decomposition.figures [--json PATH] [--long PATH] [--out DIR]
 """
 
 import argparse
@@ -17,6 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from analyses.motion import figstyle as fs
+from analyses.motion.decomposition.aggregate import width_collapse
 
 HERE = Path(__file__).parent
 FIGURES = HERE.parent / "story" / "figures"
@@ -28,6 +31,8 @@ AXIS_TAU = r"$\tau$ (s)"
 REGIMES = (50, 600)  # s; the lags where the terms that lower alpha* change: breaks, topology + intermittency, topology alone
 BAND_ALPHA = 0.25
 REGIME_ALPHA = 0.15  # the shade of the regimes of lag in the slide figures
+CONTROL_COLOR = "#D55E00"  # the control lag of the collapse, outside the viridis shades
+AXIS_COLLAPSE = r"$\log_{10}(|\Delta r|/v)-H\log_{10}\tau$"
 SLIDE_WIDTH_IN = 5.7  # the width of the text of a 16:9 slide
 
 
@@ -142,6 +147,22 @@ def regimes_figure(r, path):
     plt.close(fig)
 
 
+def selfsim_slide_figure(r, path):
+    """For the slides: alpha* of the flight with its band, against the flat line alpha* = H of a self-similar motion over the window of H."""
+    lags = np.array(r["chain"]["lags"])
+    w = r["window"]
+    fig, a = plt.subplots(figsize=(2.9, 2.0))
+    at_guide(a)
+    at_guide(a, 0.5)
+    curve(a, lags, r["chain"]["alpha"]["flight"], OBJ["flight"][0], "flight")
+    a.hlines(w["H"]["flight"]["value"], w["start"], w["end"], color="#4A6079", lw=1.0, ls=fs.FIT_DASH, label=r"self-similar: $\alpha^*=H$")
+    a.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.4, 1.03), xlabel=AXIS_TAU)
+    lag_axis(a, lags)
+    a.legend(frameon=False, loc="lower left")
+    fig.savefig(path)
+    plt.close(fig)
+
+
 def product_figure(r, path):
     """alpha* of route + clock against the product alpha*_route alpha*_clock; dotted, the same two from the H fitted on the
     chained MSD* over the window of H."""
@@ -220,16 +241,16 @@ def moments_slide_figure(r, path):
     a.legend(frameon=False, loc="lower right", fontsize=plt.rcParams["font.size"] - 1)
     at_guide(b, 0.0)
     b.set(xlabel="$q$", ylabel=r"$\dfrac{\zeta(q)-q\,\zeta(2)/2}{q\,\zeta(2)/2}$ (%)")
-    b.set_title("$=0$ if self-similar", fontsize=plt.rcParams["font.size"])
+    b.set_title("$=0$ if one shape", fontsize=plt.rcParams["font.size"])
     fs.letter(a, "a")
     fs.letter(b, "b")
     fig.savefig(path)
     plt.close(fig)
 
 
-def flatness_slide_figure(r, path):
+def flatness_slide_figure(r, path, mark=None):
     """For the slides: the flatness F(tau) = S_4 / S_2^2 of the four objects, with the guides at 1 (all steps of one size)
-    and 2 (Gaussian walk in the plane)."""
+    and 2 (Gaussian walk in the plane); `mark` (s), a dotted line at that lag."""
     z = r["zeta"]
     lags = np.array(z["lags"])
     fig, ax = plt.subplots(figsize=(SLIDE_WIDTH_IN * 0.62, 2.45))
@@ -239,6 +260,8 @@ def flatness_slide_figure(r, path):
     for y, name in ((1, "$F=1$: all $|\\Delta r|/v$ equal"), (2, "Gaussian walk")):
         at_guide(ax, y)
         ax.text(lags[-1], y, name, ha="right", va="bottom", color="#888888", fontsize=plt.rcParams["font.size"] - 1)
+    if mark:
+        ax.axvline(mark, color=fs.GUIDE, lw=0.8, ls=":")
     ax.set(xscale="log", xlim=(lags[0], lags[-1]), xlabel=AXIS_TAU, ylabel=r"$F(\tau)=S_4/S_2^{\,2}$")
     ax.legend(frameon=False, loc="center left", fontsize=plt.rcParams["font.size"] - 1)
     fig.savefig(path)
@@ -268,24 +291,53 @@ def sq_slide_figure(r, path, shown=(1.0, 2.0, 3.0, 4.0)):
     plt.close(fig)
 
 
-def collapse_figure(r, path, size=(fs.TEXT_WIDTH_IN, 2.4)):
+def collapse_figure(r, path, size=(fs.TEXT_WIDTH_IN, 2.4), width=False):
     """One panel per object: the densities of log10(|d|/v) - H_object log10(tau) at the four lags of the histograms, on a
-    figure of `size` inches."""
+    figure of `size` inches; with `width`, of log10(|d|/v) - log10 w(tau), w the measured width of each lag (one shape over
+    lags tested alone)."""
     fig, axes = plt.subplots(1, len(MAIN), figsize=size, sharey=True, gridspec_kw={"wspace": 0.12})
-    shades = plt.cm.viridis(np.linspace(0.05, 0.85, len(r["collapse"]["flight"]["taus"])))
-    x = np.array(r["collapse"]["flight"]["x"])
-    seen = np.any([np.max(c["density"], axis=0) > 1e-3 for c in r["collapse"].values()], axis=0)
+    taus = r["collapse"]["flight"]["taus"]
+    shades = plt.cm.viridis(np.linspace(0.05, 0.85, len(taus)))
+    cs = {k: width_collapse(r["collapse"][k]) if width else r["collapse"][k] for k in MAIN}
+    lo = min(np.array(c["x"])[np.max(c["density"], axis=0) > 1e-3].min() for c in cs.values())
+    hi = max(np.array(c["x"])[np.max(c["density"], axis=0) > 1e-3].max() for c in cs.values())
+    top = 1.5 * max(np.max(c["density"]) for c in cs.values()) if width else 8  # with width, the peak of the route in full
     for ax, k, letter in zip(axes, MAIN, "abcd"):
-        c = r["collapse"][k]
-        for d, t, color in zip(c["density"], c["taus"], shades):
+        c = cs[k]
+        for d, t, color in zip(c["density"], taus, shades):
             ax.plot(c["x"], np.maximum(d, 1e-4), color=color, lw=1.0, label=f"{t} s")
-        ax.set(yscale="log", ylim=(1e-3, 8), xlim=(x[seen].min(), x[seen].max()))
+        ax.set(yscale="log", ylim=(1e-3, top), xlim=(lo, hi))
         ax.set_title(f"{letter}  {OBJ[k][1]}", loc="left", fontsize=plt.rcParams["font.size"] - 1)
-        ax.text(0.96, 0.95, f"$H={c['H']:.2f}$", transform=ax.transAxes, ha="right", va="top")
-    fig.supxlabel(r"$\log_{10}(|\Delta|/v)-H\,\log_{10}\tau$", fontsize=plt.rcParams["font.size"], y=-0.1)
+        if not width:
+            ax.text(0.96, 0.95, f"$H={c['H']:.2f}$", transform=ax.transAxes, ha="right", va="top")
+    xlabel = r"$\log_{10}(|\Delta r|/v)-\log_{10}w(\tau)$" if width else r"$\log_{10}(|\Delta|/v)-H\,\log_{10}\tau$"
+    fig.supxlabel(xlabel, fontsize=plt.rcParams["font.size"], y=-0.1)
     axes[0].set(ylabel="density")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=len(MAIN), frameon=False, bbox_to_anchor=(0.5, 1.14),
                handlelength=1.5, columnspacing=1.2)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def collapse_long_slide_figure(r, path, objects=("flight", "route_clock"), control=CONTROL_COLOR):
+    """For the slides, from the long cohort: the rescaled densities of log10(|d|/v) - H log10(tau) of `objects`, H fitted on the
+    window of the fit; the lags inside it in viridis, the last lag of the histograms (outside the fit) as the control."""
+    fig, axes = plt.subplots(1, len(objects), figsize=(SLIDE_WIDTH_IN, 2.1), sharey=True, gridspec_kw={"wspace": 0.1})
+    c0 = r["collapse"][objects[0]]
+    inside = len(c0["taus"]) - 1
+    shades = plt.cm.viridis(np.linspace(0.05, 0.85, inside))
+    seen = np.any([np.max(r["collapse"][k]["density"], axis=0) > 1e-3 for k in objects], axis=0)
+    x = np.array(c0["x"])
+    for ax, k in zip(axes, objects):
+        c = r["collapse"][k]
+        for d, t, color in zip(c["density"][:inside], c["taus"], shades):
+            ax.plot(c["x"], np.maximum(d, 1e-4), color=color, lw=1.0, label=f"{t:,} s".replace(",", " "))
+        ax.plot(c["x"], np.maximum(c["density"][inside], 1e-4), color=control, lw=1.8, label=f"{c['taus'][inside]:,} s (control)".replace(",", " "))
+        ax.set(yscale="log", ylim=(1e-3, 8), xlim=(x[seen].min(), x[seen].max()), xlabel=AXIS_COLLAPSE)
+        ax.set_title(f"{OBJ[k][1]}, $H={c['H']:.2f}$", fontsize=plt.rcParams["font.size"])
+    axes[0].set(ylabel="density")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=len(c0["taus"]), frameon=False, bbox_to_anchor=(0.5, 1.0),
+               handlelength=1.5, columnspacing=1.2, fontsize=plt.rcParams["font.size"] - 1)
     fig.savefig(path)
     plt.close(fig)
 
@@ -312,6 +364,7 @@ def opening_figure(r, path):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--json", type=Path, default=HERE / "out" / "full" / "decomposition.json")
+    p.add_argument("--long", type=Path, default=HERE / "out" / "full" / "decomposition_cohort12500.json")
     p.add_argument("--out", type=Path, default=FIGURES)
     args = p.parse_args()
     fs.apply()
@@ -319,14 +372,19 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     alpha_figure(r, args.out / "decomposition_alpha.pdf")
     regimes_figure(r, args.out / "decomposition_regimes.pdf")
+    selfsim_slide_figure(r, args.out / "decomposition_selfsim_slide.pdf")
     product_figure(r, args.out / "decomposition_product.pdf")
     stasis_figure(r, args.out / "decomposition_stasis.pdf")
     zeta_figure(r, args.out / "decomposition_zeta.pdf")
     moments_slide_figure(r, args.out / "decomposition_moments_slide.pdf")
     flatness_slide_figure(r, args.out / "decomposition_flatness_slide.pdf")
+    if args.long.exists():  # the same on the pieces of at least 12 500 s, with the end of the main cohort marked
+        flatness_slide_figure(json.loads(args.long.read_text()), args.out / "decomposition_flatness_long_slide.pdf", mark=r["params"]["cohort_s"])
+        collapse_long_slide_figure(json.loads(args.long.read_text()), args.out / "decomposition_collapse_long_slide.pdf")
     sq_slide_figure(r, args.out / "decomposition_sq_slide.pdf")
     collapse_figure(r, args.out / "decomposition_collapse.pdf")
     collapse_figure(r, args.out / "decomposition_collapse_slide.pdf", size=(4.6, 1.8))
+    collapse_figure(r, args.out / "decomposition_collapse_width_slide.pdf", size=(SLIDE_WIDTH_IN, 2.1), width=True)
     if "opening" in r:
         opening_figure(r, args.out / "decomposition_opening.pdf")
     print(f"figures in {args.out}")

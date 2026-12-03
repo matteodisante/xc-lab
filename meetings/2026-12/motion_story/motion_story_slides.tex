@@ -86,6 +86,15 @@
 \end{tikzpicture}
 \end{frame}
 
+%% ================================================================== Part I: the motion (Q1-Q4)
+\section{Part I}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,align=center]at(current page.center){{\huge\bfseries Part I · The motion of the flights}\\[3mm]{\Large Q1--Q4: route and clock, scales, shape of the steps}};
+\end{tikzpicture}
+\end{frame}
+
 %% ------------------------------------------------------------------ the question
 \begin{frame}{The motion as a subordinated process}
 \key{$X(t)=R\big(S(t)\big)+\text{motion inside the breaks}$}
@@ -159,47 +168,91 @@ fit: $\tau\in[\dcWindowStart,\,\dcWindowEnd]$~s
 \take{\textbf{What lowers $\alpha^*$}: spirals below 50~s, turns and stop-and-go 50--600~s, turns alone beyond: \textbf{no single $H$}.}
 \end{frame}
 
-%% ------------------------------------------------------------------ Q2-Q3
-\begin{frame}{Q2 · Below an hour, is the flight self-similar?}
+%% ------------------------------------------------------------------ Q2 self-similarity
+\begin{frame}{Q2 · Is the flight self-similar?}
 \tgt{q2}
-{\centering
-$S_q(\tau)=\langle|\Delta r/v|^q\rangle\sim\tau^{\zeta(q)}$\qquad
-self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(2)/2$\par}
-{\centering\fontsize{7}{7.5}\selectfont\color{ink2}$S_q$: structure function of order $q$;\ \ $\zeta(q)$: scaling exponents;\ \ linear: monofractal, bent: multiscaling\par}
-\vspace{1mm}\fig[51mm]{decomposition_moments_slide.pdf}
-\foot{fit \dcWindowStart--\dcCohortSeconds~s, pieces $\ge$\dcCohortSeconds~s ($\ge$12\,500~s: same below 1~h)}{\lnk{q1}{back}\quad\lnk{tq2sq}{how $\zeta$}\quad\lnk{tq2ss}{why}\quad\lnk{q1collapse}{distributions}\quad\lnk{q3}{next}}
-\take{\textbf{The motion is nearly self-similar below 1~h}: $\zeta(q)$ within \dcDevRelMaxFlight{} of $q\,\zeta(2)/2$.}
+\key{\normalsize $X(at)\overset{d}{=}a^{H}X(t)$ for every $a>0$\ \ $\Rightarrow$\ \ $\mathrm{MSD}\propto\tau^{2H}$, $\alpha^*\equiv H$}
+\begin{columns}[c,onlytextwidth]
+\column{.5\textwidth}
+\fig[52mm]{decomposition_selfsim_slide.pdf}
+\column{.48\textwidth}
+\small
+\textbf{\textcolor{steel}{Would give}}: one $H$ at every scale, no crossover\par\vspace{3mm}
+\textbf{\textcolor{steel}{Why not}}: each cause acts on its own lags (Q1)
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item spirals: fade within the first minutes
+\item stop-and-go: lowers $\alpha^*$ in the minutes, then fades
+\item turns of the route (relief, pilot's choices): at every lag, alone beyond 10~min
+\end{itemize}\vspace{1mm}
+\textbf{\textcolor{steel}{Excludes}}: Brownian motion, fBm, L\'evy flights
+\end{columns}
+\foot{with stationary increments}{\lnk{q1}{back}\quad\lnk{tq2ss}{self-similar vs one shape}\quad\lnk{tq2collapse}{with one $H$}\quad\lnk{q3zeta}{next}}
+\take{\textbf{Not self-similar}: $\alpha^*$ is nearly flat below 1~min, then falls; $H=\dcHFlight$ is the slope of a crossover.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q3 shape: zeta(q)
+\begin{frame}{Q3 · One shape over lags? (1) all moments: $\zeta(q)$}
+\tgt{q3zeta}
+\key{\normalsize $S_q(\tau)=\langle|\Delta r/v|^q\rangle$,\qquad $\zeta(q)=\mathrm d\log S_q/\mathrm d\log\tau$}
+\begin{columns}[c,onlytextwidth]
+\column{.27\textwidth}
+\centering
+\begin{tikzpicture}[x=6.5mm,y=2.2mm,font=\scriptsize]
+\foreach \m/\c/\l in {0.6/steel!40/$\tau$,1.9/steel!70/$10\tau$,3.2/steel/$100\tau$}{
+  \draw[\c,line width=1pt]plot[domain=\m-0.9:\m+0.9,samples=41,smooth](\x,{1.15*exp(-((\x-\m)/0.35)^2)});
+  \node[text=\c]at(\m,1.8){\l};}
+\draw[ink2,-{Stealth}](-0.3,0)--(3.9,0)node[below left]{$\log(|\Delta r|/v)$};
+\end{tikzpicture}
+\column{.71\textwidth}
+\small
+\textbf{\textcolor{answer}{one shape over lags}}:\ $|\Delta r|/v=w(\tau)\,U$\ $\Rightarrow$\ $S_q=\langle U^q\rangle\,w(\tau)^q$\par
+\hspace*{3mm}$\Rightarrow$\ $\zeta(q)=q\,\mathrm d\log w/\mathrm d\log\tau=q\,\zeta(2)/2$\par
+{\footnotesize\color{ink2}$w$: where the curve sits, $U$: its shape;\ \ off the line: the shape changes\par}
+\end{columns}
+\vspace{1mm}
+\fig[39mm]{decomposition_moments_slide.pdf}
+\foot{least-squares slope on \dcWindowStart--\dcCohortSeconds~s, pieces $\ge$\dcCohortSeconds~s; sketch: toy densities}{\lnk{q2}{back}\quad\lnk{tq2sq}{how $\zeta$}\quad\lnk{tq2ss}{why}\quad\lnk{q3}{next}}
+\take{\textbf{Nearly}: flight within \dcDevRelMaxFlight{} of the line; clock bends most (\dcDevRelMaxClock), opposite to the route.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q3 flatness
-\begin{frame}{Q3 · How alike are the steps at each lag?}
+\begin{frame}{Q3 · One shape over lags? (2) lag by lag: $F(\tau)$}
 \tgt{q3}
 \key{$F(\tau)=S_4/S_2^{\,2}=1+\mathrm{Var}(a^2)/\langle a^2\rangle^2$,\quad $a=|\Delta r|/v$}
-{\centering\fontsize{7}{7.5}\selectfont\color{ink2}$v=L/T$: route length over duration of the piece, one per piece, the same for the four curves\par}
+{\centering\small slope of $\log F$ = $\zeta(4)-2\zeta(2)$ of (1):\ \ $F$ falls $\Leftrightarrow$ the law narrows\par}
 \begin{columns}[c,onlytextwidth]
 \column{.6\textwidth}
-\fig[48mm]{decomposition_flatness_slide.pdf}
+\fig[48mm]{decomposition_flatness_long_slide.pdf}
 \column{.38\textwidth}
 \small
-\textbf{\textcolor{greenJ}{clock}} \dcFlatStartClock{} $\to$ \dcFlatEndClock{}\\
-\hspace*{3mm}stop-and-go averages out\\
-\hspace*{3mm}\underline{steps grow more alike with the lag}\par\vspace{2.5mm}
-\textbf{\textcolor{routeC}{route}} \dcFlatStartRoute{} $\to$ \dcFlatEndRoute{}\\
-\hspace*{3mm}turns spread the steps\\
-\hspace*{3mm}\underline{steps grow less alike with the lag}\par\vspace{2.5mm}
-\textbf{flight} \dcFlatStartFlight{} $\to$ \dcFlatEndFlight{}\\
-\hspace*{3mm}$\approx$ route $\times$ clock\\
-\hspace*{3mm}\underline{steps grow more alike with the lag}
+\textbf{\textcolor{greenJ}{clock}} \dcFlatLongStartClock{} $\to$ \dcFlatLongEndClock{}\\
+\hspace*{3mm}stop-and-go averages out:\\
+\hspace*{3mm}\underline{the law narrows}\par\vspace{2.5mm}
+\textbf{\textcolor{routeC}{route}} \dcFlatLongStartRoute{} $\to$ \dcFlatLongEndRoute{}\\
+\hspace*{3mm}turns spread the steps:\\
+\hspace*{3mm}\underline{the law widens, mostly beyond 1~h}\par\vspace{2.5mm}
+\textbf{flight} \dcFlatLongStartFlight{} $\to$ \dcFlatLongMinFlight{} $\to$ \dcFlatLongEndFlight{}\\
+\hspace*{3mm}the two partly cancel:\\
+\hspace*{3mm}\underline{lowest $F$ at \dcFlatLongMinLagFlight~s}
 \end{columns}
-\foot{from \dcWindowStart~s to \dcCohortSeconds~s; bands 90\%}{\lnk{q2}{back}\quad\lnk{tq3f}{how $F$}\quad\lnk{q13}{next: who does what}}
-\take{\textbf{Steps never equal}: unequal by stop-and-go in the minutes, by turns at the hour.}
+\foot{$v=L/T$ per piece; pieces $\ge$\dcLongCohortSeconds~s; dotted: 1~h}{\lnk{q3zeta}{back}\quad\lnk{tq3f}{how $F$}\quad\lnk{tq3long}{pieces $\ge$1~h}\quad\lnk{q3dist}{next}}
+\take{\textbf{Nearly}: the clock's law narrows, the route's widens (mostly beyond 1~h); the flight's changes far less than the clock's.}
+\end{frame}
+
+%% ------------------------------------------------------------------ Q3 distributions
+\begin{frame}{Q3 · One shape over lags? (3) the densities}
+\tgt{q3dist}
+\key{\normalsize $\log_{10}(|\Delta r|/v)-\log_{10}w(\tau)$, $w=\sqrt{S_2}$: one shape over lags $\Rightarrow$ one density}
+\fig[47mm]{decomposition_collapse_width_slide.pdf}
+\obs{\textcolor{greenJ}{\textbf{clock}} narrows, $F$ falls (KS \dcKsWidthClock);\ \ \textcolor{routeC}{\textbf{route}} widens, $F$ rises (KS \dcKsWidthRoute)}
+\ded{flight $=$ route $\circ$ clock, $F_{\rm route+clock}\approx F_{\rm clock}F_{\rm route}$: the changes partly cancel (KS \dcKsWidthFlight, \dcKsWidthRouteClock)}
+\foot{KS: largest distance between the distribution functions of two lags}{\lnk{q3}{back}\quad\lnk{tq2collapse}{with one $H$}\quad\lnk{q13}{next}}
+\take{\textbf{Clock narrows, route widens}: in the flight they partly cancel.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q1-Q3 roles
-\begin{frame}{Q1--Q3 · Summarizing: who does what}
+\begin{frame}{Q1--Q3 · Summary: who acts at which lag}
 \tgt{q13}
-\key{$R\big(S(t)\big)$: a route run on an intermittent clock}
-\vspace{2mm}
 \begin{center}
 \begin{tikzpicture}[x=30mm,y=1mm]
 \def\ta{1.699}\def\tb{2.778}\def\te{4.41}% log10 of 50 s, 10 min, 7 h; the axis starts at 10 s
@@ -211,21 +264,24 @@ self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(
 \node[text=routeC,font=\small\bfseries]at({(\tb+\te)/2},3.5){route};
 \draw[ink2,-{Stealth}](1,0)--(\te+0.12,0)node[right,font=\scriptsize]{$\tau$};
 \foreach \x/\l in {1/10~s,1.778/1~min,2.778/10~min,3.556/1~h,4.41/7~h}{\draw[ink2](\x,0)--(\x,-1);\node[below,font=\scriptsize,text=ink2]at(\x,-1){\l};}
-\node[anchor=east,font=\small\bfseries]at(0.7,-13){growth ($\alpha^*$)};
-\node[font=\footnotesize,align=center]at({(1+\ta)/2},-13){spirals\\in the climbs};
-\node[font=\footnotesize,align=center]at({(\ta+\tb)/2},-13){stop-and-go\\+ turns};
-\node[font=\footnotesize,align=center]at({(\tb+\te)/2},-13){turns:\\$\alpha^*$ falls};
-\node[anchor=east,font=\small\bfseries]at(0.7,-30){alike ($F$)};
-\draw[greenJ,line width=1.2pt,-{Stealth}](1.778,-25)--(3.556,-25)node[midway,above,font=\footnotesize]{clock: stop-and-go};
-\node[anchor=east,text=greenJ,font=\footnotesize]at(1.74,-25){steps unequal, \dcFlatStartClock};
-\node[anchor=west,text=greenJ,font=\footnotesize]at(3.59,-25){\dcFlatEndClock: steps nearly alike};
-\draw[routeC,line width=1.2pt,-{Stealth}](1.778,-35)--(3.556,-35)node[midway,above,font=\footnotesize]{route: turns};
-\node[anchor=east,text=routeC,font=\footnotesize]at(1.74,-35){steps alike, \dcFlatStartRoute};
-\node[anchor=west,text=routeC,font=\footnotesize]at(3.59,-35){\dcFlatEndRoute: steps spread};
+\node[anchor=east,font=\small\bfseries]at(0.7,-11){growth ($\alpha^*$)};
+\node[font=\footnotesize,align=center]at({(1+\ta)/2},-11){spirals\\in the climbs};
+\node[font=\footnotesize,align=center]at({(\ta+\tb)/2},-11){stop-and-go\\+ turns};
+\node[font=\footnotesize,align=center]at({(\tb+\te)/2},-11){turns:\\$\alpha^*$ falls};
+\node[anchor=east,font=\small\bfseries]at(0.7,-31){shape ($F$)};
+\draw[greenJ,line width=1.2pt,-{Stealth}](1.778,-23)--(3.556,-23)node[midway,above,font=\footnotesize]{clock: stop-and-go};
+\node[anchor=east,text=greenJ,font=\footnotesize]at(1.74,-23){\dcFlatLongStartClock};
+\node[anchor=west,text=greenJ,font=\footnotesize]at(3.59,-23){\dcFlatLongHourClock: the law narrows};
+\draw[routeC,line width=1.2pt,-{Stealth}](1.778,-31)--(3.556,-31)node[midway,above,font=\footnotesize]{route: turns};
+\node[anchor=east,text=routeC,font=\footnotesize]at(1.74,-31){\dcFlatLongStartRoute};
+\node[anchor=west,text=routeC,font=\footnotesize]at(3.59,-31){\dcFlatLongHourRoute: the law widens};
+\draw[ink,line width=1.2pt,-{Stealth}](1.778,-39)--(3.556,-39)node[midway,above,font=\footnotesize]{flight};
+\node[anchor=east,text=ink,font=\footnotesize]at(1.74,-39){\dcFlatLongStartFlight};
+\node[anchor=west,text=ink,font=\footnotesize]at(3.59,-39){\dcFlatLongHourFlight: they partly cancel};
 \end{tikzpicture}
 \end{center}
-\foot{bands as in Q1; $F$ from \dcWindowStart~s to \dcCohortSeconds~s (Q3)}{\lnk{q3}{back}}
-\take{\textbf{Growth} ($\alpha^*$): turns slow it at every scale, stop-and-go only in the minutes.\\ \textbf{Alike} ($F$): steps unequal by stop-and-go in the minutes, by turns at the hour.}
+\foot{bands as in Q1; $F$ of the pieces $\ge$\dcLongCohortSeconds~s at \dcWindowStart{} and \dcLongLagHour~s (Q3)}{\lnk{q3dist}{back}}
+\take{\textbf{Growth} ($\alpha^*$): turns slow it at every lag, stop-and-go in the minutes: no single $H$.\\ \textbf{Shape} ($F$): stop-and-go narrows the law, turns widen it; in the flight they partly cancel.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q4 durations
@@ -242,14 +298,34 @@ self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(
 \take{An \textbf{intermittent} clock, slow and fast phases, with \textbf{no effect on the asymptotic motion}.}
 \end{frame}
 
+%% ------------------------------------------------------------------ answers of Part I (Q1-Q4)
+\begin{frame}{Part I · Answers}
+\begin{itemize}\setlength{\itemsep}{0.9em}
+\ans{Q1}{route and clock apart? $\to$ \textbf{almost}: turns lower $\alpha^*$ at every lag, stop-and-go only in the minutes}
+\ans{Q2}{self-similar? $\to$ \textbf{no}: $\alpha^*$ is not constant, the motion has scales (spirals, stop-and-go, turns)}
+\ans{Q3}{one shape over lags? $\to$ \textbf{nearly}, for the flight: stop-and-go narrows the law, turns widen it (mostly beyond 1~h), the two partly cancel}
+\ans{Q4}{the clock? $\to$ \textbf{intermittent, light-tailed phases}: no L\'evy walk, cannot change $H_\infty$}
+\end{itemize}
+\take{\textbf{No single $H$}, and only nearly one shape over lags: the motion has scales; stop-and-go acts in the minutes, the turns of the route beyond.}
+\end{frame}
+
+%% ================================================================== Part II: routes and relief (Q5-Q6)
+\section{Part II}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,align=center]at(current page.center){{\huge\bfseries Part II · Routes and relief}\\[3mm]{\Large Q5--Q6: do the routes have the topology of the crests?}};
+\end{tikzpicture}
+\end{frame}
+
 %% ------------------------------------------------------------------ Q5 why the crests
 \begin{frame}{Q5 · Why the crests?}
 \tgt{q5why}
-\key{The route sets $H$: where do its turns come from?}
+\key{The route strongly affects $H$: where do its turns come from?}
 \vspace{3mm}
 \begin{itemize}
-\item Q1: beyond 10~min only the \textbf{topology} of the route lowers $\alpha^*$.
-\item In the xc-viewer the flights \textbf{run along the crests}.
+\item Q1: beyond 10~min mostly the \textbf{topology} of the route lowers $\alpha^*$.
+\item In the xc-viewer we see the flights \textbf{run along the crests}.
 \item No complete vector map of the crests exists: we build them from the DEM.
 \end{itemize}
 \vfill
@@ -268,7 +344,7 @@ self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(
 \column{.53\textwidth}
 \small
 \textbf{numbers}: height of each DEM cell (m), \crCellM~m cells\par\vspace{2mm}
-\textbf{arrow}: the water goes to the steepest downhill of the 8 neighbours (D8)\par\vspace{2mm}
+\textbf{arrow}: the water goes to the steepest downhill of the 8 neighbours\par\vspace{2mm}
 \textbf{\textcolor{steel}{blue}}: a stream, a cell that collects the water of $>\crStreamKm$~km$^2$ upstream\par\vspace{2mm}
 \textbf{\textcolor{routeC}{orange}} / \textbf{\textcolor{greenJ}{green}}: the basin of each stream\par\vspace{2mm}
 \textbf{\textcolor{question}{purple}}: the \textbf{divide}, the cell sides between two basins
@@ -286,10 +362,9 @@ self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(
 \item \textbf{segment}: a divide from a junction to the next one, or to a free end
 \item \textbf{$\boldsymbol{d_d}$} = its length + the longest chain of divides behind it (arrows)\\
 \textcolor{question}{purple}: $4+4=8$~km, kept;\quad \textcolor{greyJ}{dashed spur}: $2+0=2$~km, cut
-\item free end: low, the streams of its two sides meet there $\Rightarrow$ large $d_d$: they meet far away
 \end{itemize}
 \foot{toy lengths}{\lnk{q5d8}{back}\quad\lnk{q5hr}{next}}
-\take{$d_d\ge\crDdMinKm$~km \textbf{prunes the twigs}: spurs under \crDdMinKm~km go, inner segments stay.}
+\take{$d_d\ge\crDdMinKm$~km cuts only the \textbf{short dead-end spurs}: short inner segments stay.}
 \end{frame}
 
 \begin{frame}{Q5 · Crest extraction (3): keep the long, high segments}
@@ -302,7 +377,7 @@ self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(
 \textbf{HR} (hillslope relief): the height of the divide above the stream of each side, averaged over the two sides\par\vspace{3mm}
 \textbf{Keep} a segment if\par\vspace{1mm}
 \hspace*{4mm}$d_d\ge\crDdMinKm$~km\quad and\quad HR $\ge\crHrMin$~m\par\vspace{3mm}
-\textbf{Why}: without it, every small rib between two gullies, and every flat divide on a plateau, would be a crest
+\textbf{Why}: a low ridge between two small valleys, or a flat divide on a plateau, is not a crest
 \end{columns}
 \foot{}{\lnk{q5ext}{back}\quad\lnk{q5ext2}{next}}
 \take{Crest segments: the divides that are \textbf{long} ($d_d$) and \textbf{high} (HR).}
@@ -327,56 +402,69 @@ self-similar, $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\iff\zeta(q)=q\,\zeta(
 paths & \crPathsAlps & \crPathsPyrenees\\
 total (km) & \crPathsKmAlps & \crPathsKmPyrenees\\
 median (km) & \crPathsMedianKmAlps & \crPathsMedianKmPyrenees\\
+$P_{90}$ (km) & \crPathsNinetyKmAlps & \crPathsNinetyKmPyrenees\\
 longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 \end{tabular}\par}
 \end{columns}
-\foot{}{\lnk{q5ext2}{back}\quad\lnk{q5}{next: their geometry}}
+\foot{box: the zoom of the next slide}{\lnk{q5ext2}{back}\quad\lnk{q5zoom}{next: a zoom}}
 \take{Mostly \textbf{short side crests}, a few long trunks.}
+\end{frame}
+
+\begin{frame}{Q5 · The crest paths: a zoom}
+\tgt{q5zoom}
+\fig[66mm]{crests_zoom_slide.pdf}
+\foot{25$\times$25~km near Annecy; one colour per path; dots: the ends of the paths}{\lnk{q5paths}{back}\quad\lnk{q5}{next: their geometry}}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q5 crests
 \begin{frame}{Q5 · The crests: which geometry?}
 \tgt{q5}
-\key{$C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$,\quad $\ell=\int_0^\infty C\,du$}
-\fig[44mm]{crests_geometry.pdf}
-\obs{$\alpha^*$: \crAlphaAlpsOneKm{} at 1~km, \crAlphaAlpsTenKm{} at 10~km; $D$ follows $1/\alpha^*$ (\crDAlpsEnd{} at \crDEndKmAlps~km).}
-\ded{$D=1/H_s$ scale by scale: self-similar curves, $D$ grows with the scale.}
-\foot{}{\lnk{q5paths}{back}}
-\take{Crest paths bend slowly: \textbf{straight} below 1~km, memory over several km.}
+\key{\normalsize $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$,\quad $\ell=\int_0^\infty C\,du$}
+\fig[41mm]{crests_geometry.pdf}
+\obs{\footnotesize\textbf{a}~$\alpha^*$ starts near 1 and falls faster after the elbow; Alps and Pyrenees alike.}
+\obs{\footnotesize\textbf{b}~$C$ decays slowly, with the same elbow: memory over several km.}
+\obs{\footnotesize\textbf{c}~$D$ is close to 1 and grows with the scale, close to $1/\alpha^*$.\quad\lnk{tq5box}{how $D(r)$ is computed}}
+\foot{}{\lnk{q5zoom}{back}}
+\vspace{-1.3mm}
+\take{Crest paths bend slowly: \textbf{quite straight} below 1~km, memory over several km.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q5 routes vs crests
 \begin{frame}{Q5 · Do the routes have the geometry of the crests?}
 \tgt{q5b}
-\key{share $=(1-\alpha^*_\mathrm{crest})/(1-\alpha^*_\mathrm{route})$}
+\key{\normalsize \textbf{b}~$C\ \to\ \mathrm{MSD}(s)=2\!\int_0^s(s-u)\,C\,du\ \to$ \textbf{a}~$\alpha^*\ \to$ \textbf{c}~share $=(1-\alpha^*_\mathrm{crest})/(1-\alpha^*_\mathrm{route})$}
 \fig[46mm]{against_geometry_slide.pdf}
-\obs{share \agShareOneKmPooled{} at 1~km, \agShareThreeKmPooled{} at 3~km, \agShareTenKmPooled{} at 10~km, \agShareSMaxPooled{} at \agSMaxKmPooled~km.}
+\obs{in all three, routes bend more than crests below 3~km and as much from 3 to 10~km.}
 \ded{below 3~km: crest + small turns of the pilot; above 10~km the routes turn back.}
 \foot{top: $\tau=s/\tilde v$, $\tilde v=\agSpeedMedian$~m/s the median $L/T$ of the pieces (10--90\%: \agSpeedTen--\agSpeedNinety~m/s)}{\lnk{tq5full}{full figure}}
-\take{Between 3 and 10~km a \textbf{route} has the geometry of a crest path.}
+\take{Routes \textbf{tied to the crests}: crest geometry 3--10~km, pilot's turns below.}
 \end{frame}
 
 %% ------------------------------------------------------------------ Q6 following
-\begin{frame}{Q6 · Do the flights follow the crests?}
+\begin{frame}{Q6 · Do the flights follow the crests? (1) the test}
+\tgt{q6null}
+\key{$d(s)$ to the nearest crest: route vs \textbf{null route}}
+\fig[54mm]{against_null_slide.pdf}
+\foot{null: same route, random turn, random place in the mountain area;\ magenta: $d$ every km}{\lnk{q5b}{back}\quad\lnk{q6}{next}}
+\take{The null keeps the shape of the route and loses only its \textbf{place on the relief}.}
+\end{frame}
+
+\begin{frame}{Q6 · Do the flights follow the crests? (2) the answer}
 \tgt{q6}
 \key{$d(s)$: distance of the route to the nearest crest}
 \figc[44mm]{0 317 0 0}{against_pairing.pdf}
-\obs{median distance \apDistMedianReal~m (null \apDistMedianNull~m); hold \apHoldMedianReal~m (null \apHoldMedianNull~m).}
+\obs{\textbf{a} routes nearer the crests than the nulls; \textbf{b} about 1~km per crest, a bit less than the null.}
 \ded{close to a crest: along it; far: across the valley, $|d|$ shrinks, no pull.}
-\foot{}{\lnk{tq6full}{full figure}}
+\foot{}{\lnk{q6null}{back}\quad\lnk{tq6full}{full figure}}
 \take{Flights \textbf{follow the crests}, new crest about every kilometre.}
 \end{frame}
 
-%% ------------------------------------------------------------------ answers: Q1-Q6
-\begin{frame}{Answers}
-\begin{itemize}\setlength{\itemsep}{0.7em}
-\ans{Q1}{topology or intermittency? $\to$ \textbf{mostly topology}: \dcTopologyThousand{} at \dcLagThousand~s, \dcTopologyNineThreeFifty{} at \dcLagNineThreeFifty~s; clock nearly straight}
-\ans{Q2}{one $H$? $\to$ \textbf{below 1~h nearly} ($\zeta(q)$ within \dcDevRelMaxFlight{} of linear); over all lags no: $\alpha^*$ falls \dcAlphaFlightSixty{} $\to$ \dcAlphaFlightEnd}
-\ans{Q3}{route and clock? $\to$ \textbf{stop-and-go, then steady}: within the hour the clock averages out; the route spreads the steps}
-\ans{Q4}{duration laws? $\to$ \textbf{light tails}: no L\'evy walk}
-\ans{Q5}{routes = crests? $\to$ \textbf{same geometry 3--10~km}; pilots' turns below, crests straighter above}
-\ans{Q6}{follow the crests? $\to$ \textbf{yes}: median \apDistMedianReal~m (null \apDistMedianNull~m), new crest every \apHoldMedianReal~m}\end{itemize}
-\src{Full story: \texttt{analyses/motion/story/motion\_story.pdf}; condensed: \texttt{motion\_story\_schematic.pdf}.}
+%% ------------------------------------------------------------------ answers of Part II (Q5-Q6)
+\begin{frame}{Part II · Answers}
+\begin{itemize}\setlength{\itemsep}{1.2em}
+\ans{Q5}{routes like crests? $\to$ \textbf{\boldmath same $\alpha^*$ and $C$ from 3 to 10~km}; below, routes bend more}
+\ans{Q6}{follow the crests? $\to$ \textbf{yes}: nearer the crests than the null, about 1~km on each crest}\end{itemize}
+\take{\textbf{The route follows the crests}: their geometry from 3 to 10~km, the pilot's turns below.}
 \end{frame}
 
 %% ================================================================== preliminary work (Q7-Q9)
@@ -484,8 +572,8 @@ $\displaystyle\mathrm{MSD}^*(\tau_K)=\langle\overline{\delta^2_p}(\tau_1)\rangle
 \src{(a) $\alpha^*$ of the four objects; (b) the four shares; (c) product rule; (d) errors of route and route + clock.}
 \end{frame}
 
-\begin{frame}{Q2 · How $\zeta(q)$ is found}
-\tgt{tq2sq}\backlink{q2}
+\begin{frame}{Q3 · How $\zeta(q)$ is found}
+\tgt{tq2sq}\backlink{q3zeta}
 \begin{columns}[T,onlytextwidth]
 \column{.6\textwidth}
 \fig[62mm]{decomposition_sq_slide.pdf}
@@ -511,42 +599,74 @@ a_p(t,\tau)=\frac{|x_p(t+\tau)-x_p(t)|}{v_p}\qquad(\text{a time; }v_p\text{ remo
 S_q(\tau)=\frac{1}{N}\sum_{p}\frac{1}{T_p-\tau}\sum_{t}a_p(t,\tau)^q,\qquad F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}
 \]
 \textbf{5. Band.} 90\%: the same $F$ on bootstrap draws of the pilots, of the blocks and of the pilot $\times$ block cells.\par\vspace{1.5mm}
-\textbf{6. Slope.} $\log F=\log S_4-2\log S_2$, so its slope on the window is $\zeta(4)-2\zeta(2)$ (Q2): $<0$, $F$ falls; $>0$, $F$ rises.
+\textbf{6. Slope.} $\log F=\log S_4-2\log S_2$, so its slope on the window is $\zeta(4)-2\zeta(2)$ (Q3): $<0$, $F$ falls; $>0$, $F$ rises.
 \end{frame}
 
-\begin{frame}{Q2 · Why self-similar $\iff\zeta(q)=q\,\zeta(2)/2$}
-\tgt{tq2ss}\backlink{q2}
-\vspace{2mm}
-\textbf{\textcolor{steel}{$\Rightarrow$}}\quad $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)$ for every $\tau$:
-\[
-S_q(\tau)=\langle|\Delta(\tau)|^q\rangle=\tau^{qH}\langle|\Delta(1)|^q\rangle=\tau^{qH}S_q(1)
-\ \Rightarrow\ \zeta(q)=qH,\qquad q=2:\ H=\zeta(2)/2 .
-\]
-\textbf{\textcolor{steel}{$\Leftarrow$}}\quad $\zeta(q)=qH$ for every $q$:
-\[
-\Big\langle\Big|\frac{\Delta(\tau)}{\tau^{H}}\Big|^q\Big\rangle=\frac{S_q(\tau)}{\tau^{qH}}=S_q(1)\quad\text{independent of }\tau
-\]
-all the moments of $|\Delta(\tau)|/\tau^H$ are those of $|\Delta(1)|$ $\Rightarrow$ the same law, if the moments fix it.
-\vspace{2mm}
-\src{Self-similar here: one law of $|\Delta|/\tau^H$ at every lag (not the joint laws of the process). The data reach only the $q$ of the figure.}
-\take{\textbf{Linear $\zeta(q)$ $\iff$ self-similar}.}
-\end{frame}
-
-\begin{frame}{Q2 · The same test on the distributions}
-\tgt{q1collapse}\backlink{q2}
-{\centering $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\ \Rightarrow\ \log_{10}\dfrac{|\Delta|}{v}-H\log_{10}\tau$: the same density at every $\tau$\par}\vspace{1mm}
-\begin{columns}[T,onlytextwidth]
-\column{.62\textwidth}
-\fig[46mm]{decomposition_collapse_slide.pdf}
-\column{.36\textwidth}
-\scriptsize
-$\Delta$: increment over the lag $\tau$; $v=L/T$: mean speed of the piece.\par\vspace{0.5mm}
-$H$: half the slope of $\log\mathrm{MSD}$ vs $\log\tau$, fitted on \dcWindowStart--\dcCohortSeconds~s, one per object.\par\vspace{0.5mm}
-KS: largest Kolmogorov--Smirnov distance between two of the four lags.\par
-\normalsize\vspace{1mm}
-\obs{KS: flight \dcKsFlight{} and route + clock \dcKsRouteClock{} (close); route \dcKsRoute{} and clock \dcKsClock{} (not).}
+\begin{frame}{Q3 · $F$ on all the pieces of at least 1~h}
+\tgt{tq3long}\backlink{q3}
+{\centering\small\color{ink2}the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s, lags to \dcCohortSeconds~s\par}
+\begin{columns}[c,onlytextwidth]
+\column{.6\textwidth}
+\fig[54mm]{decomposition_flatness_slide.pdf}
+\column{.38\textwidth}
+\small
+\textbf{\textcolor{greenJ}{clock}} \dcFlatStartClock{} $\to$ \dcFlatEndClock\\
+\hspace*{3mm}(long pieces: \dcFlatLongStartClock{} $\to$ \dcFlatLongHourClock)\par\vspace{2.5mm}
+\textbf{\textcolor{routeC}{route}} \dcFlatStartRoute{} $\to$ \dcFlatEndRoute\\
+\hspace*{3mm}(long pieces: \dcFlatLongStartRoute{} $\to$ \dcFlatLongHourRoute)\par\vspace{2.5mm}
+\textbf{flight} \dcFlatStartFlight{} $\to$ \dcFlatEndFlight\\
+\hspace*{3mm}(long pieces: \dcFlatLongStartFlight{} $\to$ \dcFlatLongHourFlight)
 \end{columns}
-\take{\textbf{No $H$ collapses them}: flight and route + clock come closest, but only up to \dcCohortSeconds~s, before the bend.}
+\take{\textbf{The two cohorts agree up to 1~h}; on these pieces $F$ is a little higher and the route rises faster.}
+\end{frame}
+
+\begin{frame}{Q2--Q3 · Self-similar, one shape over lags, and $\zeta(q)$}
+\tgt{tq2ss}\backlink{q2}
+\vspace{1mm}
+\textbf{\textcolor{steel}{1. Self-similar}}\quad $X(at)\overset{d}{=}a^HX(t)$, stationary increments $\Rightarrow$ $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)$:
+\[
+S_q(\tau)=\langle|\Delta(\tau)|^q\rangle=S_q(1)\,\tau^{qH}\ \Rightarrow\ \text{every }S_q\text{ a power law (}\alpha^*\text{ flat) and }\zeta(q)=qH .
+\]
+\textbf{\textcolor{steel}{2. One shape over lags, any width}}\quad the law of $|\Delta|/w(\tau)$ the same at every lag:
+\[
+S_q(\tau)=C_q\,w(\tau)^q\ \Rightarrow\ \log S_q=\log C_q+q\log w(\tau)\ \Rightarrow\ \zeta(q)=q\,b
+\]
+$b$: mean slope of $\log w$. Linear for every $w$, power law or not: a linear $\zeta(q)$ says nothing on $\alpha^*$.
+\vspace{1mm}
+
+\textbf{\textcolor{steel}{3. Small bends add up}}\quad $F=S_4/S_2^{\,2}$ is blind to $w$: the shape alone.
+\[
+F(\tau)\propto\tau^{\,\zeta(4)-2\zeta(2)}:\quad\text{flight }\text{\dcDevFourFlight},\ F\ \dcFlatStartFlight\to\dcFlatEndFlight\ (\dcWindowStart~\text{s}\to1~\text{h})
+\]
+\src{The data reach the law of one increment, over all origins, and $q\le4$; self-similarity is a statement on the joint laws of the process.}
+\take{\textbf{$\alpha^*$ flat}: one scale law. \textbf{Linear $\zeta(q)$}: one shape over lags. \textbf{Self-similar}: both. The flight: nearly one shape, no flat $\alpha^*$.}
+\end{frame}
+
+\begin{frame}{Q2 · Collapse with one $H$: the test of self-similarity}
+\tgt{tq2collapse}\backlink{q2}
+{\centering $\Delta(\tau)\overset{d}{=}\tau^{H}\Delta(1)\ \Rightarrow\ \log_{10}\dfrac{|\Delta r|}{v}-H\log_{10}\tau$: the same density at every lag\par}\vspace{1mm}
+\begin{columns}[c,onlytextwidth]
+\column{.58\textwidth}
+\fig[46mm]{decomposition_collapse_slide.pdf}
+\column{.37\textwidth}
+\small
+KS with one $H$: flight \dcKsFlight, route + clock \dcKsRouteClock, route \dcKsRoute, clock \dcKsClock\par\vspace{2mm}
+with the measured width (Q3): \dcKsWidthFlight, \dcKsWidthRouteClock, \dcKsWidthRoute, \dcKsWidthClock\par\vspace{2mm}
+the route gains most: its $\alpha^*$ drifts, so one $H$ moves its narrow peak
+\end{columns}
+\foot{$H=\zeta(2)/2$ of each object}{\lnk{q3dist}{the densities (Q3)}}
+\take{One $H$ tests the shape \textbf{and} $w=\tau^H$; the drift of $\alpha^*$ hides in densities two decades wide.}
+\end{frame}
+
+\begin{frame}{Q5 · How $D(r)$ is computed}
+\tgt{tq5box}\backlink{q5}
+\fig[33mm]{crests_boxcount_slide.pdf}
+\raggedright\small\vspace{1mm}
+\textbf{1. Cells.} One path, a grid of square cells of side $\varepsilon$: $N(\varepsilon)$ is the number of cells holding a point (a, b). The count changes a little with where the grid falls: we repeat it at \crBoxShifts{} random positions of the grid and take the mean.\par\vspace{1mm}
+\textbf{2. Sizes.} Log-spaced $\varepsilon$ (c). A straight path of length $\ell$ crosses about $\ell/\varepsilon$ cell borders, so it touches about $\ell/\varepsilon+1$ cells: the $+1$ is the cell where it starts. We remove it: $N-1\propto\varepsilon^{-D}$.\par\vspace{1mm}
+\textbf{3. Pool.} $(N-1)/\text{length}$, mean over the paths of at least $\crBoxRatio\,\varepsilon$.\par\vspace{1mm}
+\textbf{4. Slope.} $D(r)=-\mathrm d\ln N/\mathrm d\ln\varepsilon$ at $\varepsilon=r$: the slope between neighbouring sizes (c).\par\vspace{1mm}
+\textbf{5. Band.} Bootstrap over trees; $1/\alpha^*(s=r)$ on the same paths, with $\sqrt{\mathrm{MSD}(s)}=r$.
 \end{frame}
 
 \begin{frame}{Q5 · Routes and crests: full figure}

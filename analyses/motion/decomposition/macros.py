@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from analyses.motion.decomposition import selection
+from analyses.motion.decomposition.aggregate import width_collapse
 
 HERE = Path(__file__).parent
 GENERATED = HERE.parent / "story" / "generated"
@@ -90,6 +91,7 @@ def macros(r):
             m[f"FlatStart{n}"], m[f"FlatEnd{n}"] = num(f[0]), num(f[-1])
         if k in r["collapse"]:
             m[f"Ks{n}"], m[f"Sup{n}"] = num(r["collapse"][k]["ks"]), num(r["collapse"][k]["sup_density"])
+            m[f"KsWidth{n}"] = num(width_collapse(r["collapse"][k])["ks"])  # rescaled by the measured width: the shape alone
     for lag, j in where.items():
         est(m, f"Smallh{lag}", *at(cl["h"], j))
         est(m, f"Product{lag}", *at(cl["product"], j))
@@ -159,6 +161,33 @@ def table(r, m):
         "\\midrule", *rows, "\\bottomrule", "\\end{tabular}", "\\end{table}", ""])
 
 
+LONG = HERE / "out" / "full" / "decomposition_cohort12500.json"  # aggregate.py --cohort 12500: the flatness beyond 10^4 s
+
+
+CONTROL_S = 10000  # s; the lag of the collapse left out of the fit of H (sums.HIST_TAUS)
+
+
+def long_macros(r, hour_s):
+    """The cohort of the long pieces and the flatness of each object on it: at the first lag, at the lag nearest hour_s (the end of
+    the main cohort), its minimum and lag, the last lag."""
+    c, z = r["counts"], r["zeta"]
+    lags = np.array(z["lags"])
+    h = int(np.abs(lags - hour_s).argmin())
+    m = dict(LongCohortPieces=count(c["cohort_pieces"]), LongCohortFlights=count(c["cohort_flights"]),
+             LongCohortSeconds=count(r["params"]["cohort_s"]), LongLagEnd=count(lags[-1]), LongLagHour=count(lags[h]))
+    control = int(np.abs(lags - CONTROL_S).argmin())
+    m.update(LongControlLag=count(CONTROL_S), LongAlphaControlLag=count(lags[control]))
+    for k in MAIN:
+        f, n = np.array(z["flatness"][k]["value"]), NAME[k]
+        a = z["alpha"][k]
+        m[f"LongH{n}"] = num(z["H"][k]["value"])
+        est(m, f"LongAlphaHour{n}", *at(a, h))
+        est(m, f"LongAlphaControl{n}", *at(a, control))
+        m.update({f"FlatLongStart{n}": num(f[0]), f"FlatLongHour{n}": num(f[h]), f"FlatLongMin{n}": num(f.min()), f"FlatLongMinLag{n}": count(lags[f.argmin()]),
+                  f"FlatLongEnd{n}": num(f[-1])})
+    return m
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--json", type=Path, default=HERE / "out" / "full" / "decomposition.json")
@@ -166,6 +195,8 @@ def main():
     args = p.parse_args()
     r = json.loads(args.json.read_text())
     m = macros(r)
+    if LONG.exists():
+        m.update(long_macros(json.loads(LONG.read_text()), r["params"]["cohort_s"]))
     assert all(k.isalpha() for k in m), [k for k in m if not k.isalpha()]
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "decomposition_macros.tex").write_text("".join(f"\\newcommand{{\\dc{k}}}{{{v}}}\n" for k, v in sorted(m.items())))

@@ -11,7 +11,8 @@ Per object (flight, route + clock, route, clock, stasis + jump):
   - H: one fit of MSD* on the lags from H_START_S to the end of the chain, common to every object;
   - on the fixed cohort of the pieces with T >= COHORT_S: the structure functions S_q(tau), the mean over the cohort
     of the per-piece mean of |d / v|^q (the cohort is fixed, so the chain is the plain mean), zeta(q) the slope of
-    log S_q against log tau from H_START_S to COHORT_S, and the histograms of log10(|d| / v) rescaled by H_object.
+    log S_q against log tau from H_START_S to H_END_S, and the histograms of log10(|d| / v) rescaled by H_object
+    at the HIST_TAUS up to the cohort lag (a longer cohort keeps the lags beyond H_END_S as the control of the collapse).
 
 One pass over the chunks reduces the pieces to sums per (pilot, block) cell; every draw of the bands is then a weighted
 sum of the cells. With openings.parquet (openings.py), the chain of flight, route + clock and route is repeated on the
@@ -46,6 +47,7 @@ OPENING_OBJECTS = ("flight", "route_clock", "route")  # the objects of the openi
 HALF_DECADE = 0.25  # groups/tamsd.HALF_DECADE: the window of alpha*
 H_START_S = 60  # s; why: plan, past one turn of a spiral
 COHORT_S = 3600  # s; why: plan, "Beyond H" reads the pieces that cover 1 h
+H_END_S = 3600  # s; why: one H below 1 h; on a longer cohort the lags beyond are the control of the collapse
 GRID_STEP = 0.01  # the step of the common grid on which the rescaled densities are compared
 SITE_KIND = ("run", "site-day", "day", "alone")  # how the block of a piece was found
 INDEX = {name: i for i, name in enumerate(OBJECTS)}
@@ -84,6 +86,11 @@ def cells(meta, block):
     return twoway.cell_codes(pilot, np.unique(block, return_inverse=True)[1])
 
 
+def hist_taus(cohort_s):
+    """The lags of sums.HIST_TAUS that the cohort of pieces of at least cohort_s reaches."""
+    return tuple(t for t in sums.HIST_TAUS if t <= cohort_s)
+
+
 def stream(files, cell, cohort_cells, cohort_s=COHORT_S, support=SUPPORT, n_cells=None, n_objects=len(OBJECTS), load=np.load):
     """One pass over the chunks (`cell`: the cell of each piece in their order, -1 for a piece left out; `n_cells`: the
     number of cells, by default one past the largest code; `n_objects`: the objects of the sums; `load`: file -> chunk
@@ -92,14 +99,15 @@ def stream(files, cell, cohort_cells, cohort_s=COHORT_S, support=SUPPORT, n_cell
               every step k the sums at lag k (A) and k + 1 (B) over the pieces that reach k + 1, per object;
       Mc      (cohort cells, columns): per cohort cell, their number and the sum of the per-piece mean of |d / v|^q at
               every lag up to cohort_s, per object and q;
-      hist    (objects, HIST_TAUS, bins): sum over the cohort pieces of their histograms, each normalised to 1;
+      hist    (objects, hist_taus(cohort_s), bins): sum over the cohort pieces of their histograms, each normalised to 1;
       pieces, flights  at every lag: those that enter it (T >= lag / support)."""
     K, O, Q = len(LAGS), n_objects, len(sums.Q)
     Lz = int((LAGS <= cohort_s).sum())
     n_cells = n_cells or cell.max() + 1
     M = np.zeros((n_cells, O + 1 + 2 * (K - 1) * O))
     Mc = np.zeros((len(cohort_cells), 1 + O * Q * Lz))
-    hist = np.zeros((O, len(sums.HIST_TAUS), sums.N_BINS))
+    nh = len(hist_taus(cohort_s))
+    hist = np.zeros((O, nh, sums.N_BINS))
     cohort_index = np.full(n_cells, -1)
     cohort_index[cohort_cells] = np.arange(len(cohort_cells))
     pieces, flights, start = np.zeros(K, int), np.zeros(K, int), 0
@@ -125,7 +133,7 @@ def stream(files, cell, cohort_cells, cohort_s=COHORT_S, support=SUPPORT, n_cell
             r = rows[cohort]
             q = z["sumq"][r][..., :Lz] / n[cohort][:, None, None, :Lz]
             add(Mc, cohort_index[c[cohort]], np.hstack([np.ones((len(r), 1)), q.reshape(len(r), -1)]))
-            h = z["hist"][r].astype(float)
+            h = z["hist"][r][:, :, :nh].astype(float)
             hist += (h / h.sum(-1, keepdims=True)).sum(0)
     assert start == len(cell), "the chunks and the metadata disagree"
     return M, Mc, hist, pieces, flights
@@ -187,14 +195,15 @@ def chain(R, flights, min_flights=MIN_FLIGHTS, n_objects=len(OBJECTS)):
 
 
 def structure(Rc, cohort_s=COHORT_S, n_objects=len(OBJECTS)):
-    """zeta(q) and log10 S_q of the rows of Rc: (rows, objects, q) and (rows, objects, q, lags), on the lags from
-    H_START_S to cohort_s."""
+    """zeta(q) of the rows of Rc, fitted on the lags from H_START_S to H_END_S, and log10 S_q on every lag up to cohort_s:
+    (rows, objects, q) and (rows, objects, q, lags)."""
+    assert cohort_s >= H_END_S
     O, Q = n_objects, len(sums.Q)
     Lz = (Rc.shape[1] - 1) // (O * Q)
     with np.errstate(divide="ignore", invalid="ignore"):
         log_s = np.log10(Rc[:, 1:].reshape(len(Rc), O, Q, Lz) / Rc[:, [0]][:, :, None, None])
     zl = LAGS[:Lz]
-    win = (zl >= H_START_S) & (zl <= cohort_s)
+    win = (zl >= H_START_S) & (zl <= H_END_S)
     return np.einsum("l,roql->roq", fit_weights(zl, win), log_s), log_s
 
 
@@ -212,6 +221,18 @@ def collapse(hist, h, taus=sums.HIST_TAUS):
     return {"H": float(h), "taus": list(taus), "x": grid.tolist(), "density": f.tolist(),
             "sup_density": max(np.abs(f[i] - f[j]).max() for i, j in pairs) / f.max(),
             "ks": max(np.abs(F[i] - F[j]).max() for i, j in pairs)}
+
+
+def width_collapse(c):
+    """The densities of `collapse` rescaled by the width w(tau) = sqrt(<(|d| / v)^2>) of each lag instead of tau^h, on a common
+    grid: one shape over lags tested alone, whatever w(tau) is; with the largest gap between their distribution functions."""
+    x, f = np.asarray(c["x"]), np.asarray(c["density"])
+    shift = 0.5 * np.log10((f * 10.0 ** (2 * x)).sum(1) * GRID_STEP)  # log10 w(tau) - h log10 tau
+    grid = np.arange(np.floor(x[0] - shift.max()), np.ceil(x[-1] - shift.min()) + GRID_STEP, GRID_STEP)
+    g = np.array([np.interp(grid, x - s, d, left=0, right=0) for s, d in zip(shift, f)])
+    F = np.cumsum(g, 1) * GRID_STEP
+    return {"x": grid.tolist(), "density": g.tolist(),
+            "ks": max(np.abs(F[i] - F[j]).max() for i, j in combinations(range(len(g)), 2))}
 
 
 def alpha_of(logs):
@@ -274,8 +295,10 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
     zeta, log_s = structure(Rc, cohort_s)
     zlags = LAGS[:log_s.shape[-1]]
     zwin = (zlags >= H_START_S) & (zlags <= cohort_s)
-    s_q = 10 ** log_s[..., zwin]  # (rows, objects, q, lags of the fit of zeta)
+    s_q = 10 ** log_s[..., zwin]  # (rows, objects, q, stored lags)
     q_index = list(sums.Q).index
+    # alpha* of the cohort: half the local slope of log10 S_2, as the chain's alpha*
+    alpha_cohort = 0.5 * np.einsum("jl,rol->roj", local_weights(zlags[zwin]), log_s[:, :, q_index(2.0)][..., zwin])
     h_obj = zeta[:, :, q_index(2.0)] / 2
     dev = zeta - np.array(sums.Q) * h_obj[:, :, None]
 
@@ -315,8 +338,9 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
         "additive_dynamics": {"route_first": twoway.quote((route - rc) / (1 - flight)),
                               "clock_first": twoway.quote((1 - clock) / (1 - flight))},
         "zeta": {"lags": zlags[zwin].tolist(), "zeta": by(zeta, 1), "H": by(h_obj, 1), "dev": by(dev, 1), "s": by(s_q, 1),
-                 "flatness": by(s_q[:, :, q_index(4.0)] / s_q[:, :, q_index(2.0)] ** 2, 1)},
-        "collapse": {k: collapse(hist[o[k]], h_obj[0, o[k]]) for k in MAIN},
+                 "flatness": by(s_q[:, :, q_index(4.0)] / s_q[:, :, q_index(2.0)] ** 2, 1),
+                 "alpha": by(alpha_cohort, 1)},
+        "collapse": {k: collapse(hist[o[k]], h_obj[0, o[k]], hist_taus(cohort_s)) for k in MAIN},
     }
     if opening is not None:
         is_open = opening > OPEN_MIN
@@ -338,13 +362,16 @@ def main():
     p.add_argument("--out", type=Path, default=OUT)
     p.add_argument("--support", type=float, default=SUPPORT, help="a piece enters the lag tau when T >= tau / support")
     p.add_argument("--in-run", action="store_true", help="only the flights of the grouping run (a check)")
+    p.add_argument("--cohort", type=int, default=COHORT_S, help="the fixed cohort of the moments: pieces of at least this many s")
     args = p.parse_args()
     files = sorted((CACHE / NAME).glob("chunk_*.npz"))
     cat = pd.read_csv(selection.PARA / "catalog/catalog.csv", usecols=["flight_id", "takeoff"], dtype=str)
     takeoff = cat.drop_duplicates("flight_id").assign(flight_id=lambda d: d["flight_id"].astype(np.int64)).set_index("flight_id")["takeoff"]
-    res = aggregate(files, takeoff, support=args.support, openings_path=openings.PATH if openings.PATH.exists() else None, in_run=args.in_run)
+    res = aggregate(files, takeoff, cohort_s=args.cohort, support=args.support, openings_path=openings.PATH if openings.PATH.exists() else None,
+                    in_run=args.in_run)
     args.out.mkdir(parents=True, exist_ok=True)
-    name = "decomposition" + ("" if args.support == SUPPORT else f"_support{args.support:g}") + ("_inrun" if args.in_run else "")
+    name = ("decomposition" + ("" if args.support == SUPPORT else f"_support{args.support:g}") + ("_inrun" if args.in_run else "")
+            + ("" if args.cohort == COHORT_S else f"_cohort{args.cohort}"))
     (args.out / f"{name}.json").write_text(json.dumps(res))
     print(f"{len(files)} chunks, {res['counts']['pieces']} pieces, {res['seconds']:.0f} s, peak {res['peak_rss_mb']:.0f} MB", flush=True)
 

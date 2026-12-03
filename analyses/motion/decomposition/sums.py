@@ -15,7 +15,7 @@ _BASE = np.unique(np.r_[np.round(np.geomspace(1, 1000, 35)).astype(int) * 10, 10
 LAGS = np.unique(np.r_[_BASE[_BASE <= TAU_MAX],
                        np.round(TAU_MAX * (TAU_MAX ** (1 / 34)) ** np.arange(1, 17) / 10).astype(int) * 10])
 Q = np.array([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4])  # why: plan "Beyond H", q up to 4 because high moments rest on few events
-HIST_TAUS = (60, 300, 1200, 3600)  # s; why: the lags of the distributions of the plan
+HIST_TAUS = (60, 300, 1200, 3600, 10000)  # s; why: the lags of the distributions of the plan, and 10 000 s, the control of the collapse beyond 1 h (on the pieces of at least 12 500 s)
 HIST_LO, HIST_W, N_BINS = -2.0, 0.05, 160  # log10(|d| / v) from -2 to 6; the end bins hold what lies beyond
 # why: |d| / v is a time, at most a few times tau (about 1e5 s at tau = 3600 s); 1e-2 s is a still object
 
