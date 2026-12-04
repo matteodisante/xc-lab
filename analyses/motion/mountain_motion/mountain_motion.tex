@@ -10,14 +10,14 @@
 
 \begin{abstract}
 \noindent We ask how the motion of a paraglider over the Alps and the Pyrenees is built, and whether the terrain explains it.
-We write a flight as a route flown with a clock, $X(t)=R(S(t))$, and measure every object with one tool: the local exponent
+We write a flight as a route $R$ flown with a clock $S$, $X(t)=R(S(t))$, and measure every object with one tool: the local exponent
 $\alpha^*(\tau)$ of the mean squared displacement. The route makes most of the motion; the clock acts only over the
 first minutes. No single exponent describes a flight: $\alpha^*$ falls from \dcAlphaFlightSixty{} at \dcWindowStart~s to
 \dcAlphaFlightEnd{} at the longest lags, so the flight is not self-similar, although the shape of its steps changes little. The
 clock alternates fast and slow phases with light tails, so it is no L\'evy walk. Between 3 and 10~km a route bends like a crest
 path extracted from the elevation model, and the flights run along the crests, changing crest about every kilometre. A walk
 with the direction memory of the routes, flown with an independent intermittent clock, reproduces $\alpha^*$ within 5\% from
-1~min to about 3~h with nothing fitted. Its memory is finite ($\ell=\meEllFit$~km), so $H$ is a crossover towards $\tfrac12$. A group
+1~min to about 3~h with nothing fitted. Its memory length is finite ($\ell=\meEllFit$~km), so the fitted exponent $H$ is a crossover towards $\tfrac12$. A group
 acts through the memory of the route, not through the clock. The model fails beyond 3~h, where the routes turn back, and misses the peak of the group gap.
 \end{abstract}
 
@@ -26,7 +26,7 @@ acts through the memory of the route, not through the clock. The model fails bey
 \section{Introduction}\label{sec:intro}
 
 \Q{How is the motion of a mountain flight built, and does the terrain explain it?}
-A paraglider glides between lifts, searches for one, and circles in it, above a landscape of crests. Two things shape the
+A paraglider flies in three phases: it \emph{glides} straight between lifts, \emph{searches} for a lift, and \emph{climbs} by circling in it, above a landscape of crests. Two things shape the
 motion. One is the path in space, with its turns. The other is the way the path is flown in time, with its stops and
 spirals. We separate them by writing the flight as
 \begin{equation}\label{eq:subord}
@@ -34,7 +34,7 @@ X(t)=R\big(S(t)\big)+\text{motion inside the breaks}.
 \end{equation}
 Here $R(s)$ is the \emph{route}: the position after a distance $s$ along the path, with every break replaced by the straight line
 between its ends (the chord). $S(t)$ is the \emph{clock}: the distance along the route reached at time $t$. A \emph{break} is
-everything between two glides, searches and climbs in any order. The route carries the topology of the path (its turns); the clock
+a stretch with no glide: searches and climbs in any order. The route carries the turns of the path; the clock
 carries the stop-and-go. The spirals are the motion inside the breaks. Figure~\ref{fig:motion} builds a flight from these pieces.
 
 \begin{figure}[ht]
@@ -65,7 +65,7 @@ It is $1$ for a straight line and $\tfrac12$ for a random walk; a constant $\alp
 We measure it on four objects of each piece: the \emph{flight}, the \emph{route + clock} (glides as flown, breaks as chords), the
 \emph{route} alone flown at constant speed, and the \emph{clock} alone on a line.
 
-\paragraph{Steps and their shape.} Let $\Delta r$ be the displacement over a lag $\tau$ and $v=L/T$ the mean speed of a piece. The moments of the steps and their exponent are
+\paragraph{Steps and their shape.} Let $\Delta r$ be the displacement over a lag $\tau$ and $v=L/T$ the mean speed of a piece (its length over its duration). The moments of the steps and their exponent are
 \begin{equation}\label{eq:Sq}
 S_q(\tau)=\big\langle|\Delta r/v|^q\big\rangle\propto\tau^{\zeta(q)},\qquad
 F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
@@ -92,13 +92,13 @@ Figure~\ref{fig:alpha} shows $\alpha^*$ of the four objects and the share of eac
 
 \begin{figure}[ht]
 \fw[0.95]{decomposition_alpha.pdf}
-\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route and clock. (b) Share of each term of Eq.~\eqref{eq:split} in the total loss $-\ln\alpha^*_{\rm flight}$. (c) Product rule. (d) Error of route and route + clock against the flight. Bands: 90\%.}
+\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route and clock. (b) Share of each term of Eq.~\eqref{eq:split} in the loss $-\ln\alpha^*_{\rm flight}$; legend: topology = turns, dynamics = stop-and-go, motion inside the breaks = spirals, composition gap = coupling. (c) Product rule. (d) Error of route and route + clock against the flight. Bands: 90\%.}
 \label{fig:alpha}
 \end{figure}
 
-Route and clock are almost independent: the coupling term stays small, \dcGapShareThousand{} of the loss at \dcLagThousand~s at most. Each cause acts on its own lags. Below 50~s the loss comes
-from the spirals; from 50 to 600~s turns and stop-and-go act together; beyond 10~min the turns alone. So no single $H$ describes the flight; a fit over
-\dcWindowStart--\dcWindowEnd~s gives $H=\dcHFlight$ for the flight, \dcHRoute{} for the route and \dcHClock{} for the clock.
+Route and clock are almost independent: the coupling term stays small, at most \dcGapShareThousand{} of the loss $-\ln\alpha^*_{\rm flight}$, at \dcLagThousand~s. Each cause acts on its own lags. Below 50~s the loss comes
+from the spirals; from 50 to 600~s turns and stop-and-go act together; beyond 10~min the turns alone. A fit over
+\dcWindowStart--\dcWindowEnd~s gives the exponent $H=\dcHFlight$ for the flight, \dcHRoute{} for the route and \dcHClock{} for the clock, but Sec.~\ref{sec:q2} shows that no single $H$ describes the flight.
 
 \begin{takehome}\Th Route and clock can be studied apart, almost. The turns of the route lower $\alpha^*$ at every lag, stop-and-go only in the minutes.\end{takehome}
 
@@ -108,7 +108,7 @@ from the spirals; from 50 to 600~s turns and stop-and-go act together; beyond 10
 Self-similarity would give $\mathrm{MSD}\propto\tau^{2H}$, so $\alpha^*$ would be flat. Figure~\ref{fig:alpha}a shows the opposite: $\alpha^*$ is nearly flat
 below 1~min and then falls, because each cause of Sec.~\ref{sec:q1} acts on its own lags. The flight is not self-similar; $H=\dcHFlight$ is only the slope of a crossover.
 
-A weaker property is still possible: the steps could keep one shape and change only their width $w(\tau)$. Then $S_q=\langle U^q\rangle\,w(\tau)^q$, hence $\zeta(q)=q\,\zeta(2)/2$ for any
+A weaker property is still possible: the steps could keep one shape and change only their width $w(\tau)$. Then $|\Delta r|/v=w(\tau)\,U$ with $U$ a random variable whose law does not depend on $\tau$, so $S_q=\langle U^q\rangle\,w(\tau)^q$ and $\zeta(q)=q\,\zeta(2)/2$ for any
 $w$, and $F$ would be constant. Figure~\ref{fig:shape} tests both. The moments follow the line within \dcDevRelMaxFlight{} for the flight; the clock bends most
 (\dcDevRelMaxClock), the other way from the route. In $F$ the clock narrows the law (from \dcFlatLongStartClock{} to \dcFlatLongEndClock) and the route widens it, mostly beyond 1~h (\dcFlatLongStartRoute{} to \dcFlatLongEndRoute);
 in the flight the two partly cancel, so $F$ falls from \dcFlatLongStartFlight{} to a minimum of \dcFlatLongMinFlight{} at \dcFlatLongMinLagFlight~s and rises again.
@@ -122,7 +122,7 @@ in the flight the two partly cancel, so $F$ falls from \dcFlatLongStartFlight{} 
 \label{fig:shape}
 \end{figure}
 
-Collapsing the steps by their measured width $w=\sqrt{S_2}$ makes the same point on the whole density (Fig.~\ref{fig:collapse}): the densities of the clock and of the route do not fall on one curve (KS distance
+Collapsing the steps by their measured width $w=\sqrt{S_2}$ makes the same point on the whole distribution (Fig.~\ref{fig:collapse}): the distributions of the clock and of the route do not fall on one curve (Kolmogorov--Smirnov distance, the largest gap between two cumulative distributions:
 \dcKsWidthClock{} and \dcKsWidthRoute{}), those of the flight nearly do (\dcKsWidthFlight).
 
 \begin{figure}[ht]
@@ -136,8 +136,8 @@ Collapsing the steps by their measured width $w=\sqrt{S_2}$ makes the same point
 \subsection{What is the clock made of?}\label{sec:q4}
 
 \Q{Which laws do the durations of glides, searches, climbs and breaks follow?}
-If these durations had a heavy tail (a power law with exponent $\mu\le2$), the clock would be a L\'evy walk and could change the long-lag exponent. We fit five laws
-(exponential, gamma, Weibull, lognormal, Lomax) to each phase, counting the phases that are cut by a gap as censored (Appendix~\ref{app:dur}), and keep the law that fits the tail best.
+If these durations had a heavy tail (a power law with exponent $\mu\le2$), the clock would be a L\'evy walk (phase durations of infinite variance) and could change the long-lag exponent. We fit five laws
+(exponential, gamma, Weibull, lognormal, Lomax) to each phase, counting the phases cut short by a gap as \emph{censored} (we know only that they lasted longer; Appendix~\ref{app:dur}), and keep the law that fits the long phases best.
 Figure~\ref{fig:dur} shows the survival of each phase against its chosen law.
 
 \begin{figure}[ht]
@@ -155,8 +155,8 @@ Glides follow a Lomax law with tail exponent $\mu=\duGlideTail$, far above 2 and
 
 \subsection{Where the crests come from}\label{sec:crests}
 
-\Q{Do the routes have the topology of the crests? We first need the crests.}
-The turns of the route are the natural suspect for the loss of $\alpha^*$ beyond 10~min (Fig.~\ref{fig:alpha}b), and in the xc-viewer the flights run along crests. No complete map of crests exists, so we build one
+\Q{Do the routes turn like the crests? We first need the crests.}
+The turns of the route are the natural suspect for the loss of $\alpha^*$ beyond 10~min (Fig.~\ref{fig:alpha}b), and in our flight viewer the flights run along crests. No complete map of crests exists, so we build one
 from the digital elevation model (DEM, \crCellM~m cells) in four steps (Fig.~\ref{fig:extraction}).
 (a) Water flows from each cell to its steepest neighbour; a cell that collects the water of more than \crStreamKm~km$^2$ is a stream, and the \emph{divide} is where the basins of two streams touch: on one side the water reaches one stream, on the other another.
 (b) A \emph{segment} is a divide from a junction to the next one, or to a free end. Its $d_d$ is its length plus the longest chain of divides behind it; $d_d\ge\crDdMinKm$~km cuts only the short dead-end spurs.
@@ -194,20 +194,20 @@ Figure~\ref{fig:crests} shows the result: mostly short side crests and a few lon
 \subsection{Do the routes have the geometry of the crests?}\label{sec:geometry}
 
 \Q{Do the routes bend like the crests, and how much of the bend do the crests explain?}
-For a path in arc length $s$ we take the direction memory $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$ (1 for a straight path, 0 once the direction is forgotten).
-For the crests, $\alpha^*$ starts near 1, falls faster after an elbow, and $C$ decays slowly with the same elbow: crest paths bend little, with a memory over several kilometres (Fig.~\ref{fig:geometry}, top).
+For a path with direction $\theta(s)$ at arc length $s$ we take the direction memory $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$ (1 for a straight path, 0 once the direction is forgotten).
+For the crests, $\alpha^*$ starts near 1, falls faster beyond about 1~km (dashed line), and $C$ decays slowly with the same change: crest paths bend little, with a memory over several kilometres (Fig.~\ref{fig:geometry}, top).
 The box dimension $D$ (the exponent of the number of boxes that cover the path, against their size) says the same: it is close to 1 and grows with the scale, as $1/\alpha^*$, which is its value for a path whose MSD grows as $s^{2\alpha^*}$.
 
 To compare with the routes we turn the lag into a length with the median speed of the pieces, $s=\tilde v\tau$ ($\tilde v=\agSpeedMedian$~m/s). The chain
-$C\to\mathrm{MSD}(s)=2\int_0^s(s-u)\,C(u)\,du\to\alpha^*$ gives the same $\alpha^*$ from $C$, and the \emph{share} $(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$ says how much of the bend of the route the crests explain.
-Below 3~km the routes bend more than the crests (share \agShareOneKmPooled{} at 1~km): the pilot adds turns. From 3 to 10~km they bend as much (share \agShareTenKmPooled{} at 10~km).
+$C\to\mathrm{MSD}(s)=2\int_0^s(s-u)\,C(u)\,du\to\alpha^*$ gives the same $\alpha^*$ from $C$, and the \emph{explained fraction} $(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$ says how much of the bend of the route the crests explain (1: all of it).
+Below 3~km the routes bend more than the crests (explained fraction \agShareOneKmPooled{} at 1~km): the pilot adds turns. From 3 to 10~km they bend as much (\agShareTenKmPooled{} at 10~km).
 
 \begin{figure}[ht]
 \begin{center}
 \adjustbox{max width=\linewidth}{\includegraphics{crests_geometry.pdf}}\\[2mm]
 \adjustbox{max width=0.95\linewidth}{\includegraphics{against_geometry_slide.pdf}}
 \end{center}
-\caption{Top: geometry of the crest paths: $\alpha^*(s)$, direction memory $C(u)$ and box dimension $D(r)$. Bottom: routes against crests: (a) $\alpha^*$, (b) $C$, with an inset on 3--10~km in linear scale where the two nearly coincide, (c) share of the bend explained.}
+\caption{Top: geometry of the crest paths: $\alpha^*(s)$, direction memory $C(u)$ and box dimension $D(r)$. Bottom: routes against crests: (a) $\alpha^*$, (b) $C$, with an inset on 3--10~km in linear scale where the two nearly coincide, (c) explained fraction of the bend of the routes.}
 \label{fig:geometry}
 \end{figure}
 
@@ -334,7 +334,7 @@ Far beyond the flights the gap vanishes: both populations go to $\alpha^*=\tfrac
 
 \section{Discussion: what worked and what did not}\label{sec:discussion}
 
-Table~\ref{fig:roles} holds Part~I together, and Table~\ref{tab:scorecard} lists the answers.
+Table~\ref{tab:roles} sums up Part~I, and Table~\ref{tab:scorecard} lists the answers.
 
 \begin{table}[H]
 \begin{center}
@@ -348,7 +348,7 @@ shape, $F$ & --- & clock narrows, route widens & route widens\\
 \end{tabular}
 \end{center}
 \caption{Which cause acts at which lag.}
-\label{fig:roles}
+\label{tab:roles}
 \end{table}
 
 \begin{table}[ht]
