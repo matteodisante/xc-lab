@@ -65,6 +65,14 @@ add or extend the day's entry in 4-8 lines (skill `logbook-entry`): Fatto / Trov
 Prossimo, the key number and where it lives, the day's commits. Past entries are never rewritten:
 a changed result gets a dated **Correzione:** line on the day it is found.
 
+## Matteo's annotations on a report
+
+Matteo highlights, underlines and notes the report PDF; a compile erases them. Every latexmk run
+(his, through `~/.latexmkrc` and `common/pdflatex_keep_notes.sh`, or mine, through the hook
+`.claude/hooks/save_pdf_notes.py`) first saves them to `out/annotations_<name>_<time>.md` beside the
+report (page, section, highlighted text, note). Before editing a report, list that `out/` folder; apply
+every unapplied list, then move it to `out/applied/`. A drawing has no text: look at the page.
+
 ## Meetings
 
 `meetings/YYYY-MM/<talk>/` holds the slides of one talk (`<talk>_slides.tex`, its PDF and
