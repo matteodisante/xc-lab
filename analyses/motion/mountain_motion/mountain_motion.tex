@@ -35,7 +35,13 @@ X(t)=R\big(S(t)\big)+\text{motion inside the breaks}.
 Here $R(s)$ is the \emph{route}: the position after a distance $s$ along the path, with every break replaced by the straight line
 between its ends (the chord). $S(t)$ is the \emph{clock}: the distance along the route reached at time $t$. A \emph{break} is
 everything between two glides, searches and climbs in any order. The route carries the topology of the path (its turns); the clock
-carries the stop-and-go. The spirals are the motion inside the breaks.
+carries the stop-and-go. The spirals are the motion inside the breaks. Figure~\ref{fig:motion} builds a flight from these pieces.
+
+\begin{figure}[ht]
+\centering\adjustbox{max width=\linewidth}{\input{tikz/motion}}
+\caption{How a flight is built. The route $R(s)$ (breaks as chords, purple), flown with the clock $S(t)$, gives route + clock $R(S(t))$; adding the spirals and the drift inside the breaks gives the flight $X(t)$.}
+\label{fig:motion}
+\end{figure}
 
 The report follows the questions we asked, in order. Part~\ref{sec:flights} studies the motion of the flights: can route and clock be studied apart, is the motion
 self-similar, what is the clock made of. Part~\ref{sec:relief} turns to the terrain: do the routes have the geometry of the crests, and do the flights follow
@@ -146,10 +152,30 @@ Glides follow a Lomax law with tail exponent $\mu=\duGlideTail$, far above 2 and
 
 \Q{Do the routes have the topology of the crests? We first need the crests.}
 The turns of the route are the natural suspect for the loss of $\alpha^*$ beyond 10~min (Fig.~\ref{fig:alpha}b), and in the xc-viewer the flights run along crests. No complete map of crests exists, so we build one
-from the digital elevation model (DEM, \crCellM~m cells). Water flows from each cell to its steepest neighbour; a cell that collects the water of more than \crStreamKm~km$^2$ is a stream; the \emph{divide} is where the basins of two streams touch.
-A \emph{segment} is a divide from a junction to the next one. We keep a segment if it is long and high: $d_d\ge\crDdMinKm$~km, where $d_d$ is its length plus the longest chain of divides behind it, and a hillslope relief
-$\mathrm{HR}\ge\crHrMin$~m. At junctions a path goes on along the branch that reaches the farthest endpoint, so every segment ends in exactly one \emph{crest path}, resampled every \crStepM~m
-(Appendix~\ref{app:crests}). Figure~\ref{fig:crests} shows the result: mostly short side crests and a few long trunks (\crPathsAlps{} paths in the Alps, \crPathsPyrenees{} in the Pyrenees).
+from the digital elevation model (DEM, \crCellM~m cells) in four steps (Fig.~\ref{fig:extraction}).
+(a) Water flows from each cell to its steepest neighbour; a cell that collects the water of more than \crStreamKm~km$^2$ is a stream, and the \emph{divide} is where the basins of two streams touch: on one side the water reaches one stream, on the other another.
+(b) A \emph{segment} is a divide from a junction to the next one, or to a free end. Its $d_d$ is its length plus the longest chain of divides behind it; $d_d\ge\crDdMinKm$~km cuts only the short dead-end spurs.
+(c) The hillslope relief HR is the height of the divide above the stream on each side, averaged; $\mathrm{HR}\ge\crHrMin$~m drops the low ridges between small valleys and the flat divides of plateaus.
+(d) The kept segments form trees. The longest path of a tree is its trunk; at a junction a path goes on along the branch that reaches the farthest end, and each other branch starts a new path, so every segment ends in exactly one \emph{crest path}.
+A path is split at a turn above \crTurnDeg$^\circ$ within \crDirectionM~m, paths shorter than \crMinPathKm~km are dropped, and each path is resampled every \crStepM~m
+(Appendix~\ref{app:crests}).
+
+\begin{figure}[p]
+\centering
+\begin{minipage}[c]{0.47\linewidth}\centering\adjustbox{max width=\linewidth,max totalheight=60mm}{\input{tikz/d8_grid}}\end{minipage}\hfill
+\begin{minipage}[c]{0.47\linewidth}\centering\adjustbox{max width=\linewidth,max totalheight=60mm}{\input{tikz/crest_hr}}\end{minipage}\\[1mm]
+{\small (a) where the water parts \hspace{0.3\linewidth} (c) hillslope relief}\\[4mm]
+\adjustbox{max width=0.85\linewidth,max totalheight=50mm}{\input{tikz/crest_divides}}\\[1mm]
+{\small (b) segments and $d_d$}\\[4mm]
+\adjustbox{max width=0.95\linewidth,max totalheight=65mm}{\input{tikz/crest_paths}}\\[1mm]
+{\small (d) from segments to crest paths}
+\caption{Crest extraction on toy examples. (a) Heights of DEM cells (m); arrows: the water goes to the steepest of the 8 neighbours; blue: streams; orange and green: their basins; purple: the divide.
+(b) Segments of a divide network and their $d_d$ (arrows: the longest chain behind): purple $4+4=8$~km is kept, the dashed spur $2+0=2$~km is cut.
+(c) A cross-section of a divide and its HR. (d) Kept segments form a tree; its trunk is the longest path; each branch becomes a new path from its junction to its farthest end; a sharp turn splits a path, a short path is dropped.}
+\label{fig:extraction}
+\end{figure}
+
+Figure~\ref{fig:crests} shows the result: mostly short side crests and a few long trunks (\crPathsAlps{} paths in the Alps, \crPathsPyrenees{} in the Pyrenees).
 
 \begin{figure}[ht]
 \begin{center}
@@ -176,7 +202,7 @@ Below 3~km the routes bend more than the crests (share \agShareOneKmPooled{} at 
 \adjustbox{max width=0.47\linewidth}{\includegraphics{crests_geometry.pdf}}\hfill
 \adjustbox{max width=0.5\linewidth}{\includegraphics{against_geometry_slide.pdf}}
 \end{center}
-\caption{Left: geometry of the crest paths: $\alpha^*(s)$, direction memory $C(u)$ and box dimension $D(r)$. Right: $C$, MSD, $\alpha^*$ and share of the bend explained, routes against crests.}
+\caption{Left: geometry of the crest paths: $\alpha^*(s)$, direction memory $C(u)$ and box dimension $D(r)$. Right: routes against crests: (a) $\alpha^*$, (b) $C$, with an inset on 3--10~km in linear scale where the two nearly coincide, (c) share of the bend explained.}
 \label{fig:geometry}
 \end{figure}
 
@@ -244,7 +270,19 @@ If the memory length $\ell$ is finite, then $M_R\to2\ell s$, so $\mathrm{MSD}_X\
 
 \Q{Does a group change the model only through its parameters, and which one?}
 We repeat the model for flights never in a group (S), flights that have a group, in their time alone (A), and the time in a group (G). The memory of the route is longer in a group:
-$\ell_{\rm G}=\grEllG\ >\ \ell_{\rm A}=\grEllA\ >\ \ell_{\rm S}=\grEllS$~km, and the clock is the same. The gap between the data of G and of A has a local peak of \grPeakDataSize{} at \grPeakDataLag~s
+$\ell_{\rm G}=\grEllG\ >\ \ell_{\rm A}=\grEllA\ >\ \ell_{\rm S}=\grEllS$~km, and the clock is the same: the durations of the four phases barely differ (Fig.~\ref{fig:group-params}b,c).
+Which population is closest to the crests? We measure $C(u)$ of the crest paths in the same way (Fig.~\ref{fig:group-params}a, black). Their $\ell=\grEllCrest$~km has a wide band (\grEllCrestLo--\grEllCrestHi), which holds both A and G,
+so we compare $C$ at fixed lags. From 3~km on, A keeps about the memory of the crests: $C$ is \grCAThreeKm{} for A and \grCCrestThreeKm{} for the crests at 3~km, \grCATenKm{} and \grCCrestTenKm{} at 10~km,
+\grCATwentyOneKm{} and \grCCrestTwentyOneKm{} at \grTailLastKmCrest~km. G lies above the crests (\grCGThreeKm, \grCGTenKm, \grCGTwentyOneKm), S below them (\grCSThreeKm, \grCSTenKm, \grCSTwentyOneKm).
+The crest paths are cut at sharp turns, so their memory is an upper bound of the terrain's, and G above them is a safe statement.
+
+\begin{figure}[ht]
+\fw[0.9]{group_params.pdf}
+\caption{(a) Direction memory $C(u)$ of the routes of S, A and G (dashed: exponential fit of the tail, with its $\ell$) and of the crest paths (black). (b) Kaplan--Meier median and (c) restricted mean of the durations of the four phases. Bands: 90\%.}
+\label{fig:group-params}
+\end{figure}
+
+The gap between the data of G and of A has a local peak of \grPeakDataSize{} at \grPeakDataLag~s
 that the model does not have (Fig.~\ref{fig:group}).
 
 \begin{figure}[ht]
@@ -253,7 +291,7 @@ that the model does not have (Fig.~\ref{fig:group}).
 \label{fig:group}
 \end{figure}
 
-\begin{takehome}\Th A group changes \textbf{one parameter, the memory of the route}: alone it is about that of the crests, in a group longer. The local peak of the gap is unexplained.\end{takehome}
+\begin{takehome}\Th A group changes \textbf{one parameter, the memory of the route}: alone it is about that of the crests, in a group longer, in solo flights shorter. The local peak of the gap is unexplained.\end{takehome}
 
 \section{Discussion: what worked and what did not}\label{sec:discussion}
 
@@ -327,7 +365,7 @@ If the clock is not monofractal, the exponent of route + clock is $\zeta_S(2H_R)
 The divides of the DEM are found and ordered with the method of Scherler and Schwanghart (2020). The steps: (1) flow direction by the steepest of the 8 neighbours (D8); (2) streams are cells with more than \crStreamKm~km$^2$ upstream;
 (3) the basin of each stream, and the \emph{divide} as the cell sides between two basins; (4) \emph{segments}: divides between two junctions or from a junction to a free end; (5) $d_d$, the length of a segment plus the longest chain of divides behind it, keeps
 the segments with $d_d\ge\crDdMinKm$~km, which cuts only short dead-end spurs; (6) hillslope relief HR, the height of the divide above the stream on each side, averaged over the two sides, keeps the segments with $\mathrm{HR}\ge\crHrMin$~m, so a low ridge
-between two small valleys or a flat divide on a plateau is not a crest; (7) at a junction a path goes on along the branch that reaches the farthest endpoint (the \emph{main branch} rule), so each segment ends in one path, and every path is resampled every \crStepM~m, the step of the routes.
+between two small valleys or a flat divide on a plateau is not a crest; (7) at a junction a path goes on along the branch that reaches the farthest endpoint (the \emph{main branch} rule), so each segment ends in one path; (8) a path is split at a turn above \crTurnDeg$^\circ$ within \crDirectionM~m, paths shorter than \crMinPathKm~km are dropped, and every path is resampled every \crStepM~m, the step of the routes.
 The box dimension $D(r)$ counts the cells of side $\varepsilon$ that touch a path, over random positions of the grid, removes the cell where the path starts, and takes the slope $D=-d\ln N/d\ln\varepsilon$ between neighbouring sizes.
 
 \section{Duration laws}\label{app:dur}

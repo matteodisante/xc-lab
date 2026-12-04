@@ -121,6 +121,15 @@ def geometry_slide_figure(r, out, v):
         curve(ax, km, P["crests"][key], CREST, "crest paths")
         ax.set(xscale="log", xlabel=x, ylabel=ylabel, xlim=(km[0], km[-1]))
     axes[0].legend(frameon=False, loc="lower left")
+    zoom = axes[1].inset_axes([0.13, 0.1, 0.42, 0.42])  # u from 3 to 10 km, where routes and crests coincide
+    w = (km >= 2.8) & (km <= 10.5)
+    for key_color in (ROUTE, CREST):
+        q = P["routes" if key_color == ROUTE else "crests"]["cos"]
+        zoom.fill_between(km[w], *(np.array(b)[w] for b in q["band"]), color=key_color, alpha=BAND_ALPHA, lw=0)
+        zoom.plot(km[w], np.array(q["value"])[w], color=key_color, lw=0.9)
+    zoom.set(xlim=(3, 10), xticks=[3, 5, 10])
+    zoom.tick_params(labelsize=5, length=2, pad=1)
+    axes[1].indicate_inset_zoom(zoom, edgecolor="0.5", lw=0.5)
     at_guide(axes[2])
     curve(axes[2], km, P["share"], "#7A7A7A")
     axes[2].set(xscale="log", xlabel="$s$ (km)", ylabel="share explained", xlim=(km[0], km[-1]), ylim=(0, 2))
