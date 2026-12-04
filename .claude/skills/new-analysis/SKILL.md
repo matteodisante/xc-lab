@@ -26,6 +26,7 @@ First decide where it goes (see `CLAUDE.md`):
 ## Rules
 
 - A README states the current state, not history; history goes to the logbook.
+- Prefer familiar, standard tools; a rare mathematical or statistical instrument only when a simpler one cannot answer the question, explained in a few plain lines.
 - Start with the plan of what the analysis will decide, and keep only the checks a result depends on; the rest waits under "Later, only if needed".
 - Data: flights under `/Volumes/SSD_DATA` (paths in `../xc-dynamics/configs/download.yaml`). Runs on data go through `common/memguard.sh` (see `agent-brief`).
 - Do not commit unless asked.

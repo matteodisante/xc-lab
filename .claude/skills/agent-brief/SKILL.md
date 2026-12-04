@@ -5,7 +5,7 @@ description: Write the brief for a Sonnet agent that implements, runs jobs, rege
 
 # Agent brief
 
-Delegate to Sonnet what it can do: implementation, runs and their waiting, mechanical edits, regenerating tables and macros, checking numbers against JSON. The main model keeps design, review, interpretation, decisions. Never spawn Opus review agents without asking.
+Delegate to Sonnet what it can do: implementation, runs and their waiting, mechanical edits, regenerating tables and macros, checking numbers against JSON. The main model keeps design, review, interpretation, decisions. Models, when to delegate and adversarial checks: follow "Tokens, models and subagents" in `~/.claude/CLAUDE.md`.
 
 ## The brief
 
