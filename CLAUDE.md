@@ -67,11 +67,15 @@ a changed result gets a dated **Correzione:** line on the day it is found.
 
 ## Matteo's annotations on a report
 
-Matteo highlights, underlines and notes the report PDF; a compile erases them. Every latexmk run
-(his, through `~/.latexmkrc` and `common/pdflatex_keep_notes.sh`, or mine, through the hook
-`.claude/hooks/save_pdf_notes.py`) first saves them to `out/annotations_<name>_<time>.md` beside the
-report (page, section, highlighted text, note). Before editing a report, list that `out/` folder; apply
-every unapplied list, then move it to `out/applied/`. A drawing has no text: look at the page.
+Matteo highlights and notes the report PDF in Preview (the VS Code viewer does not write into the
+file). Every latexmk run, his or mine, goes through `~/.latexmkrc` and `common/pdflatex_keep_notes.sh`
+(`common/pdf_notes.py`): before the compile it remembers the highlights in `out/highlights_<name>.json`
+and writes the new ones to `out/annotations_<name>_<time>.md` beside the report (page, section,
+highlighted text, note); after the compile it puts the highlights back, found again by their text. A
+highlight on text that was edited drops out. Before editing a report, list that `out/` folder and apply
+every unapplied list (move it to `out/applied/`); once applied, run
+`common/memguard.sh 2 uv run --with pymupdf python common/pdf_notes.py <report>.pdf --clear`, so the
+done highlights do not come back. Sticky notes and drawings are listed but not restored.
 
 ## Meetings
 
