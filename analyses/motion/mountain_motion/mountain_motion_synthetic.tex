@@ -50,13 +50,18 @@ Idea: how much the flight still goes somewhere at scale $\tau$. Heading kept: do
 \Q{Can we study route and clock separately, and what slows the growth of $|\Delta r|$?}
 \begin{itemize}
 \item If they are independent, exponents multiply, $\alpha^*_{\rm route+clock}=\alpha^*_{\rm route}\alpha^*_{\rm clock}$: the clock sets how much route is flown in $\tau$, the route how far that takes the pilot.
-\item Logarithms turn the product into a sum: the loss $-\ln\alpha^*_{\rm flight}$ splits into turns, stop-and-go, spirals and a coupling (0 if independent). \textbf{Seen} (Fig.~\ref{fig:alpha}b): coupling at most \dcGapShareThousand{} of the loss. Spirals below 50~s; turns + stop-and-go from 50 to 600~s; turns alone beyond 10~min.
+\item Logarithms turn the product into a sum, one term per cause:
+\begin{equation}\label{eq:split}
+-\ln\alpha^*_{\rm flight}=\underbrace{-\ln\alpha^*_{\rm route}}_{\text{turns}}+\underbrace{-\ln\alpha^*_{\rm clock}}_{\text{stop-and-go}}
++\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*_{\rm flight}}}_{\text{spirals}}+\underbrace{\ln\tfrac{\alpha^*_{\rm route}\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\text{coupling}}.
+\end{equation}
+The coupling is 0 when the product rule holds. \textbf{Seen} (Fig.~\ref{fig:alpha}b): coupling at most \dcGapShareThousand{} of the loss. Spirals below 50~s; turns + stop-and-go from 50 to 600~s; turns alone beyond 10~min.
 \item \textbf{Means}: beyond ten minutes, how far a pilot gets is set by the path, not by how long the stops last.
 \end{itemize}
 
 \begin{figure}[!htb]
 \fw[0.95]{decomposition_alpha.pdf}
-\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route and clock. (b) Share of each cause in the loss (topology = turns, dynamics = stop-and-go, motion inside the breaks = spirals, composition gap = coupling). (c) Product rule. (d) Error of route and route + clock against the flight. Bands: 90\%.}
+\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route and clock. (b) Share of each term of Eq.~\eqref{eq:split} in the loss $-\ln\alpha^*_{\rm flight}$ (topology = turns, dynamics = stop-and-go, motion inside the breaks = spirals, composition gap = coupling). (c) Product rule. (d) Error of route and route + clock against the flight. Bands: 90\%.}
 \label{fig:alpha}
 \end{figure}
 
@@ -66,8 +71,8 @@ Idea: how much the flight still goes somewhere at scale $\tau$. Heading kept: do
 
 \Q{Does one exponent hold at every scale, and does the law of the steps keep one shape?}
 \begin{itemize}
-\item Self-similar would mean $\alpha^*$ flat; it falls after 1~min (Fig.~\ref{fig:alpha}a). \textbf{Means}: a flight changes nature with scale (glides and spirals in a minute, a path turning with the valleys over hours); one $H$ describes the fit window, not the flight.
-\item Weaker test: do the steps keep one shape and change only their size? The flatness $F=\langle\Delta r^4\rangle/\langle\Delta r^2\rangle^2$ sees the shape, not the size; one shape means $F$ constant.
+\item Self-similar would mean $\mathrm{MSD}\propto\tau^{2H}$, so $\alpha^*=H$ flat; it falls after 1~min (Fig.~\ref{fig:alpha}a). \textbf{Means}: a flight changes nature with scale (glides and spirals in a minute, a path turning with the valleys over hours); one $H$ describes the fit window, not the flight.
+\item Weaker test: do the steps keep one shape and change only their width, $|\Delta r|=w(\tau)\,U$, with $U$ a random step of unit scale whose law does not depend on $\tau$? The flatness $F=\langle\Delta r^4\rangle/\langle\Delta r^2\rangle^2=\langle U^4\rangle/\langle U^2\rangle^2$ sees the shape, not the width; one shape means $F$ constant.
 \item \textbf{Seen} (Fig.~\ref{fig:shape}): the clock narrows the law (\dcFlatLongStartClock{} $\to$ \dcFlatLongEndClock: summing more phases makes advances alike); the route widens it beyond 1~h (some routes go straight, others turn back); in the flight they partly cancel.
 \end{itemize}
 
@@ -83,7 +88,7 @@ Idea: how much the flight still goes somewhere at scale $\tau$. Heading kept: do
 
 \Q{Which laws do the durations of glides, searches, climbs and breaks follow?}
 \begin{itemize}
-\item Why: with a heavy tail (power law, $\mu\le2$) a few very long phases would dominate however long we watch (a L\'evy walk), and the clock would never settle to a mean speed.
+\item Why: with a heavy tail, $P(\text{duration}>x)\propto x^{-\mu}$ with $\mu\le2$ (infinite variance), a few very long phases would dominate however long we watch (a L\'evy walk), and the clock would never settle to a mean speed.
 \item \textbf{Seen} (Fig.~\ref{fig:dur}; five laws per phase, phases cut by a gap counted as lasting at least that long): glides have a power-law tail with $\mu=\duGlideTail$, far above 2; searches lognormal, climbs gamma, breaks exponential. No heavy tail.
 \item \textbf{Means}: over an hour the clock is a constant mean speed; long lags come from the route.
 \end{itemize}
@@ -114,7 +119,7 @@ Idea: how much the flight still goes somewhere at scale $\tau$. Heading kept: do
 \begin{equation}\label{eq:MR}
 M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 \end{equation}
-\item \emph{Explained fraction}: the share of the route's bend that the crests already have (1 = all).
+\item \emph{Explained fraction} of the route's bend, at $s=\tilde v\tau$: $(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$ (1 = the crests bend as much as the route).
 \item \textbf{Seen} (Fig.~\ref{fig:geometry}): \agShareOneKmPooled{} at 1~km, \agShareTenKmPooled{} at 10~km; from 3 to 10~km the $C(u)$ of routes and crests nearly coincide (inset).
 \item \textbf{Means}: at the scale of a few valleys the shape of a route is the shape of the relief; below 3~km the pilot adds turns of their own.
 \end{itemize}
@@ -168,9 +173,12 @@ M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 
 \Q{Is $H=\dcHFlight$ the exponent of the motion, or a crossover on the way to another limit?}
 \begin{itemize}
-\item The tail of $C$ is exponential (better than a power law), with memory length $\ell=\meEllFit$~km: after a few $\ell$, where a route goes no longer depends on where it was heading.
-\item Then $M_R\propto s$ and the clock is a mean speed, so $\mathrm{MSD}\propto\tau$: \textbf{seen} $\alpha^*=\meAlphaExpHundredThousand$ at $10^5$~s, \meAlphaExpMillion{} at $10^6$~s (Fig.~\ref{fig:memory}).
-\item The data fall below $\tfrac12$ from \meDataBelowHalfLag~s: the routes turn back near their end, which a memory blind to where the flight is cannot do.
+\item The tail of $C$ is exponential, $C\propto e^{-u/\ell}$ (better than a power law), with memory length $\ell=\meEllFit$~km: after a few $\ell$, where a route goes no longer depends on where it was heading. For $C=e^{-u/\ell}$, Eq.~\eqref{eq:MR} gives
+\begin{equation}\label{eq:MRexp}
+M_R(s)=2\ell^2\big(s/\ell-1+e^{-s/\ell}\big)\ \approx\ \begin{cases}s^2 & s\ll\ell\ \text{(straight)}\\ 2\ell s & s\gg\ell\ \text{(random walk)}\end{cases}
+\end{equation}
+\item At long lags the clock is a mean speed, $\Delta S\approx\bar v\tau$, so $\mathrm{MSD}\approx2\ell\bar v\tau$ and $\alpha^*\to\tfrac12$: \textbf{seen} $\alpha^*=\meAlphaExpHundredThousand$ at $10^5$~s, \meAlphaExpMillion{} at $10^6$~s (Fig.~\ref{fig:memory}).
+\item The data fall below $\tfrac12$ from \meDataBelowHalfLag~s: the routes turn back (next section).
 \item \textbf{Means}: $H$ is $\alpha^*$ on the way from straight flight to random walk, read where flights happen to end.
 \end{itemize}
 
@@ -182,11 +190,34 @@ M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 
 \begin{takehome}\Th $H=\dcHFlight$ is a \textbf{crossover}: with a finite memory the model becomes diffusive, $\alpha^*\to\tfrac12$, within about a day. In the data the routes turn back before it.\end{takehome}
 
+\subsection{Why do the flights fall below $\tfrac12$?}\label{sec:below}
+
+\Q{What makes $\alpha^*$ of the flights fall below $\tfrac12$, and why can the model not follow?}
+\begin{itemize}
+\item In the model the memory depends only on the distance $u$. With $F(s)=\int_0^sC$, Eq.~\eqref{eq:MR} gives
+\begin{equation}\label{eq:floor}
+\alpha^*(s)=\frac{s\,F(s)}{2\int_0^sF(v)\,dv},\qquad \alpha^*<\tfrac12\iff F(s)<\frac1s\int_0^sF(v)\,dv ,
+\end{equation}
+so $\alpha^*<\tfrac12$ needs $C<0$ somewhere. Idea: a path whose heading only fades keeps adding distance; to end nearer its start it must head back (Fig.~\ref{fig:turnback}).
+\item Why they head back: \tbFlightsTwo{} of the \tbFlights{} flights are scored as a distance through two turn points, \tbFlightsThree{} through three. The score is the sum of the legs: out, back, out again.
+\item \textbf{Seen} on routes of fixed length $L$ (same routes at every lag): $C<0$ from $L\approx\tbFirstEdgeThree$~km; \tbCMinThreeHundredFifty{} at \tbLagThreeHundredFifty~km for three turn points and $L$ of 150--200~km. The minimum sits at $u/L=\tbULMin$--\tbULMax{} in every class: set by the course, not the relief. $\alpha^*$ of these routes reaches \tbAlphaLast{} at \tbAlphaLastKm~km.
+\item \textbf{Means}: the model's memory is the same at every point; a turn back happens at a fraction of the flight. A memory with a negative lobe would turn back everywhere, and falls faster than the data.
+\item \textbf{Fix}: the route as its course: $K$ turn points at fractions of $L$ from the data, legs with the memory within a leg, turns from the measured angle law; the clock as it is. Only the missing ingredient, nothing fitted to $\alpha^*$. Caution: turn points found by maximising the score lean towards reversals, so the angle law needs a control.
+\end{itemize}
+
+\begin{figure}[!htb]
+\centering\adjustbox{max width=\linewidth}{\input{tikz/turnback}}
+\caption{(a) A fading heading: $C\ge0$, the distance keeps growing. (b) Two turn points: across a turn point the headings oppose and a long stretch can end near its start. (c) Sketch of $C(u)$, with the lobe near $0.6\,L$.}
+\label{fig:turnback}
+\end{figure}
+
+\begin{takehome}\Th The flights fall below $\tfrac12$ because they \textbf{turn back at the turn points of their course}. A memory that depends only on the distance cannot; \textbf{legs joined at turn points} can.\end{takehome}
+
 \subsection{What does a group change in the model?}\label{sec:group}
 
 \Q{Does a group change the motion only through the parameters of the model, and through which one?}
 \begin{itemize}
-\item S: flights never in a group; A: flights with a group, in their time alone; G: their time in a group. G $-$ A isolates the group from who flies and when.
+\item S: flights never in a group; A: flights with a group, in their time alone; G: their time in a group. The gap $\alpha^*_{\rm G}-\alpha^*_{\rm A}$ isolates the group from who flies and when.
 \item Memory: $\ell_{\rm G}=\grEllG\ >\ \ell_{\rm A}=\grEllA\ >\ \ell_{\rm S}=\grEllS$~km. Clocks nearly equal (searches a little shorter in a group).
 \item \textbf{Swap} (Fig.~\ref{fig:group}b): give lone flights the group's memory, or its clock, and see which brings the gap back. The memory does; the clock adds almost nothing.
 \item \textbf{Means}: flying together changes the line, not the rhythm. Part of it is who flies in groups (A already straighter than S).
@@ -204,7 +235,7 @@ M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 \begin{itemize}
 \item \textbf{Worked}: route and clock apart; not self-similar; light-tailed clock; routes like crests from 3 to 10~km; flights follow the crests; the model within 5\% up to 3~h.
 \item \textbf{Partly}: one shape over lags; the limit $\tfrac12$ (rests on the tail of $C$); the group.
-\item \textbf{Open}: the routes turn back beyond 3~h; the 20-min peak of the group gap (\grPeakDataSize{} at \grPeakDataLag~s, not in the model). Definitions and checks: full report.
+\item \textbf{Open}: the routes turn back at their turn points beyond 3~h (fix proposed: legs joined at turn points); the 20-min peak of the group gap (\grPeakDataSize{} at \grPeakDataLag~s, not in the model). Definitions and checks: full report.
 \end{itemize}
 
 \begin{thebibliography}{9}

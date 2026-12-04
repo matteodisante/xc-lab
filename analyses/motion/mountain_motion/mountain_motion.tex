@@ -18,7 +18,7 @@ clock alternates fast and slow phases with light tails, so it is no L\'evy walk.
 path extracted from the elevation model, and the flights run along the crests, changing crest about every kilometre. A walk
 with the direction memory of the routes, flown with an independent intermittent clock, reproduces $\alpha^*$ within 5\% from
 1~min to about 3~h with nothing fitted. Its memory length is finite ($\ell=\meEllFit$~km), so the fitted exponent $H$ is a crossover towards $\tfrac12$. A group
-acts through the memory of the route, not through the clock. The model fails beyond 3~h, where the routes turn back, and misses the peak of the group gap.
+acts through the memory of the route, not through the clock. The model fails beyond 3~h, where the routes turn back at the turn points of their scored course, which a memory of the distance alone cannot hold; legs joined at turn points are the proposed fix. It also misses the peak of the group gap.
 In short, up to about 3~h a mountain flight is a path that keeps its heading for about $\ell$, with the shape of the crests, flown in stop-and-go.
 \end{abstract}
 
@@ -142,7 +142,7 @@ Collapsing the steps by their measured width $w=\sqrt{S_2}$ makes the same point
 \subsection{What is the clock made of?}\label{sec:q4}
 
 \Q{Which laws do the durations of glides, searches, climbs and breaks follow?}
-If these durations had a heavy tail (a power law with exponent $\mu\le2$), the clock would be a L\'evy walk (phase durations of infinite variance) and could change the long-lag exponent. The idea: with a heavy tail, a few very long stops or glides dominate however long we watch, and the clock never settles to a mean speed. We fit five laws
+If these durations had a heavy tail, $P(\text{duration}>x)\propto x^{-\mu}$ with $\mu\le2$, the clock would be a L\'evy walk (phase durations of infinite variance) and could change the long-lag exponent. The idea: with a heavy tail, a few very long stops or glides dominate however long we watch, and the clock never settles to a mean speed. We fit five laws
 (exponential, gamma, Weibull, lognormal, Lomax) to each phase, counting the phases cut short by a gap as \emph{censored} (we know only that they lasted longer; Appendix~\ref{app:dur}), and keep the law that fits the long phases best.
 Figure~\ref{fig:dur} shows the survival of each phase against its chosen law.
 
@@ -299,11 +299,15 @@ The ingredients of the model are measured, so we can run it far beyond the fligh
 We fit the tail from \meTailFirstKm{} to \meTailLastKm~km twice, as an exponential $C\propto e^{-u/\ell}$ and as a power law $C\propto u^{-\beta}$, because the tail sets the limit. The exponential fits much better
 (rms residual of $\log C$: \meRmsExp{} against \meRmsPower), with the \emph{memory length} $\ell=\meEllFit$~km (\meEllFitLo--\meEllFitHi): after a few times $\ell$, where a route goes next no longer depends on where it was heading.
 
-A finite memory gives a diffusive limit. Once $C$ has decayed, Eq.~\eqref{eq:MR} grows linearly, $M_R\propto s$, as for a random walk. The phases of the clock have finite means, so $\Delta S(\tau)\approx\bar v\tau$ at long lags, with $\bar v$ the mean speed along the route. Then $\mathrm{MSD}_X\propto\tau$ and $\alpha^*\to\tfrac12$.
+A finite memory gives a diffusive limit. For $C=e^{-u/\ell}$, Eq.~\eqref{eq:MR} gives
+\begin{equation}\label{eq:MRexp}
+M_R(s)=2\ell^2\big(s/\ell-1+e^{-s/\ell}\big)\ \approx\ \begin{cases}s^2 & s\ll\ell\ \text{(straight)}\\ 2\ell s & s\gg\ell\ \text{(random walk)}\end{cases}
+\end{equation}
+so once $C$ has decayed $M_R$ grows linearly, as for a random walk. The phases of the clock have finite means, so $\Delta S(\tau)\approx\bar v\tau$ at long lags, with $\bar v$ the mean speed along the route. Then $\mathrm{MSD}_X\approx2\ell\bar v\tau$ and $\alpha^*\to\tfrac12$.
 Figure~\ref{fig:memory}a shows it: with the exponential tail $\alpha^*$ of the model is \meAlphaExpTenThousand{} at $10^4$~s, \meAlphaExpHundredThousand{} at $10^5$~s and \meAlphaExpMillion{} at $10^6$~s, and $C=0$ beyond the cut gives the same. Only the power-law tail, which fits worse, would keep \meAlphaPowerMillion{} at $10^6$~s.
 
-The data do not reach this limit. Route + clock falls below $\tfrac12$ from \meDataBelowHalfLag~s, where the model is still above it. At these lags $C$ is negative (\meCRouteHundredKm{} at \meUHundredKm~km): the routes turn back near their end. A path with a stationary memory cannot turn back at a given place of the flight, so the model misses it; keeping the negative lobe of $C$ makes the model fall too, even faster than the data (grey line).
-So $H=\dcHFlight$ is not a lasting property of the motion: it is the value of $\alpha^*$ on the way from straight flight to random walk, read where the flights happen to end. And the end of a flight is the one thing a memory of the heading cannot know.
+The data do not reach this limit. Route + clock falls below $\tfrac12$ from \meDataBelowHalfLag~s, where the model is still above it. At these lags $C$ is negative (\meCRouteHundredKm{} at \meUHundredKm~km): the routes turn back (Sec.~\ref{sec:below}). Keeping the negative lobe of $C$ makes the model fall too, even faster than the data (grey line).
+So $H=\dcHFlight$ is not a lasting property of the motion: it is the value of $\alpha^*$ on the way from straight flight to random walk, read where the flights happen to end.
 
 \begin{figure}[ht]
 \begin{center}\adjustbox{max width=0.85\linewidth,max totalheight=0.55\textheight}{\includegraphics{memory_asymptotic.pdf}}\end{center}
@@ -312,6 +316,30 @@ So $H=\dcHFlight$ is not a lasting property of the motion: it is the value of $\
 \end{figure}
 
 \begin{takehome}\Th $H=\dcHFlight$ is a \textbf{crossover}: with a finite memory ($\ell\approx\meEllFit$~km) the model becomes diffusive, $\alpha^*\to\tfrac12$, within about a day. The limit rests on the tail of $C$; in the data the routes turn back before it.\end{takehome}
+
+\subsection{Why do the flights fall below $\tfrac12$?}\label{sec:below}
+
+\Q{What makes $\alpha^*$ of the flights fall below $\tfrac12$, and why can the model not follow?}
+In the model the memory depends only on the distance $u$ between two points of the route, not on where they are along the flight. Then $\alpha^*$ has a floor. Write $F(s)=\int_0^s C(u)\,du$; Eq.~\eqref{eq:MR} gives $M_R(s)=2\int_0^sF(v)\,dv$, so
+\begin{equation}\label{eq:floor}
+\alpha^*(s)=\frac{s\,F(s)}{2\int_0^sF(v)\,dv},\qquad \alpha^*<\tfrac12\iff F(s)<\frac1s\int_0^sF(v)\,dv .
+\end{equation}
+$F$ must fall below its own mean, so it must decrease somewhere, so $C$ must be negative somewhere. In words: a path whose heading only fades keeps adding distance, however slowly; to end nearer its start as the stretch grows, it must head back (Fig.~\ref{fig:turnback}a,b).
+
+\begin{figure}[ht]
+\centering\adjustbox{max width=\linewidth}{\input{tikz/turnback}}
+\caption{Why $\alpha^*$ falls below $\tfrac12$. (a) A route whose heading fades: $C\ge0$, the distance keeps growing. (b) A flight scored through two turn points TP$_1$, TP$_2$: across a turn point the headings (green) oppose, and a long stretch can end near its start (orange). (c) Sketch of $C(u)$ for the two; with turn points it has a negative lobe near $u\approx0.6\,L$.}
+\label{fig:turnback}
+\end{figure}
+
+The routes do head back, and the reason is the way the flights are scored. Of the \tbFlights{} flights, \tbFlightsTwo{} are declared as a distance through two turn points and \tbFlightsThree{} through three (\tbFlightsOne{} through one, \tbFlightsLibre{} free distance). The score is the sum of the legs, so in a range of finite size a long flight goes out, back and out again.
+The memory of the routes shows it. We take routes of fixed length $L$, so that every lag uses the same routes and the sign of $C$ is not an effect of which routes reach a lag. From $L\approx\tbFirstEdgeThree$~km the direction memory goes negative: for three turn points, $C$ falls to \tbCMinThreeHundred{} at \tbLagThreeHundred~km when $L$ is 100--150~km, and to \tbCMinThreeHundredFifty{} at \tbLagThreeHundredFifty~km when $L$ is 150--200~km; two turn points give \tbCMinTwoHundred{} and \tbCMinTwoHundredFifty. In every class the minimum sits at $u/L=\tbULMin$--\tbULMax{} (Fig.~\ref{fig:turnback}c): it follows the length of the flight, not a length of the terrain, so it comes from the course, not from the relief. On these long routes $\alpha^*$ does fall below $\tfrac12$: from \tbAlphaHalfKm~km, down to \tbAlphaLast{} at \tbAlphaLastKm~km for three turn points and $L$ of 150--200~km.
+
+This is what the model cannot hold. Its memory is the same at every point of the route, while a turn back happens at a given fraction of the flight. A memory with a negative lobe does not fix it either: it makes every stretch of length $u$ turn back, wherever it starts, and the model then falls faster than the data (Fig.~\ref{fig:memory}a, grey).
+
+\paragraph{A fix.} Build the route as its course. A route of length $L$ has $K$ turn points, at fractions of $L$ drawn from the flights; between them, legs with the direction memory measured within the legs; at each turn point a turn drawn from the measured law of the angles. The clock stays as it is. This is the simplest change that can work: it adds only what the data show is missing, turn points tied to $L$; each ingredient is measured on its own and nothing is fitted to $\alpha^*$. It keeps the success of the model up to 3~h, where a stretch rarely crosses a turn point, and it can fall below $\tfrac12$, because two legs joined by a large turn head apart. Two cautions for the test. The turn points are found as the points that make the scored distance largest, so an angle measured there leans towards a reversal by construction; the law of the angles must be checked against the same search on routes without turn points. And the test is the lobe itself: $C(u\mid L)$ with its minimum near $0.6\,L$, and $\alpha^*$ by class of $L$ and in time.
+
+\begin{takehome}\Th The flights fall below $\tfrac12$ because they \textbf{turn back at the turn points of their course}, near $u\approx0.6\,L$. A memory that depends only on the distance cannot do this; a route built as \textbf{legs joined at turn points} can.\end{takehome}
 
 \noindent The parameters of the model can be measured on any set of flights. We use this to ask what a group changes.
 
@@ -387,7 +415,7 @@ group? & through the route memory; the clock adds almost nothing & partly & peak
 \end{table}
 
 The picture is simple. A mountain flight is a path that keeps its heading for about $\ell$, with the shape of the crests at the scale of a few valleys, flown in stop-and-go. The route is the main cause of the motion, and the terrain explains it between 3 and 10~km. A walk with the measured memory and the real clocks gives the motion up to about 3~h. Two things do not work yet. Beyond
-3~h the routes turn back near their end, which a stationary memory cannot hold. And a group's gap has a peak near 20~min that
+3~h the routes turn back at the turn points of their course, which a memory of the distance alone cannot hold; legs joined at turn points are the proposed fix. And a group's gap has a peak near 20~min that
 the parameters of the model do not give, so the group acts in some other way while it lasts.
 
 \appendix
