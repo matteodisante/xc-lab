@@ -1,5 +1,10 @@
 # Plan: what sets the step between two climbs, the air or the relief? (draft 2026-12-04, after review)
 
+**Status (paused 2026-12-04):** steps 1-2 done and reviewed (`0850009`: `groups/heights.py`, `groups/ceiling.py`, numbers
+in `groups/README.md` and the logbook of 2026-12-04). Next: step 3 (T1) with `ceil_c` of `ceiling_refit.parquet`, by
+cell class, robust to >= 5 other flights, glides right after takeoff dropped. Then T2, step 5, the report (about three
+sessions). Caches on SSD_DISANTE, nothing to recompute.
+
 ## Question
 
 The flight is a chain of glides between climbs. The length of a glide is the step of the motion: it feeds the clock (glide
