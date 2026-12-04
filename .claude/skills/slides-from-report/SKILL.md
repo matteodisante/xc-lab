@@ -33,6 +33,7 @@ Nobody reads sentences of text while the speaker is talking, neither Matteo nor 
 - Observations read only the figure on that slide. Numbers from other analyses or appendices do not belong there. A take home states only what this frame shows, never the next result.
 - Bold the key word or short phrase of a take home or observation (the answer: "Yes", "not stronger"), never whole sentences.
 - Airy frames: Tool ≤ 1 short line, 1-line take home, white space.
+- **Intuition, in little space.** The audience must leave knowing why each tool and what each result means at bottom. On the slide it takes few words: the Tool line says what the tool is sensitive to, not its name alone (e.g. "MSD: how fast the spread grows"); the take home says what the result means for the flights, not only its value. When the intuition needs a picture, a small sketch or toy case beats a sentence. The full explanation is said aloud.
 
 ## Lint
 
