@@ -70,19 +70,24 @@ We measure it on four objects of each piece: the \emph{flight}, the \emph{route 
 S_q(\tau)=\big\langle|\Delta r/v|^q\big\rangle\propto\tau^{\zeta(q)},\qquad
 F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
 \end{equation}
-$\zeta(q)=qH$ if one exponent holds for all moments. $F$ is blind to the width of the law of the steps: it measures only its shape, and it falls when the law narrows.
+Low $q$ weigh the typical steps, high $q$ the rare long ones. If one exponent holds for all of them, $\zeta(q)=qH$; a $\zeta(q)$ that bends below this line means that the long steps grow more slowly than the typical ones.
+$F$ compares the fourth moment with the square of the second, so doubling every step leaves it unchanged: it sees the shape of the law of the steps, not its width. If all steps at a lag have the same length, $F=1$; for a Gaussian random walk in the plane, $F=2$. A law with many short steps and a few long ones has a large $F$, and $F$ falls when the law narrows.
 
 \section{Part I --- The motion of the flights}\label{sec:flights}
 
 \subsection{Can route and clock be studied apart?}\label{sec:q1}
 
 \Q{Can we study route and clock separately, and what slows the growth of $|\Delta r|$?}
-If route and clock were independent, the exponents would multiply: $\alpha^*_{\rm route+clock}=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}$ (Appendix~\ref{app:comp}).
-Taking logarithms splits the loss of $\alpha^*$ below $1$ into four terms, which we can read lag by lag:
+If route and clock are independent, their exponents multiply. Over a lag $\tau$ the clock advances along the route by $\Delta S\propto\tau^{\alpha^*_{\rm clock}}$, and the route covers a distance $\propto\Delta S^{\alpha^*_{\rm route}}$ over that arc length, so the displacement grows as $\tau^{\alpha^*_{\rm route}\alpha^*_{\rm clock}}$:
+\begin{equation}\label{eq:product}
+\alpha^*_{\rm route+clock}=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}
+\end{equation}
+(Appendix~\ref{app:comp} gives the conditions). Route + clock differs from the flight only by the motion inside the breaks, the spirals. Taking logarithms then splits the loss of $\alpha^*$ below $1$ into four terms, which we can read lag by lag:
 \begin{equation}\label{eq:split}
 -\ln\alpha^*_{\rm flight}=\underbrace{-\ln\alpha^*_{\rm route}}_{\text{turns}}+\underbrace{-\ln\alpha^*_{\rm clock}}_{\text{stop-and-go}}
 +\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*_{\rm flight}}}_{\text{spirals}}+\underbrace{\ln\tfrac{\alpha^*_{\rm route}\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\text{coupling}}.
 \end{equation}
+The first two terms are the route and the clock alone; the third is the step from route + clock to the flight; the last is what is left when the product rule~\eqref{eq:product} fails, and it is 0 if route and clock are independent.
 Figure~\ref{fig:alpha} shows $\alpha^*$ of the four objects and the share of each term.
 
 \begin{figure}[ht]
@@ -110,10 +115,10 @@ in the flight the two partly cancel, so $F$ falls from \dcFlatLongStartFlight{} 
 
 \begin{figure}[ht]
 \begin{center}
-\adjustbox{max width=0.49\linewidth}{\includegraphics{decomposition_moments_slide.pdf}}\hfill
-\adjustbox{max width=0.49\linewidth}{\includegraphics{decomposition_flatness_long_slide.pdf}}
+\adjustbox{max width=0.8\linewidth}{\includegraphics{decomposition_moments_slide.pdf}}\\[2mm]
+\adjustbox{max width=0.6\linewidth}{\includegraphics{decomposition_flatness_long_slide.pdf}}
 \end{center}
-\caption{Left: the moments of the steps against the line $\zeta(q)=q\,\zeta(2)/2$ (one shape). Right: $F(\tau)=S_4/S_2^2$ of the clock, the route and the flight on the pieces of at least 1~h; the dotted line marks 1~h.}
+\caption{Top: the moments of the steps against the line $\zeta(q)=q\,\zeta(2)/2$ (one shape). Bottom: $F(\tau)=S_4/S_2^2$ of the clock, the route and the flight on the pieces of at least 1~h; the dotted line marks 1~h.}
 \label{fig:shape}
 \end{figure}
 
@@ -190,7 +195,7 @@ Figure~\ref{fig:crests} shows the result: mostly short side crests and a few lon
 
 \Q{Do the routes bend like the crests, and how much of the bend do the crests explain?}
 For a path in arc length $s$ we take the direction memory $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$ (1 for a straight path, 0 once the direction is forgotten).
-For the crests, $\alpha^*$ starts near 1, falls faster after an elbow, and $C$ decays slowly with the same elbow: crest paths bend little, with a memory over several kilometres (Fig.~\ref{fig:geometry}, left).
+For the crests, $\alpha^*$ starts near 1, falls faster after an elbow, and $C$ decays slowly with the same elbow: crest paths bend little, with a memory over several kilometres (Fig.~\ref{fig:geometry}, top).
 The box dimension $D$ (the exponent of the number of boxes that cover the path, against their size) says the same: it is close to 1 and grows with the scale, as $1/\alpha^*$, which is its value for a path whose MSD grows as $s^{2\alpha^*}$.
 
 To compare with the routes we turn the lag into a length with the median speed of the pieces, $s=\tilde v\tau$ ($\tilde v=\agSpeedMedian$~m/s). The chain
@@ -199,10 +204,10 @@ Below 3~km the routes bend more than the crests (share \agShareOneKmPooled{} at 
 
 \begin{figure}[ht]
 \begin{center}
-\adjustbox{max width=0.47\linewidth}{\includegraphics{crests_geometry.pdf}}\hfill
-\adjustbox{max width=0.5\linewidth}{\includegraphics{against_geometry_slide.pdf}}
+\adjustbox{max width=\linewidth}{\includegraphics{crests_geometry.pdf}}\\[2mm]
+\adjustbox{max width=0.95\linewidth}{\includegraphics{against_geometry_slide.pdf}}
 \end{center}
-\caption{Left: geometry of the crest paths: $\alpha^*(s)$, direction memory $C(u)$ and box dimension $D(r)$. Right: routes against crests: (a) $\alpha^*$, (b) $C$, with an inset on 3--10~km in linear scale where the two nearly coincide, (c) share of the bend explained.}
+\caption{Top: geometry of the crest paths: $\alpha^*(s)$, direction memory $C(u)$ and box dimension $D(r)$. Bottom: routes against crests: (a) $\alpha^*$, (b) $C$, with an inset on 3--10~km in linear scale where the two nearly coincide, (c) share of the bend explained.}
 \label{fig:geometry}
 \end{figure}
 
@@ -224,7 +229,7 @@ The median distance of a route point from the nearest crest is \apDistMedianReal
 Close to a crest the route runs along it (many steps parallel to the crest, panel e); far from it the route crosses the valley, and its distance to the crest shrinks no faster than for the null routes (panels c, d, f): there is no pull towards the crests.
 
 \begin{figure}[ht]
-\fw[0.95]{against_pairing.pdf}
+\begin{center}\adjustbox{max width=0.9\linewidth,max totalheight=0.62\textheight}{\includegraphics{against_pairing.pdf}}\end{center}
 \caption{Routes against crests and against null routes. (a) Share of the route closer than $|d|$ to a crest. (b) Share of the holds longer than a given length. (c) Mean change of $|d|$ over 1~km of route, by bins of $|d|$ (dotted: a second null). (d) Routes minus null routes in (c): negative would mean that $|d|$ shrinks faster than for the null. (e) Share of the steps parallel to the crest ($|\cos\varphi|<\apParallelCos$, $\varphi$ the angle between the step and the direction to the nearest crest point), by bins of $|d|$. (f) Mean $\cos\varphi$, routes minus null routes: positive would mean heading to the crest. Bands: 90\%.}
 \label{fig:pairing}
 \end{figure}
@@ -288,8 +293,8 @@ Figure~\ref{fig:memory}a shows it: with the exponential tail $\alpha^*$ of the m
 The data do not reach this limit. Route + clock falls below $\tfrac12$ from \meDataBelowHalfLag~s, where the model is still above it. At these lags $C$ is negative (\meCRouteHundredKm{} at \meUHundredKm~km): the routes turn back near their end. A path with a stationary memory cannot turn back at a given place of the flight, so the model misses it; keeping the negative lobe of $C$ makes the model fall too, even faster than the data (grey line).
 
 \begin{figure}[ht]
-\fw[0.75]{memory_asymptotic.pdf}
-\caption{The model beyond the flights. (a) $\alpha^*(\tau)$ of route + clock (data, with its 90\% band, up to the dotted vertical line) and of the model with three tails of $C(u)$ beyond \meLastPositiveKm~km: exponential, power law and $C=0$; grey: the model that keeps the negative lobe of $C$; dashed: a Gaussian simulation of the exponential case, which checks Eq.~\eqref{eq:msdx}. (b) The same for the route alone, against the arc length $s$. Grey lines at 1 and $\tfrac12$.}
+\begin{center}\adjustbox{max width=0.85\linewidth,max totalheight=0.55\textheight}{\includegraphics{memory_asymptotic.pdf}}\end{center}
+\caption{The model beyond the flights. (a) $\alpha^*(\tau)$ of route + clock (data, with its 90\% band, up to the dotted vertical line) and of the model with three tails of $C(u)$ beyond \meLastPositiveKm~km: exponential, power law and $C=0$ (the $C=0$ curve lies on the exponential one); grey: the model that keeps the negative lobe of $C$; dashed: a Gaussian simulation of the exponential case, which checks Eq.~\eqref{eq:msdx} and also lies on it. (b) The same for the route alone, against the arc length $s$. Grey lines at 1 and $\tfrac12$.}
 \label{fig:memory}
 \end{figure}
 
