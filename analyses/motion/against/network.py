@@ -10,6 +10,13 @@ one node of the segment graph are one point of the network. Edges join consecuti
 Follow (`follow_runs`): a follow is a maximal run of route points with d < delta (d: distance to the nearest network point), runs of
 d >= delta shorter than BRIDGE_M bridged. A run that touches the first or the last point of the route is censored.
 
+Along-length and jumps (`follow_structure`): the along-length of a follow is the geodesic distance on the network between the projections (nearest
+network points) of its first and last points (an A* search on the 10 m graph, `geodesics`, bounded by 3 follow lengths + 4 delta; a pair
+in two components, or beyond the bound, counts as the bound and is counted as `far`); a follow whose along-length is below 2 delta is a
+crossing. Between two consecutive follows of a route: g, the arc length of the route between the last point of the first and the first
+point of the second, and n, the geodesic distance between their projections (infinite in two components); "same crest" when n <= g + 2 delta
+(the route could have stayed on the network over that stretch), otherwise "jump".
+
 C_net(u) (`explore`): the mean of cos(theta_a - theta_b) over the pairs (a, b) of one connected component at geodesic distance u, both
 tangents oriented along the path from a to b: the tangent at b is the chord of the last CHORD hops of that path (arriving at b), the
 tangent at a is the chord of its first CHORD hops. Pairs enter as reached: the origins are uniform by network length and a pair enters
@@ -163,43 +170,134 @@ def build(e, w, x0, y0):
 
 # --- follows ----------------------------------------------------------------------------------------------------
 
-def follow_runs(d, delta, bridge_m=BRIDGE_M, step=STEP_M):
-    """The follows of a route with distances d (n,) to the network: (lengths in m, censored, points followed). A follow is a maximal run
-    of d < delta, the runs of d >= delta shorter than bridge_m between two such runs bridged; its length is its points times `step`. It is
-    censored when it touches the first or the last point of the route."""
+def follow_spans(d, delta, bridge_m=BRIDGE_M, step=STEP_M):
+    """The follows of a route with distances d (n,) to the network: (start, stop) the indices of the first point and one past the last point of
+    each. A follow is a maximal run of d < delta, the runs of d >= delta shorter than bridge_m between two such runs bridged."""
     d = np.asarray(d)
-    n = len(d)
     near = np.r_[False, d < delta, False]
     edge = np.flatnonzero(np.diff(near.astype(np.int8)))
     s, t = edge[0::2], edge[1::2]  # runs [s, t) of near points
     if not len(s):
-        return np.zeros(0), np.zeros(0, bool), 0
+        return np.zeros(0, np.int64), np.zeros(0, np.int64)
     gap = (s[1:] - t[:-1]) * step
     cut = np.flatnonzero(gap >= bridge_m)
-    start, stop = s[np.r_[0, cut + 1]], t[np.r_[cut, len(s) - 1]]
-    return (stop - start) * step, (start == 0) | (stop == n), int((stop - start).sum())
+    return s[np.r_[0, cut + 1]], t[np.r_[cut, len(s) - 1]]
+
+
+def follow_runs(d, delta, bridge_m=BRIDGE_M, step=STEP_M):
+    """The follows of a route with distances d (n,) to the network: (lengths in m, censored, points followed). A follow is a maximal run
+    of d < delta, the runs of d >= delta shorter than bridge_m between two such runs bridged; its length is its points times `step`. It is
+    censored when it touches the first or the last point of the route."""
+    start, stop = follow_spans(d, delta, bridge_m, step)
+    if not len(start):
+        return np.zeros(0), np.zeros(0, bool), 0
+    return (stop - start) * step, (start == 0) | (stop == len(d)), int((stop - start).sum())
+
+
+@njit(cache=True)
+def geodesics(pos, indptr, nbr, wt, comp, src, dst, cutoff, dist):
+    """The shortest-path length on the graph from src[q] to dst[q], for each query q: an A* search (the straight distance is the heuristic,
+    the weights being straight distances), inf when the two points are in different components or the length exceeds cutoff[q]. `dist` is a
+    work array (n,) of inf, restored."""
+    out = np.full(len(src), np.inf)
+    for q in range(len(src)):
+        s, t = src[q], dst[q]
+        if comp[s] != comp[t]:
+            continue
+        if s == t:
+            out[q] = 0.0
+            continue
+        tx, ty = pos[t, 0], pos[t, 1]
+        dist[s] = 0.0
+        touched = [np.int64(s)]
+        heap = [(math.hypot(pos[s, 0] - tx, pos[s, 1] - ty), np.int64(s))]
+        while len(heap) > 0:
+            f, u = heapq.heappop(heap)
+            if f > cutoff[q]:
+                break
+            if f > dist[u] + math.hypot(pos[u, 0] - tx, pos[u, 1] - ty) + 1e-9:
+                continue
+            if u == t:
+                out[q] = dist[u]
+                break
+            for e in range(indptr[u], indptr[u + 1]):
+                v = nbr[e]
+                nd = dist[u] + wt[e]
+                if nd < dist[v]:
+                    f2 = nd + math.hypot(pos[v, 0] - tx, pos[v, 1] - ty)
+                    if f2 > cutoff[q]:
+                        continue
+                    if dist[v] == np.inf:
+                        touched.append(np.int64(v))
+                    dist[v] = nd
+                    heapq.heappush(heap, (f2, np.int64(v)))
+        for v in touched:
+            dist[v] = np.inf
+    return out
+
+
+def geodesic(net, src, dst, cutoff):
+    """geodesics on a network (from_edges) for arrays of node ids; the work array is made once per network."""
+    if not hasattr(net, "work"):
+        net.work = np.full(len(net.pos), np.inf)
+    return geodesics(net.pos, net.indptr, net.nbr, net.wt, net.comp, np.asarray(src, np.int64), np.asarray(dst, np.int64),
+                     np.asarray(cutoff, np.float64) + 1e-6, net.work)
+
+
+ALONG_FACTOR, ALONG_EXTRA = 3.0, 4.0  # the bound of the along-length: ALONG_FACTOR follow lengths + ALONG_EXTRA delta; why: a follow is the route within delta of the network
+CROSS_DELTAS = 2.0  # a follow whose along-length is below CROSS_DELTAS delta is a crossing; why: the plan, a straight crossing is about 2 delta long
+JUMP_DELTAS = 2.0  # "same crest" when n <= g + JUMP_DELTAS delta; why: the plan
+
+
+def follow_structure(net, idx, d, delta, step=STEP_M):
+    """The follows of a route (d: the distances to the network, idx: the nearest network point of each route point) with their along-length
+    and the gaps between consecutive follows: a dict with length, censored, followed (as follow_runs), along (m; the bound where the two
+    ends are in different components or farther apart along the network than the bound), far (how many of those), g (the gap before each
+    follow after the first: route arc length between the last point of one follow and the first of the next, m) and jump (bool per gap)."""
+    start, stop = follow_spans(d, delta)
+    if not len(start):
+        return dict(length=np.zeros(0), censored=np.zeros(0, bool), followed=0, along=np.zeros(0), far=0, g=np.zeros(0), jump=np.zeros(0, bool))
+    length = (stop - start) * step
+    last = stop - 1
+    g = (start[1:] - last[:-1]) * step
+    bound = ALONG_FACTOR * length + ALONG_EXTRA * delta
+    n = geodesic(net, np.r_[idx[start], idx[last[:-1]]], np.r_[idx[last], idx[start[1:]]], np.r_[bound, g + JUMP_DELTAS * delta])
+    along = n[:len(start)]
+    far = ~np.isfinite(along)
+    along = np.where(far, bound, along)
+    return dict(length=length, censored=(start == 0) | (stop == len(d)), followed=int(length.sum() / step), along=along, far=int(far.sum()), g=g,
+                jump=~np.isfinite(n[len(start):]))
 
 
 F_EDGES = 10 * 10 ** np.arange(0, 5.0001, 1 / 20)  # m; 20 bins per decade of the length of a follow, 10 m to 1000 km
 D_EDGES = pairing.D_EDGES
 N_F, N_D = len(F_EDGES) - 1, len(pairing.D_EDGES) - 1
 N_DELTA = len(DELTAS_M)
-COLUMNS = N_D + 1 + N_DELTA * (2 * N_F + 1)
+BLOCK = 6 * N_F + 3  # columns per delta
+COLUMNS = N_D + 1 + N_DELTA * BLOCK
 SLICE = {"hist": slice(0, N_D), "points": slice(N_D, N_D + 1)}
 for _i, _d in enumerate(DELTAS_M):
-    _a = N_D + 1 + _i * (2 * N_F + 1)
-    SLICE[f"complete{_d:g}"], SLICE[f"censored{_d:g}"], SLICE[f"followed{_d:g}"] = slice(_a, _a + N_F), slice(_a + N_F, _a + 2 * N_F), slice(_a + 2 * N_F, _a + 2 * N_F + 1)
+    _a = N_D + 1 + _i * BLOCK
+    for _k, _name in enumerate(("complete", "censored", "acomplete", "acensored", "jump", "same")):
+        SLICE[f"{_name}{_d:g}"] = slice(_a + _k * N_F, _a + (_k + 1) * N_F)
+    for _k, _name in enumerate(("followed", "cross", "far")):
+        SLICE[f"{_name}{_d:g}"] = slice(_a + 6 * N_F + _k, _a + 6 * N_F + _k + 1)
 
 
-def route_row(tree, route):
+def route_row(tree, net, route):
     """The COLUMNS numbers of a route (n, 2), a row of the cache: `hist` the counts of d (distance to the nearest network point, `tree` a
-    KD-tree of the network points) on D_EDGES; `points` n; per delta in DELTAS_M the counts of the complete follows and of the censored
-    ones on F_EDGES (by length) and the number of points followed (bridged gaps included)."""
-    d = tree.query(route)[0]
+    KD-tree of the points of `net`) on D_EDGES; `points` n; per delta in DELTAS_M the counts, on F_EDGES, of the lengths of the complete
+    and of the censored follows, of their along-lengths (`acomplete`, `acensored`), of the gaps g that are jumps (`jump`) and of those that
+    stay on one crest (`same`); then the points followed (bridged gaps included), the number of crossings (along-length below
+    CROSS_DELTAS delta) and the number of follows whose along-length is the bound (`far`)."""
+    d, idx = tree.query(route)
     row = [pairing.counts(d, D_EDGES), [len(d)]]
     for delta in DELTAS_M:
-        length, censored, followed = follow_runs(d, delta)
-        row += [pairing.counts(length[~censored], F_EDGES), pairing.counts(length[censored], F_EDGES), [followed]]
+        f = follow_structure(net, idx, d, delta)
+        c = f["censored"]
+        row += [pairing.counts(f["length"][~c], F_EDGES), pairing.counts(f["length"][c], F_EDGES), pairing.counts(f["along"][~c], F_EDGES),
+                pairing.counts(f["along"][c], F_EDGES), pairing.counts(f["g"][f["jump"]], F_EDGES), pairing.counts(f["g"][~f["jump"]], F_EDGES),
+                [f["followed"], (f["along"] < CROSS_DELTAS * delta).sum(), f["far"]]]
     return np.concatenate(row).astype(np.float64)
 
 

@@ -1,6 +1,9 @@
 import heapq
+import json
+import re
 
 import numpy as np
+import pytest
 from scipy.spatial import cKDTree
 
 from analyses.motion.against import network as nw
@@ -215,14 +218,131 @@ def test_kaplan_meier_without_censoring_is_the_empirical_survival_and_censoring_
     assert (s2 >= s - 1e-12).all() and s2[30] > 0.0
 
 
+def make_net(*polylines, joins=()):
+    """A network of chains of points every STEP (one per polyline, each given by its corners); `joins` pairs of (chain, index, chain, index)
+    are tied by an edge. Returns (net, start index of each chain)."""
+    pts, edges, base = [], [], 0
+    starts = []
+    for corners in polylines:
+        p = resample(corners)
+        starts.append(base)
+        pts.append(p)
+        edges.append(chain(p) + base)
+        base += len(p)
+    for a, i, b, j in joins:
+        edges.append([[starts[a] + i, starts[b] + j]])
+    return nw.from_edges(np.vstack(pts), np.vstack(edges)), starts
+
+
+def resample(corners):
+    """The polyline through the corners, a point every STEP of arc length."""
+    c = np.asarray(corners, float)
+    s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
+    t = np.arange(0.0, s[-1] + 1e-9, STEP)
+    return np.c_[np.interp(t, s, c[:, 0]), np.interp(t, s, c[:, 1])]
+
+
+def structure(net, route, delta):
+    d, idx = cKDTree(net.pos).query(route)
+    return nw.follow_structure(net, idx, d, delta)
+
+
 def test_route_row_counts_follows_and_distances():
     pos = line(1000)
     tree = cKDTree(pos)
+    net = nw.from_edges(pos, chain(pos))
     route = np.c_[np.full(400, 5000.0), STEP * np.arange(-200, 200)]
-    row = nw.route_row(tree, route)
+    row = nw.route_row(tree, net, route)
     assert len(row) == nw.COLUMNS and row[nw.SLICE["points"]][0] == 400 and row[nw.SLICE["hist"]].sum() == 400
     assert row[nw.SLICE["complete150"]].sum() == 1 and row[nw.SLICE["censored150"]].sum() == 0
     assert nw.F_EDGES[np.argmax(row[nw.SLICE["complete150"]])] <= 300 <= nw.F_EDGES[np.argmax(row[nw.SLICE["complete150"]]) + 1]
+    assert row[nw.SLICE["acomplete150"]].sum() == 1 and row[nw.SLICE["cross150"]][0] == 1 and row[nw.SLICE["far150"]][0] == 0
+    assert row[nw.SLICE["jump150"]].sum() == 0 and row[nw.SLICE["same150"]].sum() == 0
+    assert row[nw.SLICE["followed250"]][0] == 49  # the points with |y| < 250 m
+
+
+def test_route_along_a_segment_has_an_along_length_equal_to_its_length():
+    net, _ = make_net([(0, 0), (10000, 0)])
+    route = np.c_[np.arange(2000, 5000, STEP), np.full(300, 20.0)]
+    for delta in nw.DELTAS_M:
+        f = structure(net, route, delta)
+        assert len(f["length"]) == 1 and f["length"][0] == 300 * STEP and f["far"] == 0
+        assert abs(f["along"][0] - f["length"][0]) <= STEP  # the first and last points are 299 steps apart
+        assert f["along"][0] >= 2 * delta  # not a crossing
+
+
+def test_route_crossing_at_right_angles_has_an_along_length_of_about_zero():
+    net, _ = make_net([(0, 0), (10000, 0)])
+    route = np.c_[np.full(400, 5000.0), STEP * np.arange(-200, 200)]
+    for delta in nw.DELTAS_M:
+        f = structure(net, route, delta)
+        assert len(f["length"]) == 1 and abs(f["length"][0] - 2 * delta) <= 2 * STEP
+        assert f["along"][0] <= STEP and f["along"][0] < nw.CROSS_DELTAS * delta  # a crossing
+
+
+def test_a_slanted_crossing_is_short_along_the_crest():
+    net, _ = make_net([(0, 0), (10000, 0)])
+    t = STEP * np.arange(-300, 300)
+    route = np.c_[5000.0 + t * np.cos(np.radians(60)), t * np.sin(np.radians(60))]  # 30 deg from the crest direction... 60 deg from x
+    f = structure(net, route, 250.0)
+    assert len(f["length"]) == 1 and f["along"][0] < f["length"][0] and f["along"][0] < nw.CROSS_DELTAS * 250.0
+
+
+def test_switching_between_two_parallel_ridges_joined_far_away_is_a_jump():
+    # ridge A along y = 0, ridge B along y = 2000, joined only at x = 20000
+    net, _ = make_net([(0, 0), (20000, 0), (20000, 2000), (0, 2000)])
+    route = resample([(1000, 20), (3000, 20), (3000, 1980), (5000, 1980)])  # follows A, crosses the valley, follows B
+    for delta in nw.DELTAS_M:
+        f = structure(net, route, delta)
+        assert len(f["length"]) == 2 and len(f["g"]) == 1 and f["far"] == 0
+        assert abs(f["g"][0] - 1960) <= 2 * delta + 2 * STEP and f["jump"].tolist() == [True]
+
+
+def test_leaving_a_ridge_and_coming_back_is_the_same_crest():
+    net, _ = make_net([(0, 0), (20000, 0)])
+    route = resample([(1000, 20), (3000, 20), (3200, 700), (3800, 700), (4000, 20), (6000, 20)])  # a detour of 700 m aside, 1.2 km of ridge skipped
+    for delta in nw.DELTAS_M:
+        f = structure(net, route, delta)
+        assert len(f["length"]) == 2 and f["jump"].tolist() == [False] and f["g"][0] > 200
+
+
+def test_two_ridges_of_different_components_are_a_jump_and_the_bound_is_flagged():
+    net, _ = make_net([(0, 0), (20000, 0)], [(0, 2000), (20000, 2000)])
+    assert net.ncomp == 2
+    route = resample([(1000, 20), (3000, 20), (3000, 1980), (5000, 1980)])
+    f = structure(net, route, 150.0)
+    assert f["jump"].tolist() == [True]
+    # a follow whose ends project onto two components is cut by the bound: a route that hops from one ridge to the other with no gap
+    # of 200 m is one follow if the ridges are close
+    net, _ = make_net([(0, 0), (20000, 0)], [(0, 200), (20000, 200)])
+    route = resample([(1000, 0), (3000, 0), (3000, 200), (5000, 200)])
+    f = structure(net, route, 250.0)
+    assert len(f["length"]) == 1 and f["far"] == 1 and f["along"][0] == nw.ALONG_FACTOR * f["length"][0] + nw.ALONG_EXTRA * 250.0
+
+
+def test_geodesics_agree_with_dijkstra_and_respect_the_cutoff():
+    net, j = y_network()
+    for a, b in ((0, 150), (5, 199), (120, 180), (60, 60)):
+        ref = naive_dist(net, a)
+        got = nw.geodesic(net, [a], [b], [1e9])[0]
+        assert np.isclose(got, ref.get(b, np.inf))
+        if a != b:
+            assert nw.geodesic(net, [a], [b], [ref[b] - 1.0])[0] == np.inf
+    assert (net.work == np.inf).all()
+
+
+def naive_dist(net, o):
+    dist, heap = {o: 0.0}, [(0.0, o)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:
+            continue
+        for e in range(net.indptr[u], net.indptr[u + 1]):
+            v = int(net.nbr[e])
+            if d + net.wt[e] < dist.get(v, np.inf):
+                dist[v] = d + net.wt[e]
+                heapq.heappush(heap, (dist[v], v))
+    return dist
 
 
 def test_glue_joins_the_points_of_one_node():
@@ -233,3 +353,35 @@ def test_glue_joins_the_points_of_one_node():
     pos, edges = nw.glue([a, b], [ids_a, ids_b])
     net = nw.from_edges(pos, edges)
     assert len(pos) == 8 and net.ncomp == 1 and (net.deg == 3).sum() == 1
+
+
+def test_route_row_counts_the_jump_between_two_ridges():
+    net, _ = make_net([(0, 0), (20000, 0), (20000, 2000), (0, 2000)])
+    route = resample([(1000, 20), (3000, 20), (3000, 1980), (5000, 1980)])
+    row = nw.route_row(cKDTree(net.pos), net, route)
+    for d in ("150", "250"):
+        assert row[nw.SLICE[f"jump{d}"]].sum() == 1 and row[nw.SLICE[f"same{d}"]].sum() == 0
+        assert row[nw.SLICE[f"censored{d}"]].sum() == 2  # the two follows touch an end of the route
+        assert row[nw.SLICE[f"cross{d}"]][0] == 0
+
+
+def test_macros_are_the_json():
+    from analyses.motion.against import aggregate_network as an
+    from analyses.motion.decomposition.macros import count, percent
+    j, path = an.OUT / "network.json", an.STORY / "generated" / "network_macros.tex"
+    if not j.exists() or not path.exists():
+        pytest.skip("network.json or its macros not written yet")
+    r = json.loads(j.read_text())
+    text = path.read_text()
+    assert text == "".join(f"\\newcommand{{\\nw{k}}}{{{v}}}\n" for k, v in sorted(an.macros(r).items()))
+    m = dict(re.findall(r"\\newcommand\{\\nw(\w+)\}\{(.*)\}", text))
+    assert all(re.fullmatch(r"[A-Za-z]+", k) for k in m)
+    for d, D in an.DELTA_NAME.items():
+        for b, B in an.BLOCK_NAME.items():
+            f = r["follows"]["follow"][f"{d:g}"][b]
+            assert m[f"AlongMedian{B}{D}"] == count(round(f["along"]["quantiles"]["0.5"]["value"]))
+            assert m[f"JumpShare{B}{D}"] == percent(f["jumps"]["n_jumps"] / (f["jumps"]["n_jumps"] + f["jumps"]["n_same"]), 0)
+            assert m[f"JumpsPerTenKm{B}{D}"] == f"{f['jumps']['n_jumps'] / (r['follows']['distance'][b]['points'] * 10 / 1e4):.1f}"
+    for x, X in an.KM_NAME.items():
+        assert m[f"CWalk{X}"] == f"{r['geometry']['read'][f'{x:g}']['C_walk']['value']:.2f}".replace("-", "$-$")
+    assert m["NetKmAlps"] == count(round(r["networks"]["alps"]["km"]))

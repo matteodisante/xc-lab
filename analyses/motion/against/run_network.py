@@ -6,8 +6,9 @@ along the network. Three stages, each resumable by chunk; the aggregation is agg
     common/memguard.sh 8 uv run python -m analyses.motion.against.run_network geom --workers 8
 
 build: the network of each range (network.build) -> NET/net_<region>.npz, diagnostics in NET/network_<region>.json.
-follow: per chunk of the route cache (route_cache.py; same chunks, same order), the row of numbers (network.route_row) of every route and of
-  its N_NULL null routes, the same null routes as run_pairing.py (same seeds) -> FOLLOW/chunk_<n>.npz.
+follow: per chunk of the route cache (route_cache.py; same chunks, same order), the row of numbers (network.route_row: the distance to the
+  network, the follows with their along-length, the gaps between follows as jumps or same crest) of every route and of its N_NULL null routes,
+  the same null routes as run_pairing.py (same seeds) -> FOLLOW/chunk_<n>.npz.
 geom: per range N_ORIGINS origins uniform by network length (seeded), in chunks of CHUNK_ORIGINS: sums of cos by 50 km cell of the origin and
   lag bin of one step, for C_net (explore) and C_walk (walks) -> GEOM/<region>_<n>.npz.
 """
@@ -36,7 +37,8 @@ LAB = Path(__file__).resolve().parents[3]
 CACHE = route_cache.CACHE
 NET = CACHE / nw.network_name()
 N_NULL = run_pairing.N_NULL
-FOLLOW = CACHE / f"{nw.network_name()}_follow_delta{'-'.join(f'{d:g}' for d in nw.DELTAS_M)}_bridge{nw.BRIDGE_M:g}_null{N_NULL}"
+FOLLOW = CACHE / (f"{nw.network_name()}_follow_delta{'-'.join(f'{d:g}' for d in nw.DELTAS_M)}_bridge{nw.BRIDGE_M:g}_null{N_NULL}"
+                  f"_along{nw.ALONG_FACTOR:g}x+{nw.ALONG_EXTRA:g}d_cross{nw.CROSS_DELTAS:g}d_jump{nw.JUMP_DELTAS:g}d")
 CHUNK_ORIGINS = 1000
 SEED_ORIGINS = 20261204
 GEOM = CACHE / f"{nw.network_name()}_cnet_origins{nw.N_ORIGINS}_umax{nw.U_MAX_M:g}_cell{nw.CELL_M / 1e3:g}km_chord{nw.CHORD}_probe{nw.PROBE_M:g}"
@@ -92,7 +94,8 @@ Code: `xc-lab/analyses/motion/against/network.py`. Input: the divide network of 
 
 def init_follow():
     _STATE["masks"] = {r: pairing.Mask(*m) for r, m in selection.load_masks().items()}
-    _STATE["tree"] = {r: cKDTree(load(r).pos) for r in REGIONS}
+    _STATE["net"] = {r: load(r) for r in REGIONS}
+    _STATE["tree"] = {r: cKDTree(_STATE["net"][r].pos) for r in REGIONS}
 
 
 def follow_chunk(job):
@@ -106,9 +109,9 @@ def follow_chunk(job):
         flight_id, piece = int(m["flight_id"][p]), int(m["piece"][p])
         nulls = [pairing.null_route(route, _STATE["masks"][r], np.random.default_rng([SEED, flight_id, piece, k])) for k in range(N_NULL)]
         ok = all(x is not None for x in nulls)
-        tree = _STATE["tree"][r]
-        real.append(nw.route_row(tree, route))
-        null.append(np.array([nw.route_row(tree, x) for x in nulls]) if ok else np.zeros((N_NULL, nw.COLUMNS)))
+        tree, net = _STATE["tree"][r], _STATE["net"][r]
+        real.append(nw.route_row(tree, net, route))
+        null.append(np.array([nw.route_row(tree, net, x) for x in nulls]) if ok else np.zeros((N_NULL, nw.COLUMNS)))
         has.append(ok)
     total = dict(pieces=len(has), no_null=len(has) - sum(has), points=float(off[-1]), seconds=time.time() - start,
                  maxrss_mb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20)
@@ -156,14 +159,20 @@ def follow(args):
     pool_run(follow_chunk, todo, args.workers, init_follow,
              lambda c: f"{int(c['pieces'])} pieces, {c['points'] / 1e6:.1f} M points, {c['seconds']:.0f} s, peak {c['maxrss_mb']:.0f} MB")
     tot = totals(FOLLOW)
-    write_parameters(FOLLOW / "PARAMETERS.md", f"""# Routes against the crest network: follows (motion plan, flights against crests)
+    write_parameters(FOLLOW / "PARAMETERS.md", f"""# Routes against the crest network: follows, along-lengths and jumps (motion plan, flights against crests)
 
 Network: `{NET}` (`network.py`). Routes: `{run_pairing.ROUTES}`, same chunks and order; null routes as `run_pairing.py` (same seeds, {N_NULL} per route).
 
 - **Row.** {nw.COLUMNS} numbers per route (`network.route_row`): `hist` {nw.N_D} counts of d (distance to the nearest network point) on the edges
-  {np.round(nw.D_EDGES, 1).tolist()} m; `points`; per delta in {list(nw.DELTAS_M)} m the counts of the complete and of the censored follows on {nw.N_F} bins of length
-  ({np.round(nw.F_EDGES).tolist()} m) and the points followed.
+  {np.round(nw.D_EDGES, 1).tolist()} m; `points`; per delta in {list(nw.DELTAS_M)} m, on {nw.N_F} bins of length ({np.round(nw.F_EDGES).tolist()} m), the counts of the
+  complete and of the censored follows by length, by along-length, then of the gaps g between consecutive follows that are jumps and of those that stay on
+  one crest; then the points followed, the number of crossings and the number of follows whose along-length is the bound.
 - **Follow.** A maximal run of points with d < delta, runs of d >= delta shorter than {nw.BRIDGE_M:g} m between two such runs bridged; censored when it touches the first or the last point of the route.
+- **Along-length.** The geodesic distance on the {nw.STEP_M:g} m network graph (A*) between the nearest network points of the first and the last point of a follow; where the
+  two are in different components or farther than {nw.ALONG_FACTOR:g} follow lengths + {nw.ALONG_EXTRA:g} delta along the network, the bound is used and the follow is counted in `far`.
+  A crossing is a follow of along-length below {nw.CROSS_DELTAS:g} delta.
+- **Gaps.** g = the route arc length between the last point of a follow and the first of the next; n = the geodesic distance between their nearest network points
+  (infinite in two components). `same` (same crest) when n <= g + {nw.JUMP_DELTAS:g} delta, `jump` otherwise.
 - **Files.** `chunk_<n>.npz`: flight_id, piece, range, L, has_null, `real` (P, {nw.COLUMNS}), `null` (P, {N_NULL}, {nw.COLUMNS}), `stat_*`.
 - **Run.** {json.dumps(tot)}.
 """)

@@ -26,14 +26,19 @@ import numpy as np
 from analyses.motion.against import aggregate_pairing as ap, cells, network as nw, run_network as rn
 from analyses.motion.crests import crest_geometry as cg
 from analyses.motion.decomposition import aggregate, twoway
+from analyses.motion.decomposition.macros import count, est, num, percent
 
 OUT = Path(__file__).parent / "out"
+STORY = Path(__file__).resolve().parents[1] / "story"
 AGAINST = OUT / "against.json"
 BLOCKS = ap.BLOCKS
 QUANTILES = (0.5, 0.9)  # why: the plan, the median and the 90th percentile of the follows
 D_QUANTILES = (0.1, 0.25, 0.5, 0.75, 0.9)
 WITHIN_M = (150.0, 250.0, 500.0, 1000.0)
-READ_M = (1000.0, 3000.0, 10000.0, 20000.0)  # the scales read in the report; the share is read at the first three
+READ_M = (1000.0, 3000.0, 10000.0, 20000.0)  # the scales read in the report; the share is read at the first three; the walks still going at the last three
+KM_NAME = {1000.0: "OneKm", 3000.0: "ThreeKm", 10000.0: "TenKm", 20000.0: "TwentyKm"}
+DELTA_NAME = {150.0: "OneFifty", 250.0: "TwoFifty"}
+BLOCK_NAME = {"paired": "Real", "null": "Null"}  # the real routes of the comparison are the paired ones (those that have a null)
 N_BOOT_GEOM = 1000
 SEED_GEOM = 20261205
 MIN_PAIRS = 100  # a lag bin of C is kept while it holds this many pairs; why: as geometry.MIN_ENTER, 100 flights or paths
@@ -81,7 +86,29 @@ def follows(R, block, delta):
     return {"edges": nw.F_EDGES[1:].tolist(), "survival": ap.quote(S), "quantiles": q, "quantiles_complete_only": qn,
             "survival_at_end": float(S[0, -1]), "complete": float(comp[0].sum()), "censored": float(cens[0].sum()),
             "share_of_length": ap.quote(part(R, block, f"followed{delta:g}")[:, 0] / pts),
-            "mean_follow_length_m": float((part(R, block, f"followed{delta:g}")[0, 0] * nw.STEP_M) / (comp[0].sum() + cens[0].sum()))}
+            "mean_follow_length_m": float((part(R, block, f"followed{delta:g}")[0, 0] * nw.STEP_M) / (comp[0].sum() + cens[0].sum())),
+            **along_and_jumps(R, block, delta, comp + cens, pts)}
+
+
+def along_and_jumps(R, block, delta, n_follows, pts):
+    """The along-length of the follows (Kaplan-Meier as the length, the follows that touch an end of the route censored), the share of the
+    follows that are crossings (along-length below 2 delta) and that sit at the bound, and the gaps between consecutive follows: the share that
+    are jumps, their number per 10 km of route, the distribution of g of the jumps and of the same-crest gaps."""
+    nf = n_follows.sum(1)
+    ac, acen = part(R, block, f"acomplete{delta:g}"), part(R, block, f"acensored{delta:g}")
+    S = nw.kaplan_meier(ac, acen)
+    out = {"along": {"survival": ap.quote(S), "quantiles": {f"{p:g}": ap.quote(x) for p, x in zip(QUANTILES, ap.quantiles(1 - S, nw.F_EDGES, QUANTILES).T)},
+                     "survival_at_end": float(S[0, -1])},
+           "crossing_share": ap.quote(part(R, block, f"cross{delta:g}")[:, 0] / nf), "far_share": ap.quote(part(R, block, f"far{delta:g}")[:, 0] / nf),
+           "n_follows": float(nf[0])}
+    J, Sm = part(R, block, f"jump{delta:g}"), part(R, block, f"same{delta:g}")
+    nj, ns = J.sum(1), Sm.sum(1)
+    out["jumps"] = {"share": ap.quote(nj / (nj + ns)), "per_10km": ap.quote(nj / (pts * nw.STEP_M / 1e4)), "n_jumps": float(nj[0]), "n_same": float(ns[0]),
+                    "edges": nw.F_EDGES[1:].tolist()}
+    for name, H in (("jump_gap", J), ("same_gap", Sm)):
+        c = ap.cdf(H)
+        out["jumps"][name] = {"cdf": ap.quote(c), "quantiles": {f"{p:g}": ap.quote(x) for p, x in zip(QUANTILES, ap.quantiles(c, nw.F_EDGES, QUANTILES).T)}}
+    return out
 
 
 def difference(R, delta):
@@ -172,6 +199,16 @@ def interp(x, y, at):
     return np.array([np.interp(np.log(a), np.log(x), np.asarray(y)) for a in at])
 
 
+def walk_survival(G, grid, size=N_BOOT_GEOM, seed=SEED_GEOM):
+    """The share of the straightest walks still going at the lags `grid` (m): the weighted number of pairs of the walks in the bin of the lag
+    over that of the first bin (every walk makes its first step), draws of the cells as `memory`. A walk ends at a leaf of the network."""
+    _, S0 = pooled(G, "walk")
+    n = len(S0)
+    counts = np.vstack([np.ones((1, n)), np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), size=size).astype(float)])
+    P = counts @ S0
+    return cg.band(P[:, np.rint(grid / nw.STEP_M).astype(int)] / P[:, [1]])
+
+
 def aggregate_geometry(A):
     """C_net, C_walk, alpha* and the share, pooled over both ranges, and C_net per range; A the pooled set of against.json."""
     G = load_geom()
@@ -205,6 +242,7 @@ def aggregate_geometry(A):
             for r in rn.REGIONS:
                 Cr, ar, _, _ = one("net", (r,))
                 res["by_range"][r] = {"cos": cg.band(Cr[:, np.rint(grid / step).astype(int)]), "alpha": cg.band(ar)}
+    res["walk"]["alive"] = walk_survival(G, grid)
     # the reference: the routes and the crest paths of today, from against.json
     res["routes"] = {"cos": A["routes"]["cos"], "alpha": A["routes"]["alpha"]}
     res["paths"] = {"cos": A["crests"]["cos"], "alpha": A["crests"]["alpha"], "share": A["share"]}
@@ -214,6 +252,8 @@ def aggregate_geometry(A):
 
     res["read"] = {f"{m:g}": {"C_route": at(A["routes"]["cos"], s_r, m), "C_paths": at(A["crests"]["cos"], s_r, m), "C_net": at(res["net"]["cos"], grid, m),
                               "C_walk": at(res["walk"]["cos"], grid, m)} for m in READ_M}
+    for m in READ_M[1:]:
+        res["read"][f"{m:g}"]["walk_alive"] = at(res["walk"]["alive"], grid, m)
     for m in READ_M[:3]:
         res["read"][f"{m:g}"].update(share_paths=at(A["share"], s_r, m), share_net=at(res["net"]["share"], s_r, m), share_walk=at(res["walk"]["share"], s_r, m),
                                      alpha_route=at(A["routes"]["alpha"], s_r, m), alpha_paths=at(A["crests"]["alpha"], s_r, m),
@@ -221,10 +261,61 @@ def aggregate_geometry(A):
     return res
 
 
+def macros(r):
+    """The macros of the note (prefix nw, names of letters only) from the aggregate `r` (out/network.json)."""
+    m = {}
+    F, G = r["follows"], r["geometry"]
+    m.update(NBoot=count(F["params"]["n_boot"]), NNull=count(F["params"]["n_null"]), Pieces=count(F["counts"]["pieces"]), RouteKm=count(F["counts"]["route_km"]),
+             BridgeM=count(F["params"]["bridge_m"]), StepM=count(F["params"]["step_m"]), NOrigins=count(r["origins_per_range"]), UMaxKm=count(r["u_max_m"] / 1000))
+    for reg, name in (("alps", "Alps"), ("pyrenees", "Pyrenees")):
+        m[f"NetKm{name}"] = count(round(r["networks"][reg]["km"]))
+        m[f"NetComponents{name}"] = count(r["networks"][reg]["components"])
+    for b, B in BLOCK_NAME.items():
+        q = F["distance"][b]["quantiles"]["0.5"]
+        est(m, f"DistMedian{B}", q["value"], q["band"], lambda x: count(round(x)))
+    for d, D in DELTA_NAME.items():
+        m[f"Delta{D}"] = count(d)
+        m[f"Cross{D}"] = count(nw.CROSS_DELTAS * d)
+        for b, B in BLOCK_NAME.items():
+            f = F["follow"][f"{d:g}"][b]
+            for p, P in (("0.5", "Median"), ("0.9", "Ninety")):
+                q = f["along"]["quantiles"][p]
+                est(m, f"Along{P}{B}{D}", q["value"], q["band"], lambda x: count(round(x)))
+                q = f["quantiles"][p]
+                est(m, f"Follow{P}{B}{D}", q["value"], q["band"], lambda x: count(round(x)))
+            for key, name, fmt in (("share_of_length", "ShareOfLength", lambda x: percent(x, 1)), ("crossing_share", "CrossingShare", lambda x: percent(x, 0)),
+                                   ("far_share", "FarShare", lambda x: percent(x, 1))):
+                q = f[key]
+                est(m, f"{name}{B}{D}", q["value"], q["band"], fmt)
+            j = f["jumps"]
+            est(m, f"JumpShare{B}{D}", j["share"]["value"], j["share"]["band"], lambda x: percent(x, 0))
+            est(m, f"JumpsPerTenKm{B}{D}", j["per_10km"]["value"], j["per_10km"]["band"], lambda x: num(x, 1))
+            for gap, name in (("jump_gap", "JumpGap"), ("same_gap", "SameGap")):
+                for p, P in (("0.5", "Median"), ("0.9", "Ninety")):
+                    q = j[gap]["quantiles"][p]
+                    est(m, f"{name}{P}{B}{D}", q["value"], q["band"], lambda x: count(round(x)))
+            m[f"NFollows{B}{D}"] = count(f["n_follows"])
+    for x, X in KM_NAME.items():
+        rd = G["read"][f"{x:g}"]
+        for key, name in (("C_route", "Route"), ("C_paths", "Paths"), ("C_net", "Net"), ("C_walk", "Walk")):
+            est(m, f"C{name}{X}", rd[key]["value"], rd[key]["band"])
+        if "share_net" in rd:
+            for key, name in (("share_paths", "Paths"), ("share_net", "Net"), ("share_walk", "Walk")):
+                est(m, f"Explained{name}{X}", rd[key]["value"], rd[key]["band"])
+        if "walk_alive" in rd:
+            est(m, f"WalkAlive{X}", rd["walk_alive"]["value"], rd["walk_alive"]["band"], lambda v: percent(v, 0))
+    return m
+
+
+def write_macros(m, path):
+    path.write_text("".join(f"\\newcommand{{\\nw{k}}}{{{v}}}\n" for k, v in sorted(m.items())))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path, default=OUT)
     p.add_argument("--no-figure", action="store_true")
+    p.add_argument("--no-story", action="store_true", help="do not write the macros and the figures of the story")
     args = p.parse_args()
     t0 = time.time()
     files = [f for f in sorted(rn.FOLLOW.glob("chunk_*.npz")) if not f.name.startswith("._")]
@@ -240,6 +331,11 @@ def main():
     if not args.no_figure:
         from analyses.motion.against import network_figure
         network_figure.figure(res, args.out / "network.pdf")
+    if not args.no_story:
+        from analyses.motion.against import network_figure
+        write_macros(macros(res), STORY / "generated" / "network_macros.tex")
+        network_figure.story_figures(res, STORY / "figures")
+        print(f"macros and figures in {STORY}", flush=True)
 
 
 if __name__ == "__main__":

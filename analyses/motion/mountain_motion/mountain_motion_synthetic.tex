@@ -14,11 +14,11 @@
 \paragraph{The answer in bullets.}
 \begin{itemize}
 \item A flight is a \textbf{route} flown with a \textbf{clock}; the route makes most of the motion, the clock acts only in the first minutes.
-\item \textbf{Not self-similar}: the local exponent $\alpha^*$ falls from \dcAlphaFlightSixty{} at \dcWindowStart~s to \dcAlphaFlightEnd{} at the longest lags. The clock has \textbf{light tails}: no L\'evy walk.
-\item From 3 to 10~km the routes \textbf{bend like the crests}; the flights run along them and change crest about every kilometre.
-\item A walk with the direction memory of the routes, flown with an independent stop-and-go clock, gives $\alpha^*$ \textbf{within 5\% from 1~min to about 3~h}, with nothing fitted to $\alpha^*$. Its memory is finite ($\ell=\meEllFit$~km), so $H=\dcHFlight$ is a \textbf{crossover} towards $\tfrac12$.
+\item \textbf{Not self-similar}: the local exponent $\alpha^*$ (1 straight, $\tfrac12$ random walk) falls from \dcAlphaFlightSixty{} at \dcWindowStart~s to \dcAlphaFlightEnd{} at the longest lags. The clock has \textbf{light tails}: no L\'evy walk.
+\item From 3 to 10~km the routes \textbf{bend like the main ridge lines} (each ridge followed end to end), not like the crest network as a whole (which also turns into side crests); the flights \textbf{follow the crests and jump between them}, about every 4~km.
+\item A walk with the direction memory of the routes, flown with an independent stop-and-go clock, gives $\alpha^*$ \textbf{within 5\% from 1~min to about 3~h}, with nothing fitted to $\alpha^*$. Its memory is finite ($\ell=\meEllFit$~km), so $H=\dcHFlight$ is a \textbf{crossover} towards the random walk, $\tfrac12$.
 \item A \textbf{group} acts through the memory of the route, not through the clock.
-\item \textbf{The picture}: up to about 3~h a mountain flight is a path that keeps its heading for about $\ell$, with the shape of the crests, flown in stop-and-go.
+\item \textbf{The picture}: up to about 3~h a mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines, flown in stop-and-go.
 \end{itemize}
 
 {\small\tableofcontents}
@@ -107,47 +107,61 @@ The coupling is 0 when the product rule holds. \textbf{Seen} (Fig.~\ref{fig:alph
 
 \Q{Do the routes turn like the crests? We first need the crests.}
 \begin{itemize}
-\item No complete crest map exists. A crest is where the water parts between two valleys, so we let water flow on the elevation model and take the divides (method of Scherler and Schwanghart~\cite{scherler}).
-\item We drop short spurs and low ridges and chain the rest into \emph{crest paths}: \crPathsAlps{} in the Alps, \crPathsPyrenees{} in the Pyrenees.
+\item No complete crest map exists. A crest is where the water parts between two valleys, so we let water flow on the elevation model and take the divides (method of Scherler and Schwanghart~\cite{scherler}), dropping short spurs and low crests.
+\item The crests form trees: long crests with a side crest every few km. Two readings of the same tree (Fig.~\ref{fig:readings}a,b):
+\begin{itemize}
+\item \emph{main ridge lines}: the tree split into lines (trunk = longest path; at a junction go on to the farthest end), each walked end to end: the shape of \emph{a ridge};
+\item \emph{whole network}: every way along the crests, going on or turning into a side crest at each junction: the shape of the \emph{crest system}.
 \end{itemize}
+\item They differ only in which pairs of points enter the direction memory below: pairs on one line, or any pair joined along the network. In between: a walker who takes the straightest branch at each junction.\item Two questions: \emph{geometry} (do routes bend like crests? the reading matters) and \emph{following} (are routes on the crests? only the distance counts).
+\end{itemize}
+
+\begin{figure}[!htb]
+\centering\adjustbox{max width=\linewidth}{\input{tikz/crest_readings}}
+\caption{(a) Main ridge lines, each followed end to end. (b) The whole network: at every junction a way may go on or turn into a side crest. (c) A route follows a ridge within a distance $\delta$ (grey band), then jumps across a valley to another ridge.}
+\label{fig:readings}
+\end{figure}
 
 \subsection{Do the routes have the geometry of the crests?}\label{sec:geometry}
 
-\Q{Do the routes bend like the crests, and how much of the bend do the crests explain?}
+\Q{Do the routes bend like the crests, and like which reading of them?}
 \begin{itemize}
-\item Tool: the direction memory $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$, 1 straight, 0 heading forgotten. Why: a path gets far only while it keeps its heading; $C$ gives the MSD exactly,
+\item A question of shape, not place. Tool: the direction memory $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$, with $\theta(s)$ the heading at distance $s$ along the line: 1 straight, 0 heading forgotten. A line gets far only while it keeps its heading; $C$ gives the mean squared displacement $M_R$ after a distance $s$,
 \begin{equation}\label{eq:MR}
 M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 \end{equation}
-\item \emph{Explained fraction} of the route's bend, at $s=\tilde v\tau$: $(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$ (1 = the crests bend as much as the route).
-\item \textbf{Seen} (Fig.~\ref{fig:geometry}): \agShareOneKmPooled{} at 1~km, \agShareTenKmPooled{} at 10~km; from 3 to 10~km the $C(u)$ of routes and crests nearly coincide (inset).
-\item \textbf{Means}: at the scale of a few valleys the shape of a route is the shape of the relief; below 3~km the pilot adds turns of their own.
+\item Box dimension of a line, $N(r)\propto r^{-D}$ boxes of side $r$ to cover it: 1 smooth, 2 fills an area. Trunks of at least \tkLMinKmAlps~km: \tkDTwoKmAlps{} at 2~km, close to Fehr et al.~\cite{fehr} ($\tkFehrD\pm\tkFehrError$, an Alpine watershed). The network fills the area: $D=\tkNetDTenKmAlps$ at 10~km.
+\item \emph{Explained fraction} of the route's bend, $(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$, at the same distance $s$ ($1-\alpha^*$: 0 straight, grows with the bend): 1 = as much bend, above 1 = more.
+\item \textbf{Seen} (Fig.~\ref{fig:netgeom}): main ridge lines \nwExplainedPathsThreeKm{} at 3~km, \nwExplainedPathsTenKm{} at 10~km; whole network $C=\nwCNetThreeKm$ at 3~km against \nwCRouteThreeKm{} for routes; straightest walk like the routes to 3~km only.
+\item \textbf{Means}: the pilot keeps to the long lines, not into side crests. Below 3~km the pilot's detours show.
 \end{itemize}
 
 \begin{figure}[!htb]
-\fw[0.95]{against_geometry_slide.pdf}
-\caption{Routes against crests: (a) $\alpha^*$, (b) $C(u)$, inset 3--10~km in linear scale, (c) explained fraction of the bend of the routes.}
-\label{fig:geometry}
+\fw[0.95]{network_geometry.pdf}
+\caption{(a) $C(u)$ of routes, main ridge lines, whole network and straightest walks; grey: 3--10~km. (b) Explained fraction for the three crest objects. Bands: 90\%.}
+\label{fig:netgeom}
 \end{figure}
 
-\begin{takehome}\Th \textbf{The routes are tied to the crests}: their geometry from 3 to 10~km; the pilot's own turns below 3~km.\end{takehome}
+\begin{takehome}\Th \textbf{The routes bend like the main ridge lines} from 3 to 10~km, with the pilot's own detours below 3~km; \textbf{not} like the crest network as a whole, which bends far more.\end{takehome}
 
 \subsection{Do the flights follow the crests?}\label{sec:following}
 
-\Q{Are the flights near the crests, and is it more than the shape of their route would give by chance?}
+\Q{Do the flights stay on the crests, and do they jump from one crest to another?}
 \begin{itemize}
-\item \emph{Null route}: the same route, rotated and moved to a random place in the mountains; it keeps the shape and loses the place.
-\item \textbf{Seen} (Fig.~\ref{fig:pairing}): median distance to the nearest crest \apDistMedianReal~m against \apDistMedianNull~m (a); a route keeps one crest for a median \apHoldMedianReal~m against \apHoldMedianNull~m (b).
-\item \textbf{Means}: a track, not a magnet: near a crest the route runs along it (e), far from it it does not close in faster than the null (c, d, f). A crest flown with the flight's own clock gives the flight's $\alpha^*$ up to about an hour.
+\item A question of place, not shape: only the distance $d$ to the nearest crest. \emph{Null route}: the same route, rotated and moved to a random place in the mountains; keeps the shape, loses the place.
+\item A \emph{follow} is a stretch of route within $\delta=\nwDeltaTwoFifty$~m of a crest. \textbf{Seen} (Fig.~\ref{fig:netfollow}): \nwShareOfLengthRealTwoFifty{} of the route length, null \nwShareOfLengthNullTwoFifty.
+\item A follow may just cross a crest, so we measure how far it runs \emph{along} it: median \nwAlongMedianRealTwoFifty~m, null \nwAlongMedianNullTwoFifty~m.
+\item \emph{Jump}: the next follow is on another crest, one that the network reaches only by a path longer than the gap between the two follows plus $2\delta$. About \nwJumpsPerTenKmRealTwoFifty{} jumps per 10~km (null \nwJumpsPerTenKmNullTwoFifty), across a median \nwJumpGapMedianRealTwoFifty~m of valley (null \nwJumpGapMedianNullTwoFifty~m).
+\item \textbf{Means}: the pilots stay on a crest longer and cross narrower valleys than chance; the jump rate is set by crest density. A jump keeps the heading where a ridge ends. Far from a crest a route does not head for it: a track, not a magnet.
 \end{itemize}
 
 \begin{figure}[!htb]
-\begin{center}\adjustbox{max width=0.95\linewidth,max totalheight=0.62\textheight}{\includegraphics{against_pairing.pdf}}\end{center}
-\caption{Routes against null routes. (a) Share of the route closer than $|d|$ to a crest. (b) Share of the stretches on one crest longer than a given length. (c, d) Change of $|d|$ over 1~km, and routes minus null. (e) Share of steps parallel to the crest. (f) Heading towards the crest, routes minus null. Bands: 90\%.}
-\label{fig:pairing}
+\fw[0.95]{network_follow.pdf}
+\caption{Routes against null routes. (a) Share of route points within $d$ of a crest. (b) Follows running farther than $x$ along the crest; $\delta=250$~m solid, 150~m dashed. (c) Gaps between follows: jumps and returns to the same crest. Bands: 90\%.}
+\label{fig:netfollow}
 \end{figure}
 
-\begin{takehome}\Th The flights \textbf{follow the crests}: nearer than the null routes, and changing crest about every kilometre. The crests give the flight's $\alpha^*$ up to about an hour.\end{takehome}
+\begin{takehome}\Th The flights \textbf{follow the crests and jump between them}: about twice as far along a crest as by chance, and a jump to another crest about every 4~km.\end{takehome}
 
 \section{Part III --- Preliminary work}\label{sec:prelim}
 
@@ -179,7 +193,6 @@ M_R(s)=2\ell^2\big(s/\ell-1+e^{-s/\ell}\big)\ \approx\ \begin{cases}s^2 & s\ll\e
 \end{equation}
 \item At long lags the clock is a mean speed, $\Delta S\approx\bar v\tau$, so $\mathrm{MSD}\approx2\ell\bar v\tau$ and $\alpha^*\to\tfrac12$: \textbf{seen} $\alpha^*=\meAlphaExpHundredThousand$ at $10^5$~s, \meAlphaExpMillion{} at $10^6$~s (Fig.~\ref{fig:memory}).
 \item The data fall below $\tfrac12$ from \meDataBelowHalfLag~s: the routes turn back (next section).
-\item \textbf{Means}: $H$ is $\alpha^*$ on the way from straight flight to random walk, read where flights happen to end.
 \end{itemize}
 
 \begin{figure}[!htb]
@@ -194,15 +207,15 @@ M_R(s)=2\ell^2\big(s/\ell-1+e^{-s/\ell}\big)\ \approx\ \begin{cases}s^2 & s\ll\e
 
 \Q{What makes $\alpha^*$ of the flights fall below $\tfrac12$, and why can the model not follow?}
 \begin{itemize}
-\item In the model the memory depends only on the distance $u$. With $\Phi(s)=\int_0^sC$, Eq.~\eqref{eq:MR} gives
+\item In the model the memory depends only on the distance $u$. With the cumulative memory $\Phi(s)=\int_0^sC$, Eq.~\eqref{eq:MR} gives, for $\alpha^*$ read against the distance $s$,
 \begin{equation}\label{eq:floor}
 \alpha^*(s)=\frac{s\,\Phi(s)}{2\int_0^s\Phi(w)\,dw},\qquad \alpha^*<\tfrac12\iff \Phi(s)<\frac1s\int_0^s\Phi(w)\,dw ,
 \end{equation}
-so $\alpha^*<\tfrac12$ needs $C<0$ somewhere. Idea: a path whose heading only fades keeps adding distance; to end nearer its start it must head back (Fig.~\ref{fig:turnback}).
-\item Why they head back: \tbFlightsTwo{} of the \tbFlights{} flights are scored as a distance through two turn points, \tbFlightsThree{} through three. The score is the sum of the legs: out, back, out again.
+so $\alpha^*<\tfrac12$ needs $C<0$ somewhere. Idea: to end nearer its start, a route must head back (Fig.~\ref{fig:turnback}).
+\item Why they head back: the French cross-country contest scores a flight as the distance through up to three \emph{turn points} chosen after the flight. \tbFlightsTwo{} of the \tbFlights{} flights are scored through two turn points, \tbFlightsThree{} through three: the score is the sum of the legs, so the best flights go out, back and out again.
 \item \textbf{Seen} on routes of fixed length $L$ (same routes at every lag): $C<0$ from $L\approx\tbFirstEdgeThree$~km; \tbCMinThreeHundredFifty{} at \tbLagThreeHundredFifty~km for three turn points and $L$ of 150--200~km. The minimum sits at $u/L=\tbULMin$--\tbULMax{} in every class: set by the course, not the relief. $\alpha^*$ of these routes reaches \tbAlphaLast{} at \tbAlphaLastKm~km.
-\item \textbf{Means}: the model's memory is the same at every point; a turn back happens at a fraction of the flight. A memory with a negative lobe would turn back everywhere, and falls faster than the data.
-\item \textbf{Fix}: the route as its course: $K$ turn points at fractions of $L$ from the data, legs with the memory within a leg, turns from the measured angle law; the clock as it is. Only the missing ingredient, nothing fitted to $\alpha^*$. Caution: turn points found by maximising the score lean towards reversals, so the angle law needs a control.
+\item \textbf{Means}: the model's memory is the same at every point; a turn back happens at a fraction of the flight. A memory with a negative lobe would turn back everywhere, and would fall below $\tfrac12$ sooner than the data.
+\item \textbf{Fix}: the route as its course: $K$ turn points at fractions of $L$ from the data, legs with the memory within a leg, turns drawn from the measured law of the turn angles; the clock as it is. Only the missing ingredient, nothing fitted to $\alpha^*$. Caution: turn points found by maximising the score lean towards reversals, so the angle law needs a control.
 \end{itemize}
 
 \begin{figure}[!htb]
@@ -233,13 +246,14 @@ so $\alpha^*<\tfrac12$ needs $C<0$ somewhere. Idea: a path whose heading only fa
 
 \section{What worked and what did not}\label{sec:discussion}
 \begin{itemize}
-\item \textbf{Worked}: route and clock apart; not self-similar; light-tailed clock; routes like crests from 3 to 10~km; flights follow the crests; the model within 5\% up to 3~h.
+\item \textbf{Worked}: route and clock apart; not self-similar; light-tailed clock; routes like the main ridge lines from 3 to 10~km; flights follow the crests and jump between them; the model within 5\% up to 3~h.
 \item \textbf{Partly}: one shape over lags; the limit $\tfrac12$ (rests on the tail of $C$); the group.
 \item \textbf{Open}: the routes turn back at their turn points beyond 3~h (fix proposed: legs joined at turn points); the 20-min peak of the group gap (\grPeakDataSize{} at \grPeakDataLag~s, not in the model). Definitions and checks: full report.
 \end{itemize}
 
 \begin{thebibliography}{9}
 \bibitem{vilpellet} J.\ Vilpellet, A.\ Darmon and M.\ Benzaquen, From random walks to thermal rides: universal anomalous transport in soaring flights, arXiv:2601.01293 (2026).
+\bibitem{fehr} E.\ Fehr et al., New efficient methods to calculate watersheds, \emph{J.\ Stat.\ Mech.}\ (2009) P09007.
 \bibitem{scherler} D.\ Scherler and W.\ Schwanghart, Drainage divide networks --- Part 1, \emph{Earth Surf.\ Dynam.}\ \textbf{8}, 245--259 (2020).
 \end{thebibliography}
 

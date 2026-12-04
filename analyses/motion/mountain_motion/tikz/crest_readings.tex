@@ -1,0 +1,50 @@
+% Two readings of the same crest tree, and what a route does near crests.
+% (a) main ridge lines: the tree split into lines, each followed end to end (the trunk and its branches).
+% (b) the whole network: every way of moving along the crests; from a point the path may go on or turn into a branch.
+% (c) a route near two ridges: it follows a ridge, crosses a side crest, jumps across a valley to the next ridge.
+\def\pT{(0,0) .. controls (0.8,0.3) and (1.4,-0.1) .. (2,0.1) .. controls (2.8,0.4) and (3.8,0.2) .. (4.5,0.5) .. controls (5.3,0.8) and (6.2,0.3) .. (7.2,0.6)}
+\def\pB{(2,0.1) .. controls (2.3,-0.4) and (2.4,-0.7) .. (2.6,-1.0) .. controls (2.5,-1.4) and (2.2,-1.7) .. (2.1,-2.3)}
+\def\pD{(2.6,-1.0) .. controls (2.9,-1.1) and (3.1,-1.25) .. (3.4,-1.35)}
+\def\pH{(4.5,0.5) .. controls (4.6,1.0) and (4.85,1.5) .. (4.95,1.95)}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  seg/.style={greyJ!60,line width=1.3pt,line cap=round},
+  pth/.style={line width=2.2pt,line cap=round,preaction={draw=white,line width=4pt}},
+  mv/.style={line width=1.4pt,-{Stealth[length=2.4mm]}},
+  jn/.style={circle,fill=ink,inner sep=1.1pt},
+  lt/.style={font=\normalsize\bfseries,text=ink,anchor=south west},
+  note/.style={font=\small,text=ink2,align=center}]
+%% (a) main ridge lines
+\begin{scope}[shift={(0,0)},scale=0.7]
+\draw[pth,routeC] \pT; \draw[pth,greenJ] \pB; \draw[pth,steel] \pD; \draw[pth,question] \pH;
+\foreach \p in {(2,0.1),(4.5,0.5),(2.6,-1.0)} \node[jn] at \p {};
+\end{scope}
+\node[lt] at (-0.3,1.5) {a};
+\node[note,anchor=north] at (2.5,-1.9) {\textbf{main ridge lines}: each line\\followed end to end;\\the trunk is long and straight};
+%% (b) the whole network
+\begin{scope}[shift={(6.0,0)},scale=0.7]
+\draw[seg] \pT; \draw[seg] \pB; \draw[seg] \pD; \draw[seg] \pH;
+\foreach \p in {(2,0.1),(4.5,0.5),(2.6,-1.0)} \node[jn] at \p {};
+\fill[ink] (0.6,0.12) circle (2.4pt);
+\draw[mv,routeC] (0.7,0.2) .. controls (1.3,0.15) .. (1.85,0.12);
+\draw[mv,routeC] (2.15,0.15) .. controls (2.8,0.38) .. (3.4,0.32);
+\draw[mv,greenJ] (2.12,-0.05) .. controls (2.3,-0.4) .. (2.45,-0.75);
+\draw[mv,question] (4.55,0.68) .. controls (4.65,1.05) .. (4.75,1.4);
+\end{scope}
+\node[lt] at (5.7,1.5) {b};
+\node[note,anchor=north] at (8.5,-1.9) {\textbf{whole network}: every way\\along the crests; at a junction\\go on, or turn into a side crest};
+%% (c) a route near two ridges
+\begin{scope}[shift={(12.2,-0.9)}]
+\fill[greyJ!12] (0,1.95) -- (4.6,2.25) -- (4.6,2.75) -- (0,2.45) -- cycle;
+\draw[seg] (0,2.2) -- (4.6,2.5);
+\fill[greyJ!12] (0,0.05) -- (4.6,0.3) -- (4.6,0.8) -- (0,0.55) -- cycle;
+\draw[seg] (0,0.3) -- (4.6,0.55);
+\draw[ink,line width=1.6pt,line cap=round] plot[smooth,tension=0.6] coordinates {(0.1,0.42) (0.8,0.36) (1.5,0.5) (2.0,0.45) (2.4,1.1) (2.7,1.75) (3.0,2.3) (3.6,2.42) (4.4,2.6)};
+\node[note,text=steel,anchor=north] at (1.0,0.25) {follow};
+\node[note,text=orangeJ,anchor=east] at (2.3,1.3) {jump};
+\node[note,text=steel,anchor=south] at (3.8,2.55) {follow};
+\node[note,anchor=west] at (4.65,2.5) {ridge 2};
+\node[note,anchor=west] at (4.65,0.55) {ridge 1};
+\end{scope}
+\node[lt] at (11.9,1.5) {c};
+\node[note,anchor=north] at (14.5,-1.9) {a route: \textbf{follows} a ridge\\within $\delta$ (grey band), then\\\textbf{jumps} across the valley};
+\end{tikzpicture}
