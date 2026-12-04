@@ -21,6 +21,7 @@
 \item Its memory length is finite ($\ell=\meEllFit$~km): the fitted exponent $H=\dcHFlight$ is a \textbf{crossover} towards $\tfrac12$.
 \item A \textbf{group} acts through the memory of the route, not through the clock.
 \item Open: the model fails beyond 3~h, where the routes turn back, and misses the peak of the group gap.
+\item \textbf{The picture}: up to about 3~h a mountain flight is a path that keeps its heading for about $\ell$, with the shape of the crests, flown in stop-and-go.
 \end{itemize}
 
 \tableofcontents
@@ -37,6 +38,7 @@ X(t)=R\big(S(t)\big)+\text{motion inside the breaks}.
 \item \emph{Route} $R(s)$: position after a distance $s$ along the path, every break replaced by its chord (the straight segment between its ends). It carries the turns.
 \item \emph{Clock} $S(t)$: distance along the route reached at time $t$. It carries the stop-and-go.
 \item \emph{Break}: a stretch with no glide (searches and climbs, Sec.~\ref{sec:tools}). The spirals are the motion inside the breaks.
+\item Why split: different causes. The route says \emph{where} (terrain, the pilot's line); the clock says \emph{when} (thermals force stops). A stop changes when a place is reached, not which place.
 \item Part~\ref{sec:flights}: the motion of the flights. Part~\ref{sec:relief}: the terrain. Part~\ref{sec:prelim}: a model, long lags, groups.
 \end{itemize}
 
@@ -50,15 +52,16 @@ X(t)=R\big(S(t)\big)+\text{motion inside the breaks}.
 
 \begin{itemize}
 \item \textbf{Data}: \dcFlights{} paraglider open flights (logger $\le5$~s), French Alps and Pyrenees, cut into \dcPieces{} gap-free pieces on a 1~s grid; kept if $\ge\dcMinMask$ of the route is in the mountain area (Fig.~\ref{fig:crests}, left).
-\item Phases: \emph{glide} (straight flight), \emph{search} (looking for a lift), \emph{climb} (circling in it), from our refit of the hidden Markov model of Vilpellet et al.~\cite{vilpellet}. Bands: 90\% bootstrap over pilots and blocks of flights.
+\item Phases: \emph{glide} (straight flight), \emph{search} (looking for a lift), \emph{climb} (circling in it), from our refit of the hidden Markov model of Vilpellet et al.~\cite{vilpellet}. Bands: 90\% bootstrap over pilots and blocks of flights (flights of one pilot look alike; resampling single flights would make the bands too narrow).
 \item $\MSD(\tau)$: squared displacement over a lag $\tau$, averaged over the starting times within a piece and then over the pieces; chained lag to lag so that each step uses the same pieces at both lags, which avoids false bends when short pieces drop out at long lags.
 \item \textbf{One exponent for everything}: the local slope of the mean squared displacement,
 \begin{equation}\label{eq:alpha}
 \alpha^*(\tau)=\tfrac12\,\frac{d\log\MSD}{d\log\tau}.
 \end{equation}
 $1$ for a straight line, $\tfrac12$ for a random walk; constant $\alpha^*=H$ means one exponent at every scale.
+\item Idea: how much the flight still goes somewhere at scale $\tau$. Heading kept: doubling $\tau$ doubles the distance ($\alpha^*=1$). Heading forgotten: only $\times\sqrt2$ ($\alpha^*=\tfrac12$), the new stretch points anywhere. Local, not one fitted $H$, because a flight turns for different reasons at different scales (spirals in a minute, valleys in hours).
 \item Four objects per piece: \emph{flight}; \emph{route + clock} (breaks as chords); \emph{route} at constant speed; \emph{clock} alone on a line.
-\item \textbf{Steps and their shape}: $\Delta r$ the displacement over $\tau$, $v=L/T$ the mean speed of the piece (length over duration),
+\item \textbf{Steps and their shape}. Why: the MSD sees only a mean; steady steps and ``many short steps, a few long jumps'' can share it. Question: does the flight over an hour look like the flight over a minute, only enlarged? $\Delta r$ the displacement over $\tau$, $v=L/T$ the mean speed of the piece (length over duration),
 \begin{equation}\label{eq:Sq}
 S_q(\tau)=\big\langle|\Delta r/v|^q\big\rangle\propto\tau^{\zeta(q)},\qquad
 F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
@@ -75,19 +78,20 @@ F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
 
 \Q{Can we study route and clock separately, and what slows the growth of $|\Delta r|$?}
 \begin{itemize}
-\item If route and clock are independent, their exponents multiply: the clock advances $\Delta S\propto\tau^{\alpha^*_{\rm clock}}$, the route covers $\propto\Delta S^{\alpha^*_{\rm route}}$, so
+\item If route and clock are independent, their exponents multiply (the clock decides how much route is flown in $\tau$, the route how far that much route takes the pilot): the clock advances $\Delta S\propto\tau^{\alpha^*_{\rm clock}}$, the route covers $\propto\Delta S^{\alpha^*_{\rm route}}$, so
 \begin{equation}\label{eq:product}
 \alpha^*_{\rm route+clock}=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}.
 \end{equation}
-\item Taking logarithms splits the loss of $\alpha^*$ below 1 into four terms, read lag by lag; it is an exact identity (the terms add up whatever the data):
+\item Taking logarithms turns the product into a sum, so each cause gets a share: it splits the loss of $\alpha^*$ below 1 into four terms, read lag by lag; it is an exact identity (the terms add up whatever the data):
 \begin{equation}\label{eq:split}
 -\ln\alpha^*_{\rm flight}=\underbrace{-\ln\alpha^*_{\rm route}}_{\text{turns}}+\underbrace{-\ln\alpha^*_{\rm clock}}_{\text{stop-and-go}}
 +\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*_{\rm flight}}}_{\text{spirals}}+\underbrace{\ln\tfrac{\alpha^*_{\rm route}\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\text{coupling}}.
 \end{equation}
-\item Spirals: route + clock differs from the flight only by the motion inside the breaks. Coupling: what is left when Eq.~\eqref{eq:product} fails; 0 if route and clock are independent, so its size measures their dependence.
+\item Spirals: route + clock differs from the flight only by the motion inside the breaks. Coupling: what is left when Eq.~\eqref{eq:product} fails; 0 if route and clock are independent, so its size measures their dependence (large would mean that how the pilot stops depends on how the path turns).
 \item \textbf{Seen} (Fig.~\ref{fig:alpha}b, ``composition gap''): coupling small, at most \dcGapShareThousand{} of the loss $-\ln\alpha^*_{\rm flight}$, at \dcLagThousand~s.
 \item Each cause on its own lags (where its share dominates): spirals below 50~s; turns + stop-and-go from 50 to 600~s; turns alone beyond 10~min.
 \item Fit over \dcWindowStart--\dcWindowEnd~s: $H=\dcHFlight$ (flight), \dcHRoute{} (route), \dcHClock{} (clock), but no single $H$ describes the flight.
+\item \textbf{Means}: beyond ten minutes, how far a pilot gets is set by the path, not by how long the stops last; to understand long scales, study the route.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -103,10 +107,12 @@ F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
 \Q{Does one exponent hold at every scale, and does the law of the steps keep one shape?}
 \begin{itemize}
 \item Self-similar would mean $\alpha^*$ flat. \textbf{Seen} (Fig.~\ref{fig:alpha}a): flat below 1~min, then falls. Not self-similar; $H=\dcHFlight$ is the slope of a crossover.
-\item Weaker test, \emph{one shape}: steps change only their width $w(\tau)$ $\Rightarrow$ $\zeta(q)=q\,\zeta(2)/2$ and $F$ constant.
+\item \textbf{Means}: a flight changes nature with scale (straight glides and spirals in a minute, a path turning with the valleys over hours); one $H$ averages them and describes the fit window, not the flight.
+\item Weaker test, \emph{one shape}: steps change only their width $w(\tau)$ (their typical size, $w=\sqrt{S_2}$) $\Rightarrow$ $\zeta(q)=q\,\zeta(2)/2$ and $F$ constant.
 \item Moments (Fig.~\ref{fig:shape}, top): flight within \dcDevRelMaxFlight{} of the line; the clock bends most (\dcDevRelMaxClock), opposite to the route.
 \item $F$ (Fig.~\ref{fig:shape}, bottom): the clock narrows the law (\dcFlatLongStartClock{} $\to$ \dcFlatLongEndClock), the route widens it beyond 1~h (\dcFlatLongStartRoute{} $\to$ \dcFlatLongEndRoute); in the flight they partly cancel: \dcFlatLongStartFlight{} $\to$ minimum \dcFlatLongMinFlight{} at \dcFlatLongMinLagFlight~s, then up.
-\item Whole distributions rescaled by $w=\sqrt{S_2}$ (Fig.~\ref{fig:collapse}): clock and route do not fall on one curve, the flight nearly does (Kolmogorov--Smirnov distance, the largest gap between two cumulative distributions: \dcKsWidthClock, \dcKsWidthRoute, \dcKsWidthFlight).
+\item Reading: over longer lags the clock sums more phases, so advances become alike ($F\to1$); beyond 1~h some routes go straight and others turn back, so displacements become unequal ($F$ up).
+\item Whole distributions rescaled by $w$ (Fig.~\ref{fig:collapse}): with one shape, the curves of one object at different lags would overlap. Clock and route do not fall on one curve, the flight nearly does (Kolmogorov--Smirnov distance, the largest gap between two cumulative distributions: \dcKsWidthClock, \dcKsWidthRoute, \dcKsWidthFlight).
 \end{itemize}
 
 \begin{figure}[ht]
@@ -130,10 +136,11 @@ F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
 
 \Q{Which laws do the durations of glides, searches, climbs and breaks follow?}
 \begin{itemize}
-\item Why: a heavy tail (power law, $\mu\le2$) would make the clock a L\'evy walk (phase durations of infinite variance) and change the long-lag exponent.
+\item Why: a heavy tail (power law, $\mu\le2$) would make the clock a L\'evy walk (phase durations of infinite variance) and change the long-lag exponent: a few very long phases would dominate however long we watch, and the clock would never settle to a mean speed.
 \item Did: five laws (exponential, gamma, Weibull, lognormal, Lomax) per phase; phases cut short by a gap counted as \emph{censored} (we know only that they lasted longer); keep the law with the highest likelihood on the long phases, which weigh on the long lags.
-\item \textbf{Seen} (Fig.~\ref{fig:dur}): glides Lomax with $\mu=\duGlideTail$ (far above 2, near exponential); searches lognormal; climbs gamma (shape \duClimbBestOne); breaks exponential (scale \duBreakBestOne~s).
+\item \textbf{Seen} (Fig.~\ref{fig:dur}, black: the survival measured directly, Kaplan--Meier, counting the cut phases): glides Lomax (a power-law tail of exponent $\mu$) with $\mu=\duGlideTail$ (far above 2, near exponential); searches lognormal; climbs gamma (shape \duClimbBestOne); breaks exponential (scale \duBreakBestOne~s).
 \item No phase has a heavy tail.
+\item \textbf{Means}: over an hour the clock behaves like a constant mean speed; whatever the flight does at long lags comes from the route.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -151,7 +158,7 @@ F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
 \Q{Do the routes turn like the crests? We first need the crests.}
 \begin{itemize}
 \item Why: the turns of the route make the loss of $\alpha^*$ beyond 10~min, and flights visibly run along crests. No complete crest map exists, so we build one from the DEM (\crCellM~m cells), in four steps (Fig.~\ref{fig:extraction}).
-\item Method of Scherler and Schwanghart~\cite{scherler}. (a) Water goes to the steepest neighbour; a cell draining $>\crStreamKm$~km$^2$ is a stream; the \emph{divide} is where two basins touch.
+\item Idea: a crest is where the water parts between two valleys, so we let water flow on the DEM. Method of Scherler and Schwanghart~\cite{scherler}. (a) Water goes to the steepest neighbour; a cell draining $>\crStreamKm$~km$^2$ is a stream; the \emph{divide} is where two basins touch.
 \item (b) \emph{Segment}: a divide between two junctions, or to a free end. Keep $d_d$ (its length + longest chain behind) $\ge\crDdMinKm$~km: cuts short spurs.
 \item (c) Keep hillslope relief HR (divide above the stream, both sides averaged) $\ge\crHrMin$~m: drops low ridges and plateau divides.
 \item (d) Kept segments form trees; at a junction a path follows the branch reaching farthest; every segment ends in one \emph{crest path}.
@@ -187,14 +194,15 @@ F(\tau)=\frac{S_4(\tau)}{S_2(\tau)^2}.
 
 \Q{Do the routes bend like the crests, and how much of the bend do the crests explain?}
 \begin{itemize}
-\item Tool: the direction memory of a path with direction $\theta(s)$ at arc length $s$, $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$: 1 straight, 0 direction forgotten.
-\item Crests (Fig.~\ref{fig:geometry}, top): $\alpha^*$ near 1, falls faster beyond about 1~km (dashed line); $C$ decays slowly with the same change. Crest paths bend little, memory over several km. Box dimension $D\approx1/\alpha^*$, close to 1.
+\item Tool: the direction memory of a path with direction $\theta(s)$ at arc length $s$, $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$: 1 straight, 0 direction forgotten. Why: a path gets far only while it keeps its heading; the slower $C$ decays, the farther it goes (Eq.~\eqref{eq:MR} makes it exact).
+\item Crests (Fig.~\ref{fig:geometry}, top): $\alpha^*$ near 1, falls faster beyond about 1~km (dashed line); $C$ decays slowly with the same change. Crest paths bend little, memory over several km. Box dimension $D$ (how much the path fills the plane: 1 a line, 2 an area) $\approx1/\alpha^*$, close to 1.
 \item Routes against crests: lag to length with the median speed, $s=\tilde v\tau$ ($\tilde v=\agSpeedMedian$~m/s); $C$ gives $\alpha^*$ through
 \begin{equation}\label{eq:MR}
 M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 \end{equation}
 \item \emph{Explained fraction} $(1-\alpha^*_{\rm crest})/(1-\alpha^*_{\rm route})$ = how much of the route's bend the crests explain: 1 if the crests bend as much as the routes.
 \item \textbf{Seen} (Fig.~\ref{fig:geometry}, bottom): below 3~km routes bend more (explained fraction \agShareOneKmPooled{} at 1~km): the pilot adds turns. From 3 to 10~km routes and crests bend as much (\agShareTenKmPooled{} at 10~km), and their $C(u)$ nearly coincide (inset).
+\item \textbf{Means}: at the scale of a few valleys the shape of a route is the shape of the relief; below 3~km the pilot adds turns the crests do not have.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -215,9 +223,9 @@ M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 \item Why: equal geometry does not say \emph{where} the flights are.
 \item \emph{Null route} (Fig.~\ref{fig:null}): the same route, rotated by a random angle and moved to a random place of the mountain area; keeps the shape, loses the place. Measure $d(s)$, distance to the nearest crest.
 \item \textbf{Seen} (Fig.~\ref{fig:pairing}): median $d$ \apDistMedianReal~m (\apDistMedianRealLo--\apDistMedianRealHi) for routes against \apDistMedianNull~m (\apDistMedianNullLo--\apDistMedianNullHi) for null routes (a).
-\item \emph{Hold} (length of route with the same nearest crest): median \apHoldMedianReal~m against \apHoldMedianNull~m for null routes (b): a new crest about every km, more often than a random placement.
-\item Near a crest the route runs along it (e); far from it, $|d|$ shrinks no faster than for the null (c, d, f): no pull towards the crests.
-\item Crest + clock (Fig.~\ref{fig:crestclock}): a crest path flown with the flight's clock gives its $\alpha^*$ within \apErrCrestClockTwoSevenSixty{} at 2\,760~s; beyond 1~h the crest is too straight (\apErrCrestClockNineThreeFifty{} at 9\,350~s): the route turns back and changes crest.
+\item \emph{Hold}: how long a route stays with one crest (length of route with the same nearest crest). Median \apHoldMedianReal~m against \apHoldMedianNull~m for null routes (b): a new crest about every km, more often than a random placement.
+\item Pull test: a route drawn to the crests would close in on them faster than a randomly placed one. Near a crest the route runs along it (e); far from it, $|d|$ shrinks no faster than for the null (c, d, f): no pull towards the crests. \textbf{Means}: a track, not a magnet.
+\item Crest + clock (Fig.~\ref{fig:crestclock}): a crest path flown with the flight's clock (a pilot who simply followed one crest, with their own stop-and-go) gives its $\alpha^*$ within \apErrCrestClockTwoSevenSixty{} at 2\,760~s; beyond 1~h the crest is too straight (\apErrCrestClockNineThreeFifty{} at 9\,350~s): the route turns back and changes crest.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -249,6 +257,7 @@ M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 \item Ingredients, both measured: the route memory $C(u)$ (Sec.~\ref{sec:geometry}) and the real clocks (Sec.~\ref{sec:q4}).
 \item Route: a \emph{correlated random walk} in arc length with the measured $C$; its MSD is $M_R(s)$ of Eq.~\eqref{eq:MR}.
 \item Clock: \emph{intermittent}, the real clocks of the pieces (glides at their speed, breaks along the chord), in random order, independent of the route.
+\item Idea: a walker who keeps the heading for a while and slowly forgets it, and who moves and pauses. The simplest model made only of what Parts I--II measured: if it works, nothing else is needed (no plan over the whole flight, no rare long jumps).
 \item Prediction, with $\Delta S(\tau)$ the advance of the clock over a lag:
 \begin{equation}\label{eq:msdx}
 \mathrm{MSD}_X(\tau)=E\big[M_R(\Delta S(\tau))\big].
@@ -257,6 +266,7 @@ The ingredients are measured on the same flights, but nothing is tuned to $\alph
 \item Test of independence: each route flown with the clock of another piece of similar duration, rescaled to the same length and duration (route + other clock). $\alpha^*$ moves by \moDiffMeanAbs{} on average and \moMaxDiff{} at most (at \moMaxDiffLag~s), $H$ by \moHDiff{} (Fig.~\ref{fig:model}c). It holds.
 \item \textbf{Seen} (Fig.~\ref{fig:model}a,b): error \moErrFlightSixty{} at 60~s, \moErrFlightThousand{} at 1\,000~s, \moErrFlightFiveZeroEighty{} at 5\,080~s, \moErrFlightElevenFourFifty{} at 11\,450~s; then \moErrFlightMax{} at \moErrFlightMaxLag~s.
 \item Limit: the model has no motion inside the breaks; equal exponents, not equal motion within a phase.
+\item \textbf{Means}: up to about 3~h the motion needs only two measured things: how long a route keeps its heading, and how glides and breaks alternate.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -272,10 +282,11 @@ The ingredients are measured on the same flights, but nothing is tuned to $\alph
 \Q{Is $H=\dcHFlight$ the exponent of the motion, or a crossover on the way to another limit?}
 \begin{itemize}
 \item The model can run beyond the flights; the one choice is the tail of $C$ beyond \meLastPositiveKm~km.
-\item Tail fit on \meTailFirstKm--\meTailLastKm~km: exponential $C\propto e^{-u/\ell}$ beats power law (rms of $\log C$ \meRmsExp{} against \meRmsPower); memory length $\ell=\meEllFit$~km (\meEllFitLo--\meEllFitHi).
+\item Tail fit on \meTailFirstKm--\meTailLastKm~km: exponential $C\propto e^{-u/\ell}$ beats power law (rms of $\log C$ \meRmsExp{} against \meRmsPower); memory length $\ell=\meEllFit$~km (\meEllFitLo--\meEllFitHi): after a few $\ell$, where a route goes next no longer depends on where it was heading.
 \item Why the limit is $\tfrac12$: once $C$ has decayed, $M_R\propto s$ (random walk); finite phase means give $\Delta S\approx\bar v\tau$; so $\mathrm{MSD}_X\propto\tau$.
 \item \textbf{Seen} (Fig.~\ref{fig:memory}a), exponential tail: $\alpha^*=\meAlphaExpTenThousand$ at $10^4$~s, \meAlphaExpHundredThousand{} at $10^5$~s, \meAlphaExpMillion{} at $10^6$~s. $C=0$ gives the same; only the worse power-law tail keeps \meAlphaPowerMillion.
-\item The data do not follow the model there: route + clock goes below $\tfrac12$ from \meDataBelowHalfLag~s, the model does not. There $C<0$ (\meCRouteHundredKm{} at \meUHundredKm~km): routes turn back near their end, which a stationary memory cannot do. Keeping the negative lobe makes the model fall, even faster than the data.
+\item The data do not follow the model there: route + clock goes below $\tfrac12$ from \meDataBelowHalfLag~s, the model does not. There $C<0$ (\meCRouteHundredKm{} at \meUHundredKm~km): routes turn back near their end, which a stationary memory (the same at every point of the route, blind to where the flight is) cannot do. Keeping the negative lobe makes the model fall, even faster than the data.
+\item \textbf{Means}: $H=\dcHFlight$ is not a lasting property; it is $\alpha^*$ on the way from straight flight to random walk, read where flights happen to end. The end of a flight is what a memory of the heading cannot know.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -291,10 +302,11 @@ The ingredients are measured on the same flights, but nothing is tuned to $\alph
 \Q{Does a group change the motion only through the parameters of the model, and through which one?}
 \begin{itemize}
 \item Populations: S, flights never in a group; A, flights with a group, in their time alone; G, their time in a group. A and G come from the same flights, so they share pilot, day, logger and region: G $-$ A isolates the group from who flies and when.
-\item Did: measure $C(u)$, $\ell$ and the phase durations per population; run the model with them; swap memory and clock between A and G.
+\item Did: measure $C(u)$, $\ell$ and the phase durations per population; run the model with them; swap memory and clock between A and G (give lone flights the group's memory, or its clock, and see which brings the gap back).
 \item Memory (Fig.~\ref{fig:group-params}a): $\ell_{\rm G}=\grEllG$~km (\grEllGLo--\grEllGHi) $>$ $\ell_{\rm A}=\grEllA$ (\grEllALo--\grEllAHi) $>$ $\ell_{\rm S}=\grEllS$ (\grEllSLo--\grEllSHi). A above S: flights that meet a group are straighter even alone.
 \item Clocks (Fig.~\ref{fig:group-params}b,c): searches shorter in a group (restricted mean \grMeanSearchG{} against \grMeanSearchA~s), glides a little shorter (\grMeanGlideG{} against \grMeanGlideA~s), climbs and breaks equal.
 \item \textbf{Swap} (Fig.~\ref{fig:group}b): memory of G + clocks of A gives \grSwapRouteShort, \grSwapRouteMid, \grSwapRouteLong{} at \grLagShort, \grLagMid, \grLagLong~s; memory of A + clocks of G gives \grSwapClockShort, \grSwapClockMid, \grSwapClockLong. The gap comes from the route.
+\item \textbf{Means}: flying together changes the line, not the rhythm; part of it is who flies in groups (A already straighter than S).
 \item Against the crests we compare $C$ at fixed lags, since $\ell_{\rm crest}=\grEllCrest$~km (\grEllCrestLo--\grEllCrestHi) holds both A and G. At 10~km: G \grCGTenKm, A \grCATenKm, crests \grCCrestTenKm, S \grCSTenKm; the same order at 3 and \grTailLastKmCrest~km.
 \item So: A $\approx$ crests, G above, S below. Crest paths are cut at U-turns, so their memory is an upper bound: G above them is safe.
 \item Gap model against data (Fig.~\ref{fig:group}b): equal at \grLagShort~s (\grGapModelShort{} against \grGapDataShort); the data peak at \grPeakDataSize{} at \grPeakDataLag~s (model \grModelAtPeak), then fall to \grGapDataLong{} at \grLagLong~s while the model rises (\grGapModelLong).
