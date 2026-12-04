@@ -1,7 +1,9 @@
 # Logbook
 
 Diario del laboratorio, in italiano: un file al mese (`AAAA-MM.md`), il giorno più recente in alto.
-Non è un report: righe brevi, numeri e figure, anche quello che non va.
+È il passaggio di consegne per la sessione Claude successiva, non una lettura per Matteo: all'inizio
+di una sessione si legge solo la voce più recente. Non è un report: 4-8 righe per giorno, il numero
+che conta e dove sta, anche quello che non va. Cosa sta già in git o nel codice non si ripete.
 
 Una voce per giorno di lavoro:
 
@@ -21,7 +23,8 @@ Regole:
 
 - Una voce passata non si riscrive. Se un risultato cambia, si aggiunge nel giorno in cui lo si
   scopre una riga **Correzione:** che dice cosa valeva prima e perché non vale più.
-- La voce si legge da sola: il numero e la figura chiave stanno nella voce.
+- La voce si legge da sola: il numero chiave sta nella voce, con il file o la chiave JSON dove vive.
+  Una figura si congela con `fig.sh` solo se è l'unica traccia di un risultato.
 - Un report o una nota si cita con il commit (`group_vs_solo @ f57741c`), mai da solo: il file
   cambia, il commit no.
 
