@@ -112,6 +112,24 @@ Results in `vs-solo/general/group_vs_solo.pdf @ 6e45daf`.
   phase, the survival and the tail exponent of the durations above one Kolmogorov-Smirnov threshold chosen again in every
   draw (`tail_ks.py`), and the gaps G - A, A - S, G - S with the two-way bands: `phases_<labels>.json`, figures
   `phases_*.pdf`. `redundancy.py --phases` picks the statistics of the main figures. `--rule context` (default): searches classified by their neighbours (found, refound after a climb, failed, exit, unknown dropped); the found, refound and failed ones are the searches. `phase_gaps.py` also gives the number per hour and the mean and median duration of each phase; `--rule plain`: the runs as labelled, outputs suffixed `_plain`.
+- **`heights.py`** (`--declared-open --dt5`): step 1 of `../motion/ceiling_plan.md`. Every run of the refit with z at its
+  ends and top, their Lambert-93 positions and the ground under them (IGN 200 m, France only), in
+  `analyses_open_declared/heights_refit.parquet`: 3.9 M runs of 63 898 flights, 97.6% measured (an end read on the
+  nearest fix within one logger interval), 91.6% with the start on the DEM. Median height above ground: climbs
+  325 m at the start, 549 m at the top; glides 502 m at the start, 299 m at the end. Cells 25 km x local day x 2 h
+  with at least 4 flights: 14 135, holding 34% of the climbs of plains flights (74 k) and 44-45% of mountain ones.
+- **`ceiling.py`** (`--declared-open --dt5`): step 2 of `../motion/ceiling_plan.md`, reviewed by two agents on
+  2026-12-04 (numbers reproduced independently). Cell = 25 km square x local day x 2 h; its ground is the mean DEM of
+  the square and its terrain class is read on that mean (the class belongs to the cell). A flight with at least 2
+  climbs in the cell has a top, its highest z minus the cell ground; the ceiling seen by a flight is the median top of
+  the other flights, kept with at least 3 others (`analyses_open_declared/ceiling_refit.parquet`,
+  `out/<run>/open_declared_dt5/ceiling.json`): 69 803 flight-cells of 26 597 flights, 2039 plains cells. Median
+  ceiling: plains 1244 m, hills 1381 m, low mountains 1368 m, high mountains 1053 m above the cell ground. Two random
+  halves of a cell (cells with at least 6 flights) differ by a median 66 m (plains) to 104-118 m (other classes); a half
+  of another day at the same square and slot by 194 m (plains) to 267-310 m: the ceiling tells days apart at a fixed
+  place, 2.6-2.9 times the noise of the halves. The height above the ground under the top (h) does worse in high
+  mountains (126 m halves, 240 m days): there it records whether the top sat over a crest or a valley. Cells with 4-5
+  flights cannot be split: their agreement is not measured.
 - **`phase_joins.py`** (`--declared-open --dt5`): the phase of a member at the instant it enters group time and leaves it, against the share of its time alone (A) in each phase (`phase_joins.json`).
 - **`openflights.py`**: `--declared-open` keeps the paragliders declared open on the FFVL catalogue (free
   distance, distance with 1 to 3 turn points), `--open` only those with an opening (takeoff to landing over
@@ -244,6 +262,8 @@ uv run python isolated.py [--sample N]   # after route.py, performance.py and th
 uv run python longlags.py [--recompute]  # after tamsd.py; the pass over the fixes (about 4 min, 1.5 GB), then about 20 s
 uv run python raw.py --open             # after tamsd.py, longlags.py and performance.py with --open; a few minutes
 uv run python phase_terms.py --declared-open --dt5 [--recompute]   # the pass over the fixes, 4 min, 1.5 GB; --check: the time base
+uv run python heights.py --declared-open --dt5 [--recompute]       # the pass over the fixes, 2.5 min, 1.7 GB, 8 workers
+uv run python ceiling.py --declared-open --dt5     # after heights.py; seconds
 uv run python phase_gaps.py --declared-open --dt5 --labels refit      # then --labels vilpellet, --labels refit --common; each 2.5 min, 1.8 GB; --draw, --compare
 uv run python redundancy.py --phases --declared-open --dt5            # about 15 s
 uv run python opening.py --declared-open # after closure.py and longlags.py --declared-open; about 1 min
