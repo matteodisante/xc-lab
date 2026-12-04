@@ -29,12 +29,10 @@ Every report has a clickable table of contents (`\tableofcontents` with hyperref
 ## Synthetic version (always)
 
 Every report comes with a synthetic version, `<report>_synthetic.tex` beside it, compiled and committed with it. Standard procedure, not on request. Its reader is the professor, who gets the full report too but will read only this, so it must stand alone.
-- About 6--8 pages, sharing the report's preamble, macros and figure files. No table of contents.
-- Page 1: the question, the answer in 5--7 bullets each tagged [solid] or [preliminary], and the one key figure.
-- One key figure per question; crop a multi-panel figure to the panels that carry the result (`trim`, `clip`), and size it so the labels are readable. Checks, variants and curiosities stay in the report.
+- Same shape as the report: "The answer in bullets" first, a table of contents, the same sections and figures. Each section opens with its question (`\Q`) and closes with its take home box, as in the report. Shares the report's preamble, macros and figure files. (A compact 9-page version with cropped figures, status tags and no questions or take homes was tried on 2026-12-04 and judged uglier and less clear.)
 - The prose is replaced by bullets that carry what we did and why, what the figure shows, one or two key numbers, what we deduce. A reader of the bullets, figures and formulas alone gets every result and its reasoning. Short bullets, one idea each; never a row of many numbers in one bullet. Numbers from the same macros.
 - Self-contained: every symbol defined, no pointers to the report's appendices (one closing line may say that definitions and checks are in the full report), its own short bibliography. Preliminary parts are clearly marked as such.
-- End with a table result | status | key number, then what is open.
+- Ends with what worked, what partly, what is open.
 - Cold reading with a professor's brief (Sonnet): also "what would a professor ask first in a meeting that the document does not answer". Fix what changes understanding.
 - Every change to the report goes into the synthetic version in the same session. Check its pages too before delivering.
 
