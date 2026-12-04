@@ -23,8 +23,16 @@ Every report has a clickable table of contents (`\tableofcontents` with hyperref
 2. **Body**: one continuous story with plots, observations, deductions. It is a thread, not a set of compartments:
    - Each section is titled by, or opens with, the question it answers, in a natural sentence.
    - Then, in running prose: what we did and **why** (the reason in the same sentence as the tool), what we see (the figure sits beside the text and the text points at what to look at), what we deduce from it.
-   - Close with one short **Take home** (boxed, one or two sentences) and a sentence that leads to the next question. No fixed Question/Tool/Result/Obs grid, no scattered bullet lists; the grid belongs only to the schematic version when explicitly asked.
+   - Close with one short **Take home** (boxed, one or two sentences) and a sentence that leads to the next question. No fixed Question/Tool/Result/Obs grid, no scattered bullet lists in the report itself; bullets belong to its synthetic version (below).
 3. **Appendices**: the technical part of the explanations: full definitions, derivations, audits and robustness, theory the reader lacks written from scratch (e.g. graph theory), choice tables (choice | value | why), reproduction. The body links to them by label when a reader may want more.
+
+## Synthetic version (always)
+
+Every report comes with a synthetic version, `<report>_synthetic.tex` beside it, compiled and committed with it. Standard procedure, not on request.
+- Same sections, figures, equations and take homes as the report, sharing its preamble, macros and figure files; appendices only referenced, not copied.
+- The prose is replaced by bullet points that carry the important information: what we did and why, what the figure shows, the one or two key numbers, what we deduce. A reader who reads only the bullets, figures and formulas must get every result and the reasoning behind it, without opening the report.
+- Short bullets, one idea each, no paragraphs. Numbers from the same macros.
+- Every change to the report goes into the synthetic version in the same session. Check its pages too before delivering.
 
 ## Equations, plots and words
 
