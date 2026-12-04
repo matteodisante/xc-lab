@@ -10,6 +10,11 @@ Cohort: the trunks of at least L_min, L_min = 100 km if that leaves at least MIN
 box-counting estimator of crest_geometry (N(r) - END_BOX per length of trunk, one weight per trunk, D = - d log N / d log r, central
 differences of the grid of boxdim), on r from R_MIN_M to L_min / EPS_OVER_LEN. Bands: 90 %, estimate -+ Z sd over N_BOOT draws of the trunks.
 Reference: D(r) of the crest paths of crest_geometry (out/geometry.json), the largest length class with at least MIN_TRUNKS paths.
+Check of D = 1/alpha*: for a line whose MSD along the line grows as s^(2 alpha*) a box of side r covers the arc length s(r) at which the chord
+sqrt(M(s)) = r, so N(r) ~ r^(-1/alpha) and D(r) ~ 1/alpha*(s(r)). M(s) = <|r(x+s) - r(x)|^2> over all positions x of each trunk (points every
+STEP_M), pooled over the cohort with the weights of D (one weight per trunk), on a log grid of s from S_MIN_M to L_min (every cohort trunk reaches
+it); alpha*(s) = 1/2 d ln M / d ln s by central differences, as D; s(r) by log interpolation of the chord; D_pred(r) = 1/alpha*(s(r)) on the grid
+of D. The same bootstrap draws (same seed) give the band of D_pred and of D - D_pred (estimate -+ Z sd as D).
 Network: the box count of all the points of the crest network (against/net_<region>.npz, built by against.network), a cloud and not a line:
 how densely the crests fill the area. No band.
 Writes out/trunk_boxdim.json and story/generated/trunk_boxdim_macros.tex (prefix tk); the figure is `figure`.
@@ -39,6 +44,7 @@ NET_R_MAX_M = 20000.0
 AT_M = {"OneKm": 1000.0, "TwoKm": 2000.0, "TenKm": 10000.0}  # box sizes of the macros
 FEHR = (1.10, 0.01)  # D and its error, Fehr et al. 2009, a watershed line of the Alps
 SEED = 20261204
+S_MIN_M = cg.S_MIN_M  # shortest lag of the MSD; why: the spline cut-off of the crests
 
 
 # --- the trunks -----------------------------------------------------------------------------------------------
@@ -86,10 +92,55 @@ def cohort(lengths_m):
 
 # --- the box dimension ----------------------------------------------------------------------------------------
 
+def trunk_draws(curves_, eps, n_boot=cg.N_BOOT, seed=SEED):
+    """(weights, D): the bootstrap weights over the curves (row 0 the data) and D(r) of each row, (rows, eps)."""
+    w = cg.draws(len(curves_), n_boot, seed)
+    return w, cg.dimension(w, cg.box_counts(curves_, eps), eps)
+
+
 def trunk_dimension(curves_, eps, n_boot=cg.N_BOOT, seed=SEED):
     """D(r) at the sizes eps of a list of curves with bootstrap over the curves: {"value", "band"} over eps."""
-    nb = cg.box_counts(curves_, eps)
-    return cg.band(cg.dimension(cg.draws(len(curves_), n_boot, seed), nb, eps))
+    return cg.band(trunk_draws(curves_, eps, n_boot, seed)[1])
+
+
+def lag_grid(l_max, step=cp.STEP_M, per_decade=cg.PER_DECADE):
+    """(lags in samples, lags in m): per_decade per decade from S_MIN_M up to l_max (m), for points every `step` m."""
+    n = np.arange(0, 6 * per_decade)
+    k = np.unique(np.round(S_MIN_M / step * 10 ** (n / per_decade)).astype(int))
+    k = k[(k >= 1) & (k * step <= l_max)]
+    return k, k * step
+
+
+def trunk_msd(curves_, ks):
+    """M(s) = <|r(x + s) - r(x)|^2> over the positions x of each curve at the lags ks (samples): (curves, lags)."""
+    off = np.r_[0, np.cumsum([len(c) for c in curves_])].astype(np.int64)
+    return cg.per_path(np.ascontiguousarray(np.concatenate(curves_)), off, np.asarray(ks, np.int64))[0]
+
+
+def predicted(w, msd, s, eps):
+    """D_pred(r) = 1 / alpha*(s(r)) for each row of the weights w: (rows, eps), and s(r), (rows, eps). The MSD of the row is the weighted mean of
+    msd (curves, lags); alpha* = 1/2 d ln M / d ln s (central differences); s(r) solves sqrt(M(s)) = r by log interpolation (NaN outside)."""
+    ls = np.log(s)
+    dp, sr = [], []
+    for row in (w @ msd) / w.sum(1)[:, None]:
+        lm = np.log(row)
+        alpha = 0.5 * np.gradient(lm, ls)
+        l_r = np.interp(np.log(eps), 0.5 * lm, ls, left=np.nan, right=np.nan)
+        sr.append(np.exp(l_r))
+        dp.append(1 / np.interp(l_r, ls, alpha))
+    return np.array(dp), np.array(sr)
+
+
+def msd_summary(w, msd, s):
+    """The MSD of the data (row 0): {"s", "M", "alpha"} over the lags."""
+    m = (w[0] @ msd) / w[0].sum()
+    return dict(s=s.tolist(), M=m.tolist(), alpha=(0.5 * np.gradient(np.log(m), np.log(s))).tolist())
+
+
+def band_lohi(x):
+    """cg.band as {"value", "lo", "hi"} (lists over the columns)."""
+    b = cg.band(x)
+    return dict(value=b["value"], lo=b["band"][0], hi=b["band"][1])
 
 
 def cloud_counts(pts, eps, offs=None):
@@ -129,7 +180,16 @@ def region_result(region):
     eps = boxdim.eps_grid(R_MIN_M, l_min / EPS_OVER_LEN)
     res = dict(trees=len(tr), trunk_km_quantiles={str(q): float(np.percentile(L, q)) / 1e3 for q in (50, 90, 99)}, longest_km=float(L.max()) / 1e3,
                l_min_km=l_min / 1e3, trunks=len(sel), cohort_km=sorted((L[sel] / 1e3).tolist(), reverse=True)[:20],
-               eps=eps.tolist(), D=trunk_dimension([tr[i] for i in sel], eps), paths=paths_reference(region))
+               eps=eps.tolist(), paths=paths_reference(region))
+    cur = [tr[i] for i in sel]
+    w, dm = trunk_draws(cur, eps)
+    res["D"] = cg.band(dm)
+    ks, s = lag_grid(l_min)
+    msd = trunk_msd(cur, ks)
+    dp, _ = predicted(w, msd, s, eps)
+    res["msd"] = msd_summary(w, msd, s)
+    res["d_pred"] = dict(r=eps.tolist(), **band_lohi(dp))
+    res["d_minus_pred"] = dict(r=eps.tolist(), **band_lohi(dm - dp))
     pts = network_points(region)
     e_net = boxdim.eps_grid(R_MIN_M, NET_R_MAX_M)
     res["network"] = dict(points=len(pts), eps=e_net.tolist(), D=cloud_dimension(pts, e_net).tolist())
@@ -154,6 +214,16 @@ def macros(r):
         m[f"Trees{n}"] = count(c["trees"])
         for name, x in AT_M.items():
             est(m, f"D{name}{n}", *(lambda t: (t[0], t[1:]))(at_log(c["D"], eps, x)), fmt=num)
+        for key, tag in (("d_pred", "DPred"), ("d_minus_pred", "DDiff")):
+            for name, x in AT_M.items():
+                q = c[key]
+                v, lo, hi = (float(np.interp(np.log(x), np.log(q["r"]), np.array(q[k]))) for k in ("value", "lo", "hi"))
+                est(m, f"{tag}{name}{n}", v, (lo, hi), fmt=num)
+        q = c["d_minus_pred"]
+        r_m, diff = np.array(q["r"]), np.abs(np.array(q["value"]))
+        inside = (r_m >= AT_M["OneKm"]) & (r_m <= AT_M["TenKm"])
+        k = int(np.flatnonzero(inside)[np.argmax(diff[inside])])
+        m[f"DDiffMaxOneTenKm{n}"], m[f"DDiffMaxAtKm{n}"] = num(diff[k]), num(r_m[k] / 1e3, 0)  # largest |D - 1/alpha*| from 1 to 10 km, and where
         d_max = {k: v[-1] for k, v in (("value", c["D"]["value"]), ("lo", c["D"]["band"][0]), ("hi", c["D"]["band"][1]))}
         est(m, f"DMax{n}", d_max["value"], (d_max["lo"], d_max["hi"]))
         m[f"RMaxKm{n}"] = num(eps[-1] / 1e3, 0)
@@ -184,6 +254,7 @@ def figure(r, path):
         eps = np.array(c["eps"]) / 1e3
         ax.fill_between(eps, *c["D"]["band"], color=col, alpha=0.25, lw=0)
         ax.plot(eps, c["D"]["value"], color=col, lw=fs.LW, label=f"{n}: trunks of at least {c['l_min_km']:g} km ({c['trunks']})")
+        ax.plot(np.array(c["d_pred"]["r"]) / 1e3, c["d_pred"]["value"], color=col, lw=0.8, ls="-.", label=f"{n}: 1/α* of the trunks, from the MSD")
         if c["paths"]:
             p = c["paths"]
             ax.plot(np.array(p["eps"]) / 1e3, p["D"]["value"], color=col, lw=0.8, ls=":", label=f"{n}: main ridge lines of at least {p['lmin_m'] / 1e3:g} km ({p['paths']})")

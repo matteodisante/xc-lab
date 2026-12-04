@@ -94,8 +94,8 @@ def alpha_figure(r, path):
     right.legend(frameon=False, loc="lower left")
     fs.letter(right, "d")
 
-    for k, color, label, ls in (("topology_share", OBJ["route"][0], "topology", "-"), ("dynamics_share", OBJ["clock"][0], "dynamics", "-"),
-                                ("gap_share", "#000000", "composition gap", "--"), ("breaks_share", BREAKS, "motion inside the breaks", "-")):
+    for k, color, label, ls in (("topology_share", OBJ["route"][0], "turns", "-"), ("dynamics_share", OBJ["clock"][0], "stop-and-go", "-"),
+                                ("gap_share", "#000000", "coupling", "--"), ("breaks_share", BREAKS, "spirals", "-")):
         curve(middle, lags, r[k], color, label, ls=ls)
     at_guide(middle, 0.0)
     at_guide(middle, 1.0)

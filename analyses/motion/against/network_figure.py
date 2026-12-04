@@ -99,17 +99,18 @@ def geometry_figure(r, path):
 
 def follow_figure(r, path):
     """network_follow.pdf: (a) the distance d to the network, routes against null routes; (b) the survival of the along-length of the follows,
-    delta = 250 m solid and 150 m dashed; (c) the gaps g between consecutive follows, jumps against same crest, routes (solid) and null routes (dashed)."""
+    delta = 250 m solid and 150 m dashed; (c) the off-crest stretches g between consecutive follows, jumps against same crest, routes (solid) and null routes (dashed)."""
     fs.apply(SIZE)
-    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 3.0), gridspec_kw=dict(wspace=0.5))
-    a, b, c = axes
+    fig, grid = plt.subplots(2, 2, figsize=(fs.TEXT_WIDTH_IN, 6.2), gridspec_kw=dict(wspace=0.45, hspace=0.9))
+    a, b, c, key_ax = grid.flat
+    axes = (a, b, c)
     D, F = r["follows"]["distance"], r["follows"]["follow"]
     x = np.array(D["paired"]["edges"])
     for key, color, label in (("paired", ROUTE, "routes"), ("null", NULL, "null routes")):
         curve(a, x, D[key]["cdf"], color, label)
     for delta in F:
         a.axvline(float(delta), color=fs.GUIDE, lw=0.6, zorder=0)
-    a.set(xscale="log", xlabel=r"$d$ (m)", ylabel=r"share of points with distance $\leq d$", xlim=(10, 1e4), ylim=(0, 1))
+    a.set(xscale="log", xlabel=r"$d$ (m)", ylabel=r"share of points within $d$", xlim=(10, 1e4), ylim=(0, 1))
     for delta, ls in (("250", "-"), ("150", "--")):
         x = np.array(F[delta]["paired"]["edges"])
         for key, color, label in (("paired", ROUTE, "routes"), ("null", NULL, "null routes")):
@@ -120,11 +121,12 @@ def follow_figure(r, path):
     for key, ls in (("paired", "-"), ("null", "--")):
         for gap, color, name in (("jump_gap", JUMP, "jump"), ("same_gap", SAME, "same crest")):
             curve(c, x, J[key]["jumps"][gap]["cdf"], color, f"{name}, {'routes' if key == 'paired' else 'null routes'}", ls=ls, shade=0.15 if key == "paired" else 0.0)
-    c.set(xscale="log", xlabel=r"gap $g$ (m)", ylabel=r"share of gaps $\leq g$", xlim=(100, 3e4), ylim=(0, 1))
+    c.set(xscale="log", xlabel=r"off-crest stretch $g$ (m)", ylabel=r"share of stretches $\leq g$", xlim=(100, 3e4), ylim=(0, 1))
     tidy(axes)
-    below(a, ncol=1, dy=-0.2)
-    below(b, ncol=1, dy=-0.2)
-    below(c, ncol=1, dy=-0.2)
+    below(a, ncol=1, dy=-0.33)
+    below(b, ncol=1, dy=-0.33)
+    key_ax.axis("off")
+    key_ax.legend(*c.get_legend_handles_labels(), frameon=False, loc="center left", handlelength=1.6)
     fig.savefig(path)
     plt.close(fig)
 

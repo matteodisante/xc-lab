@@ -47,7 +47,7 @@ def alpha_figure(a, m, path):
     curve(bot, lags, q["model_gap"], COLOR["G"], "model: $C_G$, clocks of G, against $C_A$, clocks of A", lw=1.2, shade=0.18)
     curve(bot, lags, q["route_swap"], SWAP, "swap: $C_G$ with the clocks of A", lw=1.0, ls="--", shade=0.12)
     curve(bot, lags, q["clock_swap"], COLOR["A"], "swap: $C_A$ with the clocks of G", lw=1.0, ls=":", shade=0.12)
-    bot.set(ylabel=r"gap in $\alpha^*$", xlabel=r"$\tau$ (s)", xscale="log", xlim=(10, 3e4), ylim=GAP_YLIM)
+    bot.set(ylabel=r"$\alpha^*_G-\alpha^*_A$", xlabel=r"$\tau$ (s)", xscale="log", xlim=(10, 3e4), ylim=GAP_YLIM)
     bot.legend(frameon=False, loc="upper left", fontsize=7)
     fs.letter(top, "a")
     fs.letter(bot, "b")
@@ -123,7 +123,7 @@ def asymptotic_figure(a, m, far, path):
     bot.plot(lags, value("G", "estimate") - value("A", "estimate"), color=MODEL, lw=1.2, label="model $G-A$")
     g = a["gap"]["G-A"]
     curve(bot, g["lags"], g["gap"], "black", "measured $G-A$", lw=1.8, shade=0.3)
-    bot.set(ylabel=r"gap in $\alpha^*$", xlabel=r"$\tau$ (s)", xscale="log", xlim=(10, 1e6), ylim=GAP_YLIM)
+    bot.set(ylabel=r"$\alpha^*_G-\alpha^*_A$", xlabel=r"$\tau$ (s)", xscale="log", xlim=(10, 1e6), ylim=GAP_YLIM)
     bot.legend(frameon=False, loc="upper right")
     fs.letter(top, "a")
     fs.letter(bot, "b")

@@ -17,7 +17,7 @@ first minutes. No single exponent describes a flight: $\alpha^*$ falls from \dcA
 clock alternates fast and slow phases with light tails, so it is no L\'evy walk. Between 3 and 10~km a route bends like a main ridge line extracted from the elevation model, not like the crest network as a whole, which turns into side crests. The flights stay near the crests, run along them about twice as far as chance, and jump to another crest about every 4~km. A walk
 with the direction memory of the routes, flown with an independent intermittent clock, reproduces $\alpha^*$ within 5\% from
 1~min to about 3~h with nothing fitted to $\alpha^*$. Its memory length is finite ($\ell=\meEllFit$~km), so the fitted exponent $H$ is a crossover towards $\tfrac12$. A group
-acts through the memory of the route, not through the clock. The model fails beyond 3~h, where the routes turn back at the turn points the pilots declare for scoring, which a memory of the distance alone cannot hold; legs joined at turn points are the proposed fix. It also misses the peak of the group gap.
+acts through the memory of the route, not through the clock. The model fails beyond 3~h, where the routes turn back at the turn points the pilots declare for scoring, which a memory of the distance alone cannot hold; legs joined at turn points are the proposed fix. It also misses the peak of the group difference.
 In short, up to about 3~h a mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines, flown in stop-and-go.
 \end{abstract}
 
@@ -92,8 +92,8 @@ The first two terms are the route and the clock alone; the third is the step fro
 Figure~\ref{fig:alpha} shows $\alpha^*$ of the four objects and the share of each term.
 
 \begin{figure}[ht]
-\fw[0.95]{decomposition_alpha.pdf}
-\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route and clock; a fit over \dcWindowStart--\dcWindowEnd~s gives $H=\dcHFlight$ for the flight, \dcHRoute{} for the route and \dcHClock{} for the clock. (b) Share of each term of Eq.~\eqref{eq:split} in the loss $-\ln\alpha^*_{\rm flight}$; legend: topology = turns, dynamics = stop-and-go, motion inside the breaks = spirals, composition gap = coupling. (c) Product rule. (d) Error of route and route + clock against the flight. Bands: 90\%.}
+\begin{center}\adjustbox{max width=\linewidth,max totalheight=0.8\textheight}{\includegraphics{decomposition_alpha.pdf}}\end{center}
+\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route and clock; a fit over \dcWindowStart--\dcWindowEnd~s gives $H=\dcHFlight$ for the flight, \dcHRoute{} for the route and \dcHClock{} for the clock. (b) Share of each term of Eq.~\eqref{eq:split} in the loss $-\ln\alpha^*_{\rm flight}$. (c) Product rule. (d) Error of route and route + clock against the flight. Bands: 90\%.}
 \label{fig:alpha}
 \end{figure}
 
@@ -201,14 +201,16 @@ M_R(s)=2\int_0^s(s-u)\,C(u)\,du ,
 \end{equation}
 and from it $\alpha^*$.
 
-\paragraph{How rough is a ridge?} The box dimension $D(r)$ says how much a line fills the plane: count the boxes of side $r$ that touch it, $N(r)\propto r^{-D}$; $D=1$ for a smooth line, 2 for a line that covers an area. For a line whose MSD grows as $s^{2\alpha^*}$, $D=1/\alpha^*$, so it is a check of $\alpha^*$ that needs no MSD. On the trunks of at least \tkLMinKmAlps~km, not cut at turns (\tkTrunksAlps{} in the Alps, \tkTrunksPyrenees{} in the Pyrenees), $D$ is 1 at 100~m and grows to \tkDTwoKmAlps{} at 2~km (Fig.~\ref{fig:boxdim}).
+\paragraph{How rough is a ridge?} The box dimension $D(r)$ says how much a line fills the plane: count the boxes of side $r$ that touch it, $N(r)\propto r^{-D}$; $D=1$ for a smooth line, 2 for a line that covers an area. A box of side $r$ covers the stretch of line over which the line moves by $r$; if the MSD grows as $s^{2\alpha^*}$, that stretch grows as $r^{1/\alpha^*}$, so $D\approx1/\alpha^*$, read at that stretch. On the trunks of at least \tkLMinKmAlps~km, not cut at turns (\tkTrunksAlps{} in the Alps, \tkTrunksPyrenees{} in the Pyrenees), $D$ is 1 at 100~m and grows to \tkDTwoKmAlps{} at 2~km (Fig.~\ref{fig:boxdim}).
 
 At 10~km it reaches \tkDTenKmAlps{} (\tkDTenKmAlpsLo--\tkDTenKmAlpsHi), with few trunks. Fehr et al.~\cite{fehr} found $D=\tkFehrD\pm\tkFehrError$ for one long watershed line of the Alps, with another method and one value for all scales. Our trunks come close to it from 2~km on: a ridge is a nearly smooth line that roughens slowly with the scale.
 The whole network is not a line: its $D$ is \tkNetDOneKmAlps{} at 1~km and \tkNetDTenKmAlps{} at 10~km, because side crests fill the area.
 
+Does $D=1/\alpha^*$ hold on the data? We compute the MSD along the same trunks and $1/\alpha^*$ at the arc length $s(r)$ where the root-mean-square displacement equals $r$ (Fig.~\ref{fig:boxdim}, dash-dot). It holds to about a tenth: from 1 to 10~km the two differ by at most \tkDDiffMaxOneTenKmAlps{} in the Alps (near \tkDDiffMaxAtKmAlps~km, a bump of $D$) and \tkDDiffMaxOneTenKmPyrenees{} in the Pyrenees. At 2~km the difference is \tkDDiffTwoKmAlps{} (\tkDDiffTwoKmAlpsLo{} to \tkDDiffTwoKmAlpsHi). It is a local, approximate relation: on a long random walk $1/\alpha^*$ gives 2, while the box count approaches 2 only slowly.
+
 \begin{figure}[ht]
 \fw[0.75]{trunk_boxdim.pdf}
-\caption{Box dimension $D(r)$ of the trunks of at least \tkLMinKmAlps~km (solid, bands over trunks), of the main ridge lines cut at sharp turns (dotted) and of the whole network (dashed), in the Alps and the Pyrenees; grey band: Fehr et al.~\cite{fehr}, one watershed line of the Alps.}
+\caption{Box dimension $D(r)$ of the trunks of at least \tkLMinKmAlps~km (solid, bands over trunks), of the main ridge lines cut at sharp turns (dotted) and of the whole network (dashed), in the Alps and the Pyrenees; dash-dot: $1/\alpha^*$ of the trunks from their MSD; grey band: Fehr et al.~\cite{fehr}, one watershed line of the Alps.}
 \label{fig:boxdim}
 \end{figure}
 
@@ -245,12 +247,12 @@ The routes are nearer the crests: the median $d$ is \nwDistMedianReal~m, against
 A \emph{follow} is a stretch of route within $\delta=\nwDeltaTwoFifty$~m of a crest, short excursions included (Fig.~\ref{fig:readings}c). The routes spend \nwShareOfLengthRealTwoFifty{} of their length in follows, the null routes \nwShareOfLengthNullTwoFifty.
 A route that merely crosses a crest also makes a follow, about $2\delta$ long, so we measure how far the follow runs \emph{along} the crest, between its two ends. The median is \nwAlongMedianRealTwoFifty~m against \nwAlongMedianNullTwoFifty~m for the null routes (panel b), and \nwCrossingShareRealTwoFifty{} of the follows are crossings, against \nwCrossingShareNullTwoFifty.
 
-Between two follows the route is off the crests. If the second follow could have been reached along the network in about the same length, the route came back to the same crest. Otherwise it \emph{jumped} to another crest across a valley. \nwJumpShareRealTwoFifty{} of the gaps are jumps, about \nwJumpsPerTenKmRealTwoFifty{} per 10~km of route (one every 4~km), across a median of \nwJumpGapMedianRealTwoFifty~m of valley (panel c).
-The null routes jump about as often (\nwJumpsPerTenKmNullTwoFifty{} per 10~km), across wider gaps (\nwJumpGapMedianNullTwoFifty~m). The rate of jumps is set by how dense the crests are; what the pilot adds is staying on a crest longer and crossing narrower valleys.
+Between two follows the route is off the crests, on an \emph{off-crest stretch} of length $g$. If the second follow could have been reached along the network in about the same length, the route came back to the same crest. Otherwise it \emph{jumped} to another crest across a valley. \nwJumpShareRealTwoFifty{} of the off-crest stretches end in a jump, about \nwJumpsPerTenKmRealTwoFifty{} per 10~km of route (one every 4~km), across a median of \nwJumpGapMedianRealTwoFifty~m of valley (panel c).
+The null routes jump about as often (\nwJumpsPerTenKmNullTwoFifty{} per 10~km), across wider valleys (\nwJumpGapMedianNullTwoFifty~m). The rate of jumps is set by how dense the crests are; what the pilot adds is staying on a crest longer and crossing narrower valleys.
 
 \begin{figure}[ht]
 \fw[0.95]{network_follow.pdf}
-\caption{Routes against null routes. (a) Share of route points within a distance $d$ of a crest. (b) Share of follows that run farther than $x$ along the crest; $\delta=250$~m solid, 150~m dashed. (c) Gaps between follows, jumps and returns to the same crest, $\delta=250$~m. Bands: 90\%.}
+\caption{Routes against null routes. (a) Share of route points within a distance $d$ of a crest; grey lines: $\delta=150$ and 250~m. (b) Share of follows that run farther than $x$ along the crest; $\delta=250$~m solid, 150~m dashed. (c) Off-crest stretches between follows, ending in a jump or back on the same crest, $\delta=250$~m. Bands: 90\%.}
 \label{fig:netfollow}
 \end{figure}
 
@@ -350,9 +352,9 @@ Two cautions for the test. The turn points are found as the points that make the
 \Q{Does a group change the motion only through the parameters of the model, and through which one?}
 Groups come from our group identification (pilots who fly close together over time). We compare three populations: S, the flights never in a group; A, the flights that have a group, in their time alone; G, their time in a group. A is the control of G: same pilots, days and loggers, so G $-$ A is the effect of the group. For each population we measure $C(u)$ with its memory length $\ell$ and the durations of the phases, and run the model with them.
 
-The memory of the route is longer in a group (Fig.~\ref{fig:group-params}a): $\ell_{\rm G}=\grEllG\ >\ \ell_{\rm A}=\grEllA\ >\ \ell_{\rm S}=\grEllS$~km. A is above S: the flights that meet a group are straighter even when alone. The clocks differ less: in a group the searches are shorter (mean duration up to a fixed horizon, which counts the phases cut by a gap: \grMeanSearchG{} against \grMeanSearchA~s alone) and the glides a little shorter; climbs and breaks are the same (Fig.~\ref{fig:group-params}b,c).
+The memory of the route is longer in a group (Fig.~\ref{fig:group-params}a): $\ell_{\rm G}=\grEllG\ >\ \ell_{\rm A}=\grEllA\ >\ \ell_{\rm S}=\grEllS$~km. A is above S: the flights that meet a group are straighter even when alone. The clocks differ less: in a group the searches are shorter (mean duration up to a fixed horizon, which counts the phases cut by a logger gap: \grMeanSearchG{} against \grMeanSearchA~s alone) and the glides a little shorter; climbs and breaks are the same (Fig.~\ref{fig:group-params}b,c).
 
-Which of the two makes the gap $\alpha^*_{\rm G}-\alpha^*_{\rm A}$? We swap them in the model (Fig.~\ref{fig:group}b): give A the memory of G, or its clock, and see which one brings the gap back. At \grLagMid~s the memory of G with the clocks of A gives a gap of \grSwapRouteMid, the memory of A with the clocks of G only \grSwapClockMid.
+Which of the two makes the difference $\alpha^*_{\rm G}-\alpha^*_{\rm A}$? We swap them in the model (Fig.~\ref{fig:group}b): give A the memory of G, or its clock, and see which one brings the difference back. At \grLagMid~s the memory of G with the clocks of A gives a difference of \grSwapRouteMid, the memory of A with the clocks of G only \grSwapClockMid.
 Flying together changes the line, not the rhythm: a group goes straighter, while its stops last about as long. Part of the effect is who flies in groups, since A is already straighter than S.
 
 What does a longer memory mean? We measure $C(u)$ of the main ridge lines in the same way (Fig.~\ref{fig:group-params}a, grey). Their $\ell=\grEllCrest$~km has a wide band (\grEllCrestLo--\grEllCrestHi) that holds both A and G, so we compare $C$ at fixed lags.
@@ -360,20 +362,20 @@ From 3~km on, A keeps about the memory of the crests ($C=\grCATenKm$ against \gr
 
 \begin{figure}[ht]
 \fw[0.9]{group_params.pdf}
-\caption{Parameters of the model for S, A and G. (a) Direction memory $C(u)$ of the routes (dashed: exponential fit of the tail, with its $\ell$) and of the main ridge lines (grey). (b) Kaplan--Meier median and (c) restricted mean (the mean duration up to a fixed horizon) of the durations of the four phases; both count the phases cut by a gap (Appendix~\ref{app:dur}). Bands: 90\%.}
+\caption{Parameters of the model for S, A and G. (a) Direction memory $C(u)$ of the routes (dashed: exponential fit of the tail, with its $\ell$) and of the main ridge lines (grey). (b) Kaplan--Meier median and (c) restricted mean (the mean duration up to a fixed horizon) of the durations of the four phases; both count the phases cut by a logger gap (Appendix~\ref{app:dur}). Bands: 90\%.}
 \label{fig:group-params}
 \end{figure}
 
-With the parameters of each population, the model gives the measured gap at short lags but not its peak (Fig.~\ref{fig:group}b). The measured gap peaks at \grPeakDataSize{} near \grPeakDataLag~s, where the model gives \grModelAtPeak; beyond, the measured gap falls while the model keeps rising.
-Far beyond the flights the gap vanishes: both populations go to $\alpha^*=\tfrac12$, and the longer memory only delays the crossover.
+With the parameters of each population, the model gives the measured difference at short lags but not its peak (Fig.~\ref{fig:group}b). The measured difference peaks at \grPeakDataSize{} near \grPeakDataLag~s, where the model gives \grModelAtPeak; beyond, the measured difference falls while the model keeps rising.
+Far beyond the flights the difference vanishes: both populations go to $\alpha^*=\tfrac12$, and the longer memory only delays the crossover.
 
 \begin{figure}[ht]
 \fw[0.8]{group_alpha.pdf}
-\caption{(a) $\alpha^*(\tau)$ of route + clock of S, A and G, up to the last lag with \grMinFlights{} flights. (b) The gap $\alpha^*_{\rm G}-\alpha^*_{\rm A}$: measured (black), from the model with the parameters of each population (orange), and from the two swaps: the memory of G with the clocks of A (dashed), the memory of A with the clocks of G (dotted). Bands: 90\%; the bands of the model do not hold the uncertainty of $C$.}
+\caption{(a) $\alpha^*(\tau)$ of route + clock of S, A and G, up to the last lag with \grMinFlights{} flights. (b) The difference $\alpha^*_{\rm G}-\alpha^*_{\rm A}$: measured (black), from the model with the parameters of each population (orange), and from the two swaps: the memory of G with the clocks of A (dashed), the memory of A with the clocks of G (dotted). Bands: 90\%; the bands of the model do not hold the uncertainty of $C$.}
 \label{fig:group}
 \end{figure}
 
-\begin{takehome}\Th A group acts through \textbf{one parameter, the memory of the route}: alone a route keeps about the memory of the crests, in a group more; the clock adds almost nothing. The peak of the gap near 20~min is not explained by these parameters.\end{takehome}
+\begin{takehome}\Th A group acts through \textbf{one parameter, the memory of the route}: alone a route keeps about the memory of the crests, in a group more; the clock adds almost nothing. The peak of the difference near 20~min is not explained by these parameters.\end{takehome}
 
 \section{Discussion: what worked and what did not}\label{sec:discussion}
 
@@ -408,14 +410,14 @@ routes like crests? & like the main ridge lines, 3--10~km; not like the network 
 follow the crests? & yes, twice as far along them as chance; a jump every $\sim$4~km & worked & jump rate as for chance\\
 intermittent correlated walk? & yes, within 5\% from 1~min to 3~h, nothing fitted & worked & fails beyond 3~h, where routes turn back\\
 $H$ beyond the flights? & crossover: the model goes to $\tfrac12$ within a day & partly & rests on the tail of $C$; data turn back first\\
-group? & through the route memory; the clock adds almost nothing & partly & peak of the gap near 20~min\\
+group? & through the route memory; the clock adds almost nothing & partly & peak of the difference near 20~min\\
 \bottomrule
 \end{tabular}
 \caption{Answers, and whether they held.}
 \label{tab:scorecard}
 \end{table}
 
-The picture is simple. A mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines at the scale of a few valleys, flown in stop-and-go; it stays on the crests and jumps between them. The route is the main cause of the motion, and the terrain explains it between 3 and 10~km. A walk with the measured memory and the real clocks gives the motion up to about 3~h. Two things do not work yet: the turn back at the turn points beyond 3~h (Sec.~\ref{sec:below}), and the peak of the group gap near 20~min (Sec.~\ref{sec:group}), so a group acts in some other way while it lasts.
+The picture is simple. A mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines at the scale of a few valleys, flown in stop-and-go; it stays on the crests and jumps between them. The route is the main cause of the motion, and the terrain explains it between 3 and 10~km. A walk with the measured memory and the real clocks gives the motion up to about 3~h. Two things do not work yet: the turn back at the turn points beyond 3~h (Sec.~\ref{sec:below}), and the peak of the group difference near 20~min (Sec.~\ref{sec:group}), so a group acts in some other way while it lasts.
 
 \appendix
 
@@ -476,7 +478,7 @@ between two small valleys or a flat divide on a plateau is not a crest; (7) at a
 
 \paragraph{The two readings.} The network is the selected segments resampled every 10~m, uncut, glued at their junctions. Its $C(u)$ uses 20\,000 origins per range, placed uniformly by length; from each, every network point at distance $u$ along the network gives a pair, with both directions taken over 30~m along the way from the origin; bands by bootstrap over 50~km cells of the origins. The straightest walk starts from the same origins in a random direction, takes at each junction the branch whose direction over 500~m deflects least, and stops at the end of a crest; its $C(u)$ uses the walks still going at $u$.
 
-\paragraph{Follows and jumps.} A route point is in a follow if its distance to the network is below $\delta$ (150 and 250~m, both below the median distance of the null routes); stretches farther than $\delta$ but shorter than 200~m are bridged. A follow that touches either end of a route is cut, so the lengths are estimated with Kaplan--Meier (Appendix~\ref{app:dur}). The along-length is the distance along the network between the nearest crest points of the two ends of the follow; below $2\delta$ the follow is a crossing. Two follows a gap $g$ apart whose nearest crest points are more than $g+2\delta$ apart along the network (or on different trees) make a jump.
+\paragraph{Follows and jumps.} A route point is in a follow if its distance to the network is below $\delta$ (150 and 250~m, both below the median distance of the null routes); stretches farther than $\delta$ but shorter than 200~m are bridged. A follow that touches either end of a route is cut, so the lengths are estimated with Kaplan--Meier (Appendix~\ref{app:dur}). The along-length is the distance along the network between the nearest crest points of the two ends of the follow; below $2\delta$ the follow is a crossing. Two follows separated by an off-crest stretch $g$ whose nearest crest points are more than $g+2\delta$ apart along the network (or on different trees) make a jump.
 
 
 \section{Pull and heading}\label{app:pull}
@@ -509,7 +511,7 @@ crest step & \crStepM~m & the step of the routes\\
 null route & same route, random turn and place & keeps the shape, loses only the place on the relief\\
 follow distance $\delta$ & 250~m (150~m in the figures) & below the median distance of the null routes, so a null route is not in a follow by default\\
 bridge in a follow & 200~m & a thermal turn or a small detour is not leaving the crest\\
-jump & next crest more than $g+2\delta$ away along the network & the route could not have stayed on the crests over the gap\\
+jump & next crest more than $g+2\delta$ away along the network & the route could not have stayed on the crests over the off-crest stretch\\
 walker at a junction & straightest branch over 500~m & fixed before any comparison with the routes\\
 phase threshold & $x_0=\duXZero$~s & fits the laws where the long phases matter\\
 tail of $C$ in the model & exponential, fitted on \meTailFirstKm--\meTailLastKm~km & fits better than a power law; $C$ is cut where its band reaches 0\\
