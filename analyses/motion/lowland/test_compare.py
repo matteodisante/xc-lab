@@ -35,3 +35,10 @@ def test_clock_numbers_use_the_relative_gap_and_the_minimum():
                                                      "route_clock": {"value": [0.9, 0.8, 0.5]}}}
     c = compare.clock_numbers(d)
     assert np.isclose(c["prod_err_max"], 0.4) and c["clock_min"] == {"lag": 20.0, "value": 0.95}
+
+
+def test_split_numbers_quote_the_terms_at_the_nearest_lag():
+    d = {"chain": {"lags": [100, 1000, 9350]},
+         "terms": {k: {"value": [v, 2 * v, 3 * v], "band": [[0] * 3, [1] * 3]} for k, v in (("flight", 0.1), ("topology", 0.05), ("dynamics", 0.02))}}
+    s = compare.split_numbers(d)
+    assert s["1000"]["topology"] == {"lag": 1000.0, "value": 0.1} and s["10000"]["dynamics"] == {"lag": 9350.0, "value": 0.06}

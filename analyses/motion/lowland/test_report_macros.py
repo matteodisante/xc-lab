@@ -25,12 +25,13 @@ def required():
              "lwWindDiffThreeFourLo", "lwWindDiffThreeFourHi", "lwWindDiffFourSix", "lwWindDiffFourSixLo", "lwWindDiffFourSixHi", "lwWindNullMin",
              "lwWindNullMax", "lwWindCircular", "lwWindCircularAir", "lwAgreeAnglePlain", "lwAgreeAngleHill", "lwAgreeCorrMin", "lwAgreeCorrAlps",
              "lwAgreeDwPlain", "lwAgreeDwHill", "lwAgreeWPlain", "lwAgreeNullMin", "lwAgreeNullMax", "lwGlideVa", "lwAgreeFlights", "lwPlainMaxM",
-             "lwHillMaxM", "lwRouteShare", "lwCoastKm", "lwHillDropped", "lwSelFlightsPlain", "lwSelFlightsHill", "lwSelFlightsCoast"]
+             "lwHillMaxM", "lwRouteShare", "lwCoastKm", "lwHillDropped", "lwSelFlightsPlain", "lwSelFlightsHill", "lwSelFlightsCoast", "lwSplitLagLong"]
     for P in POPS:
         names += [f"lwFlights{P}", f"lwPilots{P}", f"lwHFlight{P}", f"lwHRoute{P}", f"lwProdErr{P}", f"lwClockMin{P}", f"lwOtherMax{P}",
                   f"lwCTenShort{P}", f"lwCTenLong{P}", f"lwLongClass{P}", f"lwBetaMin{P}", f"lwBetaMax{P}", f"lwBetaHi{P}", f"lwEllMin{P}",
                   f"lwEllMax{P}", f"lwModelErrPower{P}", f"lwModelErrExp{P}", f"lwModelErrExpLag{P}", f"lwGapPeak{P}", f"lwGapPeakLo{P}",
                   f"lwGapPeakHi{P}", f"lwGapPeakLag{P}", f"lwModelGap{P}", f"lwDataGap{P}", f"lwWindMedian{P}", f"lwWindFlights{P}"]
+        names += [f"lwLn{T}{P}{Q}" for T in ("Flight", "Route", "Clock") for Q in rm.SPLIT.values()]
         names += [f"lwMed{ph}{P}" for ph in rm.PHASES] + [f"lwLaw{ph}{P}" for ph in rm.PHASES]
         names += [f"lwC{P}{q}" for q in rm.QUOTE] + [f"lwCPooled{P}{q}" for q in rm.QUOTE]
         names += [f"lwGroupC{s}{P}{q}" for s in "SAG" for q in rm.QUOTE]
@@ -94,6 +95,16 @@ def test_wind_and_clock_numbers_are_consistent(macros):
     assert macros["lwWindLowMax"] == rm.num(low)
     assert float(macros["lwRmsExpPlainShort"]) < float(macros["lwRmsPowerPlainShort"])
     assert macros["lwProdErrPlain"].endswith(r"\%") and float(macros["lwProdErrPlain"][:-2]) < float(macros["lwProdErrAlps"][:-2])
+
+
+def test_split_is_absolute_and_route_differs(macros):
+    """The split macros are -ln alpha* (not shares) from compare.json; the clock term is alike in plain and Alps, the route term is not."""
+    sp = {k: rm.jload("compare", "compare.json")["populations"][k]["split"] for k in ("plain", "Alps")}
+    assert macros["lwLnRoutePlainTenThousand"] == rm.num(sp["plain"]["10000"]["topology"]["value"], 3)
+    assert macros["lwLnClockAlpsThousand"] == rm.num(sp["Alps"]["1000"]["dynamics"]["value"], 3)
+    assert sp["Alps"]["10000"]["topology"]["value"] > 10 * sp["plain"]["10000"]["topology"]["value"]
+    assert 0.5 < sp["Alps"]["10000"]["dynamics"]["value"] / sp["plain"]["10000"]["dynamics"]["value"] < 2
+    assert macros["lwSplitLagLong"] == rm.sec(sp["plain"]["10000"]["flight"]["lag"])
 
 
 def test_constants_match_the_selection_code():

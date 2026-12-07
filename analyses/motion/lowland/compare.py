@@ -9,7 +9,7 @@ Reads the JSONs the per-part aggregators already wrote (no pass over the caches)
 - lowland/out/wind/full/alignment.json: alignment of the glides with the wind in the air frame against |W|, and its null.
 Coast enters only the flight object (its HMM labels have no meaning on ridge soaring: plan.md).
 
-Figures: compare_alpha, compare_durations, compare_clock, compare_memory, compare_wind, compare_model, compare_group; the pdf of each is
+Figures: compare_alpha, compare_durations, compare_clock (absolute split of -ln alpha*_flight + factorization error), compare_memory, compare_wind, compare_model, compare_group; the pdf of each is
 also copied to report/figures/, with the figures the other scripts of the folder made for the reports (COPIES).
 
     common/memguard.sh 2 uv run python -m analyses.motion.lowland.compare     # out/compare/*.pdf|png + compare.json
@@ -47,6 +47,7 @@ CLASSES = ("20-40", "40-80", "80-160", "160-320")  # route-length classes (km) o
 PHASE_TITLE = {"break": "slow phase"}  # the reports call search + climb the slow phase
 REPORT = HERE / "report" / "figures"  # committed copies of the figures the reports use
 DURATIONS_MACROS = MOTION / "story" / "generated" / "durations_macros.tex"
+SPLIT_LAGS = (1000, 10000)  # s; the lags the reports quote the absolute split at: the minutes where the clock weighs most, and hours
 COPIES = ("out/cohort_memory/cohort_memory.pdf", "out/wind/full/agreement.pdf", "out/wind/full/alignment.pdf", "out/terrain/map_regions.pdf")
 
 
@@ -107,6 +108,26 @@ def clock_numbers(d):
     return {"prod_err_max": float(np.max(np.abs(prod - rc) / rc)), "clock_min": {"lag": float(t[k]), "value": float(h[k])}}
 
 
+def terms_series(d, k):
+    """tau (s), value, band of the term k of the split of -ln alpha*_flight (decomposition.json `terms`: flight, topology = -ln alpha*_route,
+    dynamics = -ln alpha*_clock, composition = factorization error, breaks = inside the slow phases)."""
+    t = d["terms"][k]
+    n = len(t["value"])
+    return np.array(d["chain"]["lags"][:n], float), np.array(t["value"]), np.array(t["band"])
+
+
+def split_numbers(d):
+    """-ln alpha* of the flight, of the route (topology) and of the clock (intermittency) at the lags SPLIT_LAGS (s), absolute, not shares."""
+    out = {}
+    for q in SPLIT_LAGS:
+        e = {}
+        for k in ("flight", "topology", "dynamics"):
+            t, v, _ = terms_series(d, k)
+            e[k] = at_lag_value(t, v, q)
+        out[str(q)] = e
+    return out
+
+
 def group_C(f):
     """C(u) of the route of the solo (S), alone-in-a-group (A) and group (G) pieces at QUOTE_KM, with bands (None beyond the last lag)."""
     pop = load("group", f, "memory.json")["population"]
@@ -136,6 +157,7 @@ def summary():
             g = load("group", f, "alpha.json")["gap"]["G-A"]
             e["gap_G_A"] = {"peak": g["peak"], "at": g["at"]}
             e["clock"] = clock_numbers(d)
+            e["split"] = split_numbers(d)
             e["other_clock_max_abs"] = float(np.max(np.abs(load("model", f, "other_clock.json")["alpha_diff"]["value"])))
             a = load("model", f, "asymptotic.json")
             e["asymptote"] = {"power": a["semi"]["asymptote"]["power"], "beta": a["semi"]["asymptote"]["beta"],
@@ -212,24 +234,30 @@ def offsets(n, step=0.12):
 
 
 def figure_clock(out):
-    """(a) alpha* of the clock, (b) relative error of the factorization alpha*(route + clock) = alpha*(route) alpha*(clock) against tau."""
-    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.3))
+    """Split of -ln alpha*_flight in absolute terms (not shares: over the plain the total is small, shares would magnify it):
+    (a) topology -ln alpha*_route, (b) intermittency -ln alpha*_clock, each with -ln alpha*_flight dotted;
+    (c) relative error of the factorization alpha*(route + clock) = alpha*(route) alpha*(clock)."""
+    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.3))
     for pop in LABELLED:
         d = load("decomposition", FOLDER[pop], "decomposition.json")
+        tf, vf, _ = terms_series(d, "flight")
+        for ax, k in zip(axes[:2], ("topology", "dynamics")):
+            t, v, b = terms_series(d, k)
+            band_plot(ax, t, v, b, COLOUR[pop], pop)
+            ax.plot(tf, vf, color=COLOUR[pop], lw=0.7, ls=":")
         c = d["clock"]
-        h = np.array(c["h"]["value"])
-        t = np.array(d["chain"]["lags"][:len(h)], float)
-        band_plot(axes[0], t, h, np.array(c["h"]["band"]), COLOUR[pop], pop)
         rc = np.array(c["route_clock"]["value"])
+        t = np.array(d["chain"]["lags"][:len(rc)], float)
         diff = c["product_minus_route_clock"]
-        band_plot(axes[1], t, 100 * np.array(diff["value"]) / rc, 100 * np.array(diff["band"]) / rc, COLOUR[pop], pop)
-    axes[0].axhline(0.5, color=fs.GUIDE, lw=0.6)
-    axes[0].axhline(1.0, color=fs.GUIDE, lw=0.6)
-    axes[1].axhline(0, color=fs.GUIDE, lw=0.6)
-    axes[0].set(xscale="log", xlabel=r"$\tau$ (s)", ylabel=r"$\alpha^*(\tau)$ of the clock", title="clock")
-    axes[1].set(xscale="log", xlabel=r"$\tau$ (s)", ylabel="factorization error (%)", title="product against route + clock")
-    for ax, s in zip(axes, "ab"):
-        ax.legend(fontsize=5.5, frameon=False, loc="lower left")
+        band_plot(axes[2], t, 100 * np.array(diff["value"]) / rc, 100 * np.array(diff["band"]) / rc, COLOUR[pop], pop)
+    for ax, title in zip(axes[:2], ("topology (route)", "intermittency (clock)")):
+        ax.set(xscale="log", yscale="log", ylim=(3e-3, 1.0), xlabel=r"$\tau$ (s)", title=title)
+    axes[1].sharey(axes[0])
+    axes[0].set_ylabel(r"$-\ln\alpha^*(\tau)$")
+    axes[2].axhline(0, color=fs.GUIDE, lw=0.6)
+    axes[2].set(xscale="log", xlabel=r"$\tau$ (s)", ylabel="factorization error (%)", title="product against route + clock")
+    axes[0].legend(fontsize=5.5, frameon=False, loc="upper left")
+    for ax, s in zip(axes, "abc"):
         fs.letter(ax, s)
     save(fig, out, "compare_clock")
 

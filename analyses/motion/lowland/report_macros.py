@@ -25,6 +25,7 @@ REGIONS = {"Normandy": "Normandy", "ParisBasin": "Paris basin", "ChampagneYonne"
            "SouthWest": "South-West", "East": "East (hill)", "MassifCentral": "Massif Central (hill)"}
 BINS = {"ThreeFour": "3-4", "FourSix": "4-6", "SixPlus": "6+"}
 QUOTE = {"Three": "3", "Ten": "10", "Twenty": "20"}  # km of the lag at which C is quoted
+SPLIT = {"1000": "Thousand", "10000": "TenThousand"}  # s of compare.SPLIT_LAGS -> macro suffix
 LOW_M, HIGH_M, ROUTE_SHARE_PCT, COAST_KM = 300, 800, 90, 3  # terrain.py LOW_M, HIGH_M; run_terrain.PLAIN_MIN; label_check/regions near-coast 3 km
 MISSING = "--"  # a quantity beyond the last lag of its curve
 
@@ -120,9 +121,14 @@ def factorization_and_durations(m, cp):
         m.add(f"lwProdErr{P}", pct(e["clock"]["prod_err_max"]))
         m.add(f"lwClockMin{P}", num(e["clock"]["clock_min"]["value"]))
         m.add(f"lwOtherMax{P}", num(e["other_clock_max_abs"]))
+        for q, Q in SPLIT.items():  # -ln alpha* absolute: flight, topology (route), intermittency (clock)
+            s = e["split"][q]
+            for T, term in (("Flight", "flight"), ("Route", "topology"), ("Clock", "dynamics")):
+                m.add(f"lwLn{T}{P}{Q}", num(s[term]["value"], 3))
         for Ph, p in PHASES.items():
             m.add(f"lwMed{Ph}{P}", sec(e["median_s"][p]["value"]))
             m.add(f"lwLaw{Ph}{P}", LAWS[e["law"][p]])
+    m.add("lwSplitLagLong", sec(cp["populations"]["plain"]["split"]["10000"]["flight"]["lag"]))  # same lag grid in every population
 
 
 def memory(m, cp, co):
