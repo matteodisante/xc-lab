@@ -1,6 +1,6 @@
 # Lowland: plain, hill and coast flights
 
-Status: selection, Part I/III runs, wind, fixed-cohort memory and comparison figures done 2026-12-07 (started 2026-12-07); reports not written. Plan and open steps: [`plan.md`](plan.md).
+Status: reports written 2026-12-07 (started 2026-12-07): `report/lowland_motion.tex` (full) and `report/lowland_motion_synthetic.tex`, with their PDFs. Plan and open steps: [`plan.md`](plan.md).
 
 Question: does the motion of flights over plains, hills and the coast behave like that of mountain flights
 (`../mountain_motion`), and do lowland regions differ from each other?
@@ -32,6 +32,11 @@ exponential fits better in every cohort, ell 9-28 km, also growing with L.
 Comparison (`compare.py`, `out/compare/`, numbers in `compare.json`): alpha*(tau) of flight and route per population and of the
 flight per region; survival of the four phases; route C(u) of the 40-80 km cohort, group gap G - A, glide alignment with the wind.
 
+Reports (`report/`): twins of `../mountain_motion`, same layout (`report/preamble.tex`); figures in `report/figures/` (written by
+`compare.py`, which also copies `cohort_memory.pdf`, `agreement.pdf`, `alignment.pdf`, `map_regions.pdf`), numbers in
+`report/generated/lowland_macros.tex` from `report_macros.py` (reads `compare.json`, `cohort_memory.json` and the wind, terrain and
+label-check JSONs; `test_report_macros.py`). Compile in `report/` with `latexmk -pdf`.
+
 Files: `terrain.py` (100 m DEM grid, route shares), `run_terrain.py` (per flight run), `regions.py` (populations and
 regions), `counts.py` (tables and maps), `label_check.py` (refit state shares near/far from takeoff: coast labels have no
 meaning, plain ridge and winch sites are like the other plain flights), `wind.py` + `run_wind.py` (wind from climb drift and
@@ -54,6 +59,7 @@ common/memguard.sh 6 uv run python -m analyses.motion.lowland.run_wind --full --
 common/memguard.sh 3 uv run python -m analyses.motion.lowland.wind_alignment         # out/wind/full/alignment.{json,pdf}
 common/memguard.sh 3 uv run python -m analyses.motion.lowland.cohort_memory          # out/cohort_memory/ (6 s)
 common/memguard.sh 2 uv run python -m analyses.motion.lowland.compare                # out/compare/ (reads the JSONs only)
+common/memguard.sh 1 uv run python -m analyses.motion.lowland.report_macros          # report/generated/lowland_macros.tex
 uv run pytest analyses/motion/lowland
 ```
 

@@ -32,7 +32,8 @@ COLOUR = {"plain": "#8fd18f", "hill": "#1b6b3a"}
 POP_COLOUR = {**COLOUR, "coast": "#c2a35a"}
 LEVELS = ((0.5, "-"), (0.8, "--"), (0.95, ":"))
 HIST_M, SIGMA_M = 2000.0, 10000.0
-MIN_SITE_FLIGHTS = 5  # a site with fewer flights says nothing about its median
+GAP_KM = 6.0  # a region label sits this far above the top edge of the bounding box of its largest contour
+MIN_SITE_FLIGHTS = 5 # a site with fewer flights says nothing about its median
 
 
 def summary(g):
@@ -173,8 +174,7 @@ def draw_regions_map(df, grid, path):
     other = df["label"].str.endswith("/other")
     ax.plot(df.loc[other, "mid_x"] / 1e3, df.loc[other, "mid_y"] / 1e3, ".", ms=2, color="0.5", alpha=0.35, mew=0, zorder=2,
             rasterized=True)
-    shift = {"coast": (130, 60), "Normandy": (-70, -20), "Paris basin": (90, -50), "East": (130, 10), "Massif Central": (60, -70),
-             "South-West": (-70, -60), "Centre-West": (-90, -30)}  # label offsets (km), to keep names apart and off the contours
+    shift = {}  # (km) nudges of a label from the top edge of its largest contour, to keep two names apart
     for pop, regs in regions.REGIONS.items():
         for name in regs:
             g = df[df["label"] == f"{pop}/{name}"]
@@ -185,11 +185,13 @@ def draw_regions_map(df, grid, path):
             ax.plot(x / 1e3, y / 1e3, ".", ms=1.2, color=col, alpha=0.12, mew=0, zorder=2, rasterized=True)
             d, thr, (a, b, e, f) = density(x, y, extent, levels=(0.8,))
             gx, gy = np.linspace(a, b, d.shape[1]) / 1e3, np.linspace(e, f, d.shape[0]) / 1e3
-            ax.contour(gx, gy, d, levels=[thr[0.8]], colors=[col], linewidths=1.6, zorder=4)
-            i, j = np.unravel_index(np.argmax(d), d.shape)
+            cs = ax.contour(gx, gy, d, levels=[thr[0.8]], colors=[col], linewidths=1.6, zorder=4)
+            segs = [v for v in cs.allsegs[0] if len(v) > 2]
+            big = max(segs, key=lambda v: abs(np.dot(v[:, 0], np.roll(v[:, 1], 1)) - np.dot(v[:, 1], np.roll(v[:, 0], 1))))  # largest enclosed area
             dx, dy = shift.get(name, (0, 0))
-            ax.text(gx[j] + dx, gy[i] + dy, f"{name.capitalize() if name == 'coast' else name} (n = {len(g)})", fontsize=8, ha="center", va="center", zorder=5,
-                    color="0.1" if pop != "hill" else "#0d3d22", path_effects=[pe.withStroke(linewidth=2.5, foreground="white")])
+            ax.text((big[:, 0].min() + big[:, 0].max()) / 2 + dx, big[:, 1].max() + GAP_KM + dy, f"{name.capitalize() if name == 'coast' else name} (n = {len(g)})",
+                    fontsize=8, ha="center", va="bottom", zorder=5, color="0.1" if pop != "hill" else "#0d3d22",
+                    path_effects=[pe.withStroke(linewidth=2.5, foreground="white")])
     ax.legend(handles=[Patch(facecolor=POP_COLOUR[p], alpha=0.7, label=f"{p}: 80% contour of each region") for p in POP_COLOUR]
               + [Line2D([], [], ls="", marker=".", color="0.55", label="other (no region)"), Patch(facecolor="0.8", label="Alps, Pyrenees masks")],
               loc="upper left", frameon=False, fontsize=9)

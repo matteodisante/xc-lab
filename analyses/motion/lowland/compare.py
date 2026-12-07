@@ -9,10 +9,15 @@ Reads the JSONs the per-part aggregators already wrote (no pass over the caches)
 - lowland/out/wind/full/alignment.json: alignment of the glides with the wind in the air frame against |W|, and its null.
 Coast enters only the flight object (its HMM labels have no meaning on ridge soaring: plan.md).
 
+Figures: compare_alpha, compare_durations, compare_clock, compare_memory, compare_wind, compare_model, compare_group; the pdf of each is
+also copied to report/figures/, with the figures the other scripts of the folder made for the reports (COPIES).
+
     common/memguard.sh 2 uv run python -m analyses.motion.lowland.compare     # out/compare/*.pdf|png + compare.json
 """
 
 import json
+import re
+import shutil
 from pathlib import Path
 
 import matplotlib
@@ -38,6 +43,11 @@ PHASES = ("search", "climb", "glide", "break")
 QUOTE_KM = (3, 10, 20)
 BAND_ALPHA = 0.25
 COHORT = "40-80"  # km; why: the length class held by all four populations with the most flights in the lowland
+CLASSES = ("20-40", "40-80", "80-160", "160-320")  # route-length classes (km) of cohort_memory.py
+PHASE_TITLE = {"break": "slow phase"}  # the reports call search + climb the slow phase
+REPORT = HERE / "report" / "figures"  # committed copies of the figures the reports use
+DURATIONS_MACROS = MOTION / "story" / "generated" / "durations_macros.tex"
+COPIES = ("out/cohort_memory/cohort_memory.pdf", "out/wind/full/agreement.pdf", "out/wind/full/alignment.pdf", "out/terrain/map_regions.pdf")
 
 
 def load(part, folder, name):
@@ -65,20 +75,74 @@ def at_lag(u, c, band, q):
     return {"u_m": float(u[k]), "value": float(c[k]), "band": [float(band[0][k]), float(band[1][k])]}
 
 
+def duration_x0():
+    """The threshold x0 (s) of the duration fits the story quotes: \\duXZero of story/generated/durations_macros.tex, as a key of `fits`."""
+    return re.search(r"\\newcommand\{\\duXZero\}\{(\d+)\}", DURATIONS_MACROS.read_text()).group(1)
+
+
+def at_lag_value(lags, y, q):
+    """(lag, value) of the series y on `lags` at the lag closest to q in log, or None when q is beyond the last lag by more than a grid step."""
+    lags = np.asarray(lags, float)
+    k = int(np.argmin(np.abs(np.log(lags / q))))
+    return None if abs(np.log(lags[k] / q)) > 0.25 else {"lag": float(lags[k]), "value": float(y[k])}
+
+
+def model_error(d, a, form):
+    """(model - data) / data of alpha*(tau) of route + clock: data = chain alpha of route_clock at the lags of decomposition.json, model =
+    asymptotic.json semi, positive variant, tail `form`, interpolated in log lag on the data lags. Returns max |error| and its lag (s)."""
+    t, data, _ = alpha_series(d, "route_clock")
+    lags = np.array(a["semi"]["lags"], float)
+    model = np.interp(np.log(t), np.log(lags), a["semi"]["variants"]["positive"]["forms"][form]["alpha"]["value"])
+    err = np.abs((model - data) / data)
+    k = int(np.argmax(err))
+    return {"max_abs": float(err[k]), "lag": float(t[k])}
+
+
+def clock_numbers(d):
+    """Factorization (max over lags of |product - route_clock| / route_clock) and the minimum of alpha* of the clock."""
+    c = d["clock"]
+    prod, rc, h = np.array(c["product"]["value"]), np.array(c["route_clock"]["value"]), np.array(c["h"]["value"])
+    t = np.array(d["chain"]["lags"][:len(h)], float)
+    k = int(np.argmin(h))
+    return {"prod_err_max": float(np.max(np.abs(prod - rc) / rc)), "clock_min": {"lag": float(t[k]), "value": float(h[k])}}
+
+
+def group_C(f):
+    """C(u) of the route of the solo (S), alone-in-a-group (A) and group (G) pieces at QUOTE_KM, with bands (None beyond the last lag)."""
+    pop = load("group", f, "memory.json")["population"]
+    return {k: {str(q): at_lag(pop[k]["u_m"], pop[k]["C"]["value"], pop[k]["C"]["band"], q * 1e3) for q in QUOTE_KM} for k in "SAG"}
+
+
 def summary():
     """The numbers the report quotes, per population and region."""
     s = {"populations": {}, "regions": {}}
+    x0 = duration_x0()
+    s["durations_x0"] = x0
     for pop, f in FOLDER.items():
         d = load("decomposition", f, "decomposition.json")
         e = {"flights": d["counts"]["flights"], "pilots": d["counts"]["pilots"], "H_flight": d["window"]["H"]["flight"]}
+        if pop == "coast":
+            t, a, _ = alpha_series(d, "flight")
+            k = int(np.argmin(a))
+            e["alpha_flight_min"] = {"lag": float(t[k]), "value": float(a[k])}
+            e["alpha_flight_300"] = at_lag_value(t, a, 300.0)
         if pop in LABELLED:
             e["H_route"] = d["window"]["H"]["route"]
             du = load("durations", f, "durations.json")["phases"]
             e["median_s"] = {p: du[p]["km"]["median"] for p in PHASES}
+            e["law"] = {p: du[p]["fits"][x0]["best_tail"] for p in PHASES}
             r = load("model", f, "autocorr.json")["route"]
             e["C_pooled"] = {str(q): at_lag(r["u_m"], r["C"]["route"]["value"], r["C"]["route"]["band"], q * 1e3) for q in QUOTE_KM}
             g = load("group", f, "alpha.json")["gap"]["G-A"]
             e["gap_G_A"] = {"peak": g["peak"], "at": g["at"]}
+            e["clock"] = clock_numbers(d)
+            e["other_clock_max_abs"] = float(np.max(np.abs(load("model", f, "other_clock.json")["alpha_diff"]["value"])))
+            a = load("model", f, "asymptotic.json")
+            e["asymptote"] = {"power": a["semi"]["asymptote"]["power"], "beta": a["semi"]["asymptote"]["beta"],
+                              "error_power": model_error(d, a, "power"), "error_exp": model_error(d, a, "exp")}
+            e["group_C"] = group_C(f)
+            gm = load("group", f, "model.json")["at"]["1000"]
+            e["gap_1000"] = {"model": gm["model_gap"], "data": gm["data_gap"]}
         s["populations"][pop] = e
     for reg, f in REGIONS.items():
         d = load("decomposition", f, "decomposition.json")
@@ -133,7 +197,7 @@ def figure_durations(out):
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_ylim(1e-3, 1.1)
-        ax.set_title(p)
+        ax.set_title(PHASE_TITLE.get(p, p))
         ax.set_xlabel("duration (s)")
         ax.legend(fontsize=5, frameon=False, loc="lower left", title="median", title_fontsize=5)
     axes[0].set_ylabel("survival")
@@ -142,35 +206,137 @@ def figure_durations(out):
     save(fig, out, "compare_durations")
 
 
-def figure_memory_group_wind(out):
-    """(a) C(u) of the route in the cohort of route length COHORT km (the same cohort for all: the pooled C mixes lengths), (b) gap alpha*_G - alpha*_A, (c) alignment of the glides with the wind (air frame) against |W|."""
+def offsets(n, step=0.12):
+    """Horizontal offsets of n series drawn side by side around one category."""
+    return (np.arange(n) - (n - 1) / 2) * step
+
+
+def figure_clock(out):
+    """(a) alpha* of the clock, (b) relative error of the factorization alpha*(route + clock) = alpha*(route) alpha*(clock) against tau."""
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.3))
+    for pop in LABELLED:
+        d = load("decomposition", FOLDER[pop], "decomposition.json")
+        c = d["clock"]
+        h = np.array(c["h"]["value"])
+        t = np.array(d["chain"]["lags"][:len(h)], float)
+        band_plot(axes[0], t, h, np.array(c["h"]["band"]), COLOUR[pop], pop)
+        rc = np.array(c["route_clock"]["value"])
+        diff = c["product_minus_route_clock"]
+        band_plot(axes[1], t, 100 * np.array(diff["value"]) / rc, 100 * np.array(diff["band"]) / rc, COLOUR[pop], pop)
+    axes[0].axhline(0.5, color=fs.GUIDE, lw=0.6)
+    axes[0].axhline(1.0, color=fs.GUIDE, lw=0.6)
+    axes[1].axhline(0, color=fs.GUIDE, lw=0.6)
+    axes[0].set(xscale="log", xlabel=r"$\tau$ (s)", ylabel=r"$\alpha^*(\tau)$ of the clock", title="clock")
+    axes[1].set(xscale="log", xlabel=r"$\tau$ (s)", ylabel="factorization error (%)", title="product against route + clock")
+    for ax, s in zip(axes, "ab"):
+        ax.legend(fontsize=5.5, frameon=False, loc="lower left")
+        fs.letter(ax, s)
+    save(fig, out, "compare_clock")
+
+
+def figure_memory(out):
+    """(a) C(u) of the cohort of COHORT km, (b) C at 10 km against the route-length class, (c) the power exponent beta against the class."""
     fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.3))
     cohorts = json.loads((HERE / "out" / "cohort_memory" / "cohort_memory.json").read_text())["populations"]
     for pop in LABELLED:
         c = cohorts[pop.lower()][COHORT]
         band_plot(axes[0], np.array(c["u_m"]) / 1e3, np.array(c["C"]), np.array(c["band"]), COLOUR[pop], f"{pop} ({c['flights']})")
-        g = load("group", FOLDER[pop], "alpha.json")["gap"]["G-A"]
-        band_plot(axes[1], np.array(g["lags"], float), np.array(g["gap"]["value"]), np.array(g["gap"]["band"]), COLOUR[pop], pop)
+    x = np.arange(len(CLASSES))
+    for dx, pop in zip(offsets(len(LABELLED)), LABELLED):
+        cl = cohorts[pop.lower()]
+        k = [i for i, c in enumerate(CLASSES) if c in cl]
+        row = [cl[CLASSES[i]] for i in k]
+        v = np.array([r["at"]["10"]["value"] for r in row])
+        lo = np.array([r["at"]["10"]["band"][0] for r in row])
+        hi = np.array([r["at"]["10"]["band"][1] for r in row])
+        axes[1].errorbar(x[k] + dx, v, yerr=[v - lo, hi - v], color=COLOUR[pop], lw=fs.LW, marker="o", ms=2.5, capsize=1.5, label=pop)
+        b = np.array([r["power"]["beta"] for r in row])
+        blo = np.array([r["power"]["band"][0] for r in row])
+        bhi = np.array([r["power"]["band"][1] for r in row])
+        axes[2].errorbar(x[k] + dx, b, yerr=[b - blo, bhi - b], color=COLOUR[pop], lw=fs.LW, marker="o", ms=2.5, capsize=1.5, label=pop)
+    axes[0].set(xscale="log", yscale="log", xlabel="u (km)", ylabel="C(u)", title=f"route, L {COHORT} km", ylim=(0.05, 1), xlim=(0.1, 50))
+    axes[1].set(xticks=x, xticklabels=CLASSES, xlabel="route length L (km)", ylabel="C(10 km)", title="memory at 10 km")
+    axes[2].set(xticks=x, xticklabels=CLASSES, xlabel="route length L (km)", ylabel=r"$\beta$", title="power exponent")
+    axes[0].legend(fontsize=5.5, frameon=False, loc="lower left")  # the colours are the same in (b) and (c)
+    for ax, s in zip(axes, "abc"):
+        if s != "a":
+            ax.tick_params(axis="x", labelsize=6)
+        fs.letter(ax, s)
+    save(fig, out, "compare_memory")
+
+
+def figure_wind(out):
+    """(a) alignment of the glides with the wind in the air frame against |W|, null dotted; (b) the difference lowland - mountain at equal |W|."""
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.3))
     w = json.loads((HERE / "out" / "wind" / "full" / "alignment.json").read_text())
     bins = w["definitions"]["bins"]
     x = np.arange(len(bins))
-    for i, pop in enumerate(LABELLED):
+    for dx, pop in zip(offsets(len(LABELLED), 0.08), LABELLED):
         rows = w["curves_glide_air"][pop]
-        dx = (i - 1.5) * 0.08
-        axes[2].errorbar(x + dx, [r["mean"] for r in rows], yerr=[[r["mean"] - r["lo"] for r in rows], [r["hi"] - r["mean"] for r in rows]],
+        axes[0].errorbar(x + dx, [r["mean"] for r in rows], yerr=[[r["mean"] - r["lo"] for r in rows], [r["hi"] - r["mean"] for r in rows]],
                          color=COLOUR[pop], lw=fs.LW, marker="o", ms=2.5, capsize=0, label=pop)
-        nul = w["null_glide_air"][pop]
-        axes[2].plot(x + dx, [r["mean"] for r in nul], color=COLOUR[pop], lw=0.7, ls=":")
-    axes[0].set(xscale="log", yscale="log", xlabel="u (km)", ylabel="C(u)", title=f"route, L {COHORT} km", ylim=(0.05, 1), xlim=(0.1, 50))
-    axes[1].set(xscale="log", xlabel=r"$\tau$ (s)", ylabel=r"$\alpha^*_G - \alpha^*_A$", title="group gap")
-    axes[1].axhline(0, color=fs.GUIDE, lw=0.6)
-    axes[2].set(xticks=x, xlabel="|W| (m/s)", ylabel=r"$\langle\cos(\theta_{glide} - \theta_W)\rangle$", title="glides and wind")
-    axes[2].set_xticklabels(bins)
-    axes[2].axhline(0, color=fs.GUIDE, lw=0.6)
-    for ax, s in zip(axes, "abc"):
-        ax.legend(fontsize=5.5, frameon=False)
+        axes[0].plot(x + dx, [r["mean"] for r in w["null_glide_air"][pop]], color=COLOUR[pop], lw=0.7, ls=":")
+    diff = w["difference_glide_air"]["lowland-mountain"]  # plain + hill against Alps + Pyrenees
+    xd = np.array([bins.index(r["bin"]) for r in diff])
+    dv = np.array([r["diff"] for r in diff])
+    axes[1].errorbar(xd, dv, yerr=[dv - [r["lo"] for r in diff], [r["hi"] for r in diff] - dv], color="0.2", lw=fs.LW, marker="o", ms=2.5, capsize=1.5)
+    axes[0].set(xticks=x, xticklabels=bins, xlabel="|W| (m/s)", ylabel=r"alignment $a=\langle\cos(\theta_{air} - \theta_W)\rangle$", title="glides (air path) and wind")
+    axes[1].set(xticks=x, xticklabels=bins, xlabel="|W| (m/s)", ylabel="difference of the mean cosine", title="lowland - mountain")
+    for ax, s in zip(axes, "ab"):
+        ax.axhline(0, color=fs.GUIDE, lw=0.6)
         fs.letter(ax, s)
-    save(fig, out, "compare_memory_group_wind")
+    axes[0].legend(fontsize=5.5, frameon=False)
+    save(fig, out, "compare_wind")
+
+
+def figure_model(out):
+    """alpha* of route + clock (data, band) and of the semi-Markov model with a power tail (solid) and an exponential tail (dashed) of C(u)."""
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.3), sharey=True)
+    for ax, pop in zip(axes, ("plain", "hill")):
+        d = load("decomposition", FOLDER[pop], "decomposition.json")
+        a = load("model", FOLDER[pop], "asymptotic.json")
+        t, y, b = alpha_series(d, "route_clock")
+        band_plot(ax, t, y, b, COLOUR[pop], "route + clock (data)")
+        lags = np.array(a["semi"]["lags"], float)
+        keep = lags <= 1e5
+        for form, ls, name in (("power", "-", "power tail"), ("exp", "--", "exponential tail")):
+            m = np.array(a["semi"]["variants"]["positive"]["forms"][form]["alpha"]["value"])
+            inside = keep & (lags <= t[-1])
+            ax.plot(lags[inside], m[inside], color="0.15", lw=0.9, ls=ls, label=name)
+            beyond = keep & (lags >= t[-1])
+            ax.plot(lags[beyond], m[beyond], color="0.15", lw=0.9, ls=":")
+        ax.axhline(0.5, color=fs.GUIDE, lw=0.6)
+        ax.axhline(1.0, color=fs.GUIDE, lw=0.6)
+        ax.set(xscale="log", xlabel=r"$\tau$ (s)", title=pop)
+        ax.legend(fontsize=5.5, frameon=False, loc="lower left")
+    axes[0].set_ylabel(r"$\alpha^*(\tau)$")
+    for ax, s in zip(axes, "ab"):
+        fs.letter(ax, s)
+    save(fig, out, "compare_model")
+
+
+def figure_group(out):
+    """(a) gap alpha*_G - alpha*_A, (b) C at 10 km of the route for S, A and G pieces, per population."""
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.3))
+    summ = json.loads((OUT / "compare.json").read_text())["populations"]
+    for pop in LABELLED:
+        g = load("group", FOLDER[pop], "alpha.json")["gap"]["G-A"]
+        band_plot(axes[0], np.array(g["lags"], float), np.array(g["gap"]["value"]), np.array(g["gap"]["band"]), COLOUR[pop], pop)
+    axes[0].axhline(0, color=fs.GUIDE, lw=0.6)
+    axes[0].set(xscale="log", xlabel=r"$\tau$ (s)", ylabel=r"$\alpha^*_G - \alpha^*_A$", title="group gap")
+    axes[0].legend(fontsize=5.5, frameon=False)
+    x = np.arange(len(LABELLED))
+    for dx, k, mk in zip(offsets(3, 0.22), "SAG", "o^s"):
+        for i, pop in enumerate(LABELLED):
+            c = summ[pop]["group_C"][k]["10"]
+            axes[1].errorbar(i + dx, c["value"], yerr=[[c["value"] - c["band"][0]], [c["band"][1] - c["value"]]], color=COLOUR[pop], mec="0.2", mew=0.4,
+                             marker=mk, ms=3, lw=fs.LW, capsize=1.5)
+    axes[1].set(xticks=x, xticklabels=LABELLED, xlabel="population", ylabel="C(10 km)", title="memory at 10 km")
+    axes[1].legend(handles=[plt.Line2D([], [], color="0.5", marker=mk, ls="", ms=3, mec="0.2", mew=0.4, label=n)
+                            for mk, n in zip("o^s", ("S: never in a group", "A: group flights, time alone", "G: group"))], fontsize=5.5, frameon=False)
+    for ax, s in zip(axes, "ab"):
+        fs.letter(ax, s)
+    save(fig, out, "compare_group")
 
 
 def save(fig, out, name):
@@ -178,6 +344,9 @@ def save(fig, out, name):
     out.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
         fig.savefig(out / f"{name}.{ext}", dpi=200)
+    if out == OUT:
+        REPORT.mkdir(parents=True, exist_ok=True)
+        fig.savefig(REPORT / f"{name}.pdf")
     plt.close(fig)
 
 
@@ -188,7 +357,16 @@ def main():
     (OUT / "compare.json").write_text(json.dumps(s, indent=1))
     figure_alpha(OUT)
     figure_durations(OUT)
-    figure_memory_group_wind(OUT)
+    figure_clock(OUT)
+    figure_memory(OUT)
+    figure_wind(OUT)
+    figure_model(OUT)
+    figure_group(OUT)
+    for rel in COPIES:  # figures made by the other scripts of the folder, copied for the reports
+        if (HERE / rel).exists():
+            shutil.copy(HERE / rel, REPORT / Path(rel).name)
+        else:
+            print("missing", rel)
     for pop, e in s["populations"].items():
         print(pop, e["flights"], "H", round(e["H_flight"]["value"], 3), {p: round(m["value"]) for p, m in e.get("median_s", {}).items()})
     print(OUT)

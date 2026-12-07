@@ -1,0 +1,185 @@
+\documentclass[10pt,a4paper]{article}
+\input{preamble}
+% Synthetic version of lowland_motion.tex: about a third of its text; same sections, questions and take homes;
+% only the figures the take homes rest on. Every change to the report goes here too.
+
+\title{\textbf{Motion of lowland flights --- synthetic version}\\[1mm]\large Route, clock and wind over plains, hills and the coast}
+\author{Authors}
+\date{\today}
+
+\renewcommand{\topfraction}{0.85}\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.75}
+\begin{document}
+\maketitle
+
+\paragraph{The answer in bullets.}
+\begin{itemize}
+\item Plain and hill flights are \textbf{nearly straight at every lag}; regions alike.
+\item The clock is nearly steady everywhere: the difference with the mountains is \textbf{the route}.
+\item The heading memory of the route decays \textbf{slowly, with no length scale}: no random walk within the flights. Long flights are the straight ones (selection).
+\item The heading is set by \textbf{the wind}: from 3~m/s lowland glides point downwind, mountain glides much less.
+\item The \textbf{model} works if its memory keeps the slow tail; a \textbf{group} changes little; \textbf{coast} flights soar back and forth.
+\end{itemize}
+
+{\small\tableofcontents}
+
+\section{Introduction and tools}\label{sec:intro}
+
+\Q{Does a flight over the plain, the hills or the coast move like a mountain flight, and do lowland regions differ?}
+\begin{itemize}
+\item In the mountains~\cite{mountain} the route bends like the ridges; over the plain there are none. The flight is a \emph{route} flown with a \emph{clock}:
+\begin{equation}\label{eq:subord}
+X(t)=R\big(S(t)\big)+\text{motion inside the slow phases}.
+\end{equation}
+$R(s)$: the point reached after a length $s$ along the path, each \emph{slow phase} (searching for a thermal and climbing in it) replaced by a straight line; $S(t)$: the length reached at time $t$. Glides are the \emph{fast phases}.
+\item \emph{Plain}: \lwRouteShare{} of the route over ground below \lwPlainMaxM~m (\lwFlightsPlain{} flights); \emph{hill}: in [\lwPlainMaxM, \lwHillMaxM)~m (\lwFlightsHill); \emph{coast}: near the sea (\lwFlightsCoast). \emph{Lowland} = plain + hill; compared with the Alps and the Pyrenees.
+\item Phases from a hidden Markov model~\cite{vilpellet}; not on the coast, which enters only as whole flights. Bands: 90\% bootstrap over pilots and blocks (nearby takeoffs, one day).
+\item \textbf{Local exponent} of the mean squared displacement $\MSD(\tau)$ over a lag $\tau$:
+\begin{equation}\label{eq:alpha}
+\alpha^*(\tau)=\tfrac12\,\frac{d\log\MSD}{d\log\tau}.
+\end{equation}
+Heading kept: 1 (straight); forgotten: $\tfrac12$ (random walk). $H$: one slope of $\log\MSD$ against $\log\tau$, fitted from 60~s to the longest lag.
+\item \textbf{Heading memory} of the route, with $\theta(s)$ its heading at length $s$ and $u$ a lag in length, averaged over all points of all routes:
+\begin{equation}\label{eq:C}
+C(u)=\big\langle\cos[\theta(s+u)-\theta(s)]\big\rangle,\qquad M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
+\end{equation}
+$C=1$ straight, 0 forgotten; $M_R$, the mean squared displacement of the route, sums the cosines of all pairs of headings: aligned pairs give $M_R\approx s^2$, forgotten ones only $\propto s$.
+\end{itemize}
+
+\section{Part I --- The motion of the flights}\label{sec:flights}
+
+\subsection{How straight is a lowland flight?}\label{sec:straight}
+
+\Q{Does a lowland flight lose its heading as a mountain flight does?}
+\begin{itemize}
+\item Plain: $\alpha^*$ between 0.9 and 1 at every lag. Mountain flights fall from a few minutes on (Fig.~\ref{fig:alpha}a).
+\item Plain regions: $H$ from \lwHRegionPlainMin{} to \lwHRegionPlainMax{} (c).
+\item Coast: $\alpha^*$ down to \lwCoastAlphaMin: soaring back and forth along a cliff, the distance stops growing.
+\end{itemize}
+
+\begin{figure}[!htb]
+\fw[1.0]{compare_alpha.pdf}
+\caption{$\alpha^*(\tau)$ of the flight (a) and of the route (b) by population, and of the flight by region (c; the curves overlap, which is the result); in brackets $H$. Plain light green, hill dark green, coast sand, Alps light grey, Pyrenees dark grey. Grey lines at 1 and $\tfrac12$. Bands: 90\%.}
+\label{fig:alpha}
+\end{figure}
+
+\begin{takehome}\Th Plain and hill flights are \textbf{nearly straight at every lag} ($H=\lwHFlightPlain$ and \lwHFlightHill, against \lwHFlightAlps{} in the Alps), and the lowland regions are alike. Coast flights soar \textbf{back and forth} along a cliff.\end{takehome}
+
+\subsection{Can route and clock still be studied apart?}\label{sec:split}
+
+\Q{Does the motion still split into a route and a clock, and which of the two keeps the flights straight?}
+\begin{itemize}
+\item If the route does not depend on the clock, the exponents multiply~\cite{mountain}:
+\begin{equation}\label{eq:product}
+\alpha^*_{\rm route+clock}\approx\alpha^*_{\rm route}\,\alpha^*_{\rm clock}.
+\end{equation}
+The clock sets how much route is flown, the route how far it goes.
+\item Plain: error below \lwProdErrPlain{} at every lag.
+\item The clock is nearly steady (its $\alpha^*$ near 1): $\alpha^*_{\rm clock}\ge\lwClockMinPlain$ (plain), \lwClockMinAlps{} (Alps). Only the route factor differs.
+\end{itemize}
+
+\begin{takehome}\Th Route and clock \textbf{multiply} as in the mountains. The clock is nearly steady in both: lowland flights are straight because \textbf{their routes are straight}.\end{takehome}
+
+\subsection{What is the clock made of?}\label{sec:clock}
+
+\Q{Are the phases of the clock the same as in the mountains, and do their durations have light tails?}
+\begin{itemize}
+\item Heavy tails ($P(>x)\propto x^{-\mu}$, $\mu\le2$) would keep the clock from a mean speed (a L\'evy walk). None found: plain glides \lwLawGlidePlain, searches \lwLawSearchPlain.
+\end{itemize}
+
+\begin{takehome}\Th The lowland clock has the \textbf{same fast and slow phases with light tails}: no L\'evy walk. Climbs are longer (median \lwMedClimbPlain{} against \lwMedClimbAlps~s, Alps): this slows the pilot, it does not bend the motion.\end{takehome}
+
+\subsection{How long does a lowland route keep its heading?}\label{sec:memory}
+
+\Q{Does the lowland route have a memory length, as the mountain route has, or does it keep its heading for the whole flight?}
+\begin{itemize}
+\item Mountains: $C\propto e^{-u/\ell}$, with a memory length $\ell$ of \lwEllMinAlps--\lwEllMaxAlps~km (Alps). Plain: $C$ of all routes together is \lwCPooledPlainTwenty{} at 20~km and then rises.
+\item \textbf{Classes of fixed length}: at large $u$ only long routes are left, so the sample changes with $u$. We sort the routes by length $L$ and measure $C(u)$ in each class only up to its shortest route.
+\item The \textbf{level grows with $L$} everywhere (b): plain \lwCTenShortPlain{} to \lwCTenLongPlain, Alps \lwCTenShortAlps{} to \lwCTenLongAlps. Long flights are the straight ones: selection, not memory.
+\item Within a class the plain $C$ decays \textbf{slowly, with no length scale} (c): $C\propto u^{-\beta}$, $\beta=\lwBetaMinPlain$--\lwBetaMaxPlain{} (Alps \lwBetaMinAlps--\lwBetaMaxAlps). An exponential also fits, but its $\ell$ grows with the class. The band of $\beta$ excludes 0: $C$ does decay.
+\item For $\beta<1$, $M_R=2c\int_0^s(s-u)u^{-\beta}du\propto s^{2-\beta}$, so
+\begin{equation}\label{eq:asym}
+\alpha^*_{\rm route}=1-\frac{\beta}{2}\approx\lwAsymPlain\quad\text{(plain)}:
+\end{equation}
+no random walk within the flights. We say nothing beyond the longest flights.
+\end{itemize}
+
+\begin{figure}[!htb]
+\fw[1.0]{compare_memory.pdf}
+\caption{Direction memory of the routes in classes of fixed length $L$. (a) $C(u)$ on routes of 40--80~km. (b) $C$ at 10~km against the class of $L$. (c) Exponent $\beta$ of $C\propto u^{-\beta}$ in each class. Bands and bars: 90\%.}
+\label{fig:memory}
+\end{figure}
+
+\begin{takehome}\Th Over the plain the route keeps its heading for the whole flight ($C=\lwCPlainTen$ at 10~km, Alps \lwCAlpsTen). The memory decays \textbf{slowly, with no length scale}, so $\alpha^*\to1-\beta/2$, not $\tfrac12$. \textbf{Long flights are the straight ones}, everywhere.\end{takehome}
+
+\section{Part II --- Routes and wind}\label{sec:wind}
+
+\Q{Do lowland pilots fly downwind, and more than mountain pilots at the same wind?}
+\begin{itemize}
+\item Wind $W$: the drift of the circles in the climbs (a glide estimate agrees within \lwAgreeAnglePlain$^\circ$).
+\item In each 60-min window, the glides minus the drift ($W$ times their duration) give the path flown \textbf{through the air}, by choice. Its alignment,
+\begin{equation}\label{eq:align}
+a=\cos\big(\theta_{\rm air}-\theta_W\big),
+\end{equation}
+with $\theta_{\rm air}$ the direction of that air path and $\theta_W$ the direction the wind blows to: 1 downwind, 0 across. The ground track would hold the drift of the climbs, downwind by construction.
+\item Below 2~m/s no one points downwind; from 3~m/s lowland glides do, Alps glides hardly (Fig.~\ref{fig:wind}a). Equal wind matters: the Alps have lighter winds (b).
+\end{itemize}
+
+\begin{figure}[!htb]
+\fw[0.85]{compare_wind.pdf}
+\caption{(a) Mean alignment $a$ of the air path of the glides against the wind speed; dotted, in each population's colour: null (wind of another day, same speed). (b) Lowland minus mountain at equal wind. Bars: 90\% over pilots.}
+\label{fig:wind}
+\end{figure}
+
+\begin{takehome}\Th From 3~m/s on, \textbf{lowland pilots glide downwind} through the air ($a=\lwWindPlainFourSix$ at 4--6~m/s in the plain), \textbf{mountain pilots much less} (Alps \lwWindAlpsFourSix; difference $+\lwWindDiffFourSix$ at equal wind). The wind does what the crests do in the mountains.\end{takehome}
+
+\section{Part III --- Preliminary work}\label{sec:prelim}
+
+\subsection{Does the intermittent correlated walk still work?}\label{sec:model}
+
+\Q{Does a path with the measured direction memory, flown with the real clocks, give $\alpha^*$ of the lowland flights?}
+\begin{itemize}
+\item A walk with the measured $C(u)$, flown with the real clocks~\cite{mountain}; nothing fitted:
+\begin{equation}\label{eq:msdx}
+\mathrm{MSD}_X(\tau)=\mathbb{E}\big[M_R(\Delta S(\tau))\big],
+\end{equation}
+$X$ the position, $\Delta S(\tau)$ the advance of the clock over $\tau$, $\mathbb{E}$ the mean over the real clocks, shuffled so that they are independent of the route.
+\item $C$ is measured to about 20~km, a 3~h plain route covers 80~km: the tail of $C$ matters (Fig.~\ref{fig:model}).
+\end{itemize}
+
+\begin{figure}[!htb]
+\fw[0.85]{compare_model.pdf}
+\caption{$\alpha^*$ of route + clock (data, band) and of the model with a power-law (solid) or exponential (dashed) tail of $C$, plain (a) and hills (b).}
+\label{fig:model}
+\end{figure}
+
+\begin{takehome}\Th The \textbf{intermittent correlated walk} gives $\alpha^*$ of the lowland flights within \lwModelErrPowerPlain{} (plain) and \lwModelErrPowerHill{} (hills), \textbf{if $C$ keeps the slow tail}; with an exponential tail it fails within the flights.\end{takehome}
+
+\subsection{What does a group change over the plain?}\label{sec:group}
+
+\Q{Does a group make lowland routes straighter, as it does in the mountains?}
+\begin{itemize}
+\item Flights that meet a group, in their time with it (G) and alone (A); S: flights never in a group~\cite{mountain}. $\alpha^*_{\rm G}-\alpha^*_{\rm A}$ is the effect of the group (same pilots and days); plain and hill only (Fig.~\ref{fig:group}a).
+\item Plain routes alone already have $C=\lwGroupCAPlainTen$ at 10~km (b): little room, since $\alpha^*\le1$.
+\end{itemize}
+
+\begin{figure}[!htb]
+\fw[0.85]{compare_group.pdf}
+\caption{(a) $\alpha^*_{\rm G}-\alpha^*_{\rm A}$ by population. (b) $C$ at 10~km of the routes of flights never in a group (S, circle), alone (A, triangle) and in a group (G, square). Bands and bars: 90\%.}
+\label{fig:group}
+\end{figure}
+
+\begin{takehome}\Th A group \textbf{changes little over the plain} (gap at most \lwGapPeakPlain, Alps \lwGapPeakAlps): the routes are already nearly straight.\end{takehome}
+
+\section{What worked and what did not}\label{sec:discussion}
+\begin{itemize}
+\item \textbf{Worked}: straight lowland flights; route and clock apart; light tails; slow memory with no length scale; downwind glides.
+\item \textbf{Partly}: the model (no limit beyond the flights); the group (gap too small to split).
+\item \textbf{Open}: does $C$ grow with the wind of the day; how much of the straightness of long flights is the day, not the pilot; whether declared tasks shape the routes. Definitions and checks: full report.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{mountain} Motion of mountain flights: route, clock and crests in the Alps and the Pyrenees, xc-lab note (2026).
+\bibitem{vilpellet} J.\ Vilpellet, A.\ Darmon and M.\ Benzaquen, From random walks to thermal rides: universal anomalous transport in soaring flights, arXiv:2601.01293 (2026).
+\end{thebibliography}
+
+\end{document}
