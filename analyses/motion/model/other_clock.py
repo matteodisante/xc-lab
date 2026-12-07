@@ -56,3 +56,15 @@ def other_clock_route(route, clock, speeds):
     u = np.arange(len(clock)) * (len(donor) - 1) / (len(clock) - 1)
     s = clock[-1] * np.interp(u, np.arange(len(donor)), donor) / donor[-1]
     return np.column_stack([np.interp(s, clock, route[:, k]) for k in (0, 1)])
+
+
+def roll_offset(seed, flight_id, piece, n):
+    """The shift of the clock of one piece, an integer drawn uniformly in [0, n) from (seed, flight, piece): the same whatever the order
+    of the chunks, so a resumed run draws what a complete one would."""
+    return int(np.random.default_rng([seed, int(flight_id), int(piece)]).integers(n))
+
+
+def rolled_clock(clock, offset):
+    """The clock whose 1 s speeds are those of `clock` rolled circularly by `offset` seconds: the same speeds and the same length,
+    the alignment with the route lost. (N,) from 0."""
+    return np.r_[0.0, np.cumsum(np.roll(np.diff(clock), offset))]

@@ -19,7 +19,39 @@ SHARE_AT = (60, 1000, 5080, 11450)  # s; why: the lags where the model leaves th
 NAME = {"flight": "Flight", "route_clock": "RouteClock", "other_clock": "Other", "model": "Model"}
 STRETCH = (("Lo", "5"), ("Hi", "95"))  # the quantiles of the stretch T' / T of the donors that the note quotes
 pct = lambda x: signed(100 * x, 0) + "\\%"
+pct1 = lambda x: num(100 * x, 1) + "\\%"
+pct2 = lambda x: num(100 * x, 2) + "\\%"
 diff3 = lambda x: signed(x, 3)
+
+
+def rolled_macros(d, q, lags):
+    """The macros of the route + own clock rolled (rolled_clock.json `q`, the decomposition `d`), in %, one decimal (two for the clock):
+    the gap (rolled - own) / own at the lag where the factorization with the real clock is worst; the largest gap of the factorization with
+    the rolled clock and its lag; the largest gap of the rolled and the own curve up to 300 s; the largest change of alpha*_clock by the roll."""
+    m, cl = {}, d["clock"]
+    rel = np.array(cl["product_minus_route_clock"]["value"]) / np.array(cl["route_clock"]["value"])
+    j = int(np.argmax(np.abs(rel)))  # the lag of dcProductRelErrMaxLag
+    est(m, "RollGapPeak", *at(q["rolled_gap"], j), pct1)
+    # the roll is faithful while it keeps alpha*_clock within ROLL_CLOCK_TOL; near the piece length the circular cut changes the clock
+    n = rolled_valid(q)
+    prod = q["product_rolled"]
+    k = int(np.argmax(np.abs(prod["value"][:n])))
+    sign = np.sign(prod["value"][k])  # a magnitude: its band is flipped with it
+    est(m, "RollProductMax", abs(prod["value"][k]), sorted(sign * b for b in (prod["band"][0][k], prod["band"][1][k])), pct1)
+    m["RollProductMaxLag"] = count(lags[k])
+    m["RollValidLag"] = count(lags[n - 1])
+    m["RollShortMax"] = pct1(np.max(np.abs(np.array(q["rolled_gap"]["value"])[np.array(lags) <= 300])))
+    m["RollClockDiffMax"] = pct2(np.max(np.abs(q["clock_gap"]["value"][:n])))
+    return m
+
+
+ROLL_CLOCK_TOL = 0.01
+
+
+def rolled_valid(q):
+    """The number of leading lags where the rolled clock keeps alpha*_clock within ROLL_CLOCK_TOL of the own clock."""
+    bad = np.flatnonzero(np.abs(np.array(q["clock_gap"]["value"])) > ROLL_CLOCK_TOL)
+    return int(bad[0]) if bad.size else len(q["clock_gap"]["value"])
 
 
 def macros(r):
@@ -66,6 +98,8 @@ def macros(r):
     est(m, "DevFourModel", z["dev"]["value"][i4], (z["dev"]["band"][0][i4], z["dev"]["band"][1][i4]), signed)
     m["ZetaFourModel"], m["HObjectModel"] = num(z["zeta"]["value"][i4]), num(z["H_object"]["value"][0])
     est(m, "DevFourDiff", o["dev_diff"]["value"][i4], (o["dev_diff"]["band"][0][i4], o["dev_diff"]["band"][1][i4]), signed)
+    if r["rolled"] is not None:
+        m.update(rolled_macros(d, r["rolled"], lags))
     return m
 
 

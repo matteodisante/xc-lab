@@ -23,6 +23,7 @@ from analyses.motion.decomposition.aggregate import width_collapse
 
 HERE = Path(__file__).parent
 FIGURES = HERE.parent / "story" / "figures"
+ROLLED = HERE.parent / "model" / "out" / "full" / "rolled_clock.json"  # route + own clock rolled (model/aggregate_rolled.py), the second curve of the inset of (c)
 OBJ = {"flight": ("#000000", "flight"), "route_clock": ("#0072B2", "route + clock"), "route": ("#E69F00", "route"),
        "clock": ("#009E73", "clock"), "stasis_jump": ("#CC79A7", "stasis + jump")}
 MAIN = ("flight", "route_clock", "route", "clock")
@@ -85,7 +86,14 @@ def alpha_figure(r, path):
     rel = 100 * np.array(c["product_minus_route_clock"]["value"]) / np.array(c["route_clock"]["value"])
     small = plt.rcParams["font.size"] - 2
     ins = left.inset_axes([0.50, 0.17, 0.42, 0.25])
-    ins.plot(lags, rel, color="#000000", lw=1.0)
+    ins.plot(lags, rel, color="#000000", lw=1.0, label="own clock")
+    rolled = ROLLED.exists() and json.loads(ROLLED.read_text())  # model/aggregate_rolled.py: the same with the clock rolled
+    if rolled and rolled["lags"] == lags.tolist() and rolled["counts"]["pieces"] == r["counts"]["pieces"]:
+        ins.plot(lags, 100 * np.array(rolled["product_rolled"]["value"]), color="#777777", lw=1.0, ls="--", label="own clock, shifted")
+        both = np.r_[rel, 100 * np.array(rolled["product_rolled"]["value"])]
+        low = both.min() - 0.2
+        ins.set_ylim(low, low + (both.max() - low) / 0.5)  # the upper half is the room of the legend
+        ins.legend(frameon=False, fontsize=small - 1, loc="upper left", handlelength=1.5, borderaxespad=0.2, labelspacing=0.2)
     ins.axhline(0.0, color=fs.GUIDE, lw=0.6)
     ins.set_xscale("log")
     ins.set_xlim(lags[0], lags[-1])

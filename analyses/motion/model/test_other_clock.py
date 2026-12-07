@@ -46,3 +46,26 @@ def test_classes_within_keep_populations_apart():
     assert not set(cls[group == "coast"]) & set(cls[group == "plain"])  # a class belongs to one population
     donor = oc.draw_donors(cls, rng)
     assert (group[donor] == group).all() and (donor != np.arange(len(T))).all()
+
+
+def test_roll_keeps_the_speeds_and_the_length_and_is_deterministic():
+    o = piece(np.random.default_rng(4), 500)
+    clock, n = o["clock"], len(o["clock"]) - 1
+    k = oc.roll_offset(7, 123, 4, n)
+    assert 0 <= k < n and k == oc.roll_offset(7, 123, 4, n)
+    assert any(oc.roll_offset(s, 123, 4, n) != k for s in range(8, 18))  # the seed matters
+    assert len({oc.roll_offset(7, 1, j, n) for j in range(50)}) > 25  # one draw per piece, spread over [0, T)
+    rolled = oc.rolled_clock(clock, 137)
+    assert len(rolled) == len(clock) and rolled[0] == 0.0
+    assert np.isclose(rolled[-1], clock[-1])  # the same length
+    assert np.allclose(np.sort(np.diff(rolled)), np.sort(np.diff(clock)))  # the same multiset of speeds
+    assert not np.allclose(rolled, clock)  # differs from the identity
+    assert np.allclose(oc.rolled_clock(clock, 0), clock) and np.allclose(oc.rolled_clock(clock, n), clock)
+
+
+def test_rolled_route_keeps_ends_and_length_bound():
+    o = piece(np.random.default_rng(5), 500)
+    rolled = oc.rolled_clock(o["clock"], 200)
+    x = oc.other_clock_route(o["route_clock"], o["clock"], np.diff(rolled))
+    assert np.allclose(x[0], o["route_clock"][0]) and np.allclose(x[-1], o["route_clock"][-1])
+    assert np.hypot(*np.diff(x, axis=0).T).sum() <= o["clock"][-1] + 1e-6

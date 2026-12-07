@@ -44,6 +44,9 @@ def load():
     sim, semi = a["sim"]["alpha"], a["semi"]["variants"]["positive"]["forms"]["exp"]["alpha"]
     model = {"value": sim["value"][:n], "band": [sim["band"][0][:n], sim["band"][1][:n]]}
     alpha = {"flight": d["chain"]["alpha"]["flight"], "route_clock": d["chain"]["alpha"]["route_clock"], "other_clock": o["alpha"]["other_clock"], "model": model}
-    return {"lags": lags, "alpha": alpha, "share": {k: share(model, alpha[k]) for k in ("flight", "route_clock")},
+    rolled = OUT / "rolled_clock.json"  # aggregate_rolled.py; the macros of the rolled clock are written when it exists
+    if rolled.exists():
+        assert read(rolled)["lags"] == lags, "the lags of the rolled clock differ"
+    return {"lags": lags, "alpha": alpha, "rolled": read(rolled) if rolled.exists() else None, "share": {k: share(model, alpha[k]) for k in ("flight", "route_clock")},
             "semi_gap": float(np.abs(np.array(sim["value"][:n]) - np.array(semi["value"][:n])).max()), "d": d, "o": o, "a": a,
             "z": read(OUT / "synthetic_zeta.json")}

@@ -116,6 +116,7 @@ Run from the root, in this order, through `common/memguard.sh <GB>`:
 | `model/asymptotic.py --part semi`, `--part sim`, `--part plot` (1.5) | $\alpha^*$ far beyond the flights from $C(u)$ and the real clocks: formula, Gaussian simulation, figure | `model/out/full/asymptotic.json`, `story/figures/memory_asymptotic.pdf` |
 | `model/run_other.py --stage pool`, then `--stage sums` (3; `--workers 4`) | route + other clock of each piece | `SSD_DISANTE/xc-lab/motion/model/refit_declared_dt5_mask90_glide1_otherclock_c4_min100/` |
 | `model/aggregate_other.py` (1.5) | route + other clock against route + clock | `model/out/full/other_clock.json` |
+| `model/run_rolled.py --workers 6` (4), then `model/aggregate_rolled.py` (1.5) | route + own clock rolled (clock speeds shifted circularly): the factorization $\alpha^*_\mathrm{route+clock}\approx\alpha^*_\mathrm{route}\alpha^*_\mathrm{clock}$ without the alignment of route and clock | `SSD_DATA/xc-lab/motion/model/refit_declared_dt5_mask90_glide1_rolledclock_seed20261207/`, `model/out/full/rolled_clock.json` |
 | `model/synthetic_zeta.py` (3) | $\zeta(q)$ of the model, after `asymptotic.py` | `model/out/full/synthetic_zeta.json` |
 | `model/model_figures.py`, `model/model_macros.py`, `model/macros.py` | figures and macros of the two sections | `story/figures/model_{alpha,zeta}.pdf`, `story/generated/{model,memory}_macros.tex` |
 

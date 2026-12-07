@@ -62,25 +62,29 @@ Local, because what lowers $\alpha^*$ changes with the scale: the motion inside 
 \quad\Longrightarrow\quad
 \alpha^*_{\rm route+clock}\approx\alpha^*_{\rm route}\,\alpha^*_{\rm clock}.
 \end{equation}
-\item \textbf{When it is exact.} With $\varepsilon=\Delta S/s_c-1$ and $a=\alpha^*_{\rm route}$, the relative error of the approximation is about $-2a(1-a)\,\mathbb{E}_S[\varepsilon^2]$: zero for a clock with no randomness or a straight route ($a=1$). Here it stays small: at short lags the route is nearly straight, at long lags the clock is nearly steady ($\alpha^*_{\rm clock}\ge\dcSmallhMin$, flatness down to \dcFlatLongEndClock, Fig.~\ref{fig:shape}).
-\item \textbf{Seen} (Fig.~\ref{fig:alpha}c, inset): on the real flights, where (i) and (ii) are not imposed, Eq.~\eqref{eq:product} holds within \dcProductRelErrMax{} (at \dcProductRelErrMaxLag~s); flying each route with the clock of another piece moves $\alpha^*$ by at most \moMaxDiff{} (Sec.~\ref{sec:model}). So route and clock are independent as far as the MSD can see, which is not a proof of full independence.
+\item \textbf{When it is exact.} With $\varepsilon=\Delta S/s_c-1$ and $a=\alpha^*_{\rm route}$, the relative error of the approximation is about $-2a(1-a)\,\mathbb{E}_S[\varepsilon^2]$: zero for a clock with no randomness or a straight route ($a=1$). Here it stays below 1\% in $\alpha^*$, because one of the two factors is small at every lag:
+\begin{enumerate}
+\item at short lags the route is nearly straight ($a\approx1$), so the large spread of the clock does not matter;
+\item at long lags the clock is nearly steady ($\alpha^*_{\rm clock}\ge\dcSmallhMin$, flatness down to \dcFlatLongEndClock, Fig.~\ref{fig:shape}), so $\mathbb{E}_S[\varepsilon^2]\to0$ while the route bends.
+\end{enumerate}
+\item \textbf{Seen} (Fig.~\ref{fig:alpha}c, inset): on the real flights, where (i) and (ii) are not imposed, Eq.~\eqref{eq:product} holds within \dcProductRelErrMax{} (at \dcProductRelErrMaxLag~s). This bump is not the approximation but a link between each route and its own clock. Shift each piece's clock along it by a random offset: the clock keeps its statistics, its slow phases no longer sit on the chords, and the factorization holds within \moRollProductMax{} up to \moRollValidLag~s (inset, grey). The gap between own and shifted clock, \moRollGapPeak{} at \dcProductRelErrMaxLag~s, is the bump. By construction the own clock is slow exactly on the chords, the straight stretches of the route: the likely cause. So route and clock are independent within about 2\% in $\alpha^*$, and only as far as the MSD can see.
 \item \textbf{Split of $\alpha^*$.} $-\ln\alpha^*$ (0 for a straight motion) splits exactly into the \emph{topology} of the route, the \emph{intermittency} of the clock and two terms that close the identity:
 \begin{equation}\label{eq:split}
 -\ln\alpha^*_{\rm flight}=\underbrace{-\ln\alpha^*_{\rm route}}_{\text{topology}}+\underbrace{-\ln\alpha^*_{\rm clock}}_{\text{intermittency}}
 +\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*_{\rm flight}}}_{\text{inside slow phases}}+\underbrace{\ln\tfrac{\alpha^*_{\rm route}\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\text{factorization error}},
 \end{equation}
-the motion within the slow phases, which route + clock replaces by the chord, and the error of Eq.~\eqref{eq:product}.
+the motion within the slow phases, which route + clock replaces by the chord, and the error of Eq.~\eqref{eq:product}, here mostly the link of the route with its own clock.
 \item \textbf{Seen} (Fig.~\ref{fig:alpha}b, each term over $-\ln\alpha^*_{\rm flight}$): inside slow phases below 50~s; topology + intermittency from 50 to 600~s; topology alone beyond 10~min. The factorization error stays small.
 \item \textbf{Means}: beyond ten minutes, how far a pilot gets is set by the path, not by how long the slow phases last.
 \end{itemize}}
 
 \begin{figure}[!htb]
 \begin{center}\adjustbox{max width=\linewidth,max totalheight=0.92\textheight}{\includegraphics{decomposition_alpha.pdf}}\end{center}
-\caption{\changed{(a) $\alpha^*$ against the lag $\tau$. (b) Each term of Eq.~\eqref{eq:split} divided by $-\ln\alpha^*_{\rm flight}$; the four sum to 1. (c) Factorization, Eq.~\eqref{eq:product}: $\alpha^*_{\rm route+clock}$ against $\alpha^*_{\rm route}\alpha^*_{\rm clock}$; inset: relative error $(\alpha^*_{\rm route}\alpha^*_{\rm clock}-\alpha^*_{\rm route+clock})/\alpha^*_{\rm route+clock}$.} (d) Error of route and route + clock against the flight. Bands: 90\%.}
+\caption{\changed{(a) $\alpha^*$ against the lag $\tau$. (b) Each term of Eq.~\eqref{eq:split} divided by $-\ln\alpha^*_{\rm flight}$; the four sum to 1. (c) Factorization, Eq.~\eqref{eq:product}: $\alpha^*_{\rm route+clock}$ against $\alpha^*_{\rm route}\alpha^*_{\rm clock}$; inset: relative error $(\alpha^*_{\rm route}\alpha^*_{\rm clock}-\alpha^*_{\rm route+clock})/\alpha^*_{\rm route+clock}$ with the own clock (black) and with the own clock shifted along the piece (grey), up to \moRollValidLag~s.} (d) Error of route and route + clock against the flight. Bands: 90\%.}
 \label{fig:alpha}
 \end{figure}
 
-\begin{takehome}\Th \changed{As far as $\alpha^*$ can see, route and clock are \textbf{independent processes}: $\alpha^*_{\rm route+clock}=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}$ within \dcProductRelErrMax, and another piece's clock moves $\alpha^*$ by at most \moMaxDiff. So each can be studied on its own, and their shares add in $-\ln\alpha^*$: the topology lowers $\alpha^*$ at every lag, the intermittency only in the minutes.}\end{takehome}
+\begin{takehome}\Th \changed{Route and clock are \textbf{almost independent processes}: $\alpha^*_{\rm route+clock}=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}$ within \dcProductRelErrMax, and the rest is the link of each route with its own clock (slow on the chords); with the clock shifted along the piece the factorization holds within \moRollProductMax. So each can be studied on its own, and their shares add in $-\ln\alpha^*$: the topology lowers $\alpha^*$ at every lag, the intermittency only in the minutes.}\end{takehome}
 
 \subsection{Is the flight self-similar, and does it keep one shape?}\label{sec:q2}
 
@@ -193,7 +197,7 @@ M_R(s)=2\int_0^s(s-u)\,C(u)\,du .
 \begin{itemize}
 \item Idea: a walker who keeps the heading for a while and slowly forgets it ($C$ of the routes), and who \changed{alternates fast and slow phases} (the real clocks, in random order). If it works, nothing else is needed.
 \item Prediction, with $\Delta S(\tau)$ the advance of the clock over a lag: $\mathrm{MSD}_X(\tau)=E\big[M_R(\Delta S(\tau))\big]$. Ingredients measured on the same flights; nothing tuned to $\alpha^*$.
-\item Independence holds: another piece's clock moves $\alpha^*$ by at most \moMaxDiff. \textbf{Seen} (Fig.~\ref{fig:model}): error within 5\% from 1~min to about 3~h (\moErrFlightThousand{} at 1\,000~s), then up to \moErrFlightMax{} at \moErrFlightMaxLag~s.
+\item Independence holds within about 2\% (Sec.~\ref{sec:q1}): another piece's clock moves $\alpha^*$ by at most \moMaxDiff, \changed{the largest moves below 5~min, where the donor clocks, matched on duration only, are less steady than the pieces' own}. \textbf{Seen} (Fig.~\ref{fig:model}): error within 5\% from 1~min to about 3~h (\moErrFlightThousand{} at 1\,000~s), then up to \moErrFlightMax{} at \moErrFlightMaxLag~s.
 \item \textbf{Means}: up to 3~h the motion needs only how long a route keeps its heading and how glides and \changed{slow phases} alternate.
 \end{itemize}
 
