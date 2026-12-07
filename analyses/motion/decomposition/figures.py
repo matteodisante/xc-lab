@@ -55,8 +55,8 @@ def alpha_figure(r, path):
     -ln alpha*_flight; (c) the product alpha*_route alpha*_clock against alpha*_route+clock; (d) the errors of route and
     route + clock as a share of the flight's alpha*."""
     lags = np.array(r["chain"]["lags"])
-    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 7.6))
-    gs = fig.add_gridspec(3, 2, height_ratios=[1.25, 1, 1], hspace=0.55, wspace=0.35)
+    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 9.0))  # taller: room for the inset of (c)
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.2, 1, 1.5], hspace=0.55, wspace=0.35)
     top, middle = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, :])
     left, right = fig.add_subplot(gs[2, 0]), fig.add_subplot(gs[2, 1])
     w = r["window"]
@@ -77,10 +77,20 @@ def alpha_figure(r, path):
     at_guide(left, 0.5)
     curve(left, lags, c["route_clock"], OBJ["route_clock"][0], "route + clock")
     curve(left, lags, c["product"], "#000000", r"$\alpha^*_\mathrm{route}\,\alpha^*_\mathrm{clock}$", ls="--", lw=1.0)
-    left.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.25, 1.03), xlabel=AXIS_TAU)
+    left.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.0, 1.03), xlabel=AXIS_TAU)  # room below the curves for the inset
     lag_axis(left, lags)
-    left.legend(frameon=False, loc="lower left")
+    left.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 0.45))  # above the inset
     fs.letter(left, "c")
+    # inset: relative error of the factorization, (product - route + clock) / route + clock
+    rel = 100 * np.array(c["product_minus_route_clock"]["value"]) / np.array(c["route_clock"]["value"])
+    small = plt.rcParams["font.size"] - 2
+    ins = left.inset_axes([0.50, 0.17, 0.42, 0.25])
+    ins.plot(lags, rel, color="#000000", lw=1.0)
+    ins.axhline(0.0, color=fs.GUIDE, lw=0.6)
+    ins.set_xscale("log")
+    ins.set_xlim(lags[0], lags[-1])
+    ins.tick_params(labelsize=small, length=2, pad=1)
+    ins.set_title("relative error (%)", fontsize=small, pad=2)
 
     for k in ("route", "route_clock"):
         e = r["error"][k]
@@ -88,20 +98,18 @@ def alpha_figure(r, path):
         curve(right, lags, {"value": 100 * np.array(e["value"]), "band": 100 * np.array(e["band"])}, color, label)
     right.plot(lags, 100 * np.array(r["error"]["clock_term"]["value"]), color=OBJ["clock"][0], lw=1.0, ls="--",
                label=r"clock term of $\varepsilon_\mathrm{route}$")
-    rel = 100 * np.array(c["product_minus_route_clock"]["value"]) / np.array(c["route_clock"]["value"])  # the error of the product rule
-    right.plot(lags, rel, color="#000000", lw=1.0, ls=":", label=r"product against route + clock")
     at_guide(right, 0.0)
     right.set(ylabel=r"$\varepsilon(\tau)$ (%)", xlabel=AXIS_TAU, ylim=(-4.5, None))
     lag_axis(right, lags)
     right.legend(frameon=False, loc="lower left")
     fs.letter(right, "d")
 
-    for k, color, label, ls in (("topology_share", OBJ["route"][0], "turns", "-"), ("dynamics_share", OBJ["clock"][0], "fast and slow phases", "-"),
-                                ("gap_share", "#000000", "rest", "--"), ("breaks_share", BREAKS, "breaks", "-")):
+    for k, color, label, ls in (("topology_share", OBJ["route"][0], "topology", "-"), ("dynamics_share", OBJ["clock"][0], "intermittency", "-"),
+                                ("gap_share", "#000000", "factorization error", "--"), ("breaks_share", BREAKS, "inside slow phases", "-")):
         curve(middle, lags, r[k], color, label, ls=ls)
     at_guide(middle, 0.0)
     at_guide(middle, 1.0)
-    middle.set(ylabel="share", xlabel=AXIS_TAU, ylim=(-0.1, 1.4))
+    middle.set(ylabel=r"term / $(-\ln\alpha^*_\mathrm{flight})$", xlabel=AXIS_TAU, ylim=(-0.1, 1.4))
     lag_axis(middle, lags)
     middle.legend(frameon=False, ncol=2, loc="upper left")
     fs.letter(middle, "b")

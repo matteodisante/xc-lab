@@ -22,7 +22,7 @@ from common.laws import FIVE, logpdf, logsf
 
 HERE = Path(__file__).parent
 FIGURES = HERE.parent / "story" / "figures"
-TITLE = {"glide": "glide", "search": "search (time to find a thermal)", "climb": "climb", "break": "break"}
+TITLE = {"glide": "glide", "search": "search (time to find a thermal)", "climb": "climb", "break": "slow phase (search + climb)"}
 COLOR = {"exponential": "#E69F00", "gamma": "#56B4E9", "weibull": "#009E73", "lognormal": "#CC79A7", "lomax": "#D55E00"}
 LABEL = {"exponential": "exponential", "gamma": "gamma", "weibull": "Weibull", "lognormal": "lognormal", "lomax": "Lomax"}
 BOLD, THIN = 2.4, 0.8  # line widths of the chosen law and of the others

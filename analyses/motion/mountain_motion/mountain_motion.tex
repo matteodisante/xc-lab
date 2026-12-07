@@ -18,7 +18,7 @@ clock alternates fast and slow phases with light tails, so it is no L\'evy walk.
 with the direction memory of the routes, flown with an independent intermittent clock, reproduces $\alpha^*$ within 5\% from
 1~min to about 3~h\changed{; its ingredients are measured on the flights and none is tuned to match $\alpha^*$. Its heading memory is finite ($\ell=\meEllFit$~km), so the model tends to the random walk, $\alpha^*\to\tfrac12$; the flights do not, since their $\alpha^*$ falls below $\tfrac12$. A group
 changes both the route and the clock, but its gain in $\alpha^*$ comes from the memory of the route.} The model fails beyond 3~h, where the routes turn back at the turn points the pilots declare for scoring, which a memory of the distance alone cannot hold; legs joined at turn points are the proposed fix. It also misses the peak of the group difference.
-In short, up to about 3~h a mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines, \changed{flown fast in the glides and slowly in the breaks}.
+In short, up to about 3~h a mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines, \changed{flown in alternating fast and slow phases}.
 \end{abstract}
 
 \tableofcontents
@@ -28,19 +28,19 @@ In short, up to about 3~h a mountain flight is a path that keeps its heading for
 \Q{How is the motion of a mountain flight built, and does the terrain explain it?}
 A paraglider flies in three phases: it \emph{glides} straight between thermals, \emph{searches} for a thermal, and \emph{climbs} by circling in it, above a landscape of crests. Two things shape the
 motion. One is the path in space, with its turns. The other is the way the path is flown in time, with its \changed{fast glides and slow
-breaks}. We separate them by writing the flight as
+\changed{slow phases}}. We separate them by writing the flight as
 \begin{equation}\label{eq:subord}
-X(t)=R\big(S(t)\big)+\text{motion inside the breaks}.
+X(t)=R\big(S(t)\big)+\text{motion inside the \changed{slow phases}}.
 \end{equation}
-Here $R(s)$ is the \emph{route}: the position after a distance $s$ along the path, with every break replaced by the straight line
-between its ends (the chord). $S(t)$ is the \emph{clock}: the distance along the route reached at time $t$. A \emph{break} is
-a stretch with no glide: searches and climbs in any order. Figure~\ref{fig:motion} builds a flight from these pieces.
+Here $R(s)$ is the \emph{route}: \changed{$s$ is the length along the path from its start (Fig.~\ref{fig:motion}a), and $R(s)$ the point of the plane reached at that length,} with every \changed{slow phase} replaced by the straight line
+between its ends (the chord). $S(t)$ is the \emph{clock}: the \changed{length} along the route reached at time $t$. A \changed{\emph{slow phase}} is
+a stretch with no glide: searches and climbs in any order\changed{, grouped by us; a glide is a \emph{fast phase}. A slow phase is not a pause, since the pilot never stops: compared with a glide, it moves less far, more slowly and with no steady heading (Fig.~\ref{fig:phasemsd})}. Figure~\ref{fig:motion} builds a flight from these pieces.
 
-The route carries the turns of the path, the clock \changed{the alternation of fast glides and slow breaks}, and \changed{the last term is the real motion inside the breaks. In a break the clock moves along the chord at constant, low speed: route + clock never stops, and it matches the flight in where and when each break starts and ends.} The split is worth making because the two pieces have different causes. The route says \emph{where} the pilot goes: it is set by the terrain and by the line the pilot chooses. The clock says \emph{when}: it is set by the thermals, which force the pilot to \changed{slow down to search and climb. A break} changes when a place is reached, not which place.
+The route carries the turns of the path, the clock \changed{the alternation of fast and slow phases}, and \changed{the last term is the real motion inside the \changed{slow phases}. In a \changed{slow phase} the clock moves along the chord at constant, low speed: route + clock never stops, and it matches the flight in where and when each \changed{slow phase} starts and ends.} The split is worth making because the two pieces have different causes. The route says \emph{where} the pilot goes: it is set by the terrain and by the line the pilot chooses. The clock says \emph{when}\changed{: glides are the fast phases of the motion, searches and climbs the slow ones. The alternation} changes when a place is reached, not which place.
 
 \begin{figure}[ht]
 \centering\adjustbox{max width=\linewidth}{\input{tikz/motion}}
-\caption{How a flight is built. The route $R(s)$ (breaks as chords, purple), flown with the clock $S(t)$, gives route + clock $R(S(t))$; \changed{replacing each chord by the real motion of the break gives the flight $X(t)$: searches (erratic, ballistic and then subdiffusive~\cite{vilpellet}) and climbs (circles that drift with the wind).}}
+\caption{How a flight is built. The route $R(s)$ (\changed{slow phases} as chords, purple\changed{; $R(s)$ is the vector from the origin $O$ to the point at length $s$ along the route, so all $R(s)$ together are the curve}), flown with the clock $S(t)$, gives route + clock $R(S(t))$; \changed{replacing each chord by the real motion of the \changed{slow phase} gives the flight $X(t)$: searches (erratic, ballistic and then subdiffusive~\cite{vilpellet}) and climbs (circles that drift with the wind).}}
 \label{fig:motion}
 \end{figure}
 
@@ -55,17 +55,17 @@ and what did not.
 Alps and Pyrenees, cut into \dcPieces{} gap-free pieces on a 1~s grid. A piece is kept if at least \dcMinMask{} of its
 route lies in the mountain area (Fig.~\ref{fig:mask}, Appendix~\ref{app:mask}) and it holds a glide. Glides, searches and climbs come from our
 refit of the hidden Markov model of Vilpellet et al.~\cite{vilpellet}. Bands in the figures are 90\% intervals of a \changed{two-way bootstrap over pilots and
-blocks (a block holds the flights from takeoffs within 3~km on one day, which share weather and terrain). Resampling whole pilots and blocks, not single flights, is a precaution: if the flights of one pilot, or of one block, were alike, single flights would give bands that are too narrow (Appendix~\ref{app:msd}).}\footnote{\changed{Why pilots and blocks. A pilot may carry a small bias of their own, the same in all their flights; a block carries the weather and the terrain of its day and place. In a mean over many flights the rest of the scatter averages out, but such a shared part does not: it averages out only across pilots, or across blocks, which are far fewer than the flights. Resampling single flights would treat them as independent and give bands that are too narrow, even when the shared part is a small share of each flight. Resampling pilots and blocks, each way in turn and combined as in Cameron, Gelbach and Miller (2011), covers both. Here resampling pilots widens the bands more than resampling blocks.}}
+blocks (a block holds the flights from takeoffs within 3~km on one day, which share weather and terrain). Resampling whole pilots and blocks, not single flights, is a precaution: if the flights of one pilot, or of one block, were alike, single flights would give bands that are too narrow (Appendix~\ref{app:msd}).}\footnote{\changed{Why pilots and blocks. The flights of one pilot may share something of the pilot; the flights of one block share the weather and the terrain of that day and place. A mean over many flights averages out what changes from flight to flight, but not what they share: that averages out only over pilots, or over blocks, which are far fewer than the flights. Resampling single flights would miss this and give bands that are too narrow, so we resample pilots and blocks (Cameron, Gelbach and Miller, 2011). Here pilots widen the bands more than blocks.}}
 
-\paragraph{One exponent for everything.} For a lag $\tau$ let $\MSD(\tau)$ be the mean squared displacement of the objects of one kind
+\paragraph{One exponent for everything.} For a lag $\tau$ let $\MSD(\tau)$ be the mean squared displacement of the objects of one kind\changed{, chained over pieces of different lengths}
 (Appendix~\ref{app:msd}). Its local exponent is
 \begin{equation}\label{eq:alpha}
 \alpha^*(\tau)=\tfrac12\,\frac{d\log\MSD}{d\log\tau}.
 \end{equation}
 It says how much the flight still goes somewhere at the scale $\tau$. A flight that keeps its heading over $\tau$ doubles its distance when $\tau$ doubles ($\alpha^*=1$, \changed{ballistic: a straight path flown at steady speed; a straight path flown with an uneven clock can give less}). A flight that has forgotten its heading gains only a factor $\sqrt2$ ($\alpha^*=\tfrac12$, a random walk), because the new stretch points in a random direction. A constant $\alpha^*=H$ would mean one exponent at every scale.
 
-We read the local slope, not one fitted exponent, because a flight turns for different reasons at different scales: spirals within a minute, valleys within hours.
-We measure it on four objects of each piece: the \emph{flight}, the \emph{route + clock} (glides as flown, breaks as chords), the
+We read the local slope, not one fitted exponent, because \changed{what lowers $\alpha^*$ changes with the scale: the motion inside the slow phases (spirals, searches) below a minute, the bends of the route along the valleys over hours.}
+We measure it on four objects of each piece: the \emph{flight}, the \emph{route + clock} (glides as flown, \changed{slow phases} as chords), the
 \emph{route} alone flown at constant speed, and the \emph{clock} alone on a line.
 
 \paragraph{Steps and their shape.} The MSD sees only the mean squared step. Two motions can share it and still differ: steady steps of one size, or many short steps and a few long ones. So we also ask whether the distribution of the steps keeps its shape from lag to lag, only rescaled: does the flight seen over an hour look like the flight seen over a minute, enlarged? Let $\Delta r$ be the displacement over a lag $\tau$, divided by the mean speed $v$ of its piece so that fast and slow pieces compare. The \emph{flatness}
@@ -79,38 +79,60 @@ does not change if every step is doubled: it sees the shape of the distribution,
 \subsection{Can route and clock be studied apart?}\label{sec:q1}
 
 \Q{Can we study route and clock separately, and what slows the growth of $|\Delta r|$?}
-\changed{Route + clock is the route flown with the clock. If route and clock are independent, we can average first over the route at a fixed advance $\Delta S(\tau)=S(t+\tau)-S(t)$ of the clock, and then over the clock:
-\[
-\mathrm{MSD}_{\rm route+clock}(\tau)=E\big[M_R(\Delta S(\tau))\big],
-\]
-with $M_R(s)$ the mean squared displacement of the route after a distance $s$ along it. The route object is the same path flown at its mean speed $\bar v$, so $\mathrm{MSD}_{\rm route}(\tau)=M_R(\bar v\tau)$; the two coincide for a clock of steady speed, $\Delta S=\bar v\tau$. The fast glides and slow breaks spread $\Delta S$ around its mean $\bar v\tau$.
-A simple approximation keeps one typical advance, $s_c(\tau)=\sqrt{E[\Delta S^2]}$, so that $\mathrm{MSD}_{\rm route+clock}\approx M_R(s_c(\tau))$. The mean squared displacement of the clock is $s_c^2$, so $\alpha^*_{\rm clock}=d\ln s_c/d\ln\tau$, and the chain rule turns the composition into a product of exponents:
+\changed{Route + clock is the route flown with the clock, $R(S(t))$. Over a lag $\tau$ the clock advances by $\Delta S(\tau)=S(t+\tau)-S(t)$, and route + clock moves by $R(S+\Delta S)-R(S)$. We make two assumptions:
+\begin{enumerate}[label=(\roman*)]
+\item route and clock are independent stochastic processes, so that knowing the clock says nothing about where the route turns;
+\item the route looks the same all along, $\mathbb{E}_R\,|R(s'+s)-R(s')|^2=M_R(s)$ for every $s'$, with $M_R(s)$ the mean squared displacement of the route after a length $s$ along it.
+\end{enumerate}
+Let $\mathbb{E}_R$ average over the route, $\mathbb{E}_S$ over the clock and $\mathbb{E}_{R,S}$ over both. Averaging first over the route at a fixed clock, then over the clock,
+\begin{equation}\label{eq:derive}
+\begin{aligned}
+\mathrm{MSD}_{\rm route+clock}(\tau)&=\mathbb{E}_{R,S}\big[\,|R(S+\Delta S)-R(S)|^2\,\big]\\
+&=\mathbb{E}_S\Big[\,\mathbb{E}_R\big[\,|R(S+\Delta S)-R(S)|^2\,\big|\,S\,\big]\Big] &&\text{always true}\\
+&=\mathbb{E}_S\Big[\,\mathbb{E}_R\big[\,|R(S+\Delta S)-R(S)|^2\,\big]\Big] &&\text{by (i): knowing $S$ does not change $R$}\\
+&=\mathbb{E}_S\big[M_R(\Delta S)\big] &&\text{by (ii)}\\
+&\approx M_R(s_c),\qquad s_c=\sqrt{\mathbb{E}_S[\Delta S^2]} &&\text{one typical advance.}
+\end{aligned}
+\end{equation}
+The clock alone, on a line, has $\mathrm{MSD}_{\rm clock}=\mathbb{E}_S[\Delta S^2]=s_c^2$, so $\alpha^*_{\rm clock}=\tfrac12\,d\ln s_c^2/d\ln\tau$; the route alone has $\alpha^*_{\rm route}=\tfrac12\,d\ln M_R/d\ln s$. The chain rule gives the \emph{factorization}
 \begin{equation}\label{eq:product}
-\alpha^*_{\rm route+clock}\approx\frac12\frac{d\ln M_R(s_c)}{d\ln\tau}=\frac12\frac{d\ln M_R}{d\ln s}\bigg|_{s_c}\frac{d\ln s_c}{d\ln\tau}=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}.
+\begin{aligned}
+\alpha^*_{\rm route+clock}&=\frac12\frac{d\ln M_R(s_c)}{d\ln\tau}
+=\underbrace{\frac12\frac{d\ln M_R}{d\ln s}\bigg|_{s_c}}_{\alpha^*_{\rm route}}\;\underbrace{\frac12\frac{d\ln s_c^2}{d\ln\tau}}_{\alpha^*_{\rm clock}}\\
+&=\frac12\frac{d\ln M_R}{d\ln s}\bigg|_{s_c}\;\frac{d\ln s_c}{d\ln\tau}.
+\end{aligned}
 \end{equation}
-In words: the clock sets how much route is flown in $\tau$, the route how far that takes the pilot. Independence alone does not give Eq.~\eqref{eq:product}: the step from $E[M_R(\Delta S)]$ to $M_R(s_c)$ does, and it is exact only for a clock of steady speed ($\alpha^*_{\rm clock}=1$) or a straight route ($M_R\propto s^2$, any clock). Away from these cases it fails: for a route that is already a random walk, $M_R\propto s$, the clock has no effect at all, since $E[\Delta S]=\bar v\tau$, while Eq.~\eqref{eq:product} would lower $\alpha^*$ by the factor $\alpha^*_{\rm clock}$. So the rule is good when the clock is close to steady, as here: $\alpha^*_{\rm clock}\ge\dcSmallhMin$ at every lag (Appendix~\ref{app:comp}).
+In words: the clock sets how much route is flown in $\tau$, the route how far that takes the pilot. The route object of the figures is the same path flown at its mean speed $\bar v$, so it reads $\alpha^*_{\rm route}$ at $\bar v\tau$ rather than at $s_c\ge\bar v\tau$ (Appendix~\ref{app:comp}).
 
-We check it on the data (Fig.~\ref{fig:alpha}c, and d dotted). The relative error $(\alpha^*_{\rm route}\alpha^*_{\rm clock}-\alpha^*_{\rm route+clock})/\alpha^*_{\rm route+clock}$ stays below \dcProductRelErrShortMax{} up to 5~min, reaches at most \dcProductRelErrMax{} at intermediate lags (\dcProductRelErrMaxLag~s), and is back near 1\% at the longest lags. In $\alpha^*$, route + clock can be written as the product of route and clock.
+\paragraph{When the factorization is exact.} Only the last step of Eq.~\eqref{eq:derive} is an approximation: independence alone does not give Eq.~\eqref{eq:product}. Let $\varepsilon=\Delta S/s_c-1$ be the relative deviation of the advance from $s_c$, so $\Delta S=s_c(1+\varepsilon)$ and, by the definition of $s_c$, $\mathbb{E}_S[(1+\varepsilon)^2]=\mathbb{E}_S[\Delta S^2]/s_c^2=1$, and let $a=\alpha^*_{\rm route}(s_c)$, so that $M_R(s)\propto s^{2a}$ near $s_c$. To second order in $\varepsilon$ (Appendix~\ref{app:comp}),
+\begin{equation}\label{eq:bracket}
+\mathbb{E}_S\big[M_R(\Delta S)\big]\approx M_R(s_c)\,\big[1-2a(1-a)\,\mathbb{E}_S[\varepsilon^2]\big].
+\end{equation}
+The bracket is exactly 1, and Eq.~\eqref{eq:product} exact, for a clock with no randomness ($\varepsilon=0$, e.g.\ constant speed) or for a straight route ($a=1$, $M_R\propto s^2$, any clock). Otherwise the error grows with the spread $\mathbb{E}_S[\varepsilon^2]$ of the clock's advance, and is largest for a random-walk route ($a=\tfrac12$): there $M_R\propto s$ and the clock has no effect at all, since $\mathbb{E}_S[\Delta S]=\bar v\tau$, while Eq.~\eqref{eq:product} would lower $\alpha^*$ by the factor $\alpha^*_{\rm clock}$. Here the clock is close to steady: $\alpha^*_{\rm clock}\ge\dcSmallhMin$ at every lag, and its flatness falls to \dcFlatLongEndClock{} (Fig.~\ref{fig:shape}), so $\Delta S$ spreads little around $\bar v\tau$.
 
-Route + clock differs from the flight only inside the breaks: it crosses each break along its chord at constant speed, starting and ending at the same place and time as the flight, while the pilot searches (an erratic motion, ballistic and then subdiffusive~\cite{vilpellet}) and climbs (circles that drift with the wind).} Taking logarithms turns the product into a sum, so each cause gets its own share: it splits the loss of $\alpha^*$ below $1$ into four terms, which we can read lag by lag:
+\paragraph{Check on the data.} On the real flights (i) and (ii) are not imposed: route + clock keeps any link between where and when the pilot flies. Still, the relative error $(\alpha^*_{\rm route}\alpha^*_{\rm clock}-\alpha^*_{\rm route+clock})/\alpha^*_{\rm route+clock}$ stays below \dcProductRelErrShortMax{} up to 5~min, reaches at most \dcProductRelErrMax{} at \dcProductRelErrMaxLag~s, and is back near 1\% at the longest lags (Fig.~\ref{fig:alpha}c, inset).
+
+\paragraph{What this says about independence.} The check tests (i), (ii) and the typical advance together, so it cannot prove (i): it shows that whatever links route and clock is too weak to show in $\alpha^*$. A direct test of (i) flies each route with the clock of another piece of similar duration: $\alpha^*$ moves by at most \moMaxDiff{} (Sec.~\ref{sec:model}). Both tests see only the MSD. They support independence in mean square, $\mathbb{E}_R\big[|R(S+\Delta S)-R(S)|^2\,\big|\,S\big]=M_R(\Delta S)$, which is what Eq.~\eqref{eq:derive} uses, not the full independence of the two processes (the joint law of route and clock equal to the product of their laws).
+
+\paragraph{Split of $\alpha^*$.} The factorization lets us write the flight's $\alpha^*$ as a sum of contributions, to separate the \emph{topology} (the route) from the \emph{intermittency} (the clock). We use $-\ln\alpha^*$, which is 0 for a straight motion ($\alpha^*=1$) and grows as $\alpha^*$ falls. Adding and subtracting the same logarithms gives an identity:
 \begin{equation}\label{eq:split}
--\ln\alpha^*_{\rm flight}=\underbrace{-\ln\alpha^*_{\rm route}}_{\text{turns}}+\underbrace{-\ln\alpha^*_{\rm clock}}_{\changed{\text{fast and slow phases}}}
-+\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*_{\rm flight}}}_{\changed{\text{breaks}}}+\underbrace{\ln\tfrac{\alpha^*_{\rm route}\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\changed{\text{rest}}}.
+-\ln\alpha^*_{\rm flight}=\underbrace{-\ln\alpha^*_{\rm route}}_{\text{topology}}+\underbrace{-\ln\alpha^*_{\rm clock}}_{\text{intermittency}}
++\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*_{\rm flight}}}_{\text{inside slow phases}}+\underbrace{\ln\tfrac{\alpha^*_{\rm route}\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\text{factorization error}}.
 \end{equation}
-The first two terms are the route and the clock alone; the third is the step from route + clock to the flight\changed{, the real motion inside the breaks; the last, the rest, is the logarithm of the ratio in Eq.~\eqref{eq:product}, about its relative error, and 0 when the rule holds. It holds both the error of the approximation above and any dependence between route and clock; flying each route with the clock of another piece moves $\alpha^*$ by at most \moMaxDiff{} (Sec.~\ref{sec:model}).}
-Figure~\ref{fig:alpha} shows $\alpha^*$ of the four objects and the share of each term.
+The first two terms are the route and the clock alone. Two more terms close the identity. \emph{Inside slow phases} is the step from route + clock to the flight: route + clock crosses each slow phase along its chord at constant speed, starting and ending at the same place and time as the flight, while the pilot searches (an erratic motion, ballistic and then subdiffusive~\cite{vilpellet}) and climbs (circles that drift with the wind). The \emph{factorization error} is the logarithm of the ratio in Eq.~\eqref{eq:product}, 0 when the factorization is exact; it collects the typical-advance step, the reading of $\alpha^*_{\rm route}$ at $\bar v\tau$, and any dependence between route and clock.
+Figure~\ref{fig:alpha} shows $\alpha^*$ of the four objects (a) and each term divided by $-\ln\alpha^*_{\rm flight}$ (b), so that the four add up to 1.}
 
 \begin{figure}[ht]
-\begin{center}\adjustbox{max width=\linewidth,max totalheight=0.8\textheight}{\includegraphics{decomposition_alpha.pdf}}\end{center}
-\caption{(a) $\alpha^*(\tau)$ of the flight, route + clock, route and clock; a fit over \dcWindowStart--\dcWindowEnd~s gives $H=\dcHFlight$ for the flight, \dcHRoute{} for the route and \dcHClock{} for the clock. (b) Share of each term of Eq.~\eqref{eq:split} in the loss $-\ln\alpha^*_{\rm flight}$. (c) Product rule. (d) Error of route and route + clock against the flight\changed{; dotted: relative error of the product rule, Eq.~\eqref{eq:product}}. Bands: 90\%.}
+\begin{center}\adjustbox{max width=\linewidth,max totalheight=0.92\textheight}{\includegraphics{decomposition_alpha.pdf}}\end{center}
+\caption{\changed{(a) $\alpha^*$ against the lag $\tau$; dashed: $H$ fitted over the shaded window, \dcWindowStart--\dcWindowEnd~s, $H=\dcHFlight$ for the flight, \dcHRoute{} for the route and \dcHClock{} for the clock. (b) Each term of Eq.~\eqref{eq:split} divided by $-\ln\alpha^*_{\rm flight}$; the four sum to 1. (c) Factorization, Eq.~\eqref{eq:product}: $\alpha^*_{\rm route+clock}$ against $\alpha^*_{\rm route}\alpha^*_{\rm clock}$; inset: relative error $(\alpha^*_{\rm route}\alpha^*_{\rm clock}-\alpha^*_{\rm route+clock})/\alpha^*_{\rm route+clock}$.} (d) Error of route and route + clock against the flight. Bands: 90\%.}
 \label{fig:alpha}
 \end{figure}
 
-\changed{The rest stays small at every lag (Fig.~\ref{fig:alpha}b, dashed).} Each cause acts on its own lags: below 50~s the loss comes from \changed{the breaks}, from 50~s to 10~min from turns and \changed{the fast and slow phases} together, beyond 10~min from the turns alone.
+\changed{The factorization error stays small at every lag (Fig.~\ref{fig:alpha}b, dashed). Each contribution acts on its own lags: below 50~s the motion inside the slow phases, from 50~s to 10~min topology and intermittency together, beyond 10~min topology alone.}
 
-What this tells us: beyond ten minutes, how far a pilot gets is set by the path, not by how long the \changed{slow phases} last. \changed{They} only blur the first minutes. To understand the motion at long scales we must understand the route.
+What this tells us: beyond ten minutes, how far a pilot gets is set by the path, not by how long the slow phases last. They only blur the first minutes. To understand the motion at long scales we must understand the route.
 
-\begin{takehome}\Th Route and clock can be studied apart, almost\changed{: in $\alpha^*$ route + clock is the product of the two, within \dcProductRelErrMax}. The turns of the route lower $\alpha^*$ at every lag, \changed{the fast and slow phases} only in the minutes.\end{takehome}
+\begin{takehome}\Th \changed{As far as $\alpha^*$ can see, route and clock are \textbf{independent processes}: $\alpha^*_{\rm route+clock}=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}$ within \dcProductRelErrMax, and another piece's clock moves $\alpha^*$ by at most \moMaxDiff. So each can be studied on its own, and their shares add in $-\ln\alpha^*$: the topology lowers $\alpha^*$ at every lag, the intermittency only in the minutes.}\end{takehome}
 
 \subsection{Is the flight self-similar, and does it keep one shape?}\label{sec:q2}
 
@@ -121,7 +143,7 @@ A flight changes nature with the scale: over a minute it is a straight glide bro
 
 A weaker property is still possible: the steps could keep one shape and change only their width, $|\Delta r|/v=w(\tau)\,U$ with $U$ a random variable whose law does not depend on $\tau$. Then $F=\langle U^4\rangle/\langle U^2\rangle^2$ is constant. Figure~\ref{fig:shape} tests it.
 
-The clock narrows the distribution, from $F=\dcFlatLongStartClock$ to \dcFlatLongEndClock: over a longer lag it sums more glides and breaks, so the advances of different pieces become alike.
+The clock narrows the distribution, from $F=\dcFlatLongStartClock$ to \dcFlatLongEndClock: over a longer lag it \changed{sums more fast and slow phases}, so the advances of different pieces become alike.
 The route widens it, mostly beyond 1~h: some routes still go straight while others turn back, so their displacements become very unequal.
 In the flight the two partly cancel, so $F$ falls to a minimum near \dcFlatLongMinLagFlight~s and rises again. The moments of all orders and the whole distributions, rescaled by their width, say the same (Appendix~\ref{app:collapse}).
 
@@ -135,8 +157,18 @@ In the flight the two partly cancel, so $F$ falls to a minimum near \dcFlatLongM
 
 \subsection{What is the clock made of?}\label{sec:q4}
 
-\Q{Which laws do the durations of glides, searches, climbs and breaks follow?}
-If these durations had a heavy tail, $P(\text{duration}>x)\propto x^{-\mu}$ with $\mu\le2$, the clock would be a L\'evy walk (phase durations of infinite variance) and could change the long-lag exponent. The idea: with a heavy tail, a few very long \changed{breaks} or glides dominate however long we watch, and the clock never settles to a mean speed. We fit five standard laws to the durations of each phase, counting the phases cut short by a gap (Appendix~\ref{app:dur}), and keep the law that fits the long phases best.
+\Q{\changed{Are the glides a fast phase and the searches and climbs a slow one?} Which laws do the durations of glides, searches, climbs and \changed{slow phases} follow?}
+\changed{\paragraph{Fast and slow phases.} Within each phase we compute the horizontal mean squared displacement, as Vilpellet et al.~\cite{vilpellet} did on their flights (Fig.~\ref{fig:phasemsd}). The picture is the same as theirs: glides are ballistic over the whole range ($\alpha^*=\pmGlideAlphaHundred$ at 100~s); climbs flatten at about one turn of the spiral and then drift with the wind; searches slow down ($\alpha^*=\pmSearchAlphaHundred$ at 100~s). Grouped, a slow phase is neither a pause nor a diffusion, but a slow drift ($\alpha^*=\pmBreakAlphaHundred$ at 100~s).
+Over 1~s the pilot moves at nearly the same speed in both phases, \pmGlideSpeed{} and \pmBreakSpeed~m/s, the speed of the wing. What differs is how far that motion gets: the net speed of a phase, its chord over its duration, has a median of \pmGlideNet~m/s in a glide and \pmBreakNet~m/s in a slow phase (Fig.~\ref{fig:phasemsd}c). The clock alternates these two phases.
+
+\begin{figure}[ht]
+\fw[0.95]{phase_msd.pdf}
+\caption{Horizontal MSD within each phase against the lag $\Delta$ (median over the runs longer than 180~s, weighted by the pairs each contributes). (a) Glide, search, climb. (b) Fast phase (glide) against slow phase (search + climb); dotted: ballistic $\propto\Delta^2$ and diffusive $\propto\Delta$. (c) The speed at scale $\Delta$, $\sqrt{\mathrm{MSD}}/\Delta$: the speed of the wing at 1~s, the net speed at long $\Delta$.}
+\label{fig:phasemsd}
+\end{figure}
+
+\paragraph{Durations.}}
+If these durations had a heavy tail, $P(\text{duration}>x)\propto x^{-\mu}$ with $\mu\le2$, the clock would be a L\'evy walk (phase durations of infinite variance) and could change the long-lag exponent. The idea: with a heavy tail, a few very long \changed{\changed{slow phases}} or glides dominate however long we watch, and the clock never settles to a mean speed. We fit five standard laws to the durations of each phase, counting the phases cut short by a gap (Appendix~\ref{app:dur}), and keep the law that fits the long phases best.
 Figure~\ref{fig:dur} shows, for each phase, the share of phases longer than $x$ against its chosen law.
 
 \begin{figure}[ht]
@@ -145,7 +177,7 @@ Figure~\ref{fig:dur} shows, for each phase, the share of phases longer than $x$ 
 \label{fig:dur}
 \end{figure}
 
-Glides follow a Lomax law with tail exponent $\mu=\duGlideTail$, far above 2 and close to an exponential. Searches are lognormal, climbs gamma, breaks exponential. No phase has a heavy tail.
+Glides follow a Lomax law with tail exponent $\mu=\duGlideTail$, far above 2 and close to an exponential. Searches are lognormal, climbs gamma, \changed{slow phases} exponential. No phase has a heavy tail.
 So a very long phase is rare enough to average out: over an hour the clock behaves like a constant mean speed. Whatever the flight does at long lags comes from the route.
 
 \begin{takehome}\Th The clock is \textbf{intermittent} (fast and slow phases) with light tails: no L\'evy walk, and no effect on the motion at very long lags.\end{takehome}
@@ -228,7 +260,7 @@ Does $D=1/\alpha^*$ hold on the data? We compute the MSD along the same trunks a
 The main ridge lines bend like the routes from 3 to 10~km: $C$ is \nwCPathsTenKm{} against \nwCRouteTenKm{} at 10~km, and the explained fraction is \nwExplainedPathsThreeKm{} at 3~km and \nwExplainedPathsTenKm{} at 10~km (Fig.~\ref{fig:netgeom}).
 Below 3~km the routes bend more (\nwExplainedPathsOneKm{} at 1~km): detours to a thermal or a slope show over a few kilometres and vanish by 10~km. The cut at sharp turns makes these lines a little straighter than the ridges, so their bend is a lower bound.
 
-The whole network bends far more than the routes: its $C$ is \nwCNetThreeKm{} at 3~km, against \nwCRouteThreeKm{} for the routes. A way that turns into side crests forgets its heading within one side crest. The routes do not do this.
+The whole network bends far more than the routes: its $C$ is \nwCNetThreeKm{} at 3~km, against \nwCRouteThreeKm{} for the routes. \changed{A side crest leaves its ridge at a wide angle, so a way that turns into it changes heading at once and forgets it within one side crest.} The routes do not do this.
 The straightest walker is like the routes up to 3~km (\nwCWalkThreeKm{} against \nwCRouteThreeKm), then bends more (\nwCWalkTenKm{} against \nwCRouteTenKm{} at 10~km): ridges end or bend, and a walker bound to them must follow. Only \nwWalkAliveTenKm{} of the walks are still on a crest at 10~km.
 
 \begin{figure}[ht]
@@ -276,9 +308,9 @@ This part reports what we tried next: a model of the motion, its behaviour at la
 \subsection{Is the motion an intermittent correlated random walk?}\label{sec:model}
 
 \Q{Can a path with the direction memory of the routes, flown with an independent clock of fast and slow phases, give the $\alpha^*$ of the flights?}
-Parts I and II give the two ingredients. The routes keep their direction with the memory $C(u)$ of Sec.~\ref{sec:geometry}, and the clock alternates fast glides and slow breaks with light tails (Sec.~\ref{sec:q4}).
+Parts I and II give the two ingredients. The routes keep their direction with the memory $C(u)$ of Sec.~\ref{sec:geometry}, and the clock \changed{alternates fast and slow phases} with light tails (Sec.~\ref{sec:q4}).
 
-The model puts them together. Its route is a \emph{correlated random walk} in arc length: a path whose direction keeps the measured $C(u)$, so that its mean squared displacement is $M_R(s)$ of Eq.~\eqref{eq:MR}. Its clock is \emph{intermittent}: the real clocks of the pieces, glides at their speed and breaks flown along their chord at constant speed, shuffled in random order and independent of the route.
+The model puts them together. Its route is a \emph{correlated random walk} in arc length: a path whose direction keeps the measured $C(u)$, so that its mean squared displacement is $M_R(s)$ of Eq.~\eqref{eq:MR}. Its clock is \emph{intermittent}: the real clocks of the pieces, glides at their speed and \changed{slow phases} flown along their chord at constant speed, shuffled in random order and independent of the route.
 It is the simplest model built only from what Parts~I and II measured. If it works, nothing else is needed up to the lags where it holds: no rare long steps.
 
 Over a lag $\tau$ the clock advances by $\Delta S(\tau)=S(t+\tau)-S(t)$ along the route, so the model predicts
@@ -289,7 +321,7 @@ the mean running over the increments of the clocks. Nothing is fitted to the mot
 
 Eq.~\eqref{eq:msdx} needs the route to be independent of the clock, and we test this first. We fly the route of each piece with the clock of another piece of similar duration (route + other clock). This moves $\alpha^*$ by at most \moMaxDiff{} (Fig.~\ref{fig:model}c), so the assumption holds.
 
-The model then follows the flight within 5\% from 1~min to about 3~h (Fig.~\ref{fig:model}a,b; error \moErrFlightThousand{} at 1\,000~s). Beyond, the data fall faster and the error reaches \moErrFlightMax{} at \moErrFlightMaxLag~s. The model also ignores the motion inside the breaks (spirals, drift off the chord), so equal exponents do not mean equal motion within a phase.
+The model then follows the flight within 5\% from 1~min to about 3~h (Fig.~\ref{fig:model}a,b; error \moErrFlightThousand{} at 1\,000~s). Beyond, the data fall faster and the error reaches \moErrFlightMax{} at \moErrFlightMaxLag~s. The model also ignores the motion inside the \changed{slow phases} (spirals, drift off the chord), so equal exponents do not mean equal motion within a phase.
 
 \begin{figure}[ht]
 \fw[0.8]{model_alpha.pdf}
@@ -297,7 +329,7 @@ The model then follows the flight within 5\% from 1~min to about 3~h (Fig.~\ref{
 \label{fig:model}
 \end{figure}
 
-\begin{takehome}\Th The flights move like an \textbf{intermittent correlated random walk}: a path with the direction memory of the routes, flown with an independent clock of glides and breaks. \changed{With no parameter tuned to $\alpha^*$} it gives $\alpha^*$ within 5\% from 1~min to about 3~h, and fails beyond: up to 3~h the motion needs only how long a route keeps its heading and how glides and breaks alternate.\end{takehome}
+\begin{takehome}\Th The flights move like an \textbf{intermittent correlated random walk}: a path with the direction memory of the routes, flown with an independent \changed{clock of fast and slow phases}. \changed{With no parameter tuned to $\alpha^*$} it gives $\alpha^*$ within 5\% from 1~min to about 3~h, and fails beyond: up to 3~h the motion needs only how long a route keeps its heading and how glides and \changed{slow phases} alternate.\end{takehome}
 
 \noindent Why it fails there, and what it predicts beyond the flights, is the next question.
 
@@ -361,7 +393,7 @@ Two cautions for the test. The turn points are found as the points that make the
 \Q{Does a group change the motion only through the parameters of the model, and through which one?}
 Groups come from our group identification (pilots who fly close together over time). We compare three populations: S, the flights never in a group; A, the flights that have a group, in their time alone; G, their time in a group. A is the control of G: same pilots, days and loggers, so G $-$ A is the effect of the group. For each population we measure $C(u)$ with its memory length $\ell$ and the durations of the phases, and run the model with them.
 
-The memory of the route is longer in a group (Fig.~\ref{fig:group-params}a): $\ell_{\rm G}=\grEllG\ >\ \ell_{\rm A}=\grEllA\ >\ \ell_{\rm S}=\grEllS$~km. A is above S: the flights that meet a group are straighter even when alone. The clocks differ less: in a group the searches are shorter (mean duration up to a fixed horizon, which counts the phases cut by a logger gap: \grMeanSearchG{} against \grMeanSearchA~s alone) and the glides a little shorter; climbs and breaks are the same (Fig.~\ref{fig:group-params}b,c).
+The memory of the route is longer in a group (Fig.~\ref{fig:group-params}a): $\ell_{\rm G}=\grEllG\ >\ \ell_{\rm A}=\grEllA\ >\ \ell_{\rm S}=\grEllS$~km. A is above S: the flights that meet a group are straighter even when alone. The clocks differ less: in a group the searches are shorter (mean duration up to a fixed horizon, which counts the phases cut by a logger gap: \grMeanSearchG{} against \grMeanSearchA~s alone) and the glides a little shorter; climbs and \changed{slow phases} are the same (Fig.~\ref{fig:group-params}b,c).
 
 Which of the two makes the difference $\alpha^*_{\rm G}-\alpha^*_{\rm A}$? We swap them in the model (Fig.~\ref{fig:group}b): give A the memory of G, or its clock, and see which one brings the difference back. At \grLagMid~s the memory of G with the clocks of A gives a difference of \grSwapRouteMid, the memory of A with the clocks of G only \grSwapClockMid.
 \changed{Flying together changes both the line and the rhythm: a group goes straighter, and its searches are shorter. In $\alpha^*$ the gain comes from the line. That the phases keep light tails in a group too, so that its clock stays steady at long lags, is still to be shown here.} Part of the effect is who flies in groups, since A is already straighter than S.
@@ -396,7 +428,7 @@ Table~\ref{tab:roles} sums up Part~I, and Table~\ref{tab:scorecard} lists the an
 \toprule
 lag & $<$ 50~s & 50~s--10~min & $>$ 10~min\\
 \midrule
-growth, $\alpha^*$ & \changed{breaks} & turns + \changed{fast and slow phases} & turns\\
+growth, $\alpha^*$ & \changed{inside slow phases} & \changed{topology + intermittency} & \changed{topology}\\
 shape, $F$ & --- & clock narrows, route widens & route widens\\
 \bottomrule
 \end{tabular}
@@ -411,10 +443,10 @@ shape, $F$ & --- & clock narrows, route widens & route widens\\
 \toprule
 question & answer & status & what is left\\
 \midrule
-route and clock apart? & almost: turns at every lag, \changed{fast and slow phases} in the minutes & worked & \changed{product rule within \dcProductRelErrMax, not exact}\\
+route and clock apart? & \changed{yes, as far as $\alpha^*$ sees: topology at every lag, intermittency in the minutes} & worked & \changed{factorization within \dcProductRelErrMax, not exact; independence tested only in mean square}\\
 self-similar? & no: $\alpha^*$ not constant & worked & ---\\
 one shape over lags? & nearly: clock narrows, route widens, partly cancel & partly & $F$ of the flight still changes\\
-what is the clock? & intermittent, light tails & worked & breaks: gamma by AIC, exponential by tail\\
+what is the clock? & intermittent, light tails & worked & \changed{slow phases}: gamma by AIC, exponential by tail\\
 routes like crests? & like the main ridge lines, 3--10~km; not like the network & worked & pilot's detours below 3~km\\
 follow the crests? & yes, twice as far along them as chance; a jump every $\sim$4~km & worked & jump rate as for chance\\
 intermittent correlated walk? & yes, within 5\% from 1~min to 3~h, \changed{nothing tuned to $\alpha^*$} & worked & fails beyond 3~h, where routes turn back\\
@@ -426,7 +458,7 @@ group? & \changed{route and clock change; the gain in $\alpha^*$ from the route 
 \label{tab:scorecard}
 \end{table}
 
-The picture is simple. A mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines at the scale of a few valleys, \changed{flown fast in the glides and slowly in the breaks}; it stays on the crests and jumps between them. The route is the main cause of the motion, and the terrain explains it between 3 and 10~km. A walk with the measured memory and the real clocks gives the motion up to about 3~h. Two things do not work yet: the turn back at the turn points beyond 3~h (Sec.~\ref{sec:below}), and the peak of the group difference near 20~min (Sec.~\ref{sec:group}), so a group acts in some other way while it lasts. \changed{Two studies follow: a model without the turn backs, to see whether the routes would then tend to the random walk; and groups against solo flights with the tools of this report, route memory and clock together.}
+The picture is simple. A mountain flight is a path that keeps its heading for about $\ell$, with the shape of the main ridge lines at the scale of a few valleys, \changed{flown in alternating fast and slow phases}; it stays on the crests and jumps between them. The route is the main cause of the motion, and the terrain explains it between 3 and 10~km. A walk with the measured memory and the real clocks gives the motion up to about 3~h. Two things do not work yet: the turn back at the turn points beyond 3~h (Sec.~\ref{sec:below}), and the peak of the group difference near 20~min (Sec.~\ref{sec:group}), so a group acts in some other way while it lasts. \changed{Two studies follow: a model without the turn backs, to see whether the routes would then tend to the random walk; and groups against solo flights with the tools of this report, route memory and clock together.}
 
 \appendix
 
@@ -438,13 +470,15 @@ that touch neither the border nor no-data cells are filled, and the largest conn
 Flights need at least \dcMinMask{} of their route in this area; the crests are extracted from the whole area, so that no valley is cut.
 
 \section{Estimators}\label{app:msd}
-Let $n_p(\tau)$ be the origins of piece $p$ at lag $\tau$ and $\overline{\delta^2_p}(\tau)=\frac1{n_p(\tau)}\sum_t|x(t+\tau)-x(t)|^2$. $\MSD$ is chained so that every step $\tau_k\to\tau_{k+1}$ uses the same pieces at both lags,
+\changed{\paragraph{Why a chained MSD.} The pieces have different durations $T_p$, and a lag $\tau$ can be measured only on the pieces long enough for it. A plain mean at each lag would therefore average over fewer and longer pieces as $\tau$ grows. If long pieces moved differently from short ones (say, because long flights come on better days), the curve would bend because the sample changes, not because the motion does. Chaining avoids this: it compares each pair of neighbouring lags on the same pieces and multiplies the ratios, so the slope between two lags, and so $\alpha^*$, always comes from one set of pieces.}
+
+\paragraph{In formulas.} Let $n_p(\tau)$ be the origins of piece $p$ at lag $\tau$ and $\overline{\delta^2_p}(\tau)=\frac1{n_p(\tau)}\sum_t|x(t+\tau)-x(t)|^2$. $\MSD$ is chained so that every step $\tau_k\to\tau_{k+1}$ uses the same pieces at both lags,
 those with $T_p\ge\tau_{k+1}/\dcSupport$:
 \begin{equation}
 r_k=\frac{\big\langle\overline{\delta^2_p}(\tau_{k+1})\big\rangle}{\big\langle\overline{\delta^2_p}(\tau_k)\big\rangle},\qquad
 \MSD(\tau_K)=\big\langle\overline{\delta^2_p}(\tau_1)\big\rangle\prod_{k=1}^{K-1}r_k .
 \end{equation}
-This avoids the false bends that appear when the set of pieces changes with the lag. $\alpha^*$ is half the least-squares slope of $\log\MSD$ against $\log\tau$ within $\pm\frac14$ decade. For the moments and $F$, the cohort is
+$\alpha^*$ is half the least-squares slope of $\log\MSD$ against $\log\tau$ within $\pm\frac14$ decade. For the moments and $F$, the cohort is
 the \dcCohortPieces{} pieces of at least \dcCohortSeconds~s; $S_q$ (Appendix~\ref{app:collapse}) is the mean over the origins and then over the pieces, with one weight per piece, and $\zeta(q)$ the least-squares slope of $\log S_q$ against $\log\tau$ from \dcWindowStart{} to \dcCohortSeconds~s.
 Bands are 90\% intervals of a bootstrap that resamples pilots, blocks and pilot $\times$ block cells, one way each.
 
@@ -472,17 +506,21 @@ Collapsing the steps by their measured width $w=\sqrt{S_2}$ makes the same point
 \end{figure}
 
 \section{Why the exponents multiply}\label{app:comp}
-\changed{Let $X(t)=R(S(t))$ and $\Delta S=S(t+\tau)-S(t)\ge0$; the clock has stationary increments, so $E[\Delta S]=\bar v\tau$ at every lag. Four steps.
+\changed{Let $X(t)=R(S(t))$ and $\Delta S=S(t+\tau)-S(t)\ge0$; the clock has stationary increments, so $\mathbb{E}_S[\Delta S]=\bar v\tau$ at every lag. Four steps.
 
-(1) \emph{Independence.} If the increments of the route do not depend on the clock, averaging $|R(S+\Delta S)-R(S)|^2$ over the route at a fixed $\Delta S$ gives $M_R(\Delta S)$, so $\mathrm{MSD}_{\rm route+clock}(\tau)=E[M_R(\Delta S)]$, exactly. This is all that independence gives.
+(1) \emph{Independence.} If the increments of the route do not depend on the clock, averaging $|R(S+\Delta S)-R(S)|^2$ over the route at a fixed $\Delta S$ gives $M_R(\Delta S)$, so $\mathrm{MSD}_{\rm route+clock}(\tau)=\mathbb{E}_S[M_R(\Delta S)]$, exactly. This is all that independence gives.
 
-(2) \emph{Steady clock.} If $\Delta S=\bar v\tau$, then $\mathrm{MSD}_{\rm route+clock}=M_R(\bar v\tau)=\mathrm{MSD}_{\rm route}$ and $\alpha^*_{\rm clock}=1$: the product holds, trivially.
+(2) \emph{Steady clock.} If $\Delta S=\bar v\tau$, then $\mathrm{MSD}_{\rm route+clock}=M_R(\bar v\tau)=\mathrm{MSD}_{\rm route}$ and $\alpha^*_{\rm clock}=1$: the factorization holds, trivially.
 
-(3) \emph{One typical advance.} Let $s_c=\sqrt{E[\Delta S^2]}$, so that the clock has $\mathrm{MSD}=s_c^2$ and $\alpha^*_{\rm clock}=d\ln s_c/d\ln\tau$. If $E[M_R(\Delta S)]\approx M_R(s_c)$, the chain rule gives $\alpha^*_{\rm route+clock}\approx\alpha^*_{\rm route}(s_c)\,\alpha^*_{\rm clock}$, Eq.~\eqref{eq:product}. Figure~\ref{fig:alpha} reads $\alpha^*_{\rm route}$ at $\bar v\tau$, not at $s_c\ge\bar v\tau$; this difference is part of the rest.
+(3) \emph{One typical advance.} Let $s_c=\sqrt{\mathbb{E}_S[\Delta S^2]}$, so that the clock has $\mathrm{MSD}=s_c^2$ and $\alpha^*_{\rm clock}=\tfrac12\,d\ln s_c^2/d\ln\tau=d\ln s_c/d\ln\tau$. If $\mathbb{E}_S[M_R(\Delta S)]\approx M_R(s_c)$, the chain rule gives $\alpha^*_{\rm route+clock}\approx\alpha^*_{\rm route}(s_c)\,\alpha^*_{\rm clock}$, Eq.~\eqref{eq:product}. Figure~\ref{fig:alpha} reads $\alpha^*_{\rm route}$ at $\bar v\tau$, not at $s_c\ge\bar v\tau$; this difference is part of the \changed{factorization error}.
 
-(4) \emph{When step (3) is exact.} It is exact for a straight route, $M_R=c\,s^2$, since then $E[M_R(\Delta S)]=c\,E[\Delta S^2]=M_R(s_c)$ with any clock, and for a clock with no spread. For a route of exponent $H$, $M_R=c\,s^{2H}$, the motion sees the moment $E[\Delta S^{2H}]$, while $\alpha^*_{\rm clock}$ comes from $E[\Delta S^2]$; the two scale alike only if the law of $\Delta S$ keeps one shape, $\Delta S=w(\tau)\,U$. A stationary clock keeps one shape only if $w\propto\tau$ (because $E[\Delta S]=\bar v\tau$), that is only if $\alpha^*_{\rm clock}=1$. So when the clock has fast and slow phases the rule is never exact, and its error grows with the spread of $\Delta S$. In the limit of a random-walk route, $M_R\propto s$, the clock drops out, $E[M_R(\Delta S)]\propto\bar v\tau$, and the rule fails by the whole factor $\alpha^*_{\rm clock}$.
+(4) \emph{When step (3) is exact.} \changed{Let $\varepsilon=\Delta S/s_c-1$. By the definition of $s_c$, $\mathbb{E}_S[(1+\varepsilon)^2]=1$, so $\mathbb{E}_S[\varepsilon]=-\tfrac12\mathbb{E}_S[\varepsilon^2]$ exactly. Near $s_c$ let $M_R(s)=M_R(s_c)\,(s/s_c)^{2a}$, with $a=\alpha^*_{\rm route}(s_c)$. To second order in $\varepsilon$,
+\[
+\frac{E[M_R(\Delta S)]}{M_R(s_c)}=\mathbb{E}_S\big[(1+\varepsilon)^{2a}\big]\approx1+2a\,\mathbb{E}_S[\varepsilon]+a(2a-1)\,\mathbb{E}_S[\varepsilon^2]=1-2a(1-a)\,\mathbb{E}_S[\varepsilon^2],
+\]
+which is Eq.~\eqref{eq:bracket}.} It is exact for a straight route, $M_R=c\,s^2$, since then $\mathbb{E}_S[M_R(\Delta S)]=c\,\mathbb{E}_S[\Delta S^2]=M_R(s_c)$ with any clock, and for a clock with no spread. For a route of exponent $H$, $M_R=c\,s^{2H}$, the motion sees the moment $\mathbb{E}_S[\Delta S^{2H}]$, while $\alpha^*_{\rm clock}$ comes from $\mathbb{E}_S[\Delta S^2]$; the two scale alike only if the law of $\Delta S$ keeps one shape, $\Delta S=w(\tau)\,U$. A stationary clock keeps one shape only if $w\propto\tau$ (because $\mathbb{E}_S[\Delta S]=\bar v\tau$), that is only if $\alpha^*_{\rm clock}=1$. So when the clock has fast and slow phases the factorization is never exact, and its error grows with the spread of $\Delta S$. In the limit of a random-walk route, $M_R\propto s$, the clock drops out, $\mathbb{E}_S[M_R(\Delta S)]\propto\bar v\tau$, and the factorization fails by the whole factor $\alpha^*_{\rm clock}$.
 
-Here the clock is close to steady, $\alpha^*_{\rm clock}\ge\dcSmallhMin$, and the measured relative error is at most \dcProductRelErrMax{} (Fig.~\ref{fig:alpha}d, dotted).}
+Here the clock is close to steady ($\alpha^*_{\rm clock}\ge\dcSmallhMin$, flatness down to \dcFlatLongEndClock), and the measured relative error is at most \dcProductRelErrMax{} (Fig.~\ref{fig:alpha}c, \changed{inset}).}
 
 The model of Sec.~\ref{sec:model} uses the same step without power laws. A route with direction $\theta(s)$ has $R(s'+s)-R(s')=\int_{s'}^{s'+s}e(\theta(a))\,da$ with $e=(\cos\theta,\sin\theta)$, so its squared norm is the double integral of $e(\theta(a))\cdot e(\theta(b))=\cos[\theta(a)-\theta(b)]$. If the memory depends only on the distance, the mean of this cosine is $C(|a-b|)$; the pairs at distance $u$ have measure $2(s-u)\,du$ in $[0,s]^2$, which gives Eq.~\eqref{eq:MR}. Averaging $|R(S+\Delta S)-R(S)|^2$ over the route at a given clock increment, with the route independent of the clock, gives $M_R(\Delta S)$, and the mean over the clock gives Eq.~\eqref{eq:msdx}. A simulation of the route with Gaussian turning angles that keep the measured $C$ agrees with Eq.~\eqref{eq:msdx} within \meSimGap{} in $\alpha^*$ (Fig.~\ref{fig:memory}a).
 
@@ -512,7 +550,7 @@ The five laws have survival functions: exponential $e^{-x/\theta}$, gamma $\Gamm
 A phase cut by a gap, or a search that ends in a glide with no thermal, is \emph{censored}: we only know $X>x_i$, so it enters the likelihood through the survival function $S$. The log-likelihood above the threshold $x_0=\duXZero$~s is
 $\mathcal L=\sum_{\rm events}\log\frac{f(x_i)}{S(x_0)}+\sum_{\rm cens.}\log\frac{S(x_i)}{S(x_0)}$ and $\mathrm{AIC}=2n_{\rm par}-2\mathcal L$; the \emph{tail score} $\mathcal L_{\rm tail}$ is the same sum over the phases beyond a tail threshold $x_t$, because the long phases weigh on $H$.
 We choose the law with the best tail score. The non-parametric Kaplan--Meier curve $\hat S(x)=\prod_{x_j\le x}(1-d_j/n_j)$ ($d_j$ phases end at $x_j$, $n_j$ are still running just before) needs no law and is the black curve of Fig.~\ref{fig:dur}.
-Glides: AIC and tail agree (Lomax). Searches (lognormal) and climbs (gamma): they agree. Breaks: AIC prefers a gamma, the tail an exponential (the likelihood of a Lomax keeps rising as $\mu\to\infty$, so it is the exponential).
+Glides: AIC and tail agree (Lomax). Searches (lognormal) and climbs (gamma): they agree. \changed{Slow phases}: AIC prefers a gamma, the tail an exponential (the likelihood of a Lomax keeps rising as $\mu\to\infty$, so it is the exponential).
 
 \section{Choices}\label{app:choices}
 \begin{center}\small

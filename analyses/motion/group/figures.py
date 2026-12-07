@@ -23,7 +23,7 @@ from analyses.motion.model import corr
 FIGURES = load.OUT.parent.parent.parent / "story" / "figures"
 COLOR = {"S": "#2a78d6", "A": "#1baf7a", "G": "#eb6834"}  # as groups/tamsd.COLORS
 LABEL = {"S": "S, solo flights", "A": "A, solo time of group flights", "G": "G, group time"}
-TITLE = {"glide": "glide", "search": "found search", "climb": "climb", "break": "break"}
+TITLE = {"glide": "glide", "search": "found search", "climb": "climb", "break": "slow phase"}
 SWAP = "#CC79A7"
 MODEL = "#0072B2"
 CREST = "0.45"  # grey: the crest paths, a reference and not a population
