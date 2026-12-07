@@ -1,6 +1,6 @@
 # Lowland motion: plan
 
-Status: agreed 2026-12-07; step 1 running.
+Status: agreed 2026-12-07; runs and comparison done, reports next.
 
 Goal: two reports (expanded + synthetic), twins of `../mountain_motion`, for the plain, hill and coast flights of
 `regions.py`. Comparisons between regions, between populations, and with the Alps and the Pyrenees.
@@ -55,8 +55,12 @@ Goal: two reports (expanded + synthetic), twins of `../mountain_motion`, for the
     0.33 / 0.42, Alps 0.26 / 0.22 (flat); below 2 m/s ~0 everywhere. Lowland - mountain at equal |W|: +0.25 [0.22, 0.29]
     at 3-4, +0.42 [0.36, 0.47] at 4-6 m/s (`difference_glide_air`). Null not 0 at strong wind in lowland (0.16-0.26:
     prevailing winds and routes), still far below.
-- Next: C(u) in cohorts of fixed route length L (does the slow, power-like decay of lowland memory survive, or is it the
-  selection of long straight flights at long u?); then `compare.py` and the two reports.
+- Fixed cohorts of L (2026-12-07, `cohort_memory.py`): the slow decay survives within every plain and hill cohort
+  (beta 0.03-0.09 plain, 0.08-0.19 hill), the level of C grows with L in all populations (selection), the plain exponential
+  ell grows with L (no memory length). Lowland: alpha* -> 1 - beta/2 within the flights, no random-walk asymptote; the
+  exponential `sim` of asymptotic.py is not used for lowland. Exponential and power tie on the short plain cohorts (rms
+  0.015 against 0.02): the claim is "slow, scale-free over the flight", not a power law.
+- Next: the two reports (skill lab-report), figures from `compare.py` and `cohort_memory.py`.
 
 ## Order of the runs (all through `common/memguard.sh`)
 

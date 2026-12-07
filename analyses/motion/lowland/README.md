@@ -1,6 +1,6 @@
 # Lowland: plain, hill and coast flights
 
-Status: selection, Part I/III runs and wind done 2026-12-07 (started 2026-12-07); reports not written. Plan and open steps: [`plan.md`](plan.md).
+Status: selection, Part I/III runs, wind, fixed-cohort memory and comparison figures done 2026-12-07 (started 2026-12-07); reports not written. Plan and open steps: [`plan.md`](plan.md).
 
 Question: does the motion of flights over plains, hills and the coast behave like that of mountain flights
 (`../mountain_motion`), and do lowland regions differ from each other?
@@ -19,6 +19,18 @@ Selection (this folder so far): which candidate flights of the mountain run (`de
 Answer: plain 11 643 flights (1 154 pilots), hill 2 849 (779), coast 1 210 (296); regions from 865 to 4 539 flights.
 Coast flights are almost all outside the grouping run (40 blocks): their blocks must come from site-day
 (`selection.sites`), and coast has no group analysis.
+
+Route memory in fixed cohorts (`cohort_memory.py`, `out/cohort_memory/`): C(u) of the pieces with route length in
+[20, 40), [40, 80), [80, 160), [160, 320) km, at u below the lower edge only. In the plain the slow decay survives in every
+cohort (C 0.74 / 0.71 / 0.67 at 3 / 10 / 20 km for 40-80 km; power exponent beta 0.03-0.09, band < 0.1), but its level grows
+with L in every population (plain C at 10 km 0.62 to 0.83, Alps 0.20 to 0.55): the pooled C mixes lengths, and its rise in the
+plain beyond 25 km is selection of long straight flights. No memory length: the exponential ell of the plain grows with the
+class (64 to 1049 km). Within the flights the lowland route does not reach a random walk (alpha* = 1 - beta/2 ~ 0.97); the
+exponential model asymptote of `model/out/lowland/*/asymptotic.json` (`sim`, alpha* -> 0.5) does not apply. Alps: the
+exponential fits better in every cohort, ell 9-28 km, also growing with L.
+
+Comparison (`compare.py`, `out/compare/`, numbers in `compare.json`): alpha*(tau) of flight and route per population and of the
+flight per region; survival of the four phases; route C(u) of the 40-80 km cohort, group gap G - A, glide alignment with the wind.
 
 Files: `terrain.py` (100 m DEM grid, route shares), `run_terrain.py` (per flight run), `regions.py` (populations and
 regions), `counts.py` (tables and maps), `label_check.py` (refit state shares near/far from takeoff: coast labels have no
@@ -40,6 +52,8 @@ common/memguard.sh 4 uv run python -m analyses.motion.lowland.run_terrain   # 9 
 common/memguard.sh 3 uv run python -m analyses.motion.lowland.counts        # out/terrain/counts.{json,md}, map_*.pdf
 common/memguard.sh 6 uv run python -m analyses.motion.lowland.run_wind --full --workers 8   # 10-16 min
 common/memguard.sh 3 uv run python -m analyses.motion.lowland.wind_alignment         # out/wind/full/alignment.{json,pdf}
+common/memguard.sh 3 uv run python -m analyses.motion.lowland.cohort_memory          # out/cohort_memory/ (6 s)
+common/memguard.sh 2 uv run python -m analyses.motion.lowland.compare                # out/compare/ (reads the JSONs only)
 uv run pytest analyses/motion/lowland
 ```
 
