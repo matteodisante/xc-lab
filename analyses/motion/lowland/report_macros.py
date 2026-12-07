@@ -25,7 +25,9 @@ REGIONS = {"Normandy": "Normandy", "ParisBasin": "Paris basin", "ChampagneYonne"
            "SouthWest": "South-West", "East": "East (hill)", "MassifCentral": "Massif Central (hill)"}
 BINS = {"ThreeFour": "3-4", "FourSix": "4-6", "SixPlus": "6+"}
 QUOTE = {"Three": "3", "Ten": "10", "Twenty": "20"}  # km of the lag at which C is quoted
-SPLIT = {"1000": "Thousand", "10000": "TenThousand"}  # s of compare.SPLIT_LAGS -> macro suffix
+SPLIT = {"1000": "Thousand", "10000": "TenThousand"}
+SHARE_LAGS = {"30": "Thirty", "1000": "Thousand", "10000": "TenThousand"}  # s of compare.SHARE_LAGS -> macro suffix
+SHARE_TERMS = {"Topo": "topology_share", "Intm": "dynamics_share", "Gap": "gap_share", "Slow": "breaks_share"}  # s of compare.SPLIT_LAGS -> macro suffix
 LOW_M, HIGH_M, ROUTE_SHARE_PCT, COAST_KM = 300, 800, 90, 3  # terrain.py LOW_M, HIGH_M; run_terrain.PLAIN_MIN; label_check/regions near-coast 3 km
 MISSING = "--"  # a quantity beyond the last lag of its curve
 
@@ -125,6 +127,11 @@ def factorization_and_durations(m, cp):
             s = e["split"][q]
             for T, term in (("Flight", "flight"), ("Route", "topology"), ("Clock", "dynamics")):
                 m.add(f"lwLn{T}{P}{Q}", num(s[term]["value"], 3))
+        for q, Q in SHARE_LAGS.items():  # shares of -ln alpha*_flight, compare_split
+            for T, term in SHARE_TERMS.items():
+                m.add(f"lwShare{T}{P}{Q}", pct(e["shares"][q][term]["value"], 0))
+        m.add(f"lwShareGapMax{P}", pct(e["shares"]["gap_max"]["value"], 0))
+        m.add(f"lwShareGapMaxLag{P}", sec(e["shares"]["gap_max"]["lag"]))
         for Ph, p in PHASES.items():
             m.add(f"lwMed{Ph}{P}", sec(e["median_s"][p]["value"]))
             m.add(f"lwLaw{Ph}{P}", LAWS[e["law"][p]])

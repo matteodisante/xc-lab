@@ -32,6 +32,7 @@ def required():
                   f"lwEllMax{P}", f"lwModelErrPower{P}", f"lwModelErrExp{P}", f"lwModelErrExpLag{P}", f"lwGapPeak{P}", f"lwGapPeakLo{P}",
                   f"lwGapPeakHi{P}", f"lwGapPeakLag{P}", f"lwModelGap{P}", f"lwDataGap{P}", f"lwWindMedian{P}", f"lwWindFlights{P}"]
         names += [f"lwLn{T}{P}{Q}" for T in ("Flight", "Route", "Clock") for Q in rm.SPLIT.values()]
+        names += [f"lwShare{T}{P}{Q}" for T in rm.SHARE_TERMS for Q in rm.SHARE_LAGS.values()] + [f"lwShareGapMax{P}", f"lwShareGapMaxLag{P}"]
         names += [f"lwMed{ph}{P}" for ph in rm.PHASES] + [f"lwLaw{ph}{P}" for ph in rm.PHASES]
         names += [f"lwC{P}{q}" for q in rm.QUOTE] + [f"lwCPooled{P}{q}" for q in rm.QUOTE]
         names += [f"lwGroupC{s}{P}{q}" for s in "SAG" for q in rm.QUOTE]
@@ -105,6 +106,18 @@ def test_split_is_absolute_and_route_differs(macros):
     assert sp["Alps"]["10000"]["topology"]["value"] > 10 * sp["plain"]["10000"]["topology"]["value"]
     assert 0.5 < sp["Alps"]["10000"]["dynamics"]["value"] / sp["plain"]["10000"]["dynamics"]["value"] < 2
     assert macros["lwSplitLagLong"] == rm.sec(sp["plain"]["10000"]["flight"]["lag"])
+
+
+def test_shares_sum_to_one_and_match_json(macros):
+    """The four shares of the split sum to 1 at every quoted lag; slow phases lead at 30 s; the Alps route share beats the plain one in hours."""
+    pops = rm.jload("compare", "compare.json")["populations"]
+    for pop in ("plain", "hill", "Alps"):
+        for q in rm.SHARE_LAGS:
+            assert abs(sum(pops[pop]["shares"][q][t]["value"] for t in rm.SHARE_TERMS.values()) - 1) < 1e-6
+        sh = pops[pop]["shares"]["30"]
+        assert sh["breaks_share"]["value"] == max(sh[t]["value"] for t in rm.SHARE_TERMS.values())
+    assert pops["Alps"]["shares"]["10000"]["topology_share"]["value"] > pops["plain"]["shares"]["10000"]["topology_share"]["value"] + 0.3
+    assert macros["lwShareTopoPlainTenThousand"] == rm.pct(pops["plain"]["shares"]["10000"]["topology_share"]["value"], 0)
 
 
 def test_constants_match_the_selection_code():

@@ -9,7 +9,7 @@ Reads the JSONs the per-part aggregators already wrote (no pass over the caches)
 - lowland/out/wind/full/alignment.json: alignment of the glides with the wind in the air frame against |W|, and its null.
 Coast enters only the flight object (its HMM labels have no meaning on ridge soaring: plan.md).
 
-Figures: compare_alpha, compare_durations, compare_clock (absolute split of -ln alpha*_flight + factorization error), compare_memory, compare_wind, compare_model, compare_group; the pdf of each is
+Figures: compare_alpha, compare_durations, compare_clock (absolute split of -ln alpha*_flight + factorization error), compare_split (the four terms as shares, per population), compare_memory, compare_wind, compare_model, compare_group; the pdf of each is
 also copied to report/figures/, with the figures the other scripts of the folder made for the reports (COPIES).
 
     common/memguard.sh 2 uv run python -m analyses.motion.lowland.compare     # out/compare/*.pdf|png + compare.json
@@ -47,6 +47,10 @@ CLASSES = ("20-40", "40-80", "80-160", "160-320")  # route-length classes (km) o
 PHASE_TITLE = {"break": "slow phase"}  # the reports call search + climb the slow phase
 REPORT = HERE / "report" / "figures"  # committed copies of the figures the reports use
 DURATIONS_MACROS = MOTION / "story" / "generated" / "durations_macros.tex"
+SHARES = (("topology_share", "#E69F00", "topology", "-"), ("dynamics_share", "#009E73", "intermittency", "-"),
+          ("gap_share", "#000000", "factorization error", "--"), ("breaks_share", "#777777", "inside slow phases", "-"))  # colours of decomposition/figures.py
+SHARE_LAGS = (30, 1000, 10000)  # s; the lags the reports quote the shares at: slow phases, minutes, hours
+SPLIT_POPS = ("plain", "hill", "Alps")  # the panels of compare_split: the two lowland populations and the mountain reference
 SPLIT_LAGS = (1000, 10000)  # s; the lags the reports quote the absolute split at: the minutes where the clock weighs most, and hours
 COPIES = ("out/cohort_memory/cohort_memory.pdf", "out/wind/full/agreement.pdf", "out/wind/full/alignment.pdf", "out/terrain/map_regions.pdf")
 
@@ -128,6 +132,24 @@ def split_numbers(d):
     return out
 
 
+def share_numbers(d):
+    """The four terms of the split as shares of -ln alpha*_flight (they sum to 1) at SHARE_LAGS, and the largest factorization-error share."""
+    out = {}
+    for q in SHARE_LAGS:
+        out[str(q)] = {k: at_lag_value(*terms_share(d, k)[:2], q) for k, *_ in SHARES}
+    t, v, _ = terms_share(d, "gap_share")
+    j = int(np.argmax(np.abs(v)))
+    out["gap_max"] = {"lag": float(t[j]), "value": float(v[j])}
+    return out
+
+
+def terms_share(d, k):
+    """tau (s), value, band of the share k (topology_share, dynamics_share, gap_share, breaks_share) of decomposition.json."""
+    t = d[k]
+    n = len(t["value"])
+    return np.array(d["chain"]["lags"][:n], float), np.array(t["value"]), np.array(t["band"])
+
+
 def group_C(f):
     """C(u) of the route of the solo (S), alone-in-a-group (A) and group (G) pieces at QUOTE_KM, with bands (None beyond the last lag)."""
     pop = load("group", f, "memory.json")["population"]
@@ -158,6 +180,7 @@ def summary():
             e["gap_G_A"] = {"peak": g["peak"], "at": g["at"]}
             e["clock"] = clock_numbers(d)
             e["split"] = split_numbers(d)
+            e["shares"] = share_numbers(d)
             e["other_clock_max_abs"] = float(np.max(np.abs(load("model", f, "other_clock.json")["alpha_diff"]["value"])))
             a = load("model", f, "asymptotic.json")
             e["asymptote"] = {"power": a["semi"]["asymptote"]["power"], "beta": a["semi"]["asymptote"]["beta"],
@@ -260,6 +283,24 @@ def figure_clock(out):
     for ax, s in zip(axes, "abc"):
         fs.letter(ax, s)
     save(fig, out, "compare_clock")
+
+
+def figure_split(out):
+    """The four terms of the split of -ln alpha*_flight, each over -ln alpha*_flight (they sum to 1), one panel per population of SPLIT_POPS:
+    the lowland twin of panel (b) of decomposition_alpha in the mountain report."""
+    fig, axes = plt.subplots(1, len(SPLIT_POPS), figsize=(fs.TEXT_WIDTH_IN, 2.3), sharey=True)
+    for ax, pop, s in zip(axes, SPLIT_POPS, "abc"):
+        d = load("decomposition", FOLDER[pop], "decomposition.json")
+        for k, colour, label, ls in SHARES:
+            t, v, b = terms_share(d, k)
+            band_plot(ax, t, v, b, colour, label, ls)
+        ax.axhline(0.0, color=fs.GUIDE, lw=0.6)
+        ax.axhline(1.0, color=fs.GUIDE, lw=0.6)
+        ax.set(xscale="log", xlabel=r"$\tau$ (s)", title=pop, ylim=(-0.15, 1.15))
+        fs.letter(ax, s)
+    axes[0].set_ylabel(r"term / $(-\ln\alpha^*_{\rm flight})$")
+    axes[0].legend(fontsize=5.5, frameon=False, loc="upper right")
+    save(fig, out, "compare_split")
 
 
 def figure_memory(out):
@@ -386,6 +427,7 @@ def main():
     figure_alpha(OUT)
     figure_durations(OUT)
     figure_clock(OUT)
+    figure_split(OUT)
     figure_memory(OUT)
     figure_wind(OUT)
     figure_model(OUT)
