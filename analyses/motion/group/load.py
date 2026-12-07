@@ -1,5 +1,9 @@
 """The cache of run_group.py for the analyses of the group step: its files, the stretches' columns, the pilot x block cells of
 the bands (shared by the three populations, so that a gap between two of them has its own band) and the draws.
+
+`--subset <prefix>` (read from the command line at import, as `--sample`) keeps the stretches of the pieces whose `range` label is the prefix
+or under it, and writes to out/<mode>/<subset>/. The cache has no label: it is taken from the decomposition cache of the mode by
+(flight_id, piece), where the stretch's piece of step 1 is.
 """
 
 import json
@@ -7,16 +11,21 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
-from analyses.motion.decomposition import aggregate, twoway
+from analyses.motion.decomposition import aggregate, selection, twoway
+from analyses.motion.decomposition.run_objects import CACHE as STEP1
+from analyses.motion.decomposition.run_objects import NAME as STEP1_NAME
 from analyses.motion.group import populations as pop
 from analyses.motion.group.run_group import CACHE, NAME
 
 SAMPLE = "--sample" in sys.argv  # the trial cache of run_group.py and out/sample
-OUT = Path(__file__).parent / "out" / ("sample" if SAMPLE else "full")
+SUBSET = selection.subset_arg()
+OUT = selection.out_dir(Path(__file__).parent / "out", SUBSET, SAMPLE)
 SUPPORT, MIN_FLIGHTS = aggregate.SUPPORT, aggregate.MIN_FLIGHTS  # as step 1: a stretch enters the lag tau when T >= tau / 0.8; a lag keeps 100 flights
 N_BOOT = 200  # draws of each one-way bootstrap (600 in all); why: as the model and durations steps
 META = ("flight_id", "pilot", "block", "population", "piece", "T", "L", "v", "n_glides", "n_breaks")
+PIECE_KEY = 100_000  # as durations/phases.py
 
 
 def files(cache=CACHE / NAME / ("sample" if SAMPLE else "")):
@@ -24,24 +33,32 @@ def files(cache=CACHE / NAME / ("sample" if SAMPLE else "")):
 
 
 def read_meta(files):
-    """The columns META of the stretches over the chunks, in their order."""
+    """The columns META of the stretches over the chunks, in their order, and `inside`: the stretches of the subset (all without one)."""
     parts = {k: [] for k in META}
     for f in files:
         z = np.load(f)
         for k in META:
             parts[k].append(z[k])
-    return {k: np.concatenate(v) for k, v in parts.items()}
+    meta = {k: np.concatenate(v) for k, v in parts.items()}
+    meta["inside"] = np.ones(len(meta["T"]), bool)
+    if SUBSET:
+        ranges = selection.piece_ranges(STEP1 / STEP1_NAME)
+        label = pd.Series(ranges["range"].to_numpy(), index=ranges["flight_id"].to_numpy(np.int64) * PIECE_KEY + ranges["piece"].to_numpy(np.int64))
+        got = label.reindex(meta["flight_id"].astype(np.int64) * PIECE_KEY + meta["piece"].astype(np.int64))
+        assert got.notna().all(), "a stretch has a piece that the decomposition cache lacks"
+        meta["inside"] = selection.in_subset(got.to_numpy(), SUBSET)
+    return meta
 
 
 def cells(meta):
     """(cell of every stretch, pilot and block code of every cell, the draws of twoway.counts on them)."""
-    cell, pilot, block = aggregate.cells(meta, meta["block"])
+    cell, pilot, block = aggregate.cells_inside(meta, meta["block"], meta["inside"])
     counts = twoway.counts(pilot, block, np.random.default_rng(twoway.SEED), N_BOOT)
     return cell, pilot, block, counts
 
 
 def only(meta, cell, population):
-    """The cell of each stretch of `population` (index in pop.NAMES), -1 for the others."""
+    """The cell of each stretch of `population` (index in pop.NAMES), -1 for the others (those outside the subset have -1 already)."""
     return np.where(meta["population"] == population, cell, -1)
 
 
@@ -49,7 +66,7 @@ def counts_by_population(meta):
     """Stretches, flights, pilots and hours of each population."""
     out = {}
     for i, k in enumerate(pop.NAMES):
-        m = meta["population"] == i
+        m = (meta["population"] == i) & meta["inside"]
         out[k] = {"stretches": int(m.sum()), "flights": int(np.unique(meta["flight_id"][m]).size),
                   "pilots": int(np.unique(meta["pilot"][m]).size), "hours": float(meta["T"][m].sum() / 3600),
                   "median_s": float(np.median(meta["T"][m])), "over_one_hour": int((meta["T"][m] >= 3600).sum())}

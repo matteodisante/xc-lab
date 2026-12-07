@@ -35,3 +35,14 @@ def test_classes_hold_the_minimum_and_donors_stay_in_class():
     donor = oc.draw_donors(cls, rng)
     assert (donor != np.arange(len(T))).all() and (cls[donor] == cls).all()
     assert np.bincount(donor, minlength=len(T)).mean() == 1
+
+
+def test_classes_within_keep_populations_apart():
+    rng = np.random.default_rng(3)
+    T = np.exp(rng.normal(5.5, 1.5, 4000)).round() + 29
+    group = np.where(rng.random(4000) < 0.3, "coast", "plain")
+    cls = oc.classes_within(T, group, min_size=50)
+    assert (np.bincount(cls) >= 50).all()
+    assert not set(cls[group == "coast"]) & set(cls[group == "plain"])  # a class belongs to one population
+    donor = oc.draw_donors(cls, rng)
+    assert (group[donor] == group).all() and (donor != np.arange(len(T))).all()

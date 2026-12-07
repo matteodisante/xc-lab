@@ -35,8 +35,9 @@ from analyses.motion.group import populations as pop
 from analyses.motion.model import corr
 
 LAB = Path(__file__).resolve().parents[3]
-CACHE = Path("/Volumes/SSD_DISANTE/xc-lab/motion/group")  # why: 6.6 GB free on SSD_DISANTE and the cache is under 1 GB, so over 3 GB stay free
-NAME = f"refit_declared_dt5_mask90_glide1_{selection.RUN.name}_legstate"
+CACHE = selection.cache_root("group")  # mountain: SSD_DISANTE (6.6 GB free when chosen, the cache is under 1 GB), lowland: SSD_DATA/xc-lab/motion/lowland
+NAME = selection.cache_name(f"refit_declared_dt5_mask90_glide1_{selection.RUN.name}_legstate")
+GROUP_POPULATIONS = ("plain", "hill")  # lowland mode: coast flights are ridge soaring and have no group analysis
 MIN_GLIDES = 1  # why: as step 1, with none there is no route
 STATS = ("flights", "outside_run", "errors", "pieces", "kept_pieces", "stretches", "dropped_no_glide", "dropped_no_state", "t_prep",
          "t_sums", "maxrss_mb")
@@ -75,9 +76,8 @@ def measure_flight(row, runs):
         if made is None:
             continue
         c["pieces"] += 1
-        share = selection.route_share(_STATE["masks"], made[0]["route_clock"])
-        best = max(share, key=share.get)
-        if share[best] < selection.MIN_MASK or made[1]["n_glides"] < MIN_GLIDES:
+        best, _ = selection.piece_label(_STATE["masks"], made[0]["route_clock"], getattr(row, "label", None))
+        if best is None or made[1]["n_glides"] < MIN_GLIDES:
             continue
         c["kept_pieces"] += 1
         cuts = pop.stretches(p["glide"], p["t0"] - row.shift, a, b, code)
@@ -170,6 +170,7 @@ def write_parameters(folder, tot):
 Written by `xc-lab/analyses/motion/group/run_group.py` on {time.strftime("%Y-%m-%d %H:%M")}.
 Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{dirty}, xc-dynamics `{git(pieces.PREPROCESSING.parents[1], "rev-parse", "--short", "HEAD")}` (pre-processing).
 
+- **Mode.** {selection.describe()}{"; only the populations " + ", ".join(GROUP_POPULATIONS) + " (no coast)" if selection.MODE == "lowland" else ""}.
 - **What.** The pieces of step 1 (`decomposition/run_objects.py`: paragliders, declared open, logger up to {selection.MAX_DT_S:g} s, at least
   {selection.MIN_MASK:.0%} of the route in the Alps or Pyrenees mask, at least {MIN_GLIDES} glide) of the flights that are in the grouping run
   `{selection.RUN.name}`, cut into stretches of one state of the run (`populations.py`): S the stretches of flights never in a group, A the
@@ -191,7 +192,10 @@ def main():
     p.add_argument("--sample", type=int, help="trial on this many candidate flights, into sample/")
     p.add_argument("--workers", type=int, default=1)
     args = p.parse_args()
-    table, counts = selection.candidates()
+    table, counts = selection.selected()
+    if selection.MODE == "lowland":
+        table = table[table["label"].str.split("/").str[0].isin(GROUP_POPULATIONS)].reset_index(drop=True)
+        counts["lowland plain and hill"] = len(table)
     print(json.dumps(counts), flush=True)
     if args.sample:
         table = table.sample(min(args.sample, len(table)), random_state=SEED).sort_values("flight_id").reset_index(drop=True)

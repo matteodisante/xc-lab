@@ -6,6 +6,8 @@ share of their route inside the masks (run_objects.py). The block of a flight is
 flights joined by an episode of the grouping of the run, or by a site-day, among the declared open flights of the run.
 """
 
+import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +17,8 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+from analyses.motion.lowland import regions
+
 PARA = Path("/Volumes/SSD_DATA/paragliders/ffvl_cfd_igc")
 VIEWER = Path("/Volumes/SSD_DATA/xc-viewer-data/paragliders/derived")
 TRACKS = VIEWER.parent  # the raw IGC files, read-only, as the labels were made from
@@ -22,6 +26,14 @@ REFIT = VIEWER / "segmentation/refit"
 RUN = Path("/Volumes/SSD_DISANTE/xc-lab/group-identification/runs/d120_eh500_ez300_th45_g120_q0.1")  # the run of groups/twoway.py
 MASKS = Path("/Volumes/SSD_DATA/xc-lab/ridges/bdalti25_valley0.5_xsec6-10_hand20_gap40_prune4_defl135-200_min1000_step5_smooth100_join1000-45-200")
 REGIONS = ("alps", "pyrenees")
+
+# One switch for the whole motion pipeline: MOTION_POPULATION=mountain (default, the Alps and Pyrenees of mountain_motion, a piece is kept
+# by the share of its route in the masks) or lowland (plain, hill and coast flights of lowland/regions.py, labelled per flight).
+MODE = os.environ.get("MOTION_POPULATION", "mountain")
+assert MODE in ("mountain", "lowland"), f"MOTION_POPULATION must be mountain or lowland, not {MODE!r}"
+CACHE_BASE = {"mountain": Path("/Volumes/SSD_DISANTE/xc-lab/motion"),
+              "lowland": Path("/Volumes/SSD_DATA/xc-lab/motion/lowland")}  # why: SSD_DISANTE is full, the lowland caches never go there
+TERRAIN = Path("/Volumes/SSD_DATA/xc-lab/motion/lowland/terrain_dem100_dt5/flights.parquet")  # lowland/run_terrain.py
 
 DECLARED_OPEN = {"Dist libre", "Dist 1 pt", "Dist 2 pts", "Dist 3 pts"}  # as groups/openflights.py
 MAX_DT_S = 5.0  # why: the refit labels loggers up to 5 s (cubic spline to 1 s)
@@ -126,3 +138,82 @@ def route_share(masks, route):
         inside[ok] = m[i[ok], j[ok]]
         share[r] = float((w * inside).sum() / w.sum())
     return share
+
+
+def cache_root(part):
+    """The folder of the caches of a part (decomposition, durations, model, group) in the current mode."""
+    return CACHE_BASE[MODE] / part
+
+
+def cache_name(name):
+    """The cache name of a runner in the current mode: the mask90 of the mountain names becomes lowland90."""
+    return name.replace("mask90", "lowland90") if MODE == "lowland" else name
+
+
+def selected():
+    """The flights the runners measure: `candidates()` in mountain mode; in lowland mode only those with a label of regions.assign
+    (not none), in a column `label` ('<population>/<region>'), so a run touches the lowland flights and not all of them."""
+    table, counts = candidates()
+    if MODE == "mountain":
+        return table, counts
+    f = pd.read_parquet(TERRAIN)
+    label = pd.Series(regions.assign(f).to_numpy(), index=f["flight_id"].to_numpy())
+    table["label"] = table["flight_id"].map(label)
+    table = table[table["label"].notna() & (table["label"] != regions.NONE)].reset_index(drop=True)
+    counts["lowland label"] = len(table)
+    return table, counts
+
+
+def piece_label(masks, route, flight_label=None):
+    """(label of a piece or None to drop it, share in each mask), the label going in the `range` column of the caches.
+    mountain: the range with the larger mask share of the route, if at least MIN_MASK. lowland: the label of its flight
+    ('<population>/<region>', `flight_label`), every piece of a labelled flight is kept (the 90% rule is per flight, in the label)."""
+    share = route_share(masks, route)
+    if MODE == "lowland":
+        return (None if flight_label in (None, regions.NONE) else flight_label), share
+    best = max(share, key=share.get)
+    return (best if share[best] >= MIN_MASK else None), share
+
+
+def describe():
+    """One line for PARAMETERS.md: the mode and its selection rule."""
+    if MODE == "mountain":
+        return f"mountain: a piece is kept with at least {MIN_MASK:.0%} of its route in the Alps or Pyrenees mask; `range` is alps or pyrenees"
+    return (f"lowland: every piece of a flight with a label of `lowland/regions.assign` on `{TERRAIN}` (plain, hill, coast; the 90% rule on the terrain "
+            "is per flight); `range` is the label `<population>/<region>`")
+
+
+def in_subset(labels, subset):
+    """Boolean array: the labels equal to `subset` or under it ('plain' holds 'plain/Normandy'); everything when `subset` is empty."""
+    labels = np.asarray(labels).astype(str)
+    if not subset:
+        return np.ones(len(labels), bool)
+    return (labels == subset) | np.char.startswith(labels, subset + "/")
+
+
+def subset_arg(argv=None):
+    """The value of --subset on the command line, or None (for modules that read it at import, as group/load.py)."""
+    argv = sys.argv if argv is None else argv
+    for i, a in enumerate(argv):
+        if a == "--subset" and i + 1 < len(argv):
+            return argv[i + 1]
+        if a.startswith("--subset="):
+            return a.split("=", 1)[1]
+    return None
+
+
+def out_dir(base, subset=None, sample=False):
+    """The output folder under `base` (the part's out/): mountain without subset is today's `full` (`sample` for a trial); otherwise
+    `<mode>/<subset with / replaced by _>` (`all` without subset), with `_sample` after it for a trial."""
+    if MODE == "mountain" and not subset:
+        return Path(base) / ("sample" if sample else "full")
+    return Path(base) / MODE / ((subset.replace("/", "_") if subset else "all") + ("_sample" if sample else ""))
+
+
+def piece_ranges(folder):
+    """DataFrame flight_id, piece, range of the pieces of a decomposition cache folder, to give a label to a table that lost it."""
+    parts = []
+    for f in sorted(Path(folder).glob("chunk_*.npz")):
+        with np.load(f) as z:
+            parts.append(pd.DataFrame({k: z[k] for k in ("flight_id", "piece", "range")}))
+    return pd.concat(parts, ignore_index=True)

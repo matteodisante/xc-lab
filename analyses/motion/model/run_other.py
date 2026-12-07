@@ -36,8 +36,8 @@ from analyses.motion.decomposition.run_objects import CHUNK, SEED, git, read_run
 from analyses.motion.model import other_clock as oc
 
 LAB = Path(__file__).resolve().parents[3]
-CACHE = Path("/Volumes/SSD_DISANTE/xc-lab/motion/model")
-NAME = "refit_declared_dt5_mask90_glide1_otherclock_c4_min100"  # c4: four classes per octave, min100: at least 100 pieces per class
+CACHE = selection.cache_root("model")  # mountain: SSD_DISANTE, lowland: SSD_DATA/xc-lab/motion/lowland
+NAME = selection.cache_name("refit_declared_dt5_mask90_glide1_otherclock_c4_min100")  # c4: four classes per octave, min100: at least 100 pieces per class
 DONOR_SEED = 20261130
 OBJECT = "other_clock"
 STATS = ("flights", "errors", "pieces", "t_prep", "t_sums", "maxrss_mb")
@@ -57,7 +57,7 @@ def kept_pieces(row, runs):
         made = piece_objects(p["xy"], p["glide"])
         if made is None or made[1]["n_glides"] < MIN_GLIDES:
             continue
-        if max(selection.route_share(_STATE["masks"], made[0]["route_clock"]).values()) >= selection.MIN_MASK:
+        if selection.piece_label(_STATE["masks"], made[0]["route_clock"], getattr(row, "label", None))[0] is not None:
             yield j, *made
 
 
@@ -155,9 +155,10 @@ def write_parameters(folder):
 Written by `xc-lab/analyses/motion/model/run_other.py` on {time.strftime("%Y-%m-%d %H:%M")}.
 Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{dirty}, xc-dynamics `{git(pieces.PREPROCESSING.parents[1], "rev-parse", "--short", "HEAD")}` (pre-processing).
 
+- **Mode.** {selection.describe()}.
 - **What.** For every piece of the decomposition with at least {MIN_GLIDES} glide (same selection as `decomposition/run_objects.py`), the sums of
   `decomposition/sums.py` of the object R(S''(t)): the route of the piece flown with the clock of another piece (`other_clock.py`).
-- **Donors.** One per piece, uniform among the other pieces of its duration class: log bins of T of ratio {oc.CLASS_RATIO:.4f} (four per
+- **Donors.** One per piece, uniform among the other pieces of its duration class{" and of its population (the part of the label before `/`)" if selection.MODE == "lowland" else ""}: log bins of T of ratio {oc.CLASS_RATIO:.4f} (four per
   octave), a bin with fewer than {oc.MIN_CLASS} pieces joining the next shorter one; seed {DONOR_SEED}; {classes}.
 - **Stage pool.** `speeds_<n>.bin`: the 1 s speeds dS/dt (raw float16) of the kept pieces of chunk n, one after the other; `pool_<n>.npz`:
   flight_id, piece, T of each. Run: {json.dumps(totals(folder, "pool"))}.
@@ -174,7 +175,7 @@ def main():
     p.add_argument("--sample", type=int, help="trial on this many candidate flights, into sample/")
     p.add_argument("--workers", type=int, default=1)
     args = p.parse_args()
-    table, counts = selection.candidates()
+    table, counts = selection.selected()
     print(json.dumps(counts), flush=True)
     if args.sample:
         table = table.sample(min(args.sample, len(table)), random_state=SEED).sort_values("flight_id").reset_index(drop=True)
@@ -185,7 +186,8 @@ def main():
         state.update(pool_state(folder))
         n_pool = len(state["T"])
         assert len(list(folder.glob("pool_*.npz"))) == -(-len(table) // CHUNK), "the pool is not complete"
-        cls = oc.duration_classes(state["T"])
+        cls = oc.duration_classes(state["T"]) if selection.MODE == "mountain" else oc.classes_within(
+            state["T"], pd.Series(state["flight"]).map(table.set_index("flight_id")["label"]).str.split("/").str[0].to_numpy())  # why: donors from the same population
         state["donor"] = oc.draw_donors(cls, np.random.default_rng(DONOR_SEED))
         np.savez_compressed(folder / "donors.npz", flight_id=state["flight"], piece=state["piece"], T=state["T"], cls=cls, donor=state["donor"])
         print(f"{n_pool} pieces, {cls.max() + 1} classes of {np.bincount(cls).min()} to {np.bincount(cls).max()} pieces", flush=True)

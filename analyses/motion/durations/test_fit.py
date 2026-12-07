@@ -84,3 +84,13 @@ def test_the_macros_have_letter_names_and_the_numbers_of_the_result():
     assert all(k.isalpha() for k in m)
     assert m["GlideEvents"] == macros.count(r["phases"]["glide"]["events"]) and m["Pieces"] == macros.count(r["population"]["pieces"])
     assert macros.sig(1234.5) == "1\\,234" and macros.sig(0.04567) == "0.0457" and macros.sig(12.14) == "12.1"
+
+
+def test_restrict_keeps_the_phases_of_the_subset_and_codes_pilots_and_blocks_again(monkeypatch):
+    from analyses.motion.decomposition import selection
+    ranges = pd.DataFrame({"flight_id": [1, 2, 3, 4], "piece": [0, 0, 0, 1], "range": ["plain/Normandy", "hill/East", "plain/other", "plain/Normandy"]})
+    monkeypatch.setattr(selection, "piece_ranges", lambda folder: ranges)
+    t = pd.DataFrame({"flight_id": [1, 1, 2, 3, 4], "piece": [0, 0, 0, 0, 1], "pilot": [0, 0, 1, 2, 3], "block": [0, 0, 1, 2, 3], "duration": 10})
+    got = fit.restrict(t, "plain")
+    assert got["flight_id"].tolist() == [1, 1, 3, 4] and got["pilot"].tolist() == [0, 0, 1, 2] and got["block"].tolist() == [0, 0, 1, 2]
+    assert fit.restrict(t, "plain/Normandy")["flight_id"].tolist() == [1, 1, 4]

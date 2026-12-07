@@ -4,7 +4,8 @@ As durations/fit.py, on the phases of each population apart (a phase has the pop
 censored counted per second in every pilot x block cell; the Kaplan-Meier median and mean restricted to HORIZON, and the five laws of
 common/laws.FIVE by censored maximum likelihood above X0 with the law of lowest AIC. The horizon of a phase is ONE for the three
 populations: the pooled one of the durations step (out/full/durations.json). The bands are the pilot x block draws of twoway.py, the same
-for the three populations, so a difference has its own band. Writes out/full/durations.json.
+for the three populations, so a difference has its own band. Writes out/full/durations.json. `--subset <prefix>` keeps the phases of the pieces
+whose `range` label is the prefix or under it (as fit.py) and takes the horizons from the durations.json of the same subset.
 
     common/memguard.sh 2 uv run python -m analyses.motion.group.durations
 """
@@ -15,13 +16,13 @@ import time
 import numpy as np
 import pandas as pd
 
-from analyses.motion.decomposition import twoway
+from analyses.motion.decomposition import selection, twoway
 from analyses.motion.durations import fit
 from analyses.motion.group import load
 from analyses.motion.group import populations as pop
 from analyses.motion.group.phase_states import PATH
 
-POOLED = fit.OUT / "full" / "durations.json"
+POOLED = selection.out_dir(fit.OUT, load.SUBSET) / "durations.json"  # the pooled durations of the same subset
 X0 = fit.X0[0]  # s; as the durations step: three intervals of the coarsest logger
 DIFFERENCES = (("G", "A"), ("A", "S"))  # G - A and A - S
 
@@ -52,6 +53,8 @@ def km_numbers(vals, E, C, weights, horizon):
 def main():
     t0 = time.time()
     t = pd.read_parquet(PATH)
+    if load.SUBSET:
+        t = fit.restrict(t, load.SUBSET)
     t = t[t["population"] >= 0]
     nb = int(t["block"].max()) + 1
     cells, cell = np.unique(t["pilot"].to_numpy(np.int64) * nb + t["block"].to_numpy(), return_inverse=True)

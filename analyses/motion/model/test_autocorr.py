@@ -93,3 +93,33 @@ def test_clock_expectation_of_a_ballistic_route(monkeypatch):
     table = autocorr.msd_from_c(np.ones(3000))[None]
     got = asymptotic.clock_expectation(table, clocks, 3, 0)[:, 0]
     assert np.allclose(got, (5.0 * np.array([10, 100, 1000])) ** 2)  # Delta S = 5 tau, M_R = s^2
+
+
+def test_stream_leaves_out_the_pieces_with_cell_minus_one(tmp_path):
+    rng = np.random.default_rng(0)
+    for i in range(2):
+        np.savez(tmp_path / f"chunk_{i}.npz", flight_id=np.arange(4) + 4 * i, X=rng.normal(size=(4, 3)))
+    files = sorted(tmp_path.glob("chunk_*.npz"))
+    make = lambda z: (z["X"], np.ones((len(z["X"]), 2), bool))
+    cell = np.array([0, -1, 1, 1, -1, 0, 1, -1])
+    M, flights = autocorr.stream(files, cell, make)
+    X = np.vstack([np.load(f)["X"] for f in files])
+    assert np.allclose(M, [X[cell == c].sum(0) for c in (0, 1)]) and flights.tolist() == [5, 5]
+
+
+def test_tail_window_long_memory_never_below_start():
+    """C that never falls below TAIL_START (plain routes): the tail is the decay seen, down to the minimum of C, not the rise after it."""
+    c = np.array([0.99, 0.9, 0.8, 0.7, 0.65, 0.66, 0.75])
+    low = c - 0.05
+    assert autocorr.first_below(c, autocorr.TAIL_START) is None
+    assert autocorr.tail_window(c, low) == (2, 4)  # first below (1 + 0.65) / 2 = 0.825 is index 2; the minimum is index 4
+    d = np.array([0.99, 0.8, 0.4, 0.2, 0.1])  # as before when C does fall below TAIL_START: from index 2 to the last lag with band above 0
+    assert autocorr.tail_window(d, d - 0.15) == (2, 3)
+
+
+def test_tail_window_ends_at_the_minimum_when_c_rises_again():
+    """C falls below TAIL_START, reaches a minimum with the band still above 0, then rises (selection at long lags): the tail stops at the minimum."""
+    c = np.array([0.99, 0.8, 0.5, 0.4, 0.45, 0.6, 0.59])
+    low = c - 0.1
+    assert autocorr.first_below(c, autocorr.TAIL_START) is not None
+    assert autocorr.tail_window(c, low) == (autocorr.first_below(c, autocorr.TAIL_START), 3)

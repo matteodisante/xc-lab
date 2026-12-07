@@ -35,8 +35,8 @@ from analyses.motion.decomposition import pieces, selection, sums
 from analyses.motion.decomposition.objects import OBJECTS, piece_objects
 
 LAB = Path(__file__).resolve().parents[3]
-CACHE = Path("/Volumes/SSD_DISANTE/xc-lab/motion/decomposition")
-NAME = "refit_declared_dt5_mask90_q05-4"  # refit labels, declared open, logger up to 5 s, mask 90%, q 0.5 to 4
+CACHE = selection.cache_root("decomposition")  # mountain: SSD_DISANTE, lowland: SSD_DATA/xc-lab/motion/lowland
+NAME = selection.cache_name("refit_declared_dt5_mask90_q05-4")  # refit labels, declared open, logger up to 5 s, mask 90%, q 0.5 to 4
 CHUNK = 200  # flights per file; why: a few minutes of work per file, so a stop loses little
 SEED = 2026
 STATS = ("flights", "errors", "pieces", "unlabelled_pieces", "kept", "label_mismatch", "t_prep", "t_sums", "maxrss_mb")
@@ -71,9 +71,8 @@ def measure_flight(row, runs, build):
             continue
         objects, info = made
         c["pieces"] += 1
-        share = selection.route_share(_STATE["masks"], objects["route_clock"])
-        best = max(share, key=share.get)
-        if share[best] < selection.MIN_MASK:
+        best, share = selection.piece_label(_STATE["masks"], objects["route_clock"], getattr(row, "label", None))
+        if best is None:
             continue
         c["kept"] += 1
         rec = dict(flight_id=row.flight_id, pilot=row.pilot, date=row.date, block=row.block, range=best, piece=j,
@@ -135,14 +134,14 @@ def git(repo, *args):
 def totals(folder):
     """The counters of every chunk of the folder, added; the largest peak of memory."""
     t = dict.fromkeys(STATS, 0.0)
-    ranges = {"alps": 0, "pyrenees": 0}
+    ranges = {"alps": 0, "pyrenees": 0} if selection.MODE == "mountain" else {}
     flights_kept, files = set(), sorted(folder.glob("chunk_*.npz"))
     for f in files:
         z = np.load(f)
         for k in STATS:
             t[k] = max(t[k], float(z[f"stat_{k}"])) if k == "maxrss_mb" else t[k] + float(z[f"stat_{k}"])
-        for r in ranges:
-            ranges[r] += int((z["range"] == r).sum())
+        for r in np.unique(z["range"]):
+            ranges[str(r)] = ranges.get(str(r), 0) + int((z["range"] == r).sum())
         flights_kept.update(z["flight_id"].tolist())
     return dict(chunks=len(files), flights_with_pieces=len(flights_kept), ranges=ranges, **t)
 
@@ -157,9 +156,11 @@ Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{" (uncommitted changes
 - **What.** For every piece of a selected flight (a gap-free stretch of the 1 s track of the refit labels), the sums over the
   increments of five objects: flight, route + clock, route, clock, stasis + jump (`objects.py`), at the lags below, with
   v = L / T of the piece. {"The objects are not stored." if build else "Counts only: no sums."}
+- **Mode.** {selection.describe()}.
 - **Selection.** Paragliders, declared open (`{sorted(selection.DECLARED_OPEN)}`; no opening criterion), pre-processing passed,
-  logger up to {selection.MAX_DT_S:g} s, labelled by the refit; a piece is kept with at least {selection.MIN_MASK:.0%} of its route length
-  (steps of route + clock at their midpoints) in the Alps or Pyrenees mask, the range with the larger share is recorded.
+  logger up to {selection.MAX_DT_S:g} s, labelled by the refit; in mountain mode a piece is kept with at least {selection.MIN_MASK:.0%} of its route length
+  (steps of route + clock at their midpoints) in the Alps or Pyrenees mask, the range with the larger share is recorded; in lowland mode the
+  flight must have a label (see Mode) and all its pieces are kept, the label is recorded in `range`.
   Masks: `{selection.MASKS}` (BD ALTI 25 m, 1 km cells, Lambert-93).
 - **Positions.** The fixes of the xc-dynamics pre-processing in Lambert-93 metres; a segment is cut into pieces and put on a 1 s grid
   as the labels (`pieces.py`): gap above max({pieces.MIN_GAP_S:g} s, {pieces.GAP_STEPS} x interval), pieces of at least {pieces.MIN_PIECE_S} s,
@@ -185,7 +186,7 @@ def main():
     p.add_argument("--sample", type=int, help="trial on this many candidate flights, into sample/")
     p.add_argument("--workers", type=int, default=1)
     args = p.parse_args()
-    table, counts = selection.candidates()
+    table, counts = selection.selected()
     print(json.dumps(counts), flush=True)
     print(f"main process peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20:.0f} MB", flush=True)
     if args.stages:

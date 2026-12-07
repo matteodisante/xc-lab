@@ -23,7 +23,9 @@ above. Alongside, the semi-analytic curve of the same C and the same clocks, whi
     common/memguard.sh 1.5 uv run python -m analyses.motion.model.asymptotic --part sim
     common/memguard.sh 1.5 uv run python -m analyses.motion.model.asymptotic --part plot
 
-`plot` redraws from the JSONs; asymptotic_alpha is also written as PDF to story/figures/memory_asymptotic.pdf.
+`plot` redraws from the JSONs; asymptotic_alpha is also written as PDF to story/figures/memory_asymptotic.pdf (only when --out is out/full).
+`--subset <prefix>` uses the pieces whose `range` label is the prefix or under it, reads autocorr.json and decomposition.json of the same subset
+and writes to out/<mode>/<subset>/ (selection.out_dir).
 """
 
 import argparse
@@ -40,12 +42,13 @@ import numpy as np
 from scipy.fft import fft, next_fast_len
 
 from analyses.motion import figstyle as fs
-from analyses.motion.decomposition import aggregate, sums, twoway
+from analyses.motion.decomposition import aggregate, selection, sums, twoway
 from analyses.motion.decomposition.figures import BAND_ALPHA, OBJ, at_guide, curve
 from analyses.motion.model import autocorr, corr
 from analyses.motion.model.run_model import CACHE, NAME
 
 OUT = Path(__file__).parent / "out" / "full"
+DECOMPOSITION_OUT = Path(aggregate.__file__).parent / "out"  # decomposition.json of a subset is in selection.out_dir of it
 H = corr.H_M
 TAU_MAX_S = 1_000_000  # s; why: the plan asks for the lags far beyond the longest flights (about 3e4 s)
 T_SYN_S = 2_000_000  # s; why: a piece enters the lag tau when T >= tau / SUPPORT, so 1.25e6 s for tau = 1e6 s; 2e6 s keeps 1e6 s of origins
@@ -67,14 +70,17 @@ NAME_FORM = {"exp": "(a) exponential tail", "power": "(b) power-law tail", "none
 COLOR_FORM = {"exp": "#D55E00", "power": "#CC79A7", "none": "#56B4E9"}
 
 
-def load_clocks(files, keep=1.0, seed=SEED):
-    """The 1 s speeds of the pieces that cover CLOCK_MIN_S, one float16 array per piece; each piece is kept with probability `keep`."""
+def load_clocks(files, keep=1.0, seed=SEED, subset=None):
+    """The 1 s speeds of the pieces that cover CLOCK_MIN_S, one float16 array per piece; each piece is kept with probability `keep`
+    (`subset`: only the pieces whose `range` label is this prefix or under it)."""
     rng = np.random.default_rng(seed)
     out = []
     for f in files:
         z = np.load(f)
         start, T, speeds = z["clock_start"], z["T"].astype(int), z["clock_speed"]
         pick = (start >= 0) & (rng.random(len(start)) < keep)
+        if subset:
+            pick &= selection.in_subset(z["range"], subset)
         out += [speeds[a:a + n] if keep == 1 else speeds[a:a + n].copy() for a, n in zip(start[pick], T[pick])]
     return out
 
@@ -182,12 +188,12 @@ def load_route(out):
     return np.array(r["C"]["route"]["value"]), r["tail"], r
 
 
-def semi(files, out, n_paths):
+def semi(files, out, n_paths, subset=None):
     """Part `semi`: alpha*(tau) of route + clock and alpha*(s) of the route, for each variant of the last reliable lag and each tail form."""
     t0 = time.time()
     c0, tail, route = load_route(out)
-    data = json.loads((Path(aggregate.__file__).parent / "out/full/decomposition.json").read_text())["chain"]
-    clocks = load_clocks(files)
+    data = json.loads((selection.out_dir(DECOMPOSITION_OUT, subset) / "decomposition.json").read_text())["chain"]
+    clocks = load_clocks(files, subset=subset)
     v = mean_speed_of(clocks)
     n = int(TABLE_FACTOR * TAU_MAX_S * v / H)
     print(f"{len(clocks)} clocks, mean speed {v:.2f} m/s, tables of {n} steps", flush=True)
@@ -288,11 +294,11 @@ def simulate(gamma, clocks, n_paths, seed, n_check=0):
     return np.array([np.r_[m, np.full(len(LAGS) - len(m), np.nan)] for m in msd]), num / np.maximum(cnt, 1), clipped
 
 
-def sim(files, out, n_paths):
+def sim(files, out, n_paths, subset=None):
     """Part `sim`: the Gaussian-angle simulation with the exponential tail and, on the same clocks, the semi-analytic curve of the same C."""
     t0 = time.time()
     c0, tail, _ = load_route(out)
-    clocks = load_clocks(files, SIM_KEEP)
+    clocks = load_clocks(files, SIM_KEEP, subset=subset)
     v = mean_speed_of(clocks)
     n = next_fast_len(int(1.2 * T_SYN_S * v / H))
     print(f"{len(clocks)} clocks, mean speed {v:.2f} m/s, {n} steps per route", flush=True)
@@ -366,18 +372,20 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--part", choices=("semi", "sim", "plot"), required=True)
     p.add_argument("--cache", type=Path, default=CACHE / NAME)
-    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--out", type=Path, help="output folder; default selection.out_dir (out/full for the mountain without subset)")
+    p.add_argument("--subset", help="the pieces whose range label is this prefix or under it (alps, plain, plain/Normandy, ...)")
     p.add_argument("--paths", type=int, default=N_PATHS)
     args = p.parse_args()
+    args.out = args.out or selection.out_dir(OUT.parent, args.subset)
     path = args.out / "asymptotic.json"
     res = json.loads(path.read_text()) if path.exists() else {}
     files = sorted(args.cache.glob("chunk_*.npz"))
     if args.part in ("semi", "sim"):
-        res[args.part] = (semi if args.part == "semi" else sim)(files, args.out, args.paths)
+        res[args.part] = (semi if args.part == "semi" else sim)(files, args.out, args.paths, args.subset)
         path.write_text(json.dumps(res))
         print(f"{args.part}: {res[args.part]['seconds']:.0f} s, peak {res[args.part]['peak_rss_mb']:.0f} MB", flush=True)
     else:
-        data = json.loads((Path(aggregate.__file__).parent / "out/full/decomposition.json").read_text())
+        data = json.loads((selection.out_dir(DECOMPOSITION_OUT, args.subset) / "decomposition.json").read_text())
         route = json.loads((args.out / "autocorr.json").read_text())["route"]
         alpha_figure(res, data, route, args.out)
         if "sim" in res:

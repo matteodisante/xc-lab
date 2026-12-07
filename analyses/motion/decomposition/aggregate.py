@@ -18,7 +18,11 @@ One pass over the chunks reduces the pieces to sums per (pilot, block) cell; eve
 sum of the cells. With openings.parquet (openings.py), the chain of flight, route + clock and route is repeated on the
 pieces with an opening above OPEN_MIN and on the others, on the same draws. Writes out/full/decomposition.json.
 
+`--subset <prefix>` keeps the pieces whose `range` label is the prefix or under it (alps, pyrenees; in lowland mode plain, plain/Normandy,
+coast, ...) and writes to out/<mode>/<subset>/ (selection.out_dir). The mode (MOTION_POPULATION) gives the cache that is read.
+
     common/memguard.sh 1.5 uv run python -m analyses.motion.decomposition.aggregate
+    common/memguard.sh 1.5 uv run python -m analyses.motion.decomposition.aggregate --subset alps
 """
 
 import argparse
@@ -32,7 +36,7 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
 
-from analyses.motion.decomposition import openings, selection, sums, twoway
+from analyses.motion.decomposition import selection, sums, twoway
 from analyses.motion.decomposition.objects import OBJECTS
 from analyses.motion.decomposition.run_objects import CACHE, NAME
 
@@ -53,9 +57,9 @@ SITE_KIND = ("run", "site-day", "day", "alone")  # how the block of a piece was 
 INDEX = {name: i for i, name in enumerate(OBJECTS)}
 
 
-def read_meta(files):
-    """The columns of the pieces that the selection, the cells and the cohort need, over the chunks."""
-    cols = ("flight_id", "piece", "pilot", "date", "block", "T", "n_glides")
+def read_meta(files, extra=()):
+    """The columns of the pieces that the selection, the cells and the cohort need (and the `extra` ones), over the chunks."""
+    cols = ("flight_id", "piece", "pilot", "date", "block", "T", "n_glides") + tuple(extra)
     parts = {k: [] for k in cols}
     for f in files:
         z = np.load(f)
@@ -84,6 +88,14 @@ def cells(meta, block):
     """The cell of every piece, and the dense pilot and block code of every cell."""
     pilot = np.unique(meta["pilot"], return_inverse=True)[1]
     return twoway.cell_codes(pilot, np.unique(block, return_inverse=True)[1])
+
+
+def cells_inside(meta, block, inside):
+    """As cells(), on the pieces where `inside` holds; the cell of the others is -1 (left out), as stream reads it."""
+    kept, pilot, blk = cells({k: v[inside] for k, v in meta.items()}, block[inside])
+    cell = np.full(len(inside), -1)
+    cell[inside] = kept
+    return cell, pilot, blk
 
 
 def hist_taus(cohort_s):
@@ -261,15 +273,17 @@ def opening_chain(files, cell, n_cells, counts, min_flights, support):
 
 
 def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohort_s=COHORT_S, support=SUPPORT, openings_path=None,
-              in_run=False):
+              in_run=False, subset=None):
     """Everything of the module from the chunks of the cache; `takeoff`: Series of the take-off site by flight id;
     `openings_path`: the parquet of openings.py, or None to leave the opening check out; `in_run`: keep only the flights of the
-    grouping run (a check)."""
+    grouping run (a check); `subset`: keep only the pieces whose `range` label is this prefix or under it (the others are not counted)."""
     t0 = time.time()
-    meta = read_meta(files)
-    keep = (meta["n_glides"] >= MIN_GLIDES) & ((meta["block"] >= 0) if in_run else True)
+    meta = read_meta(files, ("range",) if subset else ())
+    inside = selection.in_subset(meta["range"], subset) if subset else np.ones(len(meta["T"]), bool)
+    keep = (meta["n_glides"] >= MIN_GLIDES) & ((meta["block"] >= 0) if in_run else True) & inside
     opening = None if openings_path is None else read_openings(meta, openings_path)[keep]
-    dropped = {"cache_pieces": int(len(keep)), "pieces": int((~keep).sum()), "time_share": float(meta["T"][~keep].sum() / meta["T"].sum())}
+    dropped = {"cache_pieces": int(inside.sum()), "pieces": int((inside & ~keep).sum()),
+               "time_share": float(meta["T"][inside & ~keep].sum() / meta["T"][inside].sum())}
     meta = {k: v[keep] for k, v in meta.items()}
     block, kind = fill_blocks(meta, takeoff)
     kept_cell, pilot, blk = cells(meta, block)
@@ -356,26 +370,33 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
         res["opening"] = {"threshold": OPEN_MIN, "cohort_closed_share": float((~is_open[cohort]).mean()),
                           **{name: opening_chain(files, only(sel), n_cells, counts, min_flights, support)
                              for name, sel in (("open", is_open), ("closed", ~is_open))}}
+    if subset or selection.MODE != "mountain":
+        res["selection"] = {"mode": selection.MODE, "subset": subset}
     res.update(peak_rss_mb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, seconds=time.time() - t0)
     return res
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--out", type=Path, help="output folder; default selection.out_dir (out/full for the mountain without subset)")
+    p.add_argument("--subset", help="keep the pieces whose range label is this prefix or under it (alps, plain, plain/Normandy, ...)")
+    p.add_argument("--sample", action="store_true", help="read the sample/ cache of run_objects.py --sample and its openings")
     p.add_argument("--support", type=float, default=SUPPORT, help="a piece enters the lag tau when T >= tau / support")
     p.add_argument("--in-run", action="store_true", help="only the flights of the grouping run (a check)")
     p.add_argument("--cohort", type=int, default=COHORT_S, help="the fixed cohort of the moments: pieces of at least this many s")
     args = p.parse_args()
-    files = sorted((CACHE / NAME).glob("chunk_*.npz"))
+    folder = CACHE / NAME / ("sample" if args.sample else "")
+    files = sorted(folder.glob("chunk_*.npz"))
+    out = args.out or selection.out_dir(OUT.parent, args.subset, args.sample)
+    opening_path = folder / "openings.parquet"
     cat = pd.read_csv(selection.PARA / "catalog/catalog.csv", usecols=["flight_id", "takeoff"], dtype=str)
     takeoff = cat.drop_duplicates("flight_id").assign(flight_id=lambda d: d["flight_id"].astype(np.int64)).set_index("flight_id")["takeoff"]
-    res = aggregate(files, takeoff, cohort_s=args.cohort, support=args.support, openings_path=openings.PATH if openings.PATH.exists() else None,
-                    in_run=args.in_run)
-    args.out.mkdir(parents=True, exist_ok=True)
+    res = aggregate(files, takeoff, cohort_s=args.cohort, support=args.support, openings_path=opening_path if opening_path.exists() else None,
+                    in_run=args.in_run, subset=args.subset)
+    out.mkdir(parents=True, exist_ok=True)
     name = ("decomposition" + ("" if args.support == SUPPORT else f"_support{args.support:g}") + ("_inrun" if args.in_run else "")
             + ("" if args.cohort == COHORT_S else f"_cohort{args.cohort}"))
-    (args.out / f"{name}.json").write_text(json.dumps(res))
+    (out / f"{name}.json").write_text(json.dumps(res))
     print(f"{len(files)} chunks, {res['counts']['pieces']} pieces, {res['seconds']:.0f} s, peak {res['peak_rss_mb']:.0f} MB", flush=True)
 
 

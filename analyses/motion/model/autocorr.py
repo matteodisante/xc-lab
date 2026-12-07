@@ -15,7 +15,8 @@ C(u) against the chained MSD* of the route in arc length (the step-1 estimator),
     common/memguard.sh 3 uv run python -m analyses.motion.model.autocorr [--cache DIR] [--out DIR]
     common/memguard.sh 2 uv run python -m analyses.motion.model.autocorr --plot [--out DIR]   # redraw from autocorr.json
 
-The figures go to --out (PDF and PNG) and, as PDF, to story/figures/ as memory_route, memory_velocity and memory_msdcheck.
+The figures go to --out (PDF and PNG) and, when --out is out/full, as PDF to story/figures/ as memory_route, memory_velocity and memory_msdcheck.
+`--subset <prefix>` keeps the pieces whose `range` label is the prefix or under it and writes to out/<mode>/<subset>/ (selection.out_dir).
 """
 
 import argparse
@@ -63,9 +64,12 @@ def stream(files, cell, make):
         if not len(c):
             continue
         X, ok = make(z)
+        fid = z["flight_id"]
+        if (c < 0).any():  # a piece left out (outside the subset)
+            X, ok, c, fid = X[c >= 0], ok[c >= 0], c[c >= 0], fid[c >= 0]
         M = np.zeros((cell.max() + 1, X.shape[1])) if M is None else M
         aggregate.add(M, c, X)
-        flights = flights + np.array([np.unique(z["flight_id"][ok[:, j]]).size for j in range(ok.shape[1])])
+        flights = flights + np.array([np.unique(fid[ok[:, j]]).size for j in range(ok.shape[1])])
     return M, flights
 
 
@@ -166,6 +170,20 @@ def first_below(x, level):
     return int(k[0]) if len(k) else None
 
 
+def tail_window(c0, band_low):
+    """(i0, i1) the first and last lag of the tail of C (estimate `c0`, lower edge of its band `band_low`): from the first lag below
+    TAIL_START to the last lag before the band reaches 0, and never past the minimum of C (after it C rises because at long lags only
+    long, straight flights remain: a selection effect, not memory). If C never falls below TAIL_START in the supported lags (long-memory
+    routes, as plain), the tail starts at the first lag below half-way between 1 and the minimum of C."""
+    kmin = int(np.argmin(c0))
+    i0 = first_below(c0, TAIL_START)
+    if i0 is None:
+        i0 = first_below(c0, (1.0 + c0[kmin]) / 2)
+    below = np.flatnonzero(np.array(band_low)[i0:] <= 0)
+    i1 = i0 + int(below[0]) - 1 if len(below) else len(c0) - 1
+    return i0, max(i0, min(i1, kmin))
+
+
 def crossing(lags, c, level=0.0):
     """The lag where c first falls to level (linear interpolation between lags), or None."""
     i = first_below(c, level)
@@ -188,16 +206,18 @@ def velocity_features(lags, c):
             "next_max": point(after[0]) if len(after) else None}
 
 
-def aggregate_all(files, takeoff, size=N_BOOT):
+def aggregate_all(files, takeoff, size=N_BOOT, subset=None):
     with np.errstate(divide="ignore", invalid="ignore"):
-        return _aggregate_all(files, takeoff, size)
+        return _aggregate_all(files, takeoff, size, subset)
 
 
-def _aggregate_all(files, takeoff, size):
+def _aggregate_all(files, takeoff, size, subset=None):
+    """`subset`: only the pieces whose `range` label is this prefix or under it."""
     t0 = time.time()
-    meta = aggregate.read_meta(files)
+    meta = aggregate.read_meta(files, ("range",) if subset else ())
+    inside = selection.in_subset(meta["range"], subset) if subset else np.ones(len(meta["flight_id"]), bool)
     block, _ = aggregate.fill_blocks(meta, takeoff)
-    cell, pilot, blk = aggregate.cells(meta, block)
+    cell, pilot, blk = aggregate.cells_inside(meta, block, inside)
     counts = twoway.counts(pilot, blk, np.random.default_rng(twoway.SEED), size)
     ks = corr.KS
 
@@ -213,10 +233,8 @@ def _aggregate_all(files, takeoff, size):
     alpha_pred = alpha_of(log_pred, s_m)
 
     c0 = C["route"][0, :K]
-    i0 = first_below(c0, TAIL_START)
     band = twoway.band(c0, C["route"][1:, :K])
-    below = np.flatnonzero(np.array(band[0])[i0:] <= 0)
-    i1 = i0 + int(below[0]) - 1 if len(below) else K - 1
+    i0, i1 = tail_window(c0, band[0])
     fits = tail_fits(U_M, C["route"], i0, i1)
     u = np.r_[0.0, U_M[:K]]
     ell_int = np.array([np.trapezoid(np.r_[1.0, c[:K]], u) for c in C["route"]])
@@ -245,7 +263,8 @@ def _aggregate_all(files, takeoff, size):
                           "features": velocity_features(corr.V_LAGS[:V], c[0, :V])}
     return {"cache": str(files[0].parent), "params": {"h_m": corr.H_M, "ks": ks.tolist(), "support": SUPPORT, "min_flights": MIN_FLIGHTS,
             "n_boot": size, "tail_start": TAIL_START, "seed": twoway.SEED, "weight": "one per piece"},
-            "counts": {"pieces": int(len(cell)), "flights": int(np.unique(meta["flight_id"]).size), "pilots": int(pilot.max() + 1),
+            **({"selection": {"mode": selection.MODE, "subset": subset}} if subset or selection.MODE != "mountain" else {}),
+            "counts": {"pieces": int(inside.sum()), "flights": int(np.unique(meta["flight_id"][inside]).size), "pilots": int(pilot.max() + 1),
                        "blocks": int(blk.max() + 1), "cells": int(len(pilot))},
             "route": route, "velocity": velocity,
             "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, "seconds": time.time() - t0}
@@ -255,7 +274,7 @@ def save(fig, out, name, story=None):
     """The figure as PDF and PNG in `out`; with `story`, also as PDF named `story` in the figures of the note."""
     for ext in ("pdf", "png"):
         fig.savefig(out / f"{name}.{ext}", dpi=200)
-    if story:
+    if story and Path(out).resolve() == OUT.resolve():  # why: a subset, a lowland run or a scratch folder never writes the figures of the note
         FIGURES.mkdir(parents=True, exist_ok=True)
         fig.savefig(FIGURES / f"{story}.pdf")
     plt.close(fig)
@@ -329,9 +348,11 @@ def check_figure(r, out):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--cache", type=Path, default=CACHE / NAME)
-    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--out", type=Path, help="output folder; default selection.out_dir (out/full for the mountain without subset)")
+    p.add_argument("--subset", help="keep the pieces whose range label is this prefix or under it (alps, plain, plain/Normandy, ...)")
     p.add_argument("--plot", action="store_true", help="redraw the figures from autocorr.json, no pass over the cache")
     args = p.parse_args()
+    args.out = args.out or selection.out_dir(OUT.parent, args.subset)
     if args.plot:
         res = json.loads((args.out / "autocorr.json").read_text())
         route_figure(res["route"], args.out)
@@ -341,7 +362,7 @@ def main():
     files = sorted(args.cache.glob("chunk_*.npz"))
     cat = pd.read_csv(selection.PARA / "catalog/catalog.csv", usecols=["flight_id", "takeoff"], dtype=str)
     takeoff = cat.drop_duplicates("flight_id").assign(flight_id=lambda d: d["flight_id"].astype(np.int64)).set_index("flight_id")["takeoff"]
-    res = aggregate_all(files, takeoff)
+    res = aggregate_all(files, takeoff, subset=args.subset)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "autocorr.json").write_text(json.dumps(res))
     route_figure(res["route"], args.out)

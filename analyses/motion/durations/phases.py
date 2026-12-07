@@ -42,8 +42,8 @@ from analyses.motion.decomposition.run_objects import CACHE as STEP1
 from analyses.motion.decomposition.run_objects import NAME as STEP1_NAME
 
 LAB = Path(__file__).resolve().parents[3]
-CACHE = Path("/Volumes/SSD_DISANTE/xc-lab/motion/durations")
-NAME = "refit_declared_dt5_mask90_glide1"  # the pieces of step 1 with at least MIN_GLIDES glides
+CACHE = selection.cache_root("durations")  # mountain: SSD_DISANTE, lowland: SSD_DATA/xc-lab/motion/lowland
+NAME = selection.cache_name("refit_declared_dt5_mask90_glide1")  # the pieces of step 1 with at least MIN_GLIDES glides
 RUNS = selection.REFIT / "phase_segments.parquet"
 COVERAGE = selection.REFIT / "phase_coverage.parquet"
 CODE = {"climb": 0, "search": 1, "transition": 2}
@@ -162,6 +162,7 @@ def write_parameters(folder, counts, seconds):
 Written by `xc-lab/analyses/motion/durations/phases.py` on {time.strftime("%Y-%m-%d %H:%M")}, {seconds:.0f} s.
 Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{" (uncommitted changes)" if git(LAB, "status", "--porcelain", "--untracked-files=no") else ""}.
 
+- **Mode.** {selection.describe()}.
 - **Population.** The pieces of `{STEP1 / STEP1_NAME}` with at least {aggregate.MIN_GLIDES} glide (the pieces of step 1).
 - **Runs.** `{RUNS}`; the j-th label piece of a flight is the j-th piece of the cache; the flight ends are the first and
   last fix of `{COVERAGE}`.

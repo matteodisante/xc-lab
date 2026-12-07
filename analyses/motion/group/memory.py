@@ -58,10 +58,8 @@ def tail(C, K, quote):
     """C on its first K lags (rows: the estimate, then the draws that `quote` turns into a band), the tail and its fits."""
     with np.errstate(divide="ignore", invalid="ignore"):
         c0 = C[0, :K]
-        i0 = autocorr.first_below(c0, TAIL_START)
         band = quote(C[:, :K])["band"]
-        below = np.flatnonzero(np.array(band[0])[i0:] <= 0)
-        i1 = i0 + int(below[0]) - 1 if len(below) else K - 1
+        i0, i1 = autocorr.tail_window(c0, band[0])
         fits = autocorr.tail_fits(U_M, C, i0, i1)
         u = np.r_[0.0, U_M[:K]]
         ell_pos = np.array([np.trapezoid(np.r_[1.0, c[:i1 + 1]], u[:i1 + 2]) for c in C])

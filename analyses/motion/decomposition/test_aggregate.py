@@ -10,10 +10,10 @@ LAGS = sums.LAGS
 K, O, Q = len(LAGS), len(OBJECTS), len(sums.Q)
 
 
-def write_chunks(folder, lengths, flight_of, pilot_of, block_of, msd, mq, hist=None, per_chunk=4, glides=None):
+def write_chunks(folder, lengths, flight_of, pilot_of, block_of, msd, mq, hist=None, per_chunk=4, glides=None, label=None):
     """Chunk files of synthetic pieces: lengths N (s), the flight, pilot and block of each, the per-piece MSD msd
     (P, O, K) and mean moments mq (P, O, Q, K) at every lag (used where the piece reaches the lag), the histograms,
-    the number of glides of each piece (one by default)."""
+    the number of glides of each piece (one by default), the `range` label of each piece (none by default)."""
     lengths = np.asarray(lengths)
     glides = np.ones(len(lengths), int) if glides is None else np.asarray(glides)
     n = np.where(LAGS[None, :] <= lengths[:, None] - 1, lengths[:, None] - LAGS[None, :], 0)
@@ -26,6 +26,8 @@ def write_chunks(folder, lengths, flight_of, pilot_of, block_of, msd, mq, hist=N
                  date=np.full(len(lengths), "2024-07-01")[s], block=np.asarray(block_of)[s], n_glides=glides[s],
                  T=(lengths[s] - 1).astype(float), n=n[s].astype(np.int32), sum2=sum2[s], sumq=sumq[s],
                  hist=(hist[s] if hist is not None else np.ones((len(lengths[s]), O, len(sums.HIST_TAUS), sums.N_BINS), np.int32)))
+        if label is not None:
+            z["range"] = np.asarray(label)[s]
         files.append(folder / f"chunk_{c:05d}.npz")
         np.savez(files[-1], **z)
     return files
@@ -217,3 +219,27 @@ def test_zeta_is_fitted_up_to_one_hour_on_a_longer_cohort():
 def test_collapse_lags_stop_at_the_cohort_lag():
     assert ag.hist_taus(3600) == (60, 300, 1200, 3600)
     assert ag.hist_taus(12500) == sums.HIST_TAUS
+
+
+def test_subset_is_the_aggregation_of_its_pieces_alone(tmp_path):
+    rng = np.random.default_rng(11)
+    P = 48
+    lengths = rng.integers(2000, 9000, P)
+    flight = np.arange(P) // 2
+    pilot = np.array(list("abcdefgh"))[rng.integers(0, 8, P // 2)][flight]
+    block = rng.integers(0, 6, P // 2)[flight]
+    msd, mq = rng.lognormal(3, 1, (P, O, K)), rng.lognormal(0, 1, (P, O, Q, K))
+    label = np.array(["plain/Normandy", "plain/other", "hill/East"])[rng.integers(0, 3, P // 2)][flight]
+    (tmp_path / "all").mkdir()
+    (tmp_path / "plain").mkdir()
+    files = write_chunks(tmp_path / "all", lengths, flight, pilot, block, msd, mq, per_chunk=6, label=label)
+    sel = np.flatnonzero(np.char.startswith(label, "plain/"))
+    alone = write_chunks(tmp_path / "plain", lengths[sel], flight[sel], pilot[sel], block[sel], msd[sel], mq[sel], per_chunk=6)
+    res = ag.aggregate(files, pd.Series(dtype=str), size=50, min_flights=3, subset="plain")
+    ref = ag.aggregate(alone, pd.Series(dtype=str), size=50, min_flights=3)
+    assert res["counts"]["pieces"] == len(sel) == ref["counts"]["pieces"] and res["dropped"]["cache_pieces"] == len(sel)
+    for name in OBJECTS:
+        for k in ("value", "band"):
+            assert np.allclose(res["chain"]["alpha"][name][k], ref["chain"]["alpha"][name][k])
+    assert res["selection"]["subset"] == "plain"
+    assert "selection" not in ag.aggregate(files, pd.Series(dtype=str), size=50, min_flights=3)  # the mountain output has no new key

@@ -26,6 +26,17 @@ def duration_classes(T, ratio=CLASS_RATIO, min_size=MIN_CLASS):
     return label[raw]
 
 
+def classes_within(T, group, ratio=CLASS_RATIO, min_size=MIN_CLASS):
+    """duration_classes inside each value of `group` (one label per piece, e.g. its population); the class codes of the groups do not
+    overlap, so a donor is drawn from the same group."""
+    group, out, offset = np.asarray(group), np.empty(len(T), int), 0
+    for g in np.unique(group):
+        m = group == g
+        out[m] = duration_classes(np.asarray(T)[m], ratio, min_size) + offset
+        offset = out[m].max() + 1
+    return out
+
+
 def draw_donors(cls, rng):
     """For each piece, the index of a donor drawn uniformly among the other pieces of its class `cls` (one class needs two pieces)."""
     order = np.argsort(cls, kind="stable")

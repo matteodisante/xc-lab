@@ -8,6 +8,10 @@ deviation of the bootstrap over the paths (the uncertainty of C and of the fits 
 
     common/memguard.sh 3 uv run python -m analyses.motion.model.synthetic_zeta --paths 20 --out /tmp/x
     common/memguard.sh 3 uv run python -m analyses.motion.model.synthetic_zeta
+    common/memguard.sh 3 uv run python -m analyses.motion.model.synthetic_zeta --subset plain
+
+`--subset <prefix>`: the clocks of the pieces whose `range` label is the prefix or under it, the route of the autocorr.json of the same subset
+(selection.out_dir), written to out/<mode>/<subset>/.
 """
 
 import argparse
@@ -19,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from scipy.fft import next_fast_len
 
-from analyses.motion.decomposition import aggregate, sums
+from analyses.motion.decomposition import aggregate, selection, sums
 from analyses.motion.model import asymptotic as asy
 from analyses.motion.model import autocorr, corr
 from analyses.motion.model.run_model import CACHE, NAME
@@ -73,11 +77,12 @@ def zeta_rows(total, count, idx):
     return zeta, h, zeta - np.array(sums.Q) * h[:, None]
 
 
-def run(files, out, n_paths, seed=SEED):
+def run(files, out, n_paths, seed=SEED, subset=None):
+    """`out`: the folder of the autocorr.json to read; `subset`: the clocks of the pieces whose `range` label is this prefix or under it."""
     t0 = time.time()
     rng = np.random.default_rng(seed)
     c0, tail, _ = asy.load_route(out)
-    clocks = asy.load_clocks(files)
+    clocks = asy.load_clocks(files, subset=subset)
     durations = np.array([len(c) for c in clocks])
     print(f"{len(clocks)} clocks of {durations.min()} to {durations.max()} s", flush=True)
     total, count = [], []
@@ -100,10 +105,13 @@ def run(files, out, n_paths, seed=SEED):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--cache", type=Path, default=CACHE / NAME)
-    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--out", type=Path, help="output folder; default selection.out_dir (out/full for the mountain without subset)")
+    p.add_argument("--subset", help="the pieces whose range label is this prefix or under it (alps, plain, plain/Normandy, ...)")
     p.add_argument("--paths", type=int, default=N_PATHS)
     args = p.parse_args()
-    res = run(sorted(args.cache.glob("chunk_*.npz")), OUT, args.paths)
+    routes = selection.out_dir(OUT.parent, args.subset)  # where the autocorr.json of the subset is
+    args.out = args.out or routes
+    res = run(sorted(args.cache.glob("chunk_*.npz")), routes, args.paths, subset=args.subset)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "synthetic_zeta.json").write_text(json.dumps(res))
     print(f"{res['params']['pieces']} pieces, H_object {res['H_object']['value'][0]:.3f}, {res['seconds']:.0f} s, peak {res['peak_rss_mb']:.0f} MB", flush=True)

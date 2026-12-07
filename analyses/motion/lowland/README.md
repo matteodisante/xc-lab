@@ -1,6 +1,6 @@
 # Lowland: plain, hill and coast flights
 
-Status: selection done 2026-12-07 (started 2026-12-07). Motion analyses (Part I of `mountain_motion`) not run yet.
+Status: selection, Part I/III runs and wind done 2026-12-07 (started 2026-12-07); reports not written. Plan and open steps: [`plan.md`](plan.md).
 
 Question: does the motion of flights over plains, hills and the coast behave like that of mountain flights
 (`../mountain_motion`), and do lowland regions differ from each other?
@@ -21,7 +21,14 @@ Coast flights are almost all outside the grouping run (40 blocks): their blocks 
 (`selection.sites`), and coast has no group analysis.
 
 Files: `terrain.py` (100 m DEM grid, route shares), `run_terrain.py` (per flight run), `regions.py` (populations and
-regions), `counts.py` (tables and maps), tests `test_terrain.py`, `test_regions.py`.
+regions), `counts.py` (tables and maps), `label_check.py` (refit state shares near/far from takeoff: coast labels have no
+meaning, plain ridge and winch sites are like the other plain flights), `wind.py` + `run_wind.py` (wind from climb drift and
+from the glide circle), `wind_alignment.py` (route against wind, ground and air frame); a test beside each.
+
+Motion runs: the parts of `../` with `MOTION_POPULATION=lowland` (`decomposition/selection.py`: every piece of a flight with a
+label of `regions.assign`, label in the `range` column) and `--subset <label prefix>` in the aggregators; outputs in
+`../<part>/out/lowland/<subset>/`, Alps and Pyrenees in `../<part>/out/mountain/{alps,pyrenees}/`. Coast: only the label-free
+flight object; group: plain and hill.
 
 Data and code: cache `/Volumes/SSD_DATA/xc-lab/motion/lowland/terrain_dem100_dt5/flights.parquet` (+ `PARAMETERS.md`),
 DEM grid `/Volumes/SSD_DATA/xc-lab/motion/lowland/dem100/`; xc-dynamics `057283c`.
@@ -31,5 +38,11 @@ Rebuild, from the root of xc-lab:
 ```
 common/memguard.sh 4 uv run python -m analyses.motion.lowland.run_terrain   # 9 min on 8 workers
 common/memguard.sh 3 uv run python -m analyses.motion.lowland.counts        # out/terrain/counts.{json,md}, map_*.pdf
+common/memguard.sh 6 uv run python -m analyses.motion.lowland.run_wind --full --workers 8   # 10-16 min
+common/memguard.sh 3 uv run python -m analyses.motion.lowland.wind_alignment         # out/wind/full/alignment.{json,pdf}
 uv run pytest analyses/motion/lowland
 ```
+
+Wind cache: `/Volumes/SSD_DATA/xc-lab/motion/lowland/wind_climb60_win60/` (+ `PARAMETERS.md`). Motion caches:
+`/Volumes/SSD_DATA/xc-lab/motion/lowland/{decomposition,durations,model,group}/`; order of the runs as in `../README.md`, each
+command prefixed by `MOTION_POPULATION=lowland`.

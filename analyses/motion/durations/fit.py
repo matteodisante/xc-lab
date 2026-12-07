@@ -11,9 +11,10 @@ pilot x block cell. A search phase is the found and refound searches (events) wi
   - 90% bands of the parameters and of the Kaplan-Meier numbers at x0 = X0[0]: the pilot x block draws of twoway.py
     applied to the histograms of the cells (N_BOOT draws of each of the three one-way bootstraps).
 
-Writes out/full/durations.json.
+Writes out/full/durations.json. `--subset <prefix>` keeps the phases of the pieces whose `range` label (taken from the decomposition cache of
+the current mode, MOTION_POPULATION) is the prefix or under it, and writes to out/<mode>/<subset>/ (selection.out_dir).
 
-    common/memguard.sh 3 uv run python -m analyses.motion.durations.fit [--sample] [--boot N] [--workers W]
+    common/memguard.sh 3 uv run python -m analyses.motion.durations.fit [--sample] [--subset alps] [--boot N] [--workers W]
 """
 
 import argparse
@@ -27,7 +28,7 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import coo_matrix
 
-from analyses.motion.decomposition import twoway
+from analyses.motion.decomposition import selection, twoway
 from analyses.motion.durations import phases
 from common.laws import FIVE, PARAM_NAMES, fit_all, fit_law, logpdf, logsf
 
@@ -47,6 +48,18 @@ _STATE = {}
 
 def init(mats, weights):
     _STATE.update(matrices=mats, weights=weights)
+
+
+def restrict(t, subset):
+    """The phases of `t` whose piece has a `range` label that is `subset` or under it. phases.parquet has no label, so it is taken from
+    the decomposition cache by (flight_id, piece); pilot and block are coded again from 0, as the bootstrap draws over their codes."""
+    ranges = selection.piece_ranges(phases.STEP1 / phases.STEP1_NAME)
+    label = t[["flight_id", "piece"]].merge(ranges, how="left", on=["flight_id", "piece"])["range"]
+    assert label.notna().all(), "a phase has a piece that the decomposition cache lacks"
+    t = t[selection.in_subset(label.to_numpy(), subset)].copy()
+    for k in ("pilot", "block"):
+        t[k] = np.unique(t[k].to_numpy(), return_inverse=True)[1].ravel().astype(np.int32)
+    return t
 
 
 def phase_sets(t):
@@ -183,15 +196,19 @@ def main():
     p.add_argument("--sample", action="store_true", help="read the phases of the sample of phases.py")
     p.add_argument("--boot", type=int, default=N_BOOT, help="draws of each one-way bootstrap")
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--subset", help="keep the phases of the pieces whose range label is this prefix or under it (alps, plain, plain/Normandy, ...)")
     args = p.parse_args()
     t0 = time.time()
     folder = phases.CACHE / phases.NAME / ("sample" if args.sample else "")
     t = pd.read_parquet(folder / "phases.parquet")
+    if args.subset:
+        t = restrict(t, args.subset)
     sets, cells = phase_sets(t)
     nb = int(t["block"].max()) + 1
     counts = twoway.counts(cells // nb, cells % nb, np.random.default_rng(twoway.SEED), args.boot)
     weights = np.vstack([np.ones((1, len(cells)), np.uint8), counts])  # row 0: every cell once, the point estimate
-    res = {"folder": str(folder), "params": {"x0": X0, "n_boot": args.boot, "seed": twoway.SEED, "tail_p": TAIL_P, "horizon_p": HORIZON_P, "round": ROUND},
+    res = {"folder": str(folder), **({"selection": {"mode": selection.MODE, "subset": args.subset}} if args.subset or selection.MODE != "mountain" else {}),
+           "params": {"x0": X0, "n_boot": args.boot, "seed": twoway.SEED, "tail_p": TAIL_P, "horizon_p": HORIZON_P, "round": ROUND},
            "population": {"phases": len(t), "pieces": int(t[["flight_id", "piece"]].drop_duplicates().shape[0]), "flights": int(t["flight_id"].nunique()),
                           "pilots": int(t["pilot"].nunique()), "blocks": int(t["block"].nunique()), "cells": len(cells)},
            "search_classes": t[t["kind"] == "search"]["cls"].value_counts().to_dict(), "phases": {}}
@@ -204,7 +221,7 @@ def main():
             print(f"{name}: {time.time() - t0:.0f} s", flush=True)
     res["peak_rss_mb"] = max(resource.getrusage(r).ru_maxrss for r in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)) / 2**20
     res["seconds"] = time.time() - t0
-    out = OUT / ("sample" if args.sample else "full")
+    out = selection.out_dir(OUT, args.subset, args.sample)
     out.mkdir(parents=True, exist_ok=True)
     (out / "durations.json").write_text(json.dumps(res))
     print(f"{res['seconds']:.0f} s, peak {res['peak_rss_mb']:.0f} MB")

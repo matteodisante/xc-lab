@@ -32,8 +32,8 @@ from analyses.motion.decomposition.run_objects import CHUNK, SEED, git, read_run
 from analyses.motion.model import corr
 
 LAB = Path(__file__).resolve().parents[3]
-CACHE = Path("/Volumes/SSD_DISANTE/xc-lab/motion/model")
-NAME = "refit_declared_dt5_mask90_glide1_h10m_u15_v1-300s_clock3600"
+CACHE = selection.cache_root("model")  # mountain: SSD_DISANTE, lowland: SSD_DATA/xc-lab/motion/lowland
+NAME = selection.cache_name("refit_declared_dt5_mask90_glide1_h10m_u15_v1-300s_clock3600")
 MIN_GLIDES = 1  # why: as decomposition/aggregate.py, with none there is no route
 STATS = ("flights", "errors", "pieces", "kept", "t_prep", "t_sums", "maxrss_mb")
 COLUMNS = ("flight_id", "pilot", "date", "block", "range", "piece", "t0", "L", "T", "v", "n_glides", "L_path")
@@ -56,9 +56,8 @@ def measure_flight(row, runs):
             continue
         objects, info = made
         c["pieces"] += 1
-        share = selection.route_share(_STATE["masks"], objects["route_clock"])
-        best = max(share, key=share.get)
-        if share[best] < selection.MIN_MASK or info["n_glides"] < MIN_GLIDES:
+        best, _ = selection.piece_label(_STATE["masks"], objects["route_clock"], getattr(row, "label", None))
+        if best is None or info["n_glides"] < MIN_GLIDES:
             continue
         c["kept"] += 1
         t1 = time.time()
@@ -133,6 +132,7 @@ def write_parameters(folder, tot):
 Written by `xc-lab/analyses/motion/model/run_model.py` on {time.strftime("%Y-%m-%d %H:%M")}.
 Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{dirty}, xc-dynamics `{git(pieces.PREPROCESSING.parents[1], "rev-parse", "--short", "HEAD")}` (pre-processing).
 
+- **Mode.** {selection.describe()}.
 - **What.** The pieces of `decomposition/run_objects.py` (same flights per chunk, same piece index) with at least {MIN_GLIDES} glide:
   paragliders, declared open, logger up to {selection.MAX_DT_S:g} s, at least {selection.MIN_MASK:.0%} of the route in the Alps or Pyrenees mask.
 - **Direction memory.** Route (glides as flown, breaks along their chord) and flight path (real track, spirals included), each
@@ -153,7 +153,7 @@ def main():
     p.add_argument("--sample", type=int, help="trial on this many candidate flights, into sample/")
     p.add_argument("--workers", type=int, default=1)
     args = p.parse_args()
-    table, counts = selection.candidates()
+    table, counts = selection.selected()
     print(json.dumps(counts), flush=True)
     print(f"main process peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20:.0f} MB", flush=True)
     if args.sample:

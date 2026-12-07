@@ -17,6 +17,8 @@ the 90% interval (the envelope of memory.py). The band of a curve is the 90% int
 
     common/memguard.sh 2 uv run python -m analyses.motion.group.model --part semi
     common/memguard.sh 2 uv run python -m analyses.motion.group.model --part far
+
+`--subset <prefix>` (as in load.py) restricts the stretches to the pieces whose `range` label is the prefix or under it.
 """
 
 import argparse
@@ -119,13 +121,16 @@ def semi(fl, meta, cell, pilot, counts, mem):
     print("peak", res["peak"])
 
 
-def clocks_of(fl, population):
-    """The 1 s speeds of the stretches of `population` that last at least CLOCK_MIN_S, one float16 array each."""
-    out = []
+def clocks_of(fl, population, inside):
+    """The 1 s speeds of the stretches of `population` that last at least CLOCK_MIN_S, one float16 array each; `inside`: which stretches
+    (in the order of the chunks) are in the subset."""
+    out, first = [], 0
     for f in fl:
         z = np.load(f)
         pops, speeds, start, T = z["population"], z["clock_speed"], z["clock_start"], z["T"].astype(int)
-        out += [speeds[start[r]:start[r] + T[r]] for r in np.flatnonzero((pops == population) & (T >= CLOCK_MIN_S))]
+        ok = (pops == population) & (T >= CLOCK_MIN_S) & inside[first:first + len(pops)]
+        first += len(pops)
+        out += [speeds[start[r]:start[r] + T[r]] for r in np.flatnonzero(ok)]
     return out
 
 
@@ -149,12 +154,12 @@ def crossover(lags, alpha, level=CROSSOVER):
     return float(np.exp(x))
 
 
-def far(fl, mem):
+def far(fl, mem, inside):
     t0 = time.time()
     res = {"lags": asymptotic.LAGS.tolist(), "params": {"n_paths": N_PATHS, "clock_min_s": CLOCK_MIN_S, "t_syn_s": asymptotic.T_SYN_S, "crossover": CROSSOVER,
                                                        "seed": SEED}, "population": {}}
     for index, name in ((A, "A"), (G, "G")):
-        clocks = clocks_of(fl, index)
+        clocks = clocks_of(fl, index, inside)
         v = asymptotic.mean_speed_of(clocks)
         n = int(asymptotic.TABLE_FACTOR * asymptotic.TAU_MAX_S * v / H)
         tails = tail_variants(mem[name])
@@ -180,13 +185,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--part", choices=("semi", "far"), required=True)
     p.add_argument("--sample", action="store_true", help="the trial cache and out/sample")
+    p.add_argument("--subset", help="the stretches of the pieces whose range label is this prefix or under it (read in load.py)")
     args = p.parse_args()
     fl = load.files()
     mem = load.read("memory.json")["population"]
-    if args.part == "far":
-        far(fl, mem)
-        return
     meta = load.read_meta(fl)
+    if args.part == "far":
+        far(fl, mem, meta["inside"])
+        return
     cell, pilot, _, counts = load.cells(meta)
     semi(fl, meta, cell, pilot, counts, mem)
 
