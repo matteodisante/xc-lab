@@ -88,14 +88,16 @@ def alpha_figure(r, path):
         curve(right, lags, {"value": 100 * np.array(e["value"]), "band": 100 * np.array(e["band"])}, color, label)
     right.plot(lags, 100 * np.array(r["error"]["clock_term"]["value"]), color=OBJ["clock"][0], lw=1.0, ls="--",
                label=r"clock term of $\varepsilon_\mathrm{route}$")
+    rel = 100 * np.array(c["product_minus_route_clock"]["value"]) / np.array(c["route_clock"]["value"])  # the error of the product rule
+    right.plot(lags, rel, color="#000000", lw=1.0, ls=":", label=r"product against route + clock")
     at_guide(right, 0.0)
     right.set(ylabel=r"$\varepsilon(\tau)$ (%)", xlabel=AXIS_TAU, ylim=(-4.5, None))
     lag_axis(right, lags)
     right.legend(frameon=False, loc="lower left")
     fs.letter(right, "d")
 
-    for k, color, label, ls in (("topology_share", OBJ["route"][0], "turns", "-"), ("dynamics_share", OBJ["clock"][0], "stop-and-go", "-"),
-                                ("gap_share", "#000000", "coupling", "--"), ("breaks_share", BREAKS, "spirals", "-")):
+    for k, color, label, ls in (("topology_share", OBJ["route"][0], "turns", "-"), ("dynamics_share", OBJ["clock"][0], "fast and slow phases", "-"),
+                                ("gap_share", "#000000", "rest", "--"), ("breaks_share", BREAKS, "breaks", "-")):
         curve(middle, lags, r[k], color, label, ls=ls)
     at_guide(middle, 0.0)
     at_guide(middle, 1.0)

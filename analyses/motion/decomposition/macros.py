@@ -129,6 +129,10 @@ def macros(r):
     value, band = at(gap, j)
     est(m, "ProductGapMax", abs(value), sorted(sign * b for b in band))
     m["ProductGapMaxLag"] = count(lags[j])
+    rel = np.array(gap["value"]) / np.array(cl["route_clock"]["value"])  # (product - route + clock) / route + clock
+    j = int(np.argmax(np.abs(rel)))
+    m["ProductRelErrMax"], m["ProductRelErrMaxLag"] = percent(abs(rel[j]), 1), count(lags[j])
+    m["ProductRelErrShortMax"] = percent(np.max(np.abs(rel[np.array(lags) <= 300])), 1)  # why: below 5 min the rule is exact
     if ch["flight_below_half_lag"] is not None:
         m["FlightBelowHalfLag"] = count(ch["flight_below_half_lag"])
     if "opening" in r:

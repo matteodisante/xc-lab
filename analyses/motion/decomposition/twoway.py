@@ -42,6 +42,12 @@ def variance(draws):
     return np.maximum(p + b - c, np.maximum(p, b))
 
 
+def parts(draws):
+    """V_p, V_b, V_c of the stacked draws, per column: which grouping widens the band."""
+    p, b, c = (np.nanvar(x, axis=0) for x in np.split(np.asarray(draws, float), 3))
+    return {"pilot": p.tolist(), "block": b.tolist(), "cell": c.tolist()}
+
+
 def band(value, draws):
     """The band of `value` from its stacked draws: [value - Z sd, value + Z sd]."""
     sd = np.sqrt(variance(draws))

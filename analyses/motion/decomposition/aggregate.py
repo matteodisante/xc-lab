@@ -341,6 +341,9 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
                  "flatness": by(s_q[:, :, q_index(4.0)] / s_q[:, :, q_index(2.0)] ** 2, 1),
                  "alpha": by(alpha_cohort, 1)},
         "collapse": {k: collapse(hist[o[k]], h_obj[0, o[k]], hist_taus(cohort_s)) for k in MAIN},
+        # the variances of the pilot, block and cell draws: does resampling pilots or blocks widen the band?
+        "variance_parts": {"alpha": {k: twoway.parts(alpha[1:, :, o[k]]) for k in MAIN},
+                           "H": {k: twoway.parts(H[1:, o[k]]) for k in MAIN}},
     }
     if opening is not None:
         is_open = opening > OPEN_MIN
