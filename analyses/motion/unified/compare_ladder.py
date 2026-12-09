@@ -1,12 +1,13 @@
 """The ablation ladder against the facts (round 2): out/mc_v3/<pop>_<M>.json of kinetic_mc.py --v3 -> out/mc_v3/ladder.json, ladder.pdf, alpha.pdf.
 
 Models: M0 straight line at the mean speed (alpha* = 1, H = 1, C = 1, no turn-backs; not simulated), M1 straight route at the two-speed clock, M2 + detours,
-M3 + course wander, M4 + turn-backs (full), M4_b0 (full, b = 0). Facts, each a yes/no, with the max deviation:
+M3 + course wander, M4 + turn-backs (full), M4_b0 (full, b = 0), M5 = M4 with p(L_F)
+(alps and pyrenees; for plain and hill p = 0 in M4 and M5 is an alias of M4). Facts, each a yes/no, with the max deviation:
   F1  alpha*_flight at 60-600 s: every lag within tol = max(0.01, half-width of the data band)
   F2  H of the flight on the data window (window.lags): |H model - H data| <= max(0.01, half band of the data H)
-  F3  alpha*_flight at lags >= 3600 s: every common lag within tol; also whether both fall below 1/2 (the mountains: data below 1/2)
+  F3  alpha*_flight at lags >= 3600 s: every common lag within tol; also model_below_half, data_below_half, agree_below_half (the mountains: data below 1/2)
   F4  cohort C(u) of the classes 5-10 ... 160-320 km (those of fits_v3.json with data): rms of model - data over all their points <= 0.05, and the lobe
-      (minimum of C in the classes 80-160 and 160-320 km negative or not) agrees with the data
+      value (minimum of C over the classes 80-160 and 160-320 km) within 0.05 of the data's (the sign alone let a model at -0.009 pass a lobe at -0.12)
   F5  turn-back rate per 100 km of coarse route (all K): within 20% of the data
   F6  median u / L of the turn-backs for K = 2 and 3: both within 0.05 of the data
   F7  pooled C(u) at 1, 10, 29, 63 km: all within 0.05 of model/out/<mode>/<pop>/autocorr.json
@@ -33,17 +34,20 @@ DEC = HERE.parent / "decomposition" / "out"
 MODEL_OUT = HERE.parent / "model" / "out"
 MODE = {"alps": "mountain", "pyrenees": "mountain", "plain": "lowland", "hill": "lowland"}
 POPS = mc.POPS
-MODELS = ("M0", "M1", "M2", "M3", "M4", "M4_b0")
+MODELS = ("M0", "M1", "M2", "M3", "M4", "M4_b0", "M5")
+ALIAS_OF_M4 = ("plain", "hill")  # M5 = M4 there: p = 0, so p(L_F) changes nothing
 FACTS = ("F1", "F2", "F3", "F4", "F5", "F6", "F7")
 FACT_LABEL = {"F1": "alpha* 60-600 s", "F2": "H flight", "F3": "alpha* >= 3600 s", "F4": "cohort C, lobe", "F5": "turn-back rate", "F6": "median u/L", "F7": "pooled C"}
 TOL_MIN = 0.01
 C_TOL = 0.05
 RATE_TOL = 0.20
 U_TOL = 0.05
-COLOR = {"M1": "#56B4E9", "M2": "#009E73", "M3": "#CC79A7", "M4": "#D55E00", "M4_b0": "#E69F00"}
+COLOR = {"M1": "#56B4E9", "M2": "#009E73", "M3": "#CC79A7", "M4": "#D55E00", "M4_b0": "#E69F00", "M5": "#0072B2"}
 
 
 def load_model(pop, m):
+    if m == "M5" and pop in ALIAS_OF_M4:
+        m = "M4"
     return json.loads((OUT / f"{pop}_{m}.json").read_text())
 
 
@@ -76,7 +80,8 @@ def f_alpha(r, data, lo, hi):
     diff = a[sel] - d
     return {"model": float(a[sel].mean()), "data": float(d.mean()), "dev": float(np.abs(diff).max()), "tol_at_max": float(tol[np.argmax(np.abs(diff))]),
             "lag_of_max": int(lg[np.argmax(np.abs(diff))]), "lags": [int(lg[0]), int(lg[-1])], "pass": bool(np.all(np.abs(diff) <= tol)),
-            "model_min": float(a[sel].min()), "data_min": float(d.min()), "both_below_half": bool((a[sel].min() < 0.5) == (d.min() < 0.5)),
+            "model_min": float(a[sel].min()), "data_min": float(d.min()), "model_below_half": bool(a[sel].min() < 0.5), "data_below_half": bool(d.min() < 0.5),
+            "agree_below_half": bool((a[sel].min() < 0.5) == (d.min() < 0.5)),
             "model_curve": a[sel].tolist(), "data_curve": d.tolist(), "lags_list": lg.tolist()}
 
 
@@ -113,8 +118,10 @@ def f_cohort(r, classes):
     rms = float(np.sqrt(np.mean(np.concatenate(dev) ** 2)))
     lobe_d = bool(min(lo_d) < 0) if lo_d else None
     lobe_m = bool(min(lo_m) < 0) if lo_m else None
-    return {"model": rms, "data": 0.0, "dev": rms, "rms": rms, "min_C_model": float(min(lo_m)) if lo_m else None, "min_C_data": float(min(lo_d)) if lo_d else None,
-            "lobe_model": lobe_m, "lobe_data": lobe_d, "classes": len(dev), "pass": bool(rms <= C_TOL and lobe_m == lobe_d)}
+    min_m, min_d = (float(min(x)) if x else None for x in (lo_m, lo_d))
+    lobe_ok = min_m is None and min_d is None or (min_m is not None and min_d is not None and abs(min_m - min_d) <= C_TOL)
+    return {"model": rms, "data": 0.0, "dev": rms, "rms": rms, "min_C_model": min_m, "min_C_data": min_d, "lobe_dev": None if min_m is None or min_d is None else min_m - min_d,
+            "lobe_model": lobe_m, "lobe_data": lobe_d, "classes": len(dev), "pass": bool(rms <= C_TOL and lobe_ok)}
 
 
 def f_rate(r, tbj, pop):
@@ -161,6 +168,8 @@ def ladder(pop, tbj, fits):
         r = None if m == "M0" else load_model(pop, m)
         out[m] = {"F1": f_alpha(r, data, 60, 600), "F2": f_h(r, data), "F3": f_alpha(r, data, 3600, 1e9), "F4": f_cohort(r, classes),
                   "F5": f_rate(r, tbj, pop), "F6": f_median_u(r, tbj, pop), "F7": f_pooled(r, pop)}
+        if m == "M5" and pop in ALIAS_OF_M4:
+            out[m]["alias"] = "alias of M4: p = 0"
     return out, data
 
 
@@ -192,7 +201,9 @@ def fig_alpha(data_by_pop):
         lag = np.array(d["chain"]["lags"])
         ax.fill_between(lag, *d["chain"]["alpha"]["flight"]["band"], color="k", alpha=0.2, lw=0)
         ax.plot(lag, d["chain"]["alpha"]["flight"]["value"], color="k", lw=fs.LW, label="data")
-        for m in ("M1", "M2", "M3", "M4"):
+        for m in ("M1", "M2", "M3", "M4", "M5"):
+            if m == "M5" and pop in ALIAS_OF_M4:
+                continue
             r = load_model(pop, m)
             ax.plot(r["chain"]["lags"], r["chain"]["alpha"]["flight"]["value"], color=COLOR[m], lw=fs.LW, ls="--", label=m)
         ax.axvline(60, color=fs.GUIDE, lw=0.5)
@@ -216,7 +227,7 @@ def main():
     res, data = {}, {}
     for pop in POPS:
         res[pop], data[pop] = ladder(pop, tbj, fits)
-    summary = {pop: {m: {"F1_max_dev": res[pop][m]["F1"]["dev"], "F3_max_dev": res[pop][m]["F3"]["dev"], "passes": [f for f in FACTS if res[pop][m][f]["pass"]]}
+    summary = {pop: {m: {"F1_max_dev": res[pop][m]["F1"]["dev"], "F3_max_dev": res[pop][m]["F3"]["dev"], "passes": [f for f in FACTS if res[pop][m][f]["pass"]], **({"alias": res[pop][m]["alias"]} if "alias" in res[pop][m] else {})}
                      for m in MODELS} for pop in POPS}
     (OUT / "ladder.json").write_text(json.dumps({"tolerances": {"alpha": f"max({TOL_MIN}, half data band)", "cohort_rms": C_TOL, "rate": RATE_TOL, "median_u": U_TOL,
                                                                  "pooled_C": C_TOL}, "summary": summary, "facts": res}))

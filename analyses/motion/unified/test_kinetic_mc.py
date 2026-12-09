@@ -65,3 +65,21 @@ def test_piece_shapes_and_clock():
     assert p["S"][0] == 0 and p["S"][-1] == p["L"] and np.all(np.diff(p["S"]) >= 0) and np.diff(p["S"]).max() <= CLK["v_f"] + 1e-9
     assert len(p["route_clock"]) == len(p["route"]) == p["T"] + 1
     assert abs(np.hypot(*np.diff(p["route_clock"], axis=0).T).sum() - p["L"]) < 0.02 * p["L"] + 1  # polyline length ~ L (cuts at vertices are short)
+
+
+def test_m5_with_flat_p_draws_the_same_turnbacks_as_m4():
+    """M5 with g = 0 (power) or L* = 0 (threshold) and p = the M4 p: same seed, same route, same turn points as M4; a real L* changes only the short flights."""
+    base = {"kappa": 5.0, "ell_d": 300.0, "c": 2.0, "ell0": 1e4, "a": 1.0, "b": 0.2}
+    m4 = {**base, "p": 0.6}
+    pw = {**base, "form": "power", "p0": 0.6, "g": 0.0}
+    th = {**base, "form": "threshold", "p_hi": 0.6, "L_star": 0.0}
+    th_hi = {**base, "form": "threshold", "p_hi": 1.0, "L_star": 1e5}
+    for L_F, K in ((3e4, 3), (9e4, 2), (2.5e5, 3)):
+        ss = lambda: np.random.SeedSequence([7, int(L_F)]).spawn(4)
+        ref = mc.flight_route(ss(), L_F, K, m4, PSI)
+        assert np.array_equal(ref, mc.flight_route(ss(), L_F, K, pw, PSI))
+        assert np.array_equal(ref, mc.flight_route(ss(), L_F, K, th, PSI))
+    short = mc.flight_route(np.random.SeedSequence([7, 1]).spawn(4), 3e4, 3, th_hi, PSI)  # below L*: p = 0, no jump
+    off = mc.flight_route(np.random.SeedSequence([7, 1]).spawn(4), 3e4, 3, {**base, "p": 0.0}, PSI)
+    assert np.array_equal(short, off)
+    assert not np.array_equal(mc.flight_route(np.random.SeedSequence([7, 1]).spawn(4), 2e5, 3, th_hi, PSI), mc.flight_route(np.random.SeedSequence([7, 1]).spawn(4), 2e5, 3, {**base, "p": 0.0}, PSI))

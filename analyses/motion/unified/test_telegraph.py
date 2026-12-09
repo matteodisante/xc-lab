@@ -1,5 +1,6 @@
 """Tests of telegraph.py: closed-form MSD against a numerical integral of C_v, ballistic and diffusive limits, D_S against a simulated two-speed clock,
-the angular integrals (identities, quadrature, an SDE simulation, the small-fluctuation limit), and the numbers of the output json."""
+the angular integrals (identities, quadrature, an SDE simulation, the small-fluctuation limit), the average over the real pieces (one piece = the
+single curve, identical pieces unchanged, hand-computed weights), the fits_v3 layout, and the windows of the output json telegraph_v3.json."""
 
 import json
 
@@ -193,35 +194,157 @@ def test_agreement_runs():
     assert r["runs"] == [[2.0, 2.0], [4.0, 6.0]] and r["longest"] == [4.0, 6.0]
 
 
+# ---- average over the pieces ---------------------------------------------------------------------------------------------------------------
+
+PAR_B = dict(PAR, b=0.3, kappa0=4.0, kappa=4.0 * (5e4 / 4e4) ** 0.3, ell0=5e3, c=0.5, ell_phi=5e3 + 0.5 * 5e4)  # at L_F = 50 km
+D_B = tg.derived(PAR_B)
+LAGS = np.array([10.0, 30, 60, 100, 210, 470, 1000, 2250, 5080, 11450])
+
+
+def single_curve(level, obj, d, lags):
+    """The closed form at one L_F, as telegraph.py had it before the pooling: log10 MSD."""
+    if level == "telegraph":
+        return np.log10(tg.msd_modes(lags, tg.modes(d, obj)))
+    dif = tg.diffusion(d, obj == "flight")
+    return np.log10(tg.dd_msd(lags, d, dif, fixed_course=level.endswith("fixed_course")))
+
+
+@pytest.mark.parametrize("weighting", ["pairs", "chain"])
+@pytest.mark.parametrize("level", tg.LEVELS)
+@pytest.mark.parametrize("obj", tg.OBJECTS)
+def test_mix_of_one_piece_is_the_single_curve(weighting, level, obj):
+    mix = tg.PieceMix(D_B, [5e4], [20000.0], weighting)
+    lg, logs = mix.log_msd(level, obj, LAGS)
+    assert len(lg) == len(LAGS)  # T = 20000 s reaches every lag, also at 0.8 T
+    assert np.allclose(logs, single_curve(level, obj, D_B, lg), atol=1e-9)
+    a = tg.alpha_estimator(lambda t: 10 ** single_curve(level, obj, D_B, t), lg)
+    assert np.allclose(mix.alpha(level, obj, LAGS)[1], a, atol=1e-9)
+
+
+@pytest.mark.parametrize("weighting", ["pairs", "chain"])
+@pytest.mark.parametrize("level", tg.LEVELS)
+def test_two_identical_pieces_do_not_change_it(weighting, level):
+    one = tg.PieceMix(D_B, [5e4], [20000.0], weighting).log_msd(level, "flight", LAGS)
+    two = tg.PieceMix(D_B, [5e4, 5e4], [20000.0, 20000.0], weighting).log_msd(level, "flight", LAGS)
+    assert np.array_equal(one[0], two[0]) and np.allclose(one[1], two[1], atol=1e-12)
+
+
+def test_pair_weights_by_hand():
+    L, T = np.array([2e4, 8e4]), np.array([300.0, 4000.0])
+    mix = tg.PieceMix(D_B, L, T, "pairs")
+    lags = np.array([100.0, 250.0, 1000.0])
+    lg, logs = mix.log_msd("telegraph", "flight", lags)
+    assert np.array_equal(lg, lags)  # both pieces reach 100 and 250; at 1000 only the long one: its weight 3000, and the short one has weight 0
+    ms = []
+    for Li in L:
+        kappa = 4.0 * (Li / 4e4) ** 0.3
+        di = tg.derived(dict(PAR_B, kappa=kappa, ell_phi=5e3 + 0.5 * Li))
+        ms.append(tg.msd_modes(lags, tg.modes(di, "flight")))
+    w = np.maximum(0.0, T[:, None] - lags[None, :])
+    assert np.allclose(10 ** logs, (w * np.array(ms)).sum(0) / w.sum(0), rtol=1e-9)
+    # lags beyond the longest piece are dropped
+    lg2, _ = mix.log_msd("telegraph", "flight", np.array([100.0, 3000.0, 4500.0, 9000.0]))
+    assert list(lg2) == [100.0, 3000.0]
+
+
+def test_chain_weights_by_hand():
+    L, T = np.array([2e4, 8e4]), np.array([300.0, 4000.0])
+    mix = tg.PieceMix(D_B, L, T, "chain")
+    lags = np.array([100.0, 250.0, 1000.0])
+    lg, logs = mix.log_msd("telegraph", "flight", lags)
+    ms = []
+    for Li in L:
+        kappa = 4.0 * (Li / 4e4) ** 0.3
+        di = tg.derived(dict(PAR_B, kappa=kappa, ell_phi=5e3 + 0.5 * Li))
+        ms.append(tg.msd_modes(lags, tg.modes(di, "flight")))
+    ms = np.array(ms)
+    # lag 100 reached by both (T >= 125); lag 250 by the long one only (300 < 250 / 0.8 = 312.5); lag 1000 by the long one
+    expect = [np.log10(ms[:, 0].mean())]
+    expect.append(expect[0] + np.log10(ms[1, 1] / ms[1, 0]))
+    expect.append(expect[1] + np.log10(ms[1, 2] / ms[1, 1]))
+    assert np.allclose(logs, expect, atol=1e-12)
+
+
+def test_angular_integral_grid_interpolation():
+    L = np.linspace(5e3, 3e5, 40)
+    mix = tg.PieceMix(D_B, L, np.full(40, 1e4))
+    for i in (0, 13, 39):
+        ic, is_ = tg.angular_integrals(float(mix.kappa[i]), D_B["ell_d"])
+        assert abs(mix.i_cos[i] / ic - 1) < 2e-3 and abs(mix.i_sin[i] / is_ - 1) < 2e-3
+
+
 # ---- the fitted parameters and the json ------------------------------------------------------------------------------------------------
 
 FITS = tg.default_fits()
-JSON = tg.OUT / "telegraph" / "telegraph.json"
+JSON = tg.OUT / "telegraph" / "telegraph_v3.json"
 
 
 @pytest.mark.skipif(not FITS.exists(), reason="no fits json")
 @pytest.mark.parametrize("pop", tg.POPS)
-def test_fitted_parameters_consistent(pop):
-    d = tg.derived(tg.load_params(pop, FITS, 5e4))
+@pytest.mark.parametrize("model", ["M3", "M4"])
+def test_fitted_parameters_consistent(pop, model):
+    d = tg.derived(tg.load_params(pop, FITS, 5e4, model))
     assert abs(d["f_m"] - d["f_m_fit"]) < 5e-3  # f_m = T_f / (T_f + T_s)
     assert abs(d["v_bar"] / d["v_bar_fit"] - 1) < 5e-3
     if d["D_S_fit"] is not None:
         assert abs(d["D_S"] / d["D_S_fit"] - 1) < 1e-6  # the D_S of fit_clock is the same formula with the fitted variances
     assert 0.0 < d["A2"] < 1.0 and d["tau_V"] > 0
+    assert abs(d["kappa"] - d["kappa0"] * (5e4 / d["lref"]) ** d["b"]) < 1e-9
+    assert abs(d["ell_phi"] - (d["ell0"] + d["c"] * 5e4)) < 1e-6
+
+
+@pytest.mark.skipif(not FITS.exists() or "ladder" not in json.loads(FITS.read_text()), reason="no fits_v3 json")
+@pytest.mark.parametrize("pop", tg.POPS)
+def test_load_params_reads_the_ladder(pop):
+    f = json.loads(FITS.read_text())
+    for model in ("M3", "M4"):
+        par = f["ladder"][model][pop]["par"]
+        d = tg.load_params(pop, FITS, 4e4, model)
+        assert abs(d["kappa0"] - par["kappa"]) < 1e-12 and abs(d["ell_d"] - par["ell_d"]) < 1e-12 and abs(d["c"] - par["c"]) < 1e-12
+        assert abs(d["kappa"] - par["kappa"]) < 1e-12  # L = 40 km = lref
 
 
 @pytest.mark.skipif(not JSON.exists(), reason="run telegraph.py first")
-def test_json_numbers():
-    j = json.loads(JSON.read_text())["populations"]
-    for pop, r in j.items():
-        p = r["params"]
-        assert abs(r["V_bar"] - p["A"] * p["v_bar"]) < 1e-9
-        assert abs(r["diffusion_flight"]["D_par"] - (p["A2"] * p["D_S"] + p["v_bar"] * r["diffusion_flight"]["I_cos"])) < 1e-6
-        assert abs(r["diffusion_flight"]["D_perp"] - p["v_bar"] * r["diffusion_flight"]["I_sin"]) < 1e-6
-        assert abs(p["ell_phi"] - (p["ell0"] + p["c"] * r["L_m"])) < 1e-6
-        for lvl in ("telegraph", "drift_diffusion"):
-            for k in ("analytic", "estimator"):
-                for run in r["levels"][lvl]["flight"]["vs_data"][k]["runs"]:
-                    assert run[0] <= run[1]
-        a = np.array(r["levels"]["telegraph"]["flight"]["alpha_analytic_data_lags"])
-        assert len(a) == len(r["lags_data"]) and (a > 0.4).all() and (a < 1.0).all()
+def test_json_numbers_and_windows_match_the_stored_curves():
+    j = json.loads(JSON.read_text())["models"]
+    assert set(j) == {"M3", "M4"}
+    for model, pops in j.items():
+        for pop, r in pops.items():
+            p = r["params"]
+            assert abs(p["V"] - p["A"] * p["v_bar"]) < 1e-9
+            assert abs(r["diffusion_flight"]["D_par"] - (p["A2"] * p["D_S"] + p["v_bar"] * r["diffusion_flight"]["I_cos"])) < 1e-6
+            assert abs(r["diffusion_flight"]["D_perp"] - p["v_bar"] * r["diffusion_flight"]["I_sin"]) < 1e-6
+            assert abs(p["ell_phi"] - (p["ell0"] + p["c"] * r["L_F_median_m"])) < 1e-6
+            assert r["d_eff_pieces_median"] > 0 and r["rho_phi_median_s"] > r["rho_d_s"]
+            d = dict(rho_d=r["rho_d_s"], tau_V=r["tau_V_s"])
+            data = tg.load_data(pop)
+            mcs = {m: tg.load_mc(pop, tg.default_mc_dir(), m) for m in ("M3", "M4")}
+            for lvl in tg.LEVELS:
+                for obj in tg.OBJECTS:
+                    rec = r["levels"][lvl][obj]
+                    lg, a = np.array(rec["lags_data"]), np.array(rec["alpha_data_lags"])
+                    n = len(lg)
+                    assert len(a) == n and n <= len(data["lags"]) and lg.max() < r["T_max_s"]
+                    ad = tg.assumptions(d, lg, r["rho_phi_median_s"])[lvl]
+                    w = tg.agreement(lg, a, data[obj]["value"][:n], data[obj]["tol"][:n], ad)
+                    assert w["runs"] == rec["vs_data"]["runs"] and w["n_ok"] == rec["vs_data"]["n_ok"]
+                    for m, mc in mcs.items():
+                        sm = rec["alpha_mc_lags"][m]
+                        lgm, am = np.array(sm["lags"]), np.array(sm["alpha"])
+                        k = len(lgm)
+                        mo = tg.LEVEL_OBJECT[obj]
+                        w = tg.agreement(lgm, am, mc[mo][:k], mc[mo + "_tol"][:k], tg.assumptions(d, lgm, r["rho_phi_median_s"])[lvl])
+                        assert w["runs"] == rec["vs_mc"][m]["runs"]
+                        for run in w["runs"]:
+                            assert run[0] <= run[1]
+                    if lvl == "telegraph":
+                        assert (a > 0.4).all() and (a < 1.1).all()
+
+
+@pytest.mark.skipif(not JSON.exists(), reason="run telegraph.py first")
+def test_m3_and_m4_json_agree_where_there_are_no_turnbacks():
+    j = json.loads(JSON.read_text())["models"]
+    for pop in ("plain", "hill"):  # p = 0 in the fit of M4: same parameters, same curves
+        a3 = j["M3"][pop]["levels"]["telegraph"]["flight"]["alpha_data_lags"]
+        a4 = j["M4"][pop]["levels"]["telegraph"]["flight"]["alpha_data_lags"]
+        assert np.allclose(a3, a4, atol=1e-3)

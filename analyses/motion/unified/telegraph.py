@@ -34,7 +34,13 @@ DRIFT-DIFFUSION level (tau >> ell_d / vbar and tau_V)
 
 Validity: telegraph for tau >= ell_d / vbar, drift-diffusion for tau >= 5 max(ell_d / vbar, tau_V). The kinetic MC of kinetic_mc.py has the turn-backs.
 
-    common/memguard.sh 1 uv run python -m analyses.motion.unified.telegraph [--fits out/fits_v2.json] [--mc-dir out/mc] [--suffix ""]
+POOLING OVER THE PIECES (what the levels are compared with the MC and the data on): every piece i of the population (out/piece_fractions.parquet: flight length L_F,i,
+duration T_i) has its own kappa_i = kappa_0 (L_F,i / 40 km)^b and ell_phi_i = ell_0 + c L_F,i; the pooled MSD(tau) = sum_i w_i MSD_i(tau) / sum_i w_i with
+w_i = max(0, T_i - tau) (time pairs at lag tau; `--weighting pairs`), or, by default, with the chained one-weight-per-piece estimator of the data and of the MC
+(aggregate.chain: a piece enters the lag when T_i >= tau / 0.8); alpha* by the local slope of the data (aggregate.local_weights). Parameters of M3 (no turn-backs, the reference of the levels) and of M4 (what the fit with turn-backs gives; the closed
+forms still have no turn-backs, the MC M4 shows what they add).
+
+    common/memguard.sh 2 uv run python -m analyses.motion.unified.telegraph [--fits out/fits_v3.json] [--mc-dir out/mc_v3] [--suffix _v3] [--model M3] [--weighting chain]
 """
 
 import argparse
@@ -54,6 +60,7 @@ POPS = ("alps", "pyrenees", "plain", "hill")
 DATA_DIR = {"alps": "mountain/alps", "pyrenees": "mountain/pyrenees", "plain": "lowland/plain", "hill": "lowland/hill"}
 TITLE = {"alps": "Alps", "pyrenees": "Pyrenees", "plain": "plain", "hill": "hill"}
 LREF = 4e4  # m; kappa_0 is kappa at L = 40 km (fit_route_v2.LREF)
+SUPPORT = ag.SUPPORT  # a piece enters the lag tau of the data chain when T >= tau / SUPPORT
 TOL = 0.01
 DD_FACTOR = 5.0  # drift-diffusion assumption: tau >= DD_FACTOR max(ell_d / vbar, tau_V)
 LEVEL_OBJECT = {"flight": "route_clock", "route": "route"}  # object of the data and of the MC the level is compared with
@@ -99,22 +106,29 @@ def flight_lengths(pop, source="L_F"):
     return float(d.loc[d["population"] == pop, "L"].median())
 
 
-def load_params(pop, fits_path, L):
+def load_params(pop, fits_path, L, model="M4"):
     """The parameters of the analytic levels for one population at flight length L (m).
-    fits.json layout: route.populations.<pop>.params.<name>.value (kappa or kappa_0, ell_d, c, ell0 or ell_0, b), clock.<pop> (laws.fast/slow mean_s and
-    var_s2, speeds.v_f/v_s.value, f_m, v_bar)."""
+    fits_v3.json: ladder.<model>.<pop>.par (kappa = kappa_0 at 40 km, ell_d, b, ell0, c; p and a are the turn-backs, not used here), model M3 or M4;
+    older layout: route.populations.<pop>.params.<name>.value (kappa or kappa_0, ell_d, c, ell0 or ell_0, b). clock.<pop>: laws.fast/slow mean_s and
+    var_s2, speeds.v_f/v_s.value, f_m, v_bar."""
     f = json.loads(Path(fits_path).read_text())
-    r = f["route"]["populations"][pop]["params"]
+    lad = f.get("ladder", {}).get(model)
+    if lad is not None:
+        node = lad.get("populations", lad)[pop]
+        r = node.get("par") or node.get("params") or node
+    else:
+        r = f["route"]["populations"][pop]["params"]
     clk = f["clock"][pop]
     kappa0 = _pick(r, "kappa_0", "kappa")
     b = _pick(r, "b", default=0.0)
     ell0 = _pick(r, "ell_0", "ell0", default=0.0)
     c = _pick(r, "c")
-    kappa = kappa0 * (L / f["route"].get("lref", LREF)) ** b if b != 0.0 else kappa0
+    lref = float(f["route"].get("lref", LREF)) if isinstance(f.get("route"), dict) else LREF
+    kappa = kappa0 * (L / lref) ** b if b != 0.0 else kappa0
     tf, ts = float(clk["laws"]["fast"]["mean_s"]), float(clk["laws"]["slow"]["mean_s"])
     vf, vs = _val(clk["speeds"]["v_f"]), _val(clk["speeds"]["v_s"])
     fm = tf / (tf + ts)
-    return dict(pop=pop, L=float(L), kappa=kappa, kappa0=kappa0, b=b, lref=float(f['route'].get('lref', LREF)), ell_d=_pick(r, "ell_d"), c=c, ell0=ell0, ell_phi=ell0 + c * L, T_f=tf, T_s=ts,
+    return dict(pop=pop, L=float(L), model=model, kappa=kappa, kappa0=kappa0, b=b, lref=lref, ell_d=_pick(r, "ell_d"), c=c, ell0=ell0, ell_phi=ell0 + c * L, T_f=tf, T_s=ts,
                 var_f=float(clk["laws"]["fast"]["var_s2"]), var_s=float(clk["laws"]["slow"]["var_s2"]), v_f=vf, v_s=vs, f_m=fm,
                 f_m_fit=float(clk["f_m"]), v_bar_fit=float(clk["v_bar"]), D_S_fit=clk.get("D_S"))
 
@@ -320,187 +334,215 @@ def load_data(pop):
     return out
 
 
-def load_mc(pop, mc_dir):
-    p = Path(mc_dir) / f"{pop}.json"
+def load_mc(pop, mc_dir, model=None):
+    """The chain alpha* of the kinetic MC (object route_clock = the flight of the model, and route), with the half-width of its band.
+    out/mc_v3/<pop>_<model>.json (model M3, M4, ...) or the older out/mc/<pop>.json."""
+    p = Path(mc_dir) / (f"{pop}_{model}.json" if model else f"{pop}.json")
     if not p.exists():
         return None
     j = json.loads(p.read_text())
-    return dict(lags=np.array(j["chain"]["lags"], float), route_params=j["route_params"], clock=j["clock"],
-                **{o: np.array(j["chain"]["alpha"][o]["value"], float) for o in ("route_clock", "route")})
+    out = dict(lags=np.array(j["chain"]["lags"], float), model=j.get("model", model), file=str(p))
+    for o in ("route_clock", "route"):
+        a = j["chain"]["alpha"][o]
+        out[o] = np.array(a["value"], float)
+        b = np.array(a["band"], float) if a.get("band") is not None else None
+        out[o + "_tol"] = np.maximum(TOL, 0.5 * (b[1] - b[0])) if b is not None and b.ndim == 2 else np.full(len(out["lags"]), TOL)
+    return out
 
 
-def curves(d, dif_flight, dif_route):
-    """MSD functions of every level and object (callables of the lag array)."""
-    return {
-        "telegraph": {o: (lambda t, m=modes(d, o): msd_modes(t, m)) for o in TUPLE_OBJECTS},
-        "drift_diffusion": {"flight": lambda t: dd_msd(t, d, dif_flight), "route": lambda t: dd_msd(t, d, dif_route)},
-        "drift_diffusion_fixed_course": {"flight": lambda t: dd_msd(t, d, dif_flight, True), "route": lambda t: dd_msd(t, d, dif_route, True)},
-    }
+LEVELS = ("telegraph", "drift_diffusion_fixed_course", "drift_diffusion")  # drift_diffusion = with the wander of the course: isotropic at tau >> rho_phi
+OBJECTS = ("flight", "route")
 
 
-def assumptions(d, lags):
+def assumptions(d, lags, rho_phi):
+    """Lags where the assumption of each level holds (rho_phi: the median over the pieces of ell_phi / vbar)."""
     lags = np.asarray(lags, float)
-    return {"telegraph": lags >= d["rho_d"], "drift_diffusion": lags >= DD_FACTOR * max(d["rho_d"], d["tau_V"]),
-            "drift_diffusion_fixed_course": (lags >= DD_FACTOR * max(d["rho_d"], d["tau_V"])) & (lags <= d["rho_phi"])}
+    dd = lags >= DD_FACTOR * max(d["rho_d"], d["tau_V"])
+    return {"telegraph": lags >= d["rho_d"], "drift_diffusion": dd, "drift_diffusion_fixed_course": dd & (lags <= rho_phi)}
 
 
-def analyse(pop, fits_path, mc_dir, L_source="L_F"):
-    L = flight_lengths(pop, L_source)
-    d = derived(load_params(pop, fits_path, L))
-    dif_f, dif_r = diffusion(d, True), diffusion(d, False)
-    dff = d_eff(d, dif_f)
-    cur = curves(d, dif_f, dif_r)
-    data, mc = load_data(pop), load_mc(pop, mc_dir)
-    res = dict(L_m=L, L_source=L_source, params={k: v for k, v in d.items() if isinstance(v, (int, float, np.floating))},
-               diffusion_flight=dif_f, diffusion_route=dif_r, d_eff=dff, V_bar=d["V"],
-               closure_error_flight_C=None, levels={})
-    # error of the single-exponential closure of the heading memory against the exact C_delta exp(-u / ell_phi)
-    u = np.geomspace(10, 3e5, 200)
-    ang = angular(d["kappa"], d["ell_d"])
-    cex = correlations(u, ang)[0] * np.exp(-u / d["ell_phi"])
-    ccl = (1 - d["A2"]) * np.exp(-u / d["ell_d"]) + d["A2"] * np.exp(-u / d["ell_phi"])
-    res["closure_error_flight_C"] = float(np.abs(cex - ccl).max())
-    res["mc_matches_params"] = None
-    if mc is not None:
-        mp = mc["route_params"]
-        res["mc_matches_params"] = dict(mc_kappa=mp["kappa"], mc_ell_d=mp["ell_d"], mc_c=mp["c"], mc_v_f=mc["clock"]["v_f"], mc_v_s=mc["clock"]["v_s"],
-                                        same_ell_d=bool(abs(mp["ell_d"] - d["ell_d"]) < 1e-6 * d["ell_d"]))
-    for lvl, objs in cur.items():
-        res["levels"][lvl] = {}
-        for obj, msd in objs.items():
-            if obj == "clock" and lvl != "telegraph":
-                continue
-            rec = dict(alpha_analytic_data_lags={}, alpha_estimator_data_lags=[], vs_data={}, vs_mc={})
-            ad = assumptions(d, data["lags"])[lvl]
-            if lvl == "telegraph":
-                m = modes(d, obj)
-                a_an_d = alpha_modes(data["lags"], m)
-            else:
-                dif = dif_f if obj == "flight" else dif_r
-                a_an_d = dd_alpha(data["lags"], d, dif, fixed_course=lvl.endswith("fixed_course"))
-            a_es_d = alpha_estimator(msd, data["lags"])
-            rec["alpha_analytic_data_lags"] = a_an_d.tolist()
-            rec["alpha_estimator_data_lags"] = a_es_d.tolist()
-            rec["estimator_minus_analytic_max_abs"] = float(np.abs(a_es_d - a_an_d)[ad].max()) if ad.any() else None
-            rec["vs_data"] = {k: agreement(data["lags"], a_es_d if k == "estimator" else a_an_d, data[obj]["value"], data[obj]["tol"], ad)
-                              for k in ("analytic", "estimator")}
-            if mc is not None and obj in LEVEL_OBJECT:
-                mo = LEVEL_OBJECT[obj]
-                am = assumptions(d, mc["lags"])[lvl]
-                if lvl == "telegraph":
-                    a_an_m = alpha_modes(mc["lags"], modes(d, obj))
-                else:
-                    a_an_m = dd_alpha(mc["lags"], d, dif_f if obj == "flight" else dif_r, fixed_course=lvl.endswith("fixed_course"))
-                a_es_m = alpha_estimator(msd, mc["lags"])
-                rec["alpha_analytic_mc_lags"] = a_an_m.tolist()
-                rec["alpha_estimator_mc_lags"] = a_es_m.tolist()
-                rec["vs_mc"] = {k: agreement(mc["lags"], a_es_m if k == "estimator" else a_an_m, mc[mo], TOL, am) for k in ("analytic", "estimator")}
-            res["levels"][lvl][obj] = rec
-    if (OUT / "piece_fractions.parquet").exists():
-        pm = PieceMix(d)
-        res["mixture"] = {}
-        for lvl in ("telegraph", "drift_diffusion"):
-            res["mixture"][lvl] = {}
-            for obj in ("flight", "route"):
-                rec = {}
-                ad = assumptions(d, data["lags"])[lvl]
-                a_d = pm.alpha(lvl, obj, data["lags"])
-                rec["alpha_data_lags"] = a_d.tolist()
-                rec["vs_data"] = agreement(data["lags"], a_d, data[obj]["value"], data[obj]["tol"], ad)
-                if mc is not None:
-                    a_m = pm.alpha(lvl, obj, mc["lags"])
-                    rec["alpha_mc_lags"] = a_m.tolist()
-                    rec["vs_mc"] = agreement(mc["lags"], a_m, mc[LEVEL_OBJECT[obj]], TOL, assumptions(d, mc["lags"])[lvl])
-                res["mixture"][lvl][obj] = rec
-        res["mixture_n_pieces"] = int(len(pm.L))
-        res["mixture_median_L_m"] = float(np.median(pm.L))
-    res["lags_data"] = data["lags"].tolist()
-    res["lags_mc"] = mc["lags"].tolist() if mc else None
-    res["assumption_lag_min_telegraph_s"] = d["rho_d"]
-    res["assumption_lag_min_drift_diffusion_s"] = DD_FACTOR * max(d["rho_d"], d["tau_V"])
-    res["rho_phi_s"] = d["rho_phi"]
-    return res, d, dif_f, dif_r, data, mc
+# ---- levels averaged over the real pieces ------------------------------------------------------------------------------------------------
 
+def piece_table(pop):
+    """(L_F, T) of the pieces of a population: route length of the whole flight a piece belongs to (m) and piece duration (s), out/piece_fractions.parquet
+    (the pieces of the MC and of the data: 165372 in the Alps)."""
+    import pandas as pd
+    pf = pd.read_parquet(OUT / "piece_fractions.parquet", columns=["population", "L_F", "T"])
+    pf = pf[(pf["population"] == pop) & (pf["L_F"] > 0) & (pf["T"] > 0)]
+    return pf["L_F"].to_numpy(float), pf["T"].to_numpy(float)
 
-# ---- mixture over the real pieces --------------------------------------------------------------------------------------------------------
 
 class PieceMix:
-    """The levels averaged over the real pieces of a population, as the chain estimator averages them (a diagnostic of the median-L_F choice).
-    Each piece i (route length L_i, duration T_i, from out/piece_fractions.parquet; a random sample of n) has its own kappa_i = kappa_0 (L_i / 40 km)^b and
-    ell_phi_i = ell_0 + c L_i, exactly as the fit and the MC; its stationary MSD_i(tau) is the level's closed form at those parameters. The chain of the data:
-    log10 MSD*(tau_1) from the pieces that reach tau_1 (T_i >= tau), then each step log10 sum MSD_i(tau_{j+1}) / sum MSD_i(tau_j) on the pieces that
-    reach tau_{j+1}; alpha* = the local slope of the estimator (aggregate.alpha_of)."""
+    """The analytic levels averaged over the real pieces of a population.
+    Piece i (flight length L_F,i, duration T_i): kappa_i = kappa_0 (L_F,i / 40 km)^b, ell_phi_i = ell_0 + c L_F,i, as in the fit and the MC; its stationary MSD_i(tau)
+    is the closed form of the level at those parameters (the clock and ell_d are common). Pooled over the pieces:
+      weighting "pairs": MSD(tau) = sum_i w_i MSD_i(tau) / sum_i w_i, w_i = max(0, T_i - tau), the number of time pairs at lag tau (up to the
+          sampling step); the lags beyond the longest piece are dropped;
+      weighting "chain" (default, the estimator the data and the MC use; pairs gives alpha* above 1 at the long lags and differs from it by up to 0.24): the estimator of the data (aggregate.chain): one weight per piece, a piece enters lag tau when T_i >= tau / SUPPORT, and
+          the chained log10 MSD* adds, at each step, the log ratio of the sums of the two lags on the pieces that reach the second.
+    alpha* = the local slope of log10 MSD at the lags, as the data (aggregate.local_weights)."""
 
-    def __init__(self, d, n=20000, seed=20261208):
-        import pandas as pd
-        pf = pd.read_parquet(OUT / "piece_fractions.parquet", columns=["population", "L", "T"])
-        pf = pf[(pf["population"] == d["pop"]) & (pf["L"] > 0) & (pf["T"] >= 10)]
-        pf = pf.sample(min(n, len(pf)), random_state=seed)
-        self.d, self.L, self.T = d, pf["L"].to_numpy(float), pf["T"].to_numpy(float)
-        self.kappa = d["kappa0"] * (self.L / d["lref"]) ** d["b"] if d["b"] != 0.0 else np.full(len(self.L), d["kappa"])
+    CHUNK = 20000
+
+    def __init__(self, d, L_F, T, weighting="chain"):
+        self.d, self.L_F, self.T, self.weighting = d, np.asarray(L_F, float), np.asarray(T, float), weighting
+        self.kappa = d["kappa0"] * (self.L_F / d["lref"]) ** d["b"] if d["b"] != 0.0 else np.full(len(self.L_F), d["kappa"])
         self.A2 = (ive(1, self.kappa) / ive(0, self.kappa)) ** 2
-        self.rho_phi = (d["ell0"] + d["c"] * self.L) / d["v_bar"]
-        grid = np.linspace(np.log(self.kappa.min()), np.log(self.kappa.max()), 24) if self.kappa.max() > self.kappa.min() * 1.0001 else np.log([self.kappa[0]])
-        ic = np.array([angular_integrals(float(np.exp(x)), d["ell_d"]) for x in grid])
-        self.i_cos = np.interp(np.log(self.kappa), grid, ic[:, 0]) if len(grid) > 1 else np.full(len(self.L), ic[0, 0])
-        self.i_sin = np.interp(np.log(self.kappa), grid, ic[:, 1]) if len(grid) > 1 else np.full(len(self.L), ic[0, 1])
+        self.ell_phi = d["ell0"] + d["c"] * self.L_F
+        self.rho_phi = self.ell_phi / d["v_bar"]
+        lk = np.log(self.kappa)
+        if lk.max() - lk.min() > 1e-4:  # the angular integrals on a grid of log kappa, interpolated
+            grid = np.linspace(lk.min(), lk.max(), 24)
+            ic = np.array([angular_integrals(float(np.exp(x)), d["ell_d"]) for x in grid])
+            self.i_cos, self.i_sin = np.interp(lk, grid, ic[:, 0]), np.interp(lk, grid, ic[:, 1])
+        else:
+            ic = angular_integrals(float(np.exp(lk[0])), d["ell_d"])
+            self.i_cos, self.i_sin = np.full(len(lk), ic[0]), np.full(len(lk), ic[1])
 
-    def msd(self, level, obj, lags):
-        """MSD_i(lags): (pieces, lags)."""
+    def rho_phi_median(self):
+        return float(np.median(self.rho_phi))
+
+    def d_eff_pieces(self):
+        """D_eff_dd of every piece: (A vbar)^2 rho_phi / 2 + (D_par + D_perp) / 2 (drift-diffusion with the clock)."""
+        d = self.d
+        dsum = self.A2 * d["D_S"] + d["v_bar"] * (self.i_cos + self.i_sin)
+        return 0.5 * self.A2 * d["v_bar"] ** 2 * self.rho_phi + 0.5 * dsum
+
+    def msd_pieces(self, level, obj, lags, sl):
+        """MSD_i(lags) of the pieces in the slice `sl`: (pieces, lags)."""
         d, lags = self.d, np.asarray(lags, float)[None, :]
         vb, s2, tv = d["v_bar"], d["sigma_V2"], d["tau_V"]
-        A2, rp = self.A2[:, None], self.rho_phi[:, None]
+        A2, rp = self.A2[sl, None], self.rho_phi[sl, None]
         if level == "telegraph":
             m = [(vb ** 2 * (1 - A2), d["rho_d"]), (vb ** 2 * A2, rp)]
             if obj == "flight":
                 m += [(s2 * (1 - A2), 1.0 / (1.0 / tv + 1.0 / d["rho_d"])), (s2 * A2, 1.0 / (1.0 / tv + 1.0 / rp))]
             return sum(2.0 * w * _g(lags, r) for w, r in m)
         ds = d["D_S"] if obj == "flight" else 0.0
-        dsum = (A2[:, 0] * ds + vb * self.i_cos) + vb * self.i_sin
-        return 2.0 * (A2 * vb ** 2) * _g(lags, rp) + 2.0 * dsum[:, None] * lags
+        dsum = (self.A2[sl] * ds + vb * self.i_cos[sl]) + vb * self.i_sin[sl]
+        ball = 2.0 * (A2 * vb ** 2) * (lags ** 2 / 2.0 if level.endswith("fixed_course") else _g(lags, rp))
+        return ball + 2.0 * dsum[:, None] * lags
+
+    def log_msd(self, level, obj, lags):
+        """(lags used, log10 of the pooled MSD at them): the lags where at least one piece contributes (a prefix of `lags`)."""
+        lags = np.asarray(lags, float)
+        n = len(lags)
+        num, den = np.zeros(n), np.zeros(n)  # pairs: sum w M, sum w. chain: sum of M at the lag j over the pieces reaching j + 1 (A), at j + 1 (B)
+        A, B, first = np.zeros(n), np.zeros(n), [0.0, 0.0]
+        for a in range(0, len(self.T), self.CHUNK):
+            sl = slice(a, a + self.CHUNK)
+            M, T = self.msd_pieces(level, obj, lags, sl), self.T[sl, None]
+            if self.weighting == "pairs":
+                w = np.maximum(0.0, T - lags[None, :])
+                num += (w * M).sum(0)
+                den += w.sum(0)
+            else:
+                reach = T >= lags[None, :] / SUPPORT
+                first[0] += M[reach[:, 0], 0].sum()
+                first[1] += reach[:, 0].sum()
+                for j in range(n - 1):
+                    r = reach[:, j + 1]
+                    A[j] += M[r, j].sum()
+                    B[j] += M[r, j + 1].sum()
+        if self.weighting == "pairs":
+            k = n if (den > 0).all() else int(np.argmin(den > 0))
+            return lags[:k], np.log10(num[:k] / den[:k])
+        steps = np.log10(np.where(A[:-1] > 0, B[:-1] / np.where(A[:-1] > 0, A[:-1], 1.0), np.nan))
+        logs = np.log10(first[0] / first[1]) + np.concatenate([[0.0], np.cumsum(steps)])
+        k = n if np.isfinite(logs).all() else int(np.argmin(np.isfinite(logs)))
+        return lags[:k], logs[:k]
 
     def alpha(self, level, obj, lags):
-        lags = np.asarray(lags, float)
-        M = self.msd(level, obj, lags)
-        reach = self.T[:, None] >= lags[None, :]
-        logs = np.empty(len(lags))
-        logs[0] = np.log10(M[reach[:, 0], 0].sum())
-        for j in range(len(lags) - 1):
-            r = reach[:, j + 1]
-            logs[j + 1] = logs[j] + np.log10(M[r, j + 1].sum() / M[r, j].sum())
-        return 0.5 * ag.local_weights(lags) @ logs
+        """(lags used, alpha* of the pooled MSD at them)."""
+        lg, logs = self.log_msd(level, obj, lags)
+        return lg, 0.5 * ag.local_weights(lg) @ logs
+
+
+# ---- run ---------------------------------------------------------------------------------------------------------------------------------
+
+def compare(mix, d, data, mcs, model_note=""):
+    """Per level and object: alpha* of the piece mix at the chain lags of the data and of each MC, and the agreement windows against them."""
+    rho_med = mix.rho_phi_median()
+    out = {}
+    for lvl in LEVELS:
+        out[lvl] = {}
+        for obj in OBJECTS:
+            rec = {}
+            lg, a = mix.alpha(lvl, obj, data["lags"])
+            ad = assumptions(d, lg, rho_med)[lvl]
+            rec["lags_data"], rec["alpha_data_lags"] = lg.tolist(), a.tolist()
+            n = len(lg)
+            rec["vs_data"] = agreement(lg, a, data[obj]["value"][:n], data[obj]["tol"][:n], ad)
+            rec["vs_mc"], rec["alpha_mc_lags"] = {}, {}
+            for m, mc in mcs.items():
+                lg, a = mix.alpha(lvl, obj, mc["lags"])
+                n = len(lg)
+                mo = LEVEL_OBJECT[obj]
+                rec["alpha_mc_lags"][m] = dict(lags=lg.tolist(), alpha=a.tolist())
+                rec["vs_mc"][m] = agreement(lg, a, mc[mo][:n], mc[mo + "_tol"][:n], assumptions(d, lg, rho_med)[lvl])
+            out[lvl][obj] = rec
+    return out
+
+
+def analyse(pop, fits_path, mc_dir, model="M4", weighting="chain", check_alt=True):
+    """One population, analytic parameters of `model` (M3: no turn-backs; M4 as fitted with them, the closed forms still have none), compared with the data
+    and with the MC of M3 and of M4."""
+    L_F, T = piece_table(pop)
+    d = derived(load_params(pop, fits_path, float(np.median(L_F)), model))
+    mix = PieceMix(d, L_F, T, weighting)
+    dif_f, dif_r = diffusion(d, True), diffusion(d, False)
+    de_p = mix.d_eff_pieces()
+    data = load_data(pop)
+    mcs = {m: mc for m in ("M3", "M4") if (mc := load_mc(pop, mc_dir, m)) is not None}
+    res = dict(model=model, weighting=weighting, n_pieces=int(len(T)), L_F_median_m=float(np.median(L_F)), T_median_s=float(np.median(T)), T_max_s=float(T.max()),
+               params={k: v for k, v in d.items() if isinstance(v, (int, float, np.floating))}, diffusion_flight=dif_f, diffusion_route=dif_r,
+               d_eff_single_L=d_eff(d, dif_f), d_eff_pieces_median=float(np.median(de_p)), d_eff_pieces_mean=float(de_p.mean()),
+               rho_phi_median_s=mix.rho_phi_median(), rho_phi_quartiles_s=np.percentile(mix.rho_phi, [25, 75]).tolist(), rho_d_s=d["rho_d"], tau_V_s=d["tau_V"],
+               kappa_median=float(np.median(mix.kappa)), A2_median=float(np.median(mix.A2)),
+               assumption_lag_min_telegraph_s=d["rho_d"], assumption_lag_min_drift_diffusion_s=DD_FACTOR * max(d["rho_d"], d["tau_V"]),
+               mc_files={m: mc["file"] for m, mc in mcs.items()})
+    res["levels"] = compare(mix, d, data, mcs)
+    if check_alt:  # sensitivity to the weighting: windows with the other one
+        alt_w = "pairs" if weighting == "chain" else "chain"
+        alt = compare(PieceMix(d, L_F, T, alt_w), d, data, mcs)
+        res["alt_weighting"] = {"weighting": alt_w, "levels": {lvl: {obj: dict(vs_data=alt[lvl][obj]["vs_data"], vs_mc=alt[lvl][obj]["vs_mc"],
+                                                  max_abs_alpha_diff_to_primary=float(np.abs(np.array(alt[lvl][obj]["alpha_data_lags"])
+                                                                                          - np.array(res["levels"][lvl][obj]["alpha_data_lags"])[:len(alt[lvl][obj]["alpha_data_lags"])]).max()))
+                                      for obj in OBJECTS} for lvl in LEVELS}}
+    res["lags_data"] = data["lags"].tolist()
+    res["lags_mc"] = {m: mc["lags"].tolist() for m, mc in mcs.items()}
+    return res, d, data, mcs
 
 
 # ---- figure ------------------------------------------------------------------------------------------------------------------------------
 
-def draw(results, path, suffix_title="", mix=None):
+STYLE = {"telegraph": ("--", "tab:purple", 1.4, "telegraph"), "drift_diffusion_fixed_course": (":", "tab:blue", 1.8, "drift-diffusion, fixed course"),
+         "drift_diffusion": ("-.", "tab:green", 1.4, "drift-diffusion, isotropic")}
+
+
+def draw(res, fig_data, path, model, suffix_title=""):
+    """alpha* of the three levels (piece mix, flight) against the data and the MC of M3 and M4, drawn where the assumption of each level holds."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    tau = np.geomspace(10, 25810, 400)
     fig, axes = plt.subplots(2, 2, figsize=(7.2, 5.6), sharex=True, sharey=True)
     for ax, pop in zip(axes.flat, POPS):
-        d, dif_f, data, mc = results[pop]
+        d, data, mcs = fig_data[pop]
+        r = res[pop]
         ax.fill_between(data["lags"], data["flight"]["lo"], data["flight"]["hi"], color="0.8", lw=0)
         ax.plot(data["lags"], data["flight"]["value"], color="k", lw=1.2, label="data (flight)")
-        if mc is not None:
-            ax.plot(mc["lags"], mc["route_clock"], color="tab:red", lw=1.2, label="kinetic MC")
-        m = tau >= d["rho_d"]
-        if mix is None:
-            ax.plot(tau[m], alpha_modes(tau[m], modes(d, "flight")), "--", color="tab:purple", lw=1.4, label="telegraph")
-        else:  # real piece mix, at the chain lags of the data
-            lg = data["lags"]
-            k = lg >= d["rho_d"]
-            ax.plot(lg[k], np.array(mix[pop]["telegraph"]["flight"]["alpha_data_lags"])[k],
-                    "--", color="tab:purple", lw=1.4, label="telegraph, piece mix")
-        m = tau >= DD_FACTOR * max(d["rho_d"], d["tau_V"])
-        if mix is None:
-            ax.plot(tau[m], dd_alpha(tau[m], d, dif_f), ":", color="tab:green", lw=1.8, label="drift-diffusion")
-        else:
-            lg = data["lags"]
-            k = lg >= DD_FACTOR * max(d["rho_d"], d["tau_V"])
-            ax.plot(lg[k], np.array(mix[pop]["drift_diffusion"]["flight"]["alpha_data_lags"])[k], ":", color="tab:green", lw=1.8, label="drift-diffusion, piece mix")
-        ax.axvline(d["rho_phi"], color="0.5", lw=0.6, ls="-.")
+        for m, col in (("M3", "tab:red"), ("M4", "tab:orange")):
+            if m in mcs:
+                ax.plot(mcs[m]["lags"], mcs[m]["route_clock"], color=col, lw=1.1, label=f"kinetic MC {m}")
+        for lvl in LEVELS:
+            rec = r["levels"][lvl]["flight"]["alpha_mc_lags"].get("M3")
+            if rec is None:
+                continue
+            lg, a = np.array(rec["lags"]), np.array(rec["alpha"])
+            k = assumptions(d, lg, r["rho_phi_median_s"])[lvl]
+            ls, col, lw, lab = STYLE[lvl]
+            ax.plot(lg[k], a[k], ls, color=col, lw=lw, label=lab)
+        ax.axvline(r["rho_phi_median_s"], color="0.5", lw=0.6, ls="-.")
         ax.axhline(0.5, color="0.7", lw=0.5)
         ax.set_xscale("log")
         ax.set_title(TITLE[pop], fontsize=8)
@@ -510,8 +552,9 @@ def draw(results, path, suffix_title="", mix=None):
         ax.set_xlabel(r"lag $\tau$ (s)", fontsize=7)
     for ax in axes[:, 0]:
         ax.set_ylabel(r"$\alpha^*(\tau)$", fontsize=7)
-    axes[0, 0].legend(fontsize=5.5, loc="lower left", frameon=False)
-    fig.suptitle("Analytic levels against the kinetic MC (grey dash-dot: ell_phi / vbar)" + suffix_title, fontsize=7)
+    axes[0, 0].legend(fontsize=5, loc="lower left", frameon=False)
+    fig.suptitle(f"Analytic levels ({model} parameters, averaged over the real pieces) against the MC and the data; grey dash-dot: median ell_phi / vbar" + suffix_title,
+                 fontsize=6.5)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -521,33 +564,31 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fits", default=str(default_fits()))
     ap.add_argument("--mc-dir", default=str(default_mc_dir()))
-    ap.add_argument("--suffix", default="")
-    ap.add_argument("--L-source", default="L_F", choices=("L_F", "L_piece"))
+    ap.add_argument("--suffix", default="_v3")
+    ap.add_argument("--model", default="M3", choices=("M3", "M4"), help="parameters of the figure (the json holds both)")
+    ap.add_argument("--weighting", default="chain", choices=("pairs", "chain"))
     a = ap.parse_args()
     out = OUT / "telegraph"
     out.mkdir(parents=True, exist_ok=True)
     res, fig = {}, {}
+    for model in ("M3", "M4"):
+        res[model], fig[model] = {}, {}
+        for pop in POPS:
+            r, d, data, mcs = analyse(pop, a.fits, a.mc_dir, model, a.weighting)
+            res[model][pop] = r
+            fig[model][pop] = (d, data, mcs)
+    meta = dict(fits=str(a.fits), mc_dir=str(a.mc_dir), weighting=a.weighting, tol=TOL, dd_factor=DD_FACTOR,
+                note="levels averaged over the real pieces (L_F, T of out/piece_fractions.parquet); telegraph and drift-diffusion have no turn-backs, M3 is their reference; "
+                     "windows: lags where the assumption of the level holds and |alpha_level - alpha_ref| <= max(0.01, half band of the reference)")
+    Path(out / f"telegraph{a.suffix}.json").write_text(json.dumps(dict(meta=meta, models=res), indent=1))
+    draw(res[a.model], fig[a.model], out / f"levels{a.suffix}.pdf", a.model, f"  [{Path(a.fits).name}, {Path(a.mc_dir).name}]")
     for pop in POPS:
-        r, d, dif_f, dif_r, data, mc = analyse(pop, a.fits, a.mc_dir, a.L_source)
-        res[pop] = r
-        fig[pop] = (d, dif_f, data, mc)
-    meta = dict(fits=str(a.fits), mc_dir=str(a.mc_dir), L_source=a.L_source, tol=TOL, dd_factor=DD_FACTOR,
-                note="telegraph level has no turn-backs; heading memory at u = vbar t (mean field); alpha_estimator = aggregate.alpha_of on the chain lags")
-    Path(out / f"telegraph{a.suffix}.json").write_text(json.dumps(dict(meta=meta, populations=res), indent=1))
-    draw(fig, out / f"levels{a.suffix}.pdf", f"  [{Path(a.fits).name}, {Path(a.mc_dir).name}]")
-    if all("mixture" in res[p] for p in POPS):
-        draw(fig, out / f"levels_mix{a.suffix}.pdf", f"  real piece mix [{Path(a.fits).name}]", mix={p: res[p]["mixture"] for p in POPS})
-    for pop in POPS:
-        r = res[pop]
-        print(pop, f"L={r['L_m'] / 1e3:.1f}km kappa={r['params']['kappa']:.2f} A2={r['params']['A2']:.3f} ell_phi={r['params']['ell_phi'] / 1e3:.1f}km "
-                   f"vbar={r['params']['v_bar']:.2f} V={r['V_bar']:.2f} D_S={r['diffusion_flight']['D_S']:.0f} D_par={r['diffusion_flight']['D_par']:.0f} "
-                   f"D_perp={r['diffusion_flight']['D_perp']:.0f}")
-        for lvl in ("telegraph", "drift_diffusion"):
+        r = res["M3"][pop]
+        print(pop, f"n={r['n_pieces']} L_F={r['L_F_median_m'] / 1e3:.1f}km kappa={r['kappa_median']:.2f} A2={r['A2_median']:.3f} rho_phi={r['rho_phi_median_s']:.0f}s "
+                   f"rho_d={r['rho_d_s']:.0f}s D_eff={r['d_eff_pieces_median']:.0f}")
+        for lvl in LEVELS:
             rec = r["levels"][lvl]["flight"]
-            print("  ", lvl, "(estimator) vs MC", rec.get("vs_mc", {}).get("estimator", {}).get("runs"), "| vs data", rec["vs_data"]["estimator"]["runs"])
-            if "mixture" in r:
-                mm = r["mixture"][lvl]["flight"]
-                print("   ", lvl, "piece mix vs MC", mm.get("vs_mc", {}).get("runs"), "| vs data", mm["vs_data"]["runs"])
+            print("  ", lvl, "MC M3", rec["vs_mc"]["M3"]["longest"], "MC M4", rec["vs_mc"]["M4"]["longest"], "data", rec["vs_data"]["longest"])
 
 
 if __name__ == "__main__":

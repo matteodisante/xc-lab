@@ -279,3 +279,45 @@ def c_phi3(geo, p, m_psi, a):
 
     c = (at(geo["ib"], geo["tb"]) - at(geo["ia"], geo["ta"])) * geo["inv"]
     return np.where(geo["inv"] > 0, c, 1.0)  # empty window (a piece of zero width on the flight, or lag beyond L): no turn point crossed
+
+
+# ---- v4: the turn-back probability depends on the flight length -------------------------------------------------------------------------
+
+LREF_P = 8e4  # m; p_i = p0 (L_F / 80 km)^g in the power form
+
+
+def p_of_LF(LF, par):
+    """Turn-back probability of flights of route length LF (m), array or float. par["form"] = "power": min(1, p0 (LF / 80 km)^g);
+    "threshold": p_hi if LF >= L_star else 0."""
+    LF = np.asarray(LF, float)
+    if par["form"] == "power":
+        return np.minimum(1.0, par["p0"] * (LF / LREF_P) ** par["g"])
+    if par["form"] == "threshold":
+        return np.where(LF >= par["L_star"], par["p_hi"], 0.0)
+    raise ValueError(par["form"])
+
+
+def c_phi3_stack(geo, a):
+    """The window statistics of the pieces for each number n of crossed turn points: P[n] = mean over the window start of P(N = n), as c_phi3
+    interpolates it: (KMAX + 1, P, nu). They depend on (geo, a) only; C_phi = sum_n f^n P[n]."""
+    _, H = table3(float(a))
+    inv = geo["inv"]
+    out = np.zeros((KMAX + 1,) + inv.shape)
+    for n in range(KMAX + 1):
+        Hn = H[:, n].ravel()  # (K, nd, nphi) flattened
+
+        def at(idx, t):
+            v0 = (1 - t) * Hn.take(idx) + t * Hn.take(idx + 1)
+            v1 = (1 - t) * Hn.take(idx + geo["nphi"]) + t * Hn.take(idx + geo["nphi"] + 1)
+            return (1 - geo["wd"]) * v0 + geo["wd"] * v1
+
+        out[n] = np.where(inv > 0, (at(geo["ib"], geo["tb"]) - at(geo["ia"], geo["ta"])) * inv, 1.0 if n == 0 else 0.0)
+    return out
+
+
+def c_phi3_pieces(geo, p, m_psi, a, stack=None):
+    """c_phi3 with a turn-back probability per piece: p (P,); f_i = 1 - p_i + p_i m_psi, C_phi = sum_n f_i^n P[n]. `stack` = c_phi3_stack(geo, a),
+    to be reused when only p changes."""
+    stack = c_phi3_stack(geo, a) if stack is None else stack
+    f = turn_factor(np.asarray(p, float), m_psi)[:, None]
+    return sum(f ** n * stack[n] for n in range(KMAX + 1))

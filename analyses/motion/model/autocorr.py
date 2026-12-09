@@ -45,6 +45,8 @@ N_BOOT = 200  # draws of each one-way bootstrap; why: the bands of this step (th
 SUPPORT, MIN_FLIGHTS = aggregate.SUPPORT, aggregate.MIN_FLIGHTS  # as step 1
 TAIL_START = 0.5  # C below this starts the tail; why: user, where the memory is half gone
 LIMIT_KM = 70  # km; the figure of C(u) ends here: beyond, C is not positive and has no place on a log axis
+BREAK_TOL = 0.05  # the exponential regime of C ends at the last lag up to which an exponential fit stays within 5% of C; why: user, the bar of memory_route_semilog
+SEMILOG_LINEAR_KM = 190  # km; the linear panel of memory_route_semilog shows the whole supported C, negative lobe included
 PROMINENCE = 0.02  # a minimum or maximum of C_v counts when it stands this far above the rest; why: below, wiggles are within the bands
 U_M = corr.KS * corr.H_M
 COLOR = {"route": OBJ["route"][0], "path": "#7A7A7A"}
@@ -184,6 +186,34 @@ def tail_window(c0, band_low):
     return i0, max(i0, min(i1, kmin))
 
 
+def regime_break(u, c, i0, tol=BREAK_TOL):
+    """Index of the last lag j such that the exponential fitted to log c on the lags i0..j stays within tol (relative) of c at every
+    one of them: where the exponential regime of C ends. Needs c > 0 on i0..j and at least three lags."""
+    j = i0 + 1
+    for k in range(i0 + 2, len(c)):
+        if c[k] <= 0:
+            break
+        x, y = u[i0:k + 1], np.log(c[i0:k + 1])
+        p = np.polyfit(x, y, 1)
+        if np.abs(np.exp(np.polyval(p, x) - y) - 1).max() > tol:
+            break
+        j = k
+    return j
+
+
+def regime_fits(r, tol=BREAK_TOL):
+    """The exponential and power-law fits of log C of the route (estimate) from the start of the tail to the regime break: the window,
+    l (m), beta, the intercepts and the rms residuals of log C, and the first lag where C is not positive."""
+    u, c = np.array(r["u_m"]), np.array(r["C"]["route"]["value"])
+    i0 = int(np.flatnonzero(u >= r["tail"]["first_lag_m"])[0])
+    j = regime_break(u, c, i0, tol)
+    fits = tail_fits(u, c[None, :], i0, j)
+    return {"first_lag_m": float(u[i0]), "break_lag_m": float(u[j]), "next_lag_m": float(u[j + 1]), "tol": tol,
+            "first_not_positive_m": float(u[np.flatnonzero(c <= 0)[0]]),
+            "exp": {"ell_m": float(fits["exp"][0][0]), "intercept": float(fits["exp"][1][0]), "rms": float(fits["exp"][2][0])},
+            "power": {"beta": float(fits["power"][0][0]), "intercept": float(fits["power"][1][0]), "rms": float(fits["power"][2][0])}}
+
+
 def crossing(lags, c, level=0.0):
     """The lag where c first falls to level (linear interpolation between lags), or None."""
     i = first_below(c, level)
@@ -309,6 +339,41 @@ def route_figure(r, out):
     save(fig, out, "autocorr_route", "memory_route")
 
 
+def semilog_figure(r, out):
+    """autocorr_route_semilog: C(u) of the route alone, log C against u (an exponential is a straight line), up to the last positive
+    lag, with the exponential and power-law fits of regime_fits on their window (drawn on, faint, beyond it) and a vertical bar at the
+    regime break."""
+    fs.apply()
+    f = regime_fits(r)
+    u, q = np.array(r["u_m"]) / 1e3, r["C"]["route"]
+    c, lo, hi = (np.array(x) for x in (q["value"], *q["band"]))
+    a, b = f["first_lag_m"] / 1e3, f["break_lag_m"] / 1e3
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.8), gridspec_kw=dict(wspace=0.3))
+    for ax, log in zip(axes, (False, True)):
+        show = u < (f["first_not_positive_m"] / 1e3 if log else SEMILOG_LINEAR_KM)
+        end = u[show][-1]
+        ax.fill_between(u[show], np.maximum(lo[show], 1e-3) if log else lo[show], hi[show], color=COLOR["route"], alpha=BAND_ALPHA, lw=0)
+        ax.plot(u[show], c[show], color=COLOR["route"], lw=fs.LW, label="route")
+        for x, faint in ((np.linspace(a, b, 100), False), (np.linspace(b, end, 80), True)):
+            kw = dict(alpha=0.35) if faint else {}
+            ax.plot(x, np.exp(f["exp"]["intercept"] - 1e3 * x / f["exp"]["ell_m"]), color="#0072B2", ls="--", lw=1.0,
+                    label=None if faint else f"exponential, $\\ell$ = {f['exp']['ell_m'] / 1e3:.1f} km", **kw)
+            ax.plot(x, np.exp(f["power"]["intercept"] - f["power"]["beta"] * np.log(1e3 * x)), color="#D55E00", ls=":", lw=1.2,
+                    label=None if faint else f"power law, $\\beta$ = {f['power']['beta']:.2f}", **kw)
+        ax.axvspan(a, b, color=fs.GUIDE, alpha=0.15, lw=0, zorder=0)
+        ax.axvline(b, color="k", lw=1.0)
+        if log:
+            ax.set(yscale="log", xlim=(0, end + 1), ylim=(5e-3, 1.1))
+        else:
+            ax.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
+            ax.set(xlim=(0, end + 2), ylim=(-0.2, 1.02))
+        ax.set(xlabel="$u$ (km)", ylabel="$C(u)$")
+    axes[0].legend(frameon=False, loc="upper right")
+    fs.letter(axes[0], "a")
+    fs.letter(axes[1], "b")
+    save(fig, out, "autocorr_route_semilog", "memory_route_semilog")
+
+
 def velocity_figure(v, out):
     """autocorr_velocity: C_v(tau) of the flight, route + clock and route, and the clock speed autocorrelation; lags 1 to 300 s
     on a linear axis, the long lags on a log axis."""
@@ -356,6 +421,7 @@ def main():
     if args.plot:
         res = json.loads((args.out / "autocorr.json").read_text())
         route_figure(res["route"], args.out)
+        semilog_figure(res["route"], args.out)
         velocity_figure(res["velocity"], args.out)
         check_figure(res["route"], args.out)
         return
@@ -366,6 +432,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "autocorr.json").write_text(json.dumps(res))
     route_figure(res["route"], args.out)
+    semilog_figure(res["route"], args.out)
     velocity_figure(res["velocity"], args.out)
     check_figure(res["route"], args.out)
     print(f"{len(files)} chunks, {res['counts']['pieces']} pieces, {res['seconds']:.0f} s, peak {res['peak_rss_mb']:.0f} MB", flush=True)

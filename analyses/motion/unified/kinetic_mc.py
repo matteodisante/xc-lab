@@ -398,12 +398,13 @@ def analyse(folder, pop, route, clk, elapsed=None):
 #   with a clock of its own (route_clock of the whole flight), as the data. Random numbers are streams per flight (delta, wander, turns, flight
 #   clock) and per piece (clock), so that the models of the ladder share them (common random numbers).
 # Ladder (fits_v3.json ladder.<M>): M1 straight line at the two-speed clock; M2 + detours (kappa_0, ell_d, b); M3 + course wander; M4 + turn-backs (p, a);
-# M4_b0 the full model with b = 0. M0 (straight line at the mean speed, alpha* = 1) is not simulated.
+# M4_b0 the full model with b = 0; M5 = M4 with the turn-back probability of each flight from its length, p(L_F) (fits_v4.json, alps and pyrenees only). M0 (straight line at the mean speed, alpha* = 1) is not simulated.
 
 FRACTIONS = HERE / "out" / "piece_fractions.parquet"
 FITS3 = HERE / "out" / "fits_v3.json"
+FITS4 = HERE / "out" / "fits_v4.json"  # M5: the fit with p(L_F), ladder.M5.<pop>.par
 OUT3 = HERE / "out" / "mc_v3"
-MODELS = ("M1", "M2", "M3", "M4", "M4_b0")
+MODELS = ("M1", "M2", "M3", "M4", "M4_b0", "M5")
 FCHUNK = 100  # flights per chunk
 LREF = 4e4  # m; kappa_0 is kappa at L_F = 40 km
 CLASSES_V3 = ((5, 10), (10, 20), (20, 40), (40, 80), (80, 160), (160, 320))
@@ -426,7 +427,10 @@ def find_params(fits, pop, model):
         node = fits["ladder"][model]
         node = node.get("populations", node)[pop]
     node = node.get("params") or node.get("par") or node
-    return {k: num(v) for k, v in node.items() if k in ("kappa", "ell_d", "c", "ell0", "p", "a", "b")}
+    out = {k: num(v) for k, v in node.items() if k in ("kappa", "ell_d", "c", "ell0", "p", "a", "b", "p0", "g", "p_hi", "L_star")}
+    if model == "M5":
+        out["form"] = node["form"] if "form" in node else node["par"]["form"]
+    return out
 
 
 def effective(par, model):
@@ -464,10 +468,11 @@ def flight_route(ss, L_F, K, par, psi, line=False, h=H):
     z = r_w.standard_normal(n - 1)
     if np.isfinite(ell):
         phi[1:] = np.cumsum(z * np.sqrt(2.0 * h / ell))
-    if K > 0 and par.get("p") is not None:
+    if K > 0 and (par.get("p") is not None or par.get("form") is not None):
         pos = np.cumsum(r_t.dirichlet(np.full(K + 1, par["a"])))[:K]
         idx = np.clip((pos * n).astype(int), 0, n - 1)
-        turn = r_t.random(K) < par["p"]
+        p = par["p"] if par.get("form") is None else float(rm.p_of_LF(L_F, par))  # M5: p of this flight from its length
+        turn = r_t.random(K) < p
         edges, prob = psi
         b = r_t.choice(len(prob), size=K, p=prob)
         mag = np.deg2rad(r_t.uniform(edges[b], edges[b + 1]))
@@ -602,15 +607,16 @@ def load_clock_v3():
     return f3, block
 
 
-def run_v3(pops, models, workers, max_pieces, seed):
+def run_v3(pops, models, workers, max_pieces, seed, fits4=FITS4):
     psi = psi_law()
     f3, clock_block = load_clock_v3()
+    f4 = json.loads(Path(fits4).read_text()) if "M5" in models else None
     for pop in pops:
         clk = clock_laws(clock_block[pop])
         table = flight_table(pop, max_pieces, seed)
         for model in models:
             t0 = time.time()
-            par = None if model == "M1" else effective(find_params(f3, pop, model), model)
+            par = None if model == "M1" else effective(find_params(f4 if model == "M5" else f3, pop, model), model)
             folder = simulate_v3(pop, model, par, clk, psi, table, seed, workers)
             res = analyse_v3(folder, pop, model, par)
             print(f"{pop} {model}: {time.time() - t0:.0f} s, turn-backs {res['turnbacks']['all']['per_100km']:.2f}/100 km", flush=True)
@@ -624,10 +630,11 @@ def main():
     p.add_argument("--seed", type=int, default=SEED)
     p.add_argument("--fits", default=str(FITS))
     p.add_argument("--v3", action="store_true", help="round 2: whole flights cut into pieces, the ladder models (out/mc_v3/)")
+    p.add_argument("--fits4", default=str(FITS4), help="M5: the fit with p(L_F)")
     p.add_argument("--models", nargs="+", default=list(MODELS))
     a = p.parse_args()
     if a.v3:
-        run_v3(a.pops, a.models, a.workers, a.max_pieces if a.max_pieces != MAX_PIECES else None, a.seed)
+        run_v3(a.pops, a.models, a.workers, a.max_pieces if a.max_pieces != MAX_PIECES else None, a.seed, a.fits4)
         return
     psi = psi_law()
     for pop in a.pops:

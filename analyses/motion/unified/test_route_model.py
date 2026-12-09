@@ -102,3 +102,32 @@ def test_cohort_model_weights():
     got = rm.cohort_model(u, par[0], par[1], par[2], par[3], par[4], par[5], geo, L, w)
     cphi = rm.c_phi(u, L, K, par[2], par[3], par[4], par[5])
     assert np.allclose(got, rm.c_delta(u, 5.0, 200.0) * (0.75 * cphi[0] + 0.25 * cphi[1]))
+
+
+def test_c_phi3_pieces_equals_c_phi3_for_constant_p():
+    rng = np.random.default_rng(5)
+    n = 40
+    L = rng.uniform(1e4, 8e4, n)
+    K = rng.integers(0, 4, n)
+    f0 = rng.uniform(0, 0.6, n)
+    f1 = np.minimum(1.0, f0 + rng.uniform(0.0, 0.5, n))
+    f1[0], f0[0] = f0[0], f0[0]  # a zero-width piece
+    u = np.array([100.0, 1e3, 5e3, 2e4, 9e4])
+    geo = rm.geometry3(u, L, K, f0, f1)
+    for p, a in ((0.3, 1.0), (0.85, 0.3), (1.0, 5.0)):
+        assert np.abs(rm.c_phi3_pieces(geo, np.full(n, p), -0.9, a) - rm.c_phi3(geo, p, -0.9, a)).max() < 1e-12
+    # reuse of the stack, and one p per piece: each row equals the constant-p row of its own p
+    stack = rm.c_phi3_stack(geo, 1.0)
+    p = rng.uniform(0, 1, n)
+    mixed = rm.c_phi3_pieces(geo, p, -0.9, 1.0, stack=stack)
+    for i in (1, 7, 20):
+        assert np.abs(mixed[i] - rm.c_phi3(geo, p[i], -0.9, 1.0)[i]).max() < 1e-12
+
+
+def test_p_of_LF_forms():
+    LF = np.array([4e4, 8e4, 1.6e5, 5e5])
+    pw = rm.p_of_LF(LF, {"form": "power", "p0": 0.5, "g": 1.0})
+    assert np.allclose(pw, [0.25, 0.5, 1.0, 1.0])
+    assert np.allclose(rm.p_of_LF(LF, {"form": "power", "p0": 0.7, "g": 0.0}), 0.7)
+    th = rm.p_of_LF(LF, {"form": "threshold", "p_hi": 0.9, "L_star": 8e4})
+    assert np.allclose(th, [0, 0.9, 0.9, 0.9])

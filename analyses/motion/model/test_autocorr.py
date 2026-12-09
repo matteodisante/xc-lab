@@ -123,3 +123,11 @@ def test_tail_window_ends_at_the_minimum_when_c_rises_again():
     low = c - 0.1
     assert autocorr.first_below(c, autocorr.TAIL_START) is not None
     assert autocorr.tail_window(c, low) == (autocorr.first_below(c, autocorr.TAIL_START), 3)
+
+
+def test_regime_break_ends_where_c_leaves_the_exponential():
+    u = np.arange(1, 21) * 1000.0
+    c = np.exp(-u / 10_000)
+    c[15:] *= np.exp(-(u[15:] - u[14]) / 2000)  # C falls faster from u[15] on
+    assert autocorr.regime_break(u, c, 2) == 14
+    assert autocorr.regime_break(u, np.exp(-u / 10_000), 2) == len(u) - 1
