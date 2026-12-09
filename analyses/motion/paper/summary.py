@@ -30,7 +30,8 @@ from analyses.motion.model import autocorr, corr
 from analyses.motion.paper import run_relief80 as rr
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80_summary.json"
+DEP = selection.DEP  # MOTION_DEPARTURE=dep3km: the run cut at departure, to relief80dep_summary.json
+OUT = HERE / "out" / ("relief80dep_summary.json" if DEP else "relief80_summary.json")
 MOTION = HERE.parent
 LAGS_S = (60, 1000, 9350)  # s; the lags the outline quotes, plus the longest of each population
 KM = (1, 10, 30, 60)  # km; the lags of C the outline quotes
@@ -42,7 +43,7 @@ TERRAIN_NAME = {"lowland": "lowland", "low": "low mountains", "high": "high moun
 
 
 def load(part, subset, name):
-    path = MOTION / part / "out" / "relief80" / (subset.replace("/", "_") if subset else "all") / name
+    path = MOTION / part / "out" / selection.OUT_MODE / (subset.replace("/", "_") if subset else "all") / name
     return json.loads(path.read_text()) if path.exists() else None
 
 
@@ -118,7 +119,7 @@ def memory_block(ac):
 
 
 def clock_block(name):
-    path = HERE / "out" / "clock" / (name.replace("/", "_") + ".json")
+    path = HERE / "out" / ("clock_" + DEP if DEP else "clock") / (name.replace("/", "_") + ".json")
     return json.loads(path.read_text()) if path.exists() else None
 
 
@@ -195,7 +196,7 @@ def build():
                        "memory": memory_block(ac), "clock": clock_block(t), "durations": duration_block(d) if d else None,
                        "asymptotic": asymptotic_block(a, dec) if a and "semi" in a else None,
                        "dropped": dec["dropped"]}
-    cohort = HERE / "out" / "cohort.json"
+    cohort = HERE / "out" / ("cohort_" + DEP + ".json" if DEP else "cohort.json")
     res = {"params": {"lags_s": LAGS_S, "km": KM, "break_tol": autocorr.BREAK_TOL, "population": "relief80 (profile_80), every declared flight",
                       "source": selection.POPULATIONS.name},
            "terrains": terrains,

@@ -22,7 +22,7 @@ from analyses.motion.decomposition.run_objects import CACHE as STEP1
 from analyses.motion.decomposition.run_objects import NAME as STEP1_NAME
 from analyses.motion.durations import phases
 
-OUT = Path(__file__).parent / "out" / "clock"
+OUT = Path(__file__).parent / "out" / ("clock_" + selection.DEP if selection.DEP else "clock")  # MOTION_DEPARTURE=dep3km: the run cut at departure
 KINDS = ("glide", "search", "climb")
 N_BOOT = 200
 QUANTITIES = ([f"rate_{k}" for k in KINDS] + [f"share_{k}" for k in KINDS] + ["speed", "time_h"])

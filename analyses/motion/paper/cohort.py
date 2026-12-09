@@ -16,7 +16,7 @@ from analyses.motion.decomposition import selection
 from analyses.motion.lowland import cohort_memory as cm
 from analyses.motion.model.run_model import CACHE, NAME
 
-OUT = Path(__file__).parent / "out" / "cohort.json"
+OUT = Path(__file__).parent / "out" / ("cohort_" + selection.DEP + ".json" if selection.DEP else "cohort.json")
 TERRAINS = ("lowland", "low", "high")
 
 

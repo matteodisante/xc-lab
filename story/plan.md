@@ -422,3 +422,23 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   the lowland ones on 8% of the km. Decision (rule of this plan): rerun the core with the cut (all lags, all
   subsets, rho classes) into separate files (relief80dep_*), keep the uncut ones for the Methods comparison.
   The paper then uses the cut numbers; the phase before departure is described as part of a typical flight.
+
+## Uncertainty bands and shared methods (Matteo, 2026-12-09 night)
+- Bands: flights of one pilot share skill and wing; flights of one day share the weather; pilots and days are
+  crossed, so a bootstrap over flights is too narrow. The two-way (pigeonhole) bootstrap (Owen 2007): resample
+  pilots and days independently with replacement, a flight enters with weight = (times its pilot drawn) x
+  (times its day drawn). It is the simplest method that is valid for crossed random effects (slightly
+  conservative). It stays. Check to put in Methods/Suppl.: band widths of a few headline numbers by flight /
+  pilot-only / day-only / two-way bootstrap (pilots widen 2-4x more than days, as found earlier); and site as a
+  third factor (take-off sites correlate across pilots and days) on the same numbers: kept only if it widens
+  the bands beyond 20%.
+- Level: 95% in the papers (the convention a referee expects), from 1000 draws (200 draws make the 2.5%
+  quantiles noisy). The lab keeps 90%/200 while working; the final number freeze of each paper regenerates
+  all bands at 95%/1000 in one pass (bootstrap on stored per-block sums, cheap).
+- Shared methods: each method is detailed once, in the paper that owns it; the others give a short version
+  and cite it. Motion owns: data and cleaning, phases (HMM refit), terrain classes, route and clock, chained
+  MSD and alpha*, factorization, heading memory C(u), turn-back detector and its null, opening rho, departure,
+  the two-way bootstrap, first passage estimator. Groups owns: pair contact, calibration against chance (q),
+  configurations / groups / episodes, S/A/G cut, team-flight proxy. Model owns: the kinetic equations,
+  reductions, Monte Carlo, the simulated-detector comparison. A method of groups used by model is detailed in
+  groups and cited in model.

@@ -163,6 +163,18 @@ def draw_weights(table, n_boot=N_BOOT, seed=nm.SEED):
     return pc, dc, out[0], out[1]
 
 
+def cut_route(cs, cx, cy, tb_s, tb_ang, s_dep):
+    """The route after arc position s_dep (departure): polyline from the interpolated point at s_dep, arc restarting at 0, and the turn-backs at or after s_dep
+    (positions shifted); None when fewer than two coarse points are left. Used when _STATE['sdep'] (arc position of the departure per flight row; NaN: no departure) is set."""
+    i = int(np.searchsorted(cs, s_dep, side="right"))
+    if i >= len(cs):
+        return None
+    f = (s_dep - cs[i - 1]) / (cs[i] - cs[i - 1]) if i > 0 else 0.0
+    x0, y0 = cx[i - 1] + f * (cx[i] - cx[i - 1]), cy[i - 1] + f * (cy[i] - cy[i - 1])
+    keep = tb_s >= s_dep
+    return (np.r_[0.0, cs[i:] - s_dep], np.r_[x0, cx[i:]], np.r_[y0, cy[i:]], tb_s[keep] - s_dep, tb_ang[keep])
+
+
 def batch(files):
     """Process the chunk files of a batch: {cell: (1 + n_boot, NFEAT) weighted sums}."""
     acc = {}
@@ -181,6 +193,10 @@ def batch(files):
                 nx, ny = rejoin_random_sign(cx[a:b], cy[a:b], tbs[c:e][o], rng)
                 ts, ta, _ = tbm.turnbacks(nx, ny)
                 v = flight_vector(tbm.arc(nx, ny), nx, ny, ts, ta)
+            elif _STATE.get("sdep") is not None:  # the route after departure (paper/relief80dep_opening.py)
+                s_dep = _STATE["sdep"][i]
+                cut = None if np.isnan(s_dep) else cut_route(cs[a:b], cx[a:b], cy[a:b], tbs[c:e][o], tba[c:e][o], s_dep)
+                v = None if cut is None else flight_vector(*cut)
             else:
                 v = flight_vector(cs[a:b], cx[a:b], cy[a:b], tbs[c:e][o], tba[c:e][o])
             if v is not None:

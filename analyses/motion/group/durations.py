@@ -5,7 +5,7 @@ censored counted per second in every pilot x block cell; the Kaplan-Meier median
 common/laws.FIVE by censored maximum likelihood above X0 with the law of lowest AIC. The horizon of a phase is ONE for the three
 populations: the pooled one of the durations step (out/full/durations.json). The bands are the pilot x block draws of twoway.py, the same
 for the three populations, so a difference has its own band. Writes out/full/durations.json. `--subset <prefix>` keeps the phases of the pieces
-whose `range` label is the prefix or under it (as fit.py) and takes the horizons from the durations.json of the same subset.
+whose `range` label is the prefix or under it (as fit.py); `--opening <class>` as load.py. It takes the horizons from the durations.json of the same terrain subset; the differences G - A, A - S come with the ratios G / A, A / S.
 
     common/memguard.sh 2 uv run python -m analyses.motion.group.durations
 """
@@ -52,9 +52,12 @@ def km_numbers(vals, E, C, weights, horizon):
 
 def main():
     t0 = time.time()
+    assert not load.TEAM, "--team is for alpha.py and memory.py"
     t = pd.read_parquet(PATH)
-    if load.SUBSET:
-        t = fit.restrict(t, load.SUBSET)
+    if load.OPENING:
+        t = t[t["flight_id"].isin(load.opening_flights())]
+    if load.SUBSET or load.OPENING:
+        t = fit.restrict(t, load.SUBSET or "")
     t = t[t["population"] >= 0]
     nb = int(t["block"].max()) + 1
     cells, cell = np.unique(t["pilot"].to_numpy(np.int64) * nb + t["block"].to_numpy(), return_inverse=True)
@@ -84,6 +87,7 @@ def main():
     for phase in fit.PHASES:
         for a, b in DIFFERENCES:
             res["phases"][phase][f"{a}-{b}"] = {k: twoway.quote(stats[phase][a][:, c] - stats[phase][b][:, c]) for k, c in (("median", 0), ("mean", 1))}
+            res["phases"][phase][f"{a}/{b}"] = {k: twoway.quote(stats[phase][a][:, c] / stats[phase][b][:, c]) for k, c in (("median", 0), ("mean", 1))}
     res["seconds"] = time.time() - t0
     load.write("durations.json", res)
     for phase, v in res["phases"].items():

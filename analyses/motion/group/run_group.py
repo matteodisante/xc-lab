@@ -2,6 +2,10 @@
 stretch the sums the analysis needs: the squared increments of route + clock at the lags of step 1, the direction memory of the
 route in arc length (as model/corr.py), and, for A and G, the 1 s speeds of the clock.
 
+Departure (as the motion paper, paper/departure.py): the cross-country of a flight starts at its first exit beyond 3 km from the take-off; the part of
+each piece before it is dropped (dp.cut_piece, as paper/departure_sample.py) and a flight without a departure has no stretch. The chunks also hold, per
+flight, `fl_t_dep` (departure on the viewer clock) and `fl_seconds` (seconds of kept pieces in S, A, G before / after the departure, the group time at launch).
+
 Flights: those of step 1 (paragliders, declared open, logger up to 5 s, labelled by the refit) that are in the grouping run; a
 piece of step 1 is kept when at least 90% of its route lies in the masks, and a stretch of it when it holds at least one glide.
 
@@ -33,14 +37,15 @@ from analyses.motion.decomposition.objects import piece_objects
 from analyses.motion.decomposition.run_objects import CHUNK, SEED, git, read_runs
 from analyses.motion.group import populations as pop
 from analyses.motion.model import corr
+from analyses.motion.paper import departure as dp
 
 LAB = Path(__file__).resolve().parents[3]
 CACHE = selection.cache_root("group")  # mountain: SSD_DISANTE (6.6 GB free when chosen, the cache is under 1 GB), lowland: SSD_DATA/xc-lab/motion/lowland
-NAME = selection.cache_name(f"refit_declared_dt5_mask90_glide1_{selection.RUN.name}_legstate")
+NAME = selection.cache_name(f"refit_declared_dt5_mask90_glide1_{selection.RUN.name}_legstate_dep3km")  # dep3km: pieces cut at the departure (first exit beyond 3 km)
 GROUP_POPULATIONS = ("plain", "hill")  # lowland mode: coast flights are ridge soaring and have no group analysis
 MIN_GLIDES = 1  # why: as step 1, with none there is no route
-STATS = ("flights", "outside_run", "errors", "pieces", "kept_pieces", "stretches", "dropped_no_glide", "dropped_no_state", "t_prep",
-         "t_sums", "maxrss_mb")
+STATS = ("flights", "outside_run", "errors", "no_departure", "pieces", "kept_pieces", "dropped_by_cut", "stretches", "dropped_no_glide",
+         "dropped_no_state", "t_prep", "t_sums", "maxrss_mb")
 COLUMNS = ("flight_id", "pilot", "date", "block", "population", "piece", "t0", "T", "L", "v", "n_glides", "n_breaks")
 _STATE = {}
 
@@ -65,14 +70,55 @@ def route_sums(objects):
     return n, two, num, cnt
 
 
+def read_flight(row, runs):
+    """As pieces.flight_pieces (copied, as paper/departure_sample.py does), and also the departure: (pieces, shift, t_dep) with t_dep the first time
+    (file clock) at which the pre-processed fixes are 3 km from the first one, NaN if never; None if the pre-processing drops the flight."""
+    read = pieces.read_fixes(selection.TRACKS / row.path)
+    if read is None:
+        return None
+    t, xy, segment, info = read
+    shift = info["t_takeoff"] if np.isnan(row.shift) else row.shift
+    t_dep = dp.crossing(t, np.hypot(*(xy - xy[0]).T))[0]
+    out = []
+    for seg in np.unique(segment):
+        s = segment == seg
+        r = runs[runs["segment_id"] == seg].sort_values("t_start")
+        starts, ends = r["t_start"].to_numpy(), r["t_end"].to_numpy()
+        is_glide = (r["phase"] == pieces.GLIDE).to_numpy().astype(int)
+        for idx, grid, pos in pieces.grid_pieces(t[s], xy[s], row.sampling_s):
+            ts = t[s][idx]
+            real = pieces.fix_states(ts - shift, starts, ends, is_glide) if len(r) else np.full(len(ts), -1)
+            if (real < 0).any():
+                continue
+            out.append(dict(segment=int(seg), t0=float(grid[0]), xy=pos, glide=pieces.grid_states(ts, real, grid) == 1))
+    return out, float(shift), t_dep
+
+
+def seconds_by_population(t0, n, shift, t_dep, a, b, code, has_group):
+    """Seconds of a piece (first second t0 on the file clock, n seconds) in each population (rows S, A, G) before / at or after t_dep (columns)."""
+    u = np.arange(n)
+    state = pop.state_at(t0 - shift + u, a, b, code)
+    index = np.where(state == pop.GROUP, 2, np.where(state == pop.SOLO, 1 if has_group else 0, -1))
+    after = ~(t0 + u < t_dep) if not np.isnan(t_dep) else np.zeros(n, bool)
+    out = np.zeros((3, 2))
+    for k in range(3):
+        out[k] = [((index == k) & ~after).sum(), ((index == k) & after).sum()]
+    return out
+
+
 def measure_flight(row, runs):
-    """Records of the stretches of one flight, and its counters."""
+    """Records of the stretches of one flight, its counters and its row of the flight table (departure on the viewer clock, seconds by
+    population before / after departure). A flight without a departure has no stretch."""
     t0 = time.time()
     c = dict.fromkeys(STATS, 0.0)
     a, b, code = _STATE["states"][row.flight_id]
     has_group = row.flight_id in _STATE["grouped"]
-    found, _, _ = pieces.flight_pieces(selection.TRACKS / row.path, row.sampling_s, row.shift, runs)
-    records = []
+    got = read_flight(row, runs)
+    records, seconds = [], np.zeros((3, 2))
+    if got is None:
+        return records, c, None
+    found, shift, t_dep = got
+    c["no_departure"] += np.isnan(t_dep)
     for j, p in enumerate(found):
         made = piece_objects(p["xy"], p["glide"])
         if made is None:
@@ -81,12 +127,18 @@ def measure_flight(row, runs):
         best, _ = selection.piece_label(_STATE["masks"], made[0]["route_clock"], getattr(row, "label", None))
         if best is None or made[1]["n_glides"] < MIN_GLIDES:
             continue
+        seconds += seconds_by_population(p["t0"], len(p["xy"]), shift, t_dep, a, b, code, has_group)
         c["kept_pieces"] += 1
-        cuts = pop.stretches(p["glide"], p["t0"] - row.shift, a, b, code)
+        cut = None if np.isnan(t_dep) else dp.cut_piece(p["t0"], p["xy"], p["glide"], t_dep)
+        if cut is None:
+            c["dropped_by_cut"] += 1
+            continue
+        s0, xy, glide = cut
+        cuts = pop.stretches(glide, s0 - shift, a, b, code)
         c["dropped_no_state"] += len(cuts) == 0
         for state, i, k, mask in cuts:
             c["stretches"] += 1
-            objects_info = piece_objects(p["xy"][i:k + 1], mask)
+            objects_info = piece_objects(xy[i:k + 1], mask)
             if objects_info is None or objects_info[1]["n_glides"] < MIN_GLIDES:
                 c["dropped_no_glide"] += 1
                 continue
@@ -96,20 +148,20 @@ def measure_flight(row, runs):
             c["t_sums"] += time.time() - t1
             population = pop.population(state, has_group)
             rec = dict(flight_id=row.flight_id, pilot=row.pilot, date=row.date, block=row.block, population=population, piece=j,
-                       t0=p["t0"] + i, T=info["T"], L=info["L"], v=info["v"], n_glides=info["n_glides"], n_breaks=info["n_breaks"],
+                       t0=s0 + i, T=info["T"], L=info["L"], v=info["v"], n_glides=info["n_glides"], n_breaks=info["n_breaks"],
                        n=n, **two, dir_num=num, dir_cnt=cnt)
             if population > 0:
                 rec["clock_speed"] = np.diff(objects["clock"]).astype(np.float16)
             records.append(rec)
     c["t_prep"] = time.time() - t0 - c["t_sums"]
-    return records, c
+    return records, c, dict(flight_id=row.flight_id, label=str(getattr(row, "label", "")), t_dep=t_dep - shift, seconds=seconds)
 
 
 def process_chunk(job):
     """One file of the cache: the stretches of the flights of `rows`. Returns the counters of the file."""
     path, rows = job
     start = time.time()
-    records, total = [], dict.fromkeys(STATS, 0.0)
+    records, flights, total = [], [], dict.fromkeys(STATS, 0.0)
     inside = rows["flight_id"].isin(_STATE["states"])
     total["outside_run"] = int((~inside).sum())
     rows = rows[inside]
@@ -117,21 +169,23 @@ def process_chunk(job):
     empty = pd.DataFrame(columns=["segment_id", "phase", "t_start", "t_end"])
     for row in rows.itertuples():
         try:
-            got, c = measure_flight(row, runs.get(row.flight_id, empty))
+            got, c, fl = measure_flight(row, runs.get(row.flight_id, empty))
         except Exception as e:  # a flight that fails is counted and named, the chunk goes on
             total["errors"] += 1
             print(f"flight {row.flight_id}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
             continue
         records += got
+        if fl is not None:
+            flights.append(fl)
         total["flights"] += 1
         for k, v in c.items():
             total[k] += v
     total["maxrss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20  # bytes on macOS
-    save(path, records, total)
+    save(path, records, total, flights)
     return path.name, total, time.time() - start
 
 
-def save(path, records, total):
+def save(path, records, total, flights):
     """Write the chunk atomically: one array per column, the sums stacked, the clock speeds of A and G in one array
     (clock_start: where each stretch starts in it, -1 for a stretch of S; the stretch lasts T seconds)."""
     K, Kd = len(sums.LAGS), len(corr.KS)
@@ -145,6 +199,10 @@ def save(path, records, total):
     out["clock_speed"] = np.concatenate([s for s in speeds if s is not None]) if len(start) > 1 else np.zeros(0, np.float16)
     out["clock_start"] = np.full(len(records), -1, np.int64)
     out["clock_start"][[i for i, s in enumerate(speeds) if s is not None]] = start[:-1]
+    out["fl_flight_id"] = np.array([f["flight_id"] for f in flights], np.int64)
+    out["fl_label"] = np.array([f["label"] for f in flights], str)
+    out["fl_t_dep"] = np.array([f["t_dep"] for f in flights], float)  # departure on the viewer clock (seconds from the start of the flight), NaN if none
+    out["fl_seconds"] = np.stack([f["seconds"] for f in flights]) if flights else np.zeros((0, 3, 2))  # (flights, S/A/G, before / after departure)
     out.update({f"stat_{k}": np.array(v) for k, v in total.items()})
     tmp = path.with_name(path.name + ".tmp")
     with open(tmp, "wb") as f:
@@ -178,6 +236,10 @@ Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{dirty}, xc-dynamics `{
   `{selection.RUN.name}`, cut into stretches of one state of the run (`populations.py`): S the stretches of flights never in a group, A the
   solo stretches of flights with a group, G their group stretches. The state L (before the departure) is left out. A stretch holds at
   least {MIN_GLIDES} glide.
+- **Departure.** The cross-country of a flight starts at its first exit beyond 3 km from the first pre-processed fix (`paper/departure.py`, `crossing`); the part of each
+  piece before it is dropped (`cut_piece`: fewer than 30 s left, the piece goes), a flight that never gets 3 km away has no stretch. Per flight the chunks keep `fl_flight_id`,
+  `fl_label`, `fl_t_dep` (viewer clock, NaN: none) and `fl_seconds` (flights, S/A/G, before / after departure: seconds of the kept pieces of the whole flight in each state).
+  An earlier cache of the same name without `_dep3km` (stretches from take-off, partial, stopped on 2026-12-09) is superseded and kept only for reference.
 - **Cuts.** At the legs of `objects.legs` (glides and breaks); a leg goes whole to the state of its first second.
 - **Sums.** `n` (stretches, lags) and `sum2` the sum of the squared increments of route + clock at the lags of `sums.LAGS` (the step-1 grid);
   `sum2_flight`, `sum2_route` the same for the real flight and for the route at uniform speed (`objects.piece_objects`: each break a chord at the

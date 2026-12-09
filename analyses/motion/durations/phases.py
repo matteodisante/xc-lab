@@ -178,11 +178,46 @@ Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{" (uncommitted changes
 """)
 
 
+def cut_filter(t, key):
+    """The rows of the phase table `t` (flight_id, piece, t_start, ...) that belong to a piece of `key` (flight_id, piece, pilot, block, t_dep_viewer; the cut pieces) and start at
+    or after the departure of their flight; pilot and block replaced by those of the cut pieces."""
+    t = t.merge(key, on=["flight_id", "piece"], how="inner")
+    return t[t["t_start"] >= t["t_dep_viewer"]].drop(columns="t_dep_viewer").reset_index(drop=True)
+
+
+def cut_phases():
+    """MOTION_DEPARTURE=dep3km: the phases of the uncut table (same population) that start at or after the departure of their flight and belong to a piece of the cut
+    decomposition cache (paper/run_dep3km.py: pieces with a glide after the cut, 30 s or more). A phase that starts before the departure is dropped whole, one that
+    starts after keeps its full duration and censoring (the cut is not a gap). pilot and block are the codes of the cut pieces (kept_pieces)."""
+    uncut = CACHE / NAME.replace(f"relief80_{selection.DEP}", "relief80") / "phases.parquet"
+    cols = ["flight_id", "piece", "kind", "cls", "duration", "censored", "t_start"]
+    t = pd.read_parquet(uncut, columns=cols)
+    pieces = kept_pieces()
+    meta = pd.concat([pd.read_parquet(f, columns=["flight_id", "t_dep_viewer"]) for f in sorted((STEP1 / STEP1_NAME / "meta").glob("chunk_*.parquet"))])
+    key = pieces[["flight_id", "piece", "pilot", "block"]].merge(meta, on="flight_id", how="left")
+    n_all = len(t)
+    t = cut_filter(t, key)
+    return t, {"pieces_in_cache": len(pieces), "phases_uncut": n_all, "phases": len(t)}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sample", type=int, help="read the first G row groups of the runs, into sample/")
     args = p.parse_args()
     t0 = time.time()
+    if selection.DEP:
+        table, counts = cut_phases()
+        folder = CACHE / NAME
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = folder / "phases.parquet.tmp"
+        table.astype({"kind": "category", "cls": "category", "duration": "int32", "pilot": "int32", "block": "int32"}).to_parquet(tmp)
+        tmp.replace(folder / "phases.parquet")
+        counts.update(by_kind=table["kind"].value_counts().to_dict(), censored=table.groupby("kind", observed=True)["censored"].sum().to_dict())
+        write_parameters(folder, counts, time.time() - t0)
+        (folder / "PARAMETERS.md").write_text((folder / "PARAMETERS.md").read_text() + "\n- **Departure cut.** MOTION_DEPARTURE=dep3km: the phases of the uncut table of the same population that "
+                                               "start at or after t_dep (viewer clock, `meta/` of the decomposition cache) and belong to a piece of the cut cache (`cut_phases`).\n")
+        print(json.dumps(counts))
+        return
     pieces = kept_pieces()
     assert pieces["piece"].max() < PIECE_KEY
     pieces.index = pieces["flight_id"] * PIECE_KEY + pieces["piece"]  # the key of a piece

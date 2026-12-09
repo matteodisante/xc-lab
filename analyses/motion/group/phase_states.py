@@ -44,10 +44,21 @@ def populations_of(table, states, grouped):
     return out
 
 
+def departures():
+    """Series viewer-clock departure by flight_id, from the chunks of run_group.py (NaN: no departure)."""
+    parts = []
+    for f in sorted((CACHE / NAME).glob("chunk_*.npz")):
+        z = np.load(f)
+        parts.append(pd.Series(z["fl_t_dep"], index=z["fl_flight_id"]))
+    return pd.concat(parts)
+
+
 def main():
     table = build()
     states, grouped = pop.load()
     table["population"] = populations_of(table, states, grouped)
+    dep = table["flight_id"].map(departures()).to_numpy(float)
+    table["population"] = np.where(table["t_start"].to_numpy(float) >= dep, table["population"], -1).astype(np.int8)  # NaN dep: comparison False, dropped
     tmp = PATH.with_name(PATH.name + ".tmp")
     table.astype({"kind": "category", "cls": "category", "duration": "int32", "pilot": "int32", "block": "int32"}).to_parquet(tmp)
     tmp.replace(PATH)
@@ -55,7 +66,7 @@ def main():
     if "phase_states.parquet" not in note.read_text():
         with open(note, "a") as f:
             f.write("- **Phases.** `phase_states.parquet` (`phase_states.py`): the phase table of `durations/phases.py` with `t_start` (viewer clock) and `population` "
-                    "(0, 1, 2 for S, A, G; -1 for none), the state of the run at the start of the phase.\n")
+                    "(0, 1, 2 for S, A, G; -1 for none: also a phase before the departure, first exit beyond 3 km), the state of the run at the start of the phase.\n")
     print(len(table), "phases;", {k: int((table["population"] == i).sum()) for i, k in [(-1, "none"), *enumerate(pop.NAMES)]})
     old = pd.read_parquet(phases.CACHE / phases.NAME / "phases.parquet", columns=["kind", "duration"])
     print("same phases as the durations step:", len(old) == len(table) and bool((np.sort(old["duration"].to_numpy()) == np.sort(table["duration"].to_numpy())).all()))

@@ -5,7 +5,7 @@ of the stretch's own mean of t_i . t_(i+k); a lag is kept while MIN_FLIGHTS flig
 TAIL_START to the last lag whose 90% band lies above 0; an exponential (log C against u) and a power law (log C against log u) are fitted
 on it; l = integral of C up to the last positive lag. The bands are the pilot x block draws of alpha.py. The two draws of the exponential fit
 at the ends of the 90% interval of l (envelope) are kept, with their intercepts, for the sensitivity of the asymptotic motion to l.
-Writes out/full/memory.json.
+Writes out/full/memory.json (`gap`: C_G - C_A and C_A - C_S with their bands).
 
     common/memguard.sh 2 uv run python -m analyses.motion.group.memory
 """
@@ -51,7 +51,7 @@ def memory(R, flights):
     with np.errstate(divide="ignore", invalid="ignore"):
         C = R[:, :n] / R[:, n:]
     K = autocorr.kept(flights)
-    return {**tail(C, K, twoway.quote), "flights": flights[:K].tolist()}
+    return {**tail(C, K, twoway.quote), "flights": flights[:K].tolist()}, C[:, :K]
 
 
 def tail(C, K, quote):
@@ -78,15 +78,19 @@ def main():
     fl = load.files()
     meta = load.read_meta(fl)
     cell, pilot, block, counts = load.cells(meta)
-    res = {"params": {"h_m": corr.H_M, "tail_start": TAIL_START, "min_flights": load.MIN_FLIGHTS, "n_boot": load.N_BOOT}, "population": {}}
+    res = {"params": {"h_m": corr.H_M, "tail_start": TAIL_START, "min_flights": load.MIN_FLIGHTS, "n_boot": load.N_BOOT}, "population": {}, "gap": {}}
+    curve = {}
     for i, k in enumerate(pop.NAMES):
         M, flights = stream(fl, load.only(meta, cell, i), len(pilot))
-        res["population"][k] = memory(autocorr.weighted(counts, M), flights)
+        res["population"][k], curve[k] = memory(autocorr.weighted(counts, M), flights)
         r = res["population"][k]
         t, c = r["tail"], r["C"]["value"]
         u = np.array(r["u_m"])
         print(k, "last lag km", u[-1] / 1e3, "tail", t["first_lag_m"], t["last_lag_m"], "ell", t["exp"]["ell_m"]["value"],
               "C(1 km), C(10 km)", [round(c[int(np.argmin(abs(u - m)))], 3) for m in AT_M.values()])
+    for a, b in (("G", "A"), ("A", "S")):  # the difference of C with its own band (the same draws for the three populations)
+        K = min(curve[a].shape[1], curve[b].shape[1])
+        res["gap"][f"{a}-{b}"] = {"u_m": U_M[:K].tolist(), "gap": twoway.quote(curve[a][:, :K] - curve[b][:, :K])}
     load.write("memory.json", res)
 
 

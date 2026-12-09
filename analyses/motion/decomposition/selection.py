@@ -41,6 +41,13 @@ RELIEF_COLUMN = "profile_80"  # purity 0.8; the 0.9 robustness check is the four
 PURE = 0.9  # a relief80 flight with purity >= PURE has the fourth label part p90, else p80 (so 'lowland/all/all/p90' is the purity-0.9 set)
 TERRAIN_SHORT = {"lowland": "lowland", "low mountains": "low", "high mountains": "high"}  # the first part of a relief80 label; mixed and unknown are out
 
+# MOTION_DEPARTURE=dep3km (relief80 only): the caches and outputs of the run in which every flight is cut at its departure (paper/run_dep3km.py): cache names
+# get `_dep3km` after relief80, the out/ folders of the parts are `relief80dep3km` (out_dir). Empty (default): nothing changes.
+DEP = os.environ.get("MOTION_DEPARTURE", "")
+assert DEP in ("", "dep3km"), f"MOTION_DEPARTURE must be empty or dep3km, not {DEP!r}"
+assert not DEP or MODE == "relief80", "MOTION_DEPARTURE needs MOTION_POPULATION=relief80"
+OUT_MODE = MODE + DEP  # the name of the out/ folder of a part
+
 DECLARED_OPEN = {"Dist libre", "Dist 1 pt", "Dist 2 pts", "Dist 3 pts"}  # as groups/openflights.py
 MAX_DT_S = 5.0  # why: the refit labels loggers up to 5 s (cubic spline to 1 s)
 MIN_MASK = 0.9  # why: the plan keeps a piece with at least 90% of its route in the Alps or the Pyrenees
@@ -154,7 +161,8 @@ def cache_root(part):
 
 def cache_name(name):
     """The cache name of a runner in the current mode: the mask90 of the mountain names becomes lowland90 or relief80."""
-    return name if MODE == "mountain" else name.replace("mask90", {"lowland": "lowland90", "relief80": "relief80"}[MODE])
+    out = name if MODE == "mountain" else name.replace("mask90", {"lowland": "lowland90", "relief80": "relief80"}[MODE])
+    return out.replace("relief80", "relief80_" + DEP, 1) if DEP else out
 
 
 def relief_labels(pop, column=RELIEF_COLUMN):
@@ -240,7 +248,7 @@ def out_dir(base, subset=None, sample=False):
     `<mode>/<subset with / replaced by _>` (`all` without subset), with `_sample` after it for a trial."""
     if MODE == "mountain" and not subset:
         return Path(base) / ("sample" if sample else "full")
-    return Path(base) / MODE / ((subset.replace("/", "_") if subset else "all") + ("_sample" if sample else ""))
+    return Path(base) / OUT_MODE / ((subset.replace("/", "_") if subset else "all") + ("_sample" if sample else ""))
 
 
 def piece_ranges(folder):

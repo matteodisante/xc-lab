@@ -54,8 +54,9 @@ def panel_c(ax, S):
     ax.legend(handles=[Line2D([], [], color="0.3", ls=LS[cl], lw=fs.LW, label=cl) for cl in ("returned", "open")], frameon=False, fontsize=6, loc="lower right")
 
 
-def main():
-    S = json.loads(opening.OUT.read_text())
+def main(src=None, suffix=""):
+    """src: the JSON to draw (default opening.OUT); suffix: added to the file name (relief80dep_figures.py: `_dep`)."""
+    S = json.loads((src or opening.OUT).read_text())
     fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 3.3), gridspec_kw={"wspace": 0.35})
     panel_hist(axes[0], S)
     panel_c(axes[1], S)
@@ -63,7 +64,7 @@ def main():
         fs.letter(a, l, x=-0.2)
     FIGURES.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
-        fig.savefig(FIGURES / f"opening.{ext}", dpi=200, bbox_inches="tight")
+        fig.savefig(FIGURES / f"opening{suffix}.{ext}", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
