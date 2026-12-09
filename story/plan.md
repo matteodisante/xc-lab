@@ -416,3 +416,9 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   parameter); pick the best route by the model rules above (minimal kinetic model, few measured parameters,
   ablation ladder, MC next to analytic), decided after motion v4 closes.
 - Same standard for all three papers (Matteo, 2026-12-09 night): the judges panel, the closing of disagreements, the figure pass, the writing rules and the physics framing apply to groups and model exactly as to motion.
+- Departure cut result (2026-12-09 night, analyses/motion/paper/out/relief80_departure.json): mountains within
+  the bands for alpha* (LM 0.646 -> 0.657, HM 0.327 -> 0.337); lowland outside: alpha* 0.959 -> 0.975, clock
+  share of -ln alpha* at 9350 s 0.33 -> 0.14, glide medians +18 to +32 s, turn-backs before departure 48% of
+  the lowland ones on 8% of the km. Decision (rule of this plan): rerun the core with the cut (all lags, all
+  subsets, rho classes) into separate files (relief80dep_*), keep the uncut ones for the Methods comparison.
+  The paper then uses the cut numbers; the phase before departure is described as part of a typical flight.

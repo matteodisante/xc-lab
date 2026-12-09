@@ -51,16 +51,18 @@ def init():
 
 
 def route_sums(objects):
-    """n and the sum of the squared increments of route + clock at the lags of step 1, and the sums of the direction memory of
-    the route in arc length (num, count) at corr.KS."""
-    x = objects["route_clock"]
-    n = np.where(sums.LAGS <= len(x) - 1, len(x) - sums.LAGS, 0)
-    sum2 = np.zeros(len(sums.LAGS))
-    for j in np.flatnonzero(n > 0):
-        d = sums.increments(x, int(sums.LAGS[j]))
-        sum2[j] = (d * d).sum()
-    num, cnt = corr.direction_sums(corr.tangents(corr.arc_resample(x, objects["clock"])))
-    return n, sum2, num, cnt
+    """n and the sums of the squared increments at the lags of step 1 of route + clock (sum2), of the real flight (sum2_flight) and of the
+    route at uniform speed (sum2_route), and the sums of the direction memory of the route in arc length (num, count) at corr.KS."""
+    n = np.where(sums.LAGS <= len(objects["route_clock"]) - 1, len(objects["route_clock"]) - sums.LAGS, 0)
+    two = {}
+    for key, name in (("sum2", "route_clock"), ("sum2_flight", "flight"), ("sum2_route", "route")):
+        x = objects[name]
+        two[key] = np.zeros(len(sums.LAGS))
+        for j in np.flatnonzero(n > 0):
+            d = sums.increments(x, int(sums.LAGS[j]))
+            two[key][j] = (d * d).sum()
+    num, cnt = corr.direction_sums(corr.tangents(corr.arc_resample(objects["route_clock"], objects["clock"])))
+    return n, two, num, cnt
 
 
 def measure_flight(row, runs):
@@ -90,12 +92,12 @@ def measure_flight(row, runs):
                 continue
             objects, info = objects_info
             t1 = time.time()
-            n, sum2, num, cnt = route_sums(objects)
+            n, two, num, cnt = route_sums(objects)
             c["t_sums"] += time.time() - t1
             population = pop.population(state, has_group)
             rec = dict(flight_id=row.flight_id, pilot=row.pilot, date=row.date, block=row.block, population=population, piece=j,
                        t0=p["t0"] + i, T=info["T"], L=info["L"], v=info["v"], n_glides=info["n_glides"], n_breaks=info["n_breaks"],
-                       n=n, sum2=sum2, dir_num=num, dir_cnt=cnt)
+                       n=n, **two, dir_num=num, dir_cnt=cnt)
             if population > 0:
                 rec["clock_speed"] = np.diff(objects["clock"]).astype(np.float16)
             records.append(rec)
@@ -133,7 +135,7 @@ def save(path, records, total):
     """Write the chunk atomically: one array per column, the sums stacked, the clock speeds of A and G in one array
     (clock_start: where each stretch starts in it, -1 for a stretch of S; the stretch lasts T seconds)."""
     K, Kd = len(sums.LAGS), len(corr.KS)
-    shapes = dict(n=((K,), np.int32), sum2=((K,), np.float64), dir_num=((Kd,), np.float64), dir_cnt=((Kd,), np.int32))
+    shapes = dict(n=((K,), np.int32), sum2=((K,), np.float64), sum2_flight=((K,), np.float64), sum2_route=((K,), np.float64), dir_num=((Kd,), np.float64), dir_cnt=((Kd,), np.int32))
     out = {k: np.array([r[k] for r in records]) for k in COLUMNS}
     out["population"] = out["population"].astype(np.int8)
     for k, (shape, dtype) in shapes.items():
@@ -178,7 +180,8 @@ Code: xc-lab `{git(LAB, "rev-parse", "--short", "HEAD")}`{dirty}, xc-dynamics `{
   least {MIN_GLIDES} glide.
 - **Cuts.** At the legs of `objects.legs` (glides and breaks); a leg goes whole to the state of its first second.
 - **Sums.** `n` (stretches, lags) and `sum2` the sum of the squared increments of route + clock at the lags of `sums.LAGS` (the step-1 grid);
-  `dir_num`, `dir_cnt` the sums of t_i . t_(i+k) of the route in arc length and the pairs, at the steps k of `corr.KS` (u = k x {corr.H_M:g} m).
+  `sum2_flight`, `sum2_route` the same for the real flight and for the route at uniform speed (`objects.piece_objects`: each break a chord at the
+  speed v = L / T of the stretch); `dir_num`, `dir_cnt` the sums of t_i . t_(i+k) of the route in arc length and the pairs, at the steps k of `corr.KS` (u = k x {corr.H_M:g} m).
 - **Clocks.** The 1 s speeds dS/dt (float16) of the stretches of A and G, joined in `clock_speed`; `clock_start` is where each stretch starts in
   it, -1 for a stretch of S; the stretch lasts T seconds.
 - **Files.** `chunk_<n>.npz`, {CHUNK} flights each in order of flight id (flights outside the run give no row); per stretch: {", ".join(COLUMNS)}
