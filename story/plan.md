@@ -448,3 +448,9 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   (story/paper_<x>_full.tex, revtex); (4) slides for the supervisors: body = only the important messages (few
   slides, one message each, figures), appendix slides = the details and methods to answer questions.
   meetings/2026-12/<x>_paper/. Order per paper after its freeze: prose -> full -> slides.
+- Correction to the come-back result (2026-12-09 night, analyses/motion/paper/out/relief80_thermals.json):
+  the "thermal reuse 2x null" used a null that leaves the corridor. Against climbs of OTHER flights in the
+  same corridor (density-matched), Alps: own 0.178, same-day corridor 0.177, other-day corridor 0.146,
+  rotation 0.031 -> own minus other-day +3.2 pp [2.8, 3.6]; Pyrenees +7.0 pp [5.4, 9.3]; low mountains +1.7 pp;
+  lowland too few. So thermals sit at fixed places along the corridor (the relief); the pilot's own memory adds
+  a few points. For the model: no thermal-memory ingredient; the corridor is the relief's.
