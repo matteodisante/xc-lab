@@ -454,3 +454,11 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   rotation 0.031 -> own minus other-day +3.2 pp [2.8, 3.6]; Pyrenees +7.0 pp [5.4, 9.3]; low mountains +1.7 pp;
   lowland too few. So thermals sit at fixed places along the corridor (the relief); the pilot's own memory adds
   a few points. For the model: no thermal-memory ingredient; the corridor is the relief's.
+
+## Selection tests (2026-12-09 night, `analyses/motion/paper/selection_tests.py`, `out/relief80_selection.json`)
+
+- alpha* < 1/2 of returned flights is the way back: the outward part (before d_max) stays at 0.76 / 0.83 / 0.84 (LL / LM / HM, 2760 s) and never goes below 1/2.
+- Outward returned flights are straightest in the mountains (0.84 HM vs 0.76 LL): the lowland-straighter order belongs to flights that end far.
+- Open plateau: in the lowland it is there for all flights (40-80 km cohort, C(40 km) 0.55 all vs 0.63 open). In LM/HM it appears only after the rho filter; an exponential walk with the measured memory plus the same filter gives only +0.02-0.10, below the real open cohort in LL/LM (LM C(20 km) 0.53 real vs 0.28 walk), equal in HM.
+- Reading for the paper: open flights are a real class of straighter routes, not a filter artefact; in the mountains the class is selected by how the flight ends. The plateau todo becomes a stated caveat with these numbers.
+- Figure `figures/selection.*` (panel b: HM all-flights curve leaves the log axis below 0; fine for Suppl.).
