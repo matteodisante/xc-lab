@@ -1,0 +1,213 @@
+\documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\graphicspath{{../analyses/motion/unified/report/figures/}}
+\newcommand{\MSD}{\mathrm{MSD}}
+\newcommand{\e}{\mathbf e}
+
+\begin{document}
+
+\title{How a soaring pilot spreads: one kinetic model and what it teaches\\
+{\normalfont\small [minimal paper, prose version of story/paper\_model\_outline.tex; 2026-12-09; numbers from Part A, old populations, open flights]}}
+\author{Authors}
+\affiliation{[affiliation]}
+
+\begin{abstract}
+A paraglider crossing country alternates fast glides and slow climbs and steers along the ground. Its
+displacement grows almost linearly in time over the plain but much more slowly in the Alps, where the
+local exponent $\alpha^*$ of the mean squared displacement falls below one half after a few hours. We
+write the simplest model that contains the physics we know: a self-propelled particle with two speeds
+whose heading is pulled towards a course, the course drifting slowly and reversing at the declared turn
+points. From its stochastic equations we derive a kinetic equation and reduce it, lag by lag, to a
+telegraph process and to a Fokker--Planck drift--diffusion. One exact statement organises the results:
+$\alpha^*$ can fall below one half only if the direction memory becomes negative, and reversals at random
+places never make it negative. Fitted once per terrain, the model predicts the long-lag slope $H$ on every
+terrain. It fails in the Alps, and the failure points to one missing piece of physics: Alpine pilots come
+back along the way they went out.
+\end{abstract}
+\maketitle
+
+\section{Why a model}
+The motion of a cross-country flight has been measured in two steps. First the flight is split into a
+\emph{route} $R(s)$, the path in the plane as a function of the arc length $s$, with every climb replaced by
+the straight segment between its ends, and a \emph{clock} $S(t)$, the arc length reached at time $t$:
+$X(t)=R(S(t))$. Then each part is characterised. The clock alternates glides and climbs with light-tailed
+durations and costs little persistence on every terrain. The route makes the difference: lowland routes
+stay straight for hours, mountain routes turn back.
+
+These are descriptions. A model is something else: a small set of mechanisms, written as equations, from
+which the measured curves follow. It is worth having only if it uses few parameters, each with a physical
+meaning, and if it predicts facts it was not fitted on. A model that reproduces every curve with many free
+functions teaches nothing. So we keep an ingredient only if a measured fact needs it, and we test each
+ingredient by removing it.
+
+\section{A pilot as an active particle}
+The starting point is the active Brownian particle~\cite{romanczuk}: a particle that moves at its own
+speed $v$ along a heading $\theta$, while $\theta$ diffuses. Three features turn it into a pilot
+(Fig.~\ref{f:cartoon}).
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{model_cartoon}
+\caption{The model. (a) The heading $\theta$ wobbles around the course $\varphi$; glides at $v_f$, slow
+phases as chords at $v_s$; at a turn point the course reverses with probability $p$. (b) The clock.}\label{f:cartoon}
+\end{figure}
+
+\emph{Two speeds.} The pilot glides at $v_f$ for a time of mean $T_f$, then searches and climbs, which on
+the ground amounts to drifting at a small net speed $v_s$ for a time of mean $T_s$. This is the clock.
+
+\emph{A course.} The pilot does not wander at random: the pilot aims somewhere. We write the heading as a course
+$\varphi$ plus a detour $\delta$. The detour is pulled back towards zero and kicked by noise, as a function
+of the distance flown, because a pilot bends with the ground (valleys, crests, cloud streets) and not with
+the clock:
+\begin{equation}\label{eq:delta}
+d\delta=-\frac{\sin\delta}{\ell_d}\,ds+\sqrt{\frac{2}{\kappa\ell_d}}\,dW .
+\end{equation}
+The detour is forgotten over a length $\ell_d$ of a few hundred metres, and its stationary law is von
+Mises: the heading stays within a width $\sim\kappa^{-1/2}$ of the course, and a share
+$A=\langle\cos\delta\rangle=I_1(\kappa)/I_0(\kappa)$ of the speed goes along it.
+
+\emph{A course that changes.} The course itself drifts slowly, $d\varphi=\sqrt{2/\ell_\varphi}\,dW_\varphi$, with
+a memory length $\ell_\varphi$ of tens of kilometres; long flights are straighter, so $\ell_\varphi$ grows with
+the flight length. And at the turn points the pilot declared (up to three for an open flight) the course
+may reverse.
+
+\section{From trajectories to a density}
+The stochastic equations describe one pilot. The density of many pilots, $P_\sigma(\mathbf r,\delta,\varphi,t)$
+in phase $\sigma$, obeys an equation obtained in two steps. Within one phase the state is a diffusion,
+so the density is carried by the drift and spread by the noise (a Fokker--Planck equation). Between phases,
+pilots jump at the rates $1/T_f$ and $1/T_s$, which adds the gain and loss terms of a master equation:
+\begin{multline}\label{eq:kinetic}
+\partial_tP_\sigma+v_\sigma\e(\varphi+\delta)\cdot\nabla P_\sigma
+=v_\sigma\Big[\tfrac{1}{\ell_d}\partial_\delta(\sin\delta P_\sigma)+\tfrac{1}{\kappa\ell_d}\partial_\delta^2P_\sigma\\
++\tfrac{1}{\ell_\varphi}\partial_\varphi^2P_\sigma\Big]-k_\sigma P_\sigma+k_{\sigma'}P_{\sigma'} .
+\end{multline}
+The angular terms are multiplied by the speed because the heading changes per metre: a pilot circling in a
+thermal hardly changes course. Setting the angular flux to zero gives back the von Mises law, a check on
+the signs. The turn points are not a term of this equation but a jump of the course at fixed places of the
+flight. This detail matters more than it looks: it makes the process remember where along the flight it
+is, and it is the reason why no diffusive limit exists inside a mountain flight.
+
+\section{What the equations say on their own}
+\emph{Direction memory.} The detour, the drift of the course and the turn-backs are independent, so the
+memory of the heading over a length $u$, $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$, is a product:
+\begin{equation}\label{eq:C}
+C(u)=C_\delta(u)\;e^{-u/\ell_\varphi}\;\langle f^{N(u)}\rangle,\qquad f=1-p+p\langle\cos\psi\rangle .
+\end{equation}
+The first factor drops quickly from 1 to $A^2$: the detours are forgotten, the course is not. The second is
+the slow drift. The third counts the turn points $N(u)$ crossed; each multiplies the memory by $f$, close
+to $-0.9$ when nearly every turn point is a reversal.
+
+\emph{Where the turn points are decides everything.} If reversals happened at random places, at a rate
+$\lambda$, the third factor would be $e^{-\lambda u(1-f)}$: always positive, however strong the reversals
+(Fig.~\ref{f:toy}a). Random reversals only make the pilot forget faster. A negative memory appears only if
+the turn points sit at places tied to the flight: one turn point in a flight of length $L$ gives
+$1-(1-f)u/L$, negative beyond about half the flight.
+
+\emph{Why this decides $\alpha^*$.} Flown at constant speed, the route has
+$M_R(s)=2\int_0^s(s-u)C(u)\,du$, so $M_R''=2C$. If $C$ is never negative, $M_R$ is convex and
+$\alpha^*=sM_R'/2M_R\ge\tfrac12$. Hence an exact rule: \emph{$\alpha^*$ below one half requires a negative
+direction memory} (Fig.~\ref{f:toy}b). Sub-diffusion inside a flight cannot come from losing memory; it can
+only come from coming back.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{toy_theory}
+\caption{(a) Turn factor: random places stay positive, turn points tied to the flight go negative.
+(b) $\alpha^*$ of the route: exponential memory goes from 1 to $\frac12$, random reversals stay above
+$\frac12$, regular legs fall below.}\label{f:toy}
+\end{figure}
+
+\emph{Reductions.} Three times order the motion: the detour time $\rho_d=\ell_d/\bar v\approx1$~min, the
+clock time $\tau_V=(1/T_f+1/T_s)^{-1}\approx2$~min, and the course time $\rho_\varphi=\ell_\varphi/\bar v$, half
+an hour in the Alps and six hours over the plain. Integrating the kinetic equation over the heading, the
+clock alone becomes a random telegraph process, a speed flipping between two values, whose density obeys
+\begin{equation}
+\partial_t^2P+(v_f+v_s)\partial_t\partial_SP+v_fv_s\partial_S^2P+\tau_V^{-1}(\partial_tP+\bar v\partial_SP)=0 ,
+\end{equation}
+a damped wave equation: below $\tau_V$ the pilot flies at a definite speed, above it the damping wins and the
+arc length spreads diffusively, with $D_S=f_m(1-f_m)(v_f-v_s)^2\tau_V$. The route, by the same moments of
+the heading, obeys a two-dimensional telegraph equation. Beyond a few minutes the fast parts are averaged
+out and the density obeys a Fokker--Planck equation,
+\begin{equation}
+\partial_tn+A\bar v\,\hat{\boldsymbol\varphi}\cdot\nabla n=D_\parallel\partial_\parallel^2n+D_\perp\partial_\perp^2n,
+\end{equation}
+a cloud drifting at $A\bar v$ along the course and widening: along the course mostly through the clock,
+$D_\parallel\approx A^2D_S$, across it through the detours, $D_\perp\approx\bar v\ell_d/\kappa$. Beyond
+$\rho_\varphi$ the course has turned and the motion is plain diffusion. The turn-backs are left out of this
+chain: they act on the scale of the flight itself, and no separation of scales removes them.
+
+\section{What the data say}
+We fit the route on the direction memory of routes of equal length and the clock on the measured
+durations, then simulate whole flights and analyse them as the data. To see what each ingredient brings we
+add them one at a time: a straight line (M0), the clock (M1), the detours (M2), the drift of the course
+(M3), the turn-backs (M4).
+
+\begin{figure*}[t]
+\includegraphics[width=0.49\linewidth]{alpha}\hfill
+\includegraphics[width=0.49\linewidth]{cohort_C}
+\caption{Left: $\alpha^*$ of the flight, data (black, band) and models M1--M4. Right: direction memory of
+routes of equal length, data (dots), M3 and M4.}\label{f:data}
+\end{figure*}
+
+Three results stand out (Fig.~\ref{f:data}). First, the drift of the course does most of the work: it
+removes 65--95\% of the misfit of $C$. Over the plain, the hills and the Pyrenees, M3 already follows
+$\alpha^*$ over hours. Second, M4 adds little to these curves, and the reason is the rule above: reversals
+the model treats as independent act on $C$ like extra forgetting, which the fit can equally put into a
+shorter course memory. Indeed M3 fits the Alps with $\ell_0=2$~km where M4 needs 15~km. On $C$ and
+$\alpha^*$ the two are almost the same model; what only M4 gets is the number of turn-backs, 2.2 per
+100~km in the Alps against 2.6 measured. Third, at short lags (one to ten minutes) every model sits about
+0.02 above the data. This is expected: the model replaces each climb by its chord and drops the circling
+inside it, which the measured flight still contains.
+
+With one set of equations the model gets $H$ right on every terrain, from 0.81 in the Alps to 0.95 over the
+plain. The terrain enters only through the numbers: over the plain a course memory several times longer
+and no turn-backs at all ($p=0$, chosen by the data); in the mountains a reversal at nearly every turn
+point.
+
+\section{The Alps}
+In the Alps the data leave every model after a few hours: $\alpha^*$ falls to 0.44 at seven hours while the
+models stay near 0.64. By the rule, this must come with a negative direction memory, and it does: on
+routes of 80--320~km the measured $C$ reaches $-0.12$, while the model stays at zero.
+
+The product~\eqref{eq:C} says why. A reversal multiplies the memory that is left. At the lag of the lobe,
+tens of kilometres, the drift of the course has already erased it, so the product is near zero whatever
+the probability of turning back. Letting that probability grow with the flight length changes nothing.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{lobe_mechanism}
+\caption{(a) An independent reversal: the way back follows a new line. (b) Retracing: the way back
+follows the way out, and the headings at equal distance from the turn are opposite.}\label{f:lobe}
+\end{figure}
+
+What is missing is a correlation between the way out and the way back (Fig.~\ref{f:lobe}). An Alpine pilot
+flies along a valley, turns, and flies back along the same valley. Then the heading at a distance $x$
+after the turn is the heading at $x$ before it, reversed, and pairs that straddle the turn stay
+anti-aligned however far apart they are. For a pair with $x_1$ and $x_2$ on either side ($x_1+x_2=u$)
+the memory is $-C_0(|x_2-x_1|)$ instead of $f\,C_0(u)$; averaged,
+\begin{equation}\label{eq:mirror}
+C^{\rm retrace}_{\rm cross}(u)=-\frac1u\int_0^uC_0(y)\,dy\qquad\text{vs}\qquad C^{\rm indep}_{\rm cross}=f\,C_0(u).
+\end{equation}
+With an exponential memory of length $\ell$, at $u=3\ell$ this is $-0.32$ against $-0.05$. The measurement
+of the turns agrees in part: independent reversals explain $C$ up to about 35~km, not the lobe.
+
+This is one ingredient, not a fit: the course after a turn-back is the course before it, reversed, kept on
+the axis of the valley. It costs no new parameter in its simplest form, and it has a sharp test that does
+not use the model: across one turn-back, the measured correlation should depend on $|x_2-x_1|$
+(retracing) and not on $x_1+x_2$ (independent). Why the Pyrenees do not need it is open: their flights
+are shorter, their curves stop at four hours, and their lobe is shallow.
+
+\section{Outlook}
+The model was fitted on the old populations and on open flights only. The paper populations (lowland, low
+and high mountains by relief) include closed courses, which bring the pilot back to the start by
+construction: a second way of coming back, to add as a constraint on the last leg. The order is set by
+the physics: measure first whether the way back retraces the way out, and how long the valley axis is
+remembered; then add that single ingredient, refit on the new populations, and only then ask the model
+for what it was built to predict, the time to reach a distance before landing and the effect of flying in
+a group.
+
+\begin{thebibliography}{9}
+\bibitem{romanczuk} P.~Romanczuk, M.~B\"ar, W.~Ebeling, B.~Lindner, L.~Schimansky-Geier, Eur.\ Phys.\ J.\ Spec.\ Top.\ \textbf{202}, 1 (2012).
+\end{thebibliography}
+
+\end{document}
