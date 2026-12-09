@@ -443,3 +443,8 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   reductions, Monte Carlo, the simulated-detector comparison. A method of groups used by model is detailed in
   groups and cited in model.
 - Freeze = when a paper's outline has its deciding tests and the second judges round closed and no number is expected to move; before its prose version and slides (which quote the numbers). Order: motion (after v4), groups, model. A number changed after the freeze is regenerated alone.
+- Deliverables per paper (Matteo, 2026-12-09 night, replaces D/E above): (1) bullet outline; (2) minimal prose
+  (story/paper_<x>_prose.tex); (3) full paper ready to submit, all prose needed and methods fully explained
+  (story/paper_<x>_full.tex, revtex); (4) slides for the supervisors: body = only the important messages (few
+  slides, one message each, figures), appendix slides = the details and methods to answer questions.
+  meetings/2026-12/<x>_paper/. Order per paper after its freeze: prose -> full -> slides.
