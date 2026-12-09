@@ -1,0 +1,41 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[sc]{mathpazo}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{steel}{RGB}{74,96,121}
+\definecolor{note}{gray}{0.45}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,
+  box/.style={draw=steel,fill=steel!8,rounded corners=2pt,line width=0.7pt,minimum width=7.2cm,minimum height=1.0cm,align=center,inner sep=3pt},
+  side/.style={draw=note,dashed,fill=gray!8,rounded corners=2pt,minimum width=5.6cm,minimum height=1.0cm,align=center,inner sep=3pt},
+  arr/.style={->,line width=0.9pt,steel},
+  meth/.style={anchor=west,inner sep=1pt,align=left},
+  val/.style={anchor=west,inner sep=1pt,text=note,font=\scriptsize,align=left}]
+
+\node[box] (b1) at (0,0)    {\textbf{Langevin equations}\\ $(\mathbf r,\delta,\phi,\text{phase})$};
+\node[box] (b2) at (0,-2.3) {\textbf{Kinetic equation}\\ $P_i(\mathbf r,\delta,\phi,t)$: all lags};
+\node[box] (b3) at (0,-4.6) {\textbf{Telegraph equations}\\ clock 1D, route 2D};
+\node[box] (b4) at (0,-6.9) {\textbf{Fokker--Planck}\\ drift $A\bar v$ along $\phi$, diffusion $D_\parallel$, $D_\perp$};
+\node[box,fill=steel!18] (b5) at (0,-9.2) {\textbf{Isotropic diffusion} $D_{\mathrm{eff}}$};
+
+\foreach \a/\b/\m/\v in {b1/b2/{It\^o + master equation}/{exact},
+                         b2/b3/{angular moments + closure}/{$\tau\gtrsim\rho_d,\ \tau_V$},
+                         b3/b4/{Chapman--Enskog / Green--Kubo}/{$\tau\gg\rho_d,\ \tau_V$},
+                         b4/b5/{course averaged}/{$\tau\gg\rho_\phi$}}{
+  \draw[arr] (\a.south) -- (\b.north) coordinate[pos=0.5] (m);
+  \node[meth] at ($(m)+(0.15,0.2)$) {\m};
+  \node[val]  at ($(m)+(0.15,-0.2)$) {\v};
+}
+
+% side box: turn-backs
+\node[side] (s) at (7.6,-2.3) {Turn-backs at fixed places\\ of a finite flight:\\ no reduction, simulation only};
+\draw[dashed,note,line width=0.7pt] (b2.east) -- (s.west);
+
+% symbols
+\node[val,anchor=north west,align=left] at (5.2,-6.4)
+  {$\tau$: lag time\\[2pt]
+   $\rho_d=\ell_d/\bar v$, \ $\rho_\phi=\ell_\phi/\bar v$\\[2pt]
+   $\tau_V=(k_f+k_s)^{-1}$};
+\end{tikzpicture}
+\end{document}

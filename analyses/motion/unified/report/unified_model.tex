@@ -24,7 +24,7 @@ The companion reports~\cite{mountain,lowland} measured the motion and found two 
 
 The slow drift of the course does most of the work. Turn-backs are needed only in the mountains, where they bring the Alpine turn-back rate. The full model gets $H$ right in all four populations. It misses one thing that matters: long Alpine flights reverse their heading far more than it allows (direction memory \umLobeDataAlps{} in the data, \umLobeModelAlps{} in the model). That is also why it stays too straight over hours ($\alpha^*=\umFthreeModelMinAlps$ against \umFthreeDataMinAlps). Letting the turn-back probability grow with the flight length does not help. The data point to flights that come back along their way out, which independent reversals cannot do.
 
-\emph{Reduction.} Without turn-backs the model has closed forms: a telegraph process, then drift-diffusion with a wandering course. They follow the full simulation over hours in the plain and the hills. In the mountains the turn-backs, not the diffusive limit, set the long lags.
+\emph{Reduction.} We derive the kinetic equation from the stochastic equations, then reduce it. Without turn-backs the clock is a random telegraph process, the route obeys a two-dimensional telegraph equation, and at longer lags both become a Fokker--Planck drift--diffusion with a wandering course. A closed form also shows why turn-backs must sit at fixed places of the flight: reversals at random places can never make the direction memory negative. They follow the full simulation over hours in the plain and the hills. In the mountains the turn-backs, not the diffusive limit, set the long lags.
 
 \begin{figure}[h]
 \fw[0.95]{ladder}
@@ -93,37 +93,165 @@ With this we can write the model.
 \section{The model}\label{sec:model}
 
 \Q{What is the simplest set of equations that has a clock, heading memory and turn-backs?}
-We use an \emph{active Brownian particle}~\cite{romanczuk}: a particle that propels itself at a speed $v$ and whose heading diffuses. Two additions make it a pilot. The speed switches between two states, and the heading is pulled towards a course that can reverse.
+We use an \emph{active Brownian particle}~\cite{romanczuk}: a particle that propels itself at a speed $v$ along its heading $\theta$, while $\theta$ diffuses. Two additions make it a pilot (Fig.~\ref{fig:cartoon}). The speed switches between two values, and the heading is pulled towards a \emph{course} $\varphi$, the long-run direction the pilot aims at. The course drifts slowly and can reverse at a turn point.
 
-\paragraph{Clock.} The particle alternates fast phases (glides, speed $v_f$ along the route) and slow phases (search and climb, net speed $v_s$ along the chord). Phase durations are independent, with laws of means $T_f$ and $T_s$ and no heavy tail, fitted on the measured durations (Appendix~\ref{app:fits}). The fraction of time in glide is $f_m=T_f/(T_f+T_s)$ and the mean speed $\bar v=f_m v_f+(1-f_m)v_s$.
+\begin{figure}[h]
+\fw[0.98]{model_cartoon}
+\caption{\textbf{The model.} (a) The heading $\theta$ wobbles around the course $\varphi$ by a detour $\delta=\theta-\varphi$. The pilot glides at speed $v_f$; in a slow phase (search and climb) the circles are replaced by their chord, flown at the net speed $v_s$. At a turn point the course reverses by an angle $\psi$ with probability $p$. (b) The clock: two states with switching rates $k_f=1/T_f$ and $k_s=1/T_s$.}\label{fig:cartoon}
+\end{figure}
 
-\paragraph{Route.} The heading is the course plus a detour, $\theta(s)=\varphi(s)+\delta(s)$, both functions of the arc length $s$. The detour is pulled back to zero ($W$ is a Brownian noise),
+\subsection{Stochastic equations}\label{sec:langevin}
+
+\paragraph{Clock.} The phase $\sigma(t)\in\{f,s\}$ (glide or slow) jumps from $f$ to $s$ at rate $k_f=1/T_f$ and back at rate $k_s=1/T_s$, so the durations are exponential with means $T_f$ and $T_s$. The pilot moves at the speed of its phase,
+\begin{equation}\label{eq:drdt}
+\frac{d\mathbf r}{dt}=v_\sigma\,\mathbf e(\theta),\qquad \mathbf e(\theta)=(\cos\theta,\sin\theta),
+\end{equation}
+and the arc length grows as $ds=v_\sigma\,dt$; $L_F$ is the total arc length of the route of the flight. The fraction of time in glide is $f_m=T_f/(T_f+T_s)$ and the mean speed $\bar v=f_mv_f+(1-f_m)v_s$. Measured durations are not all exponential; a law with no heavy tail is a chain of exponential stages, which changes only the bookkeeping (Appendix~\ref{app:fits}).
+
+\paragraph{Heading.} We split the heading as $\theta=\varphi+\delta$. The detour $\delta$ is pulled back to zero,
 \begin{equation}\label{eq:delta}
-d\delta=-\frac{\sin\delta}{\ell_d}\,ds+\sqrt{\frac{2}{\kappa\,\ell_d}}\;dW .
+d\delta=-\frac{\sin\delta}{\ell_d}\,ds+\sqrt{\frac{2}{\kappa\,\ell_d}}\;dW ,
 \end{equation}
-$\ell_d$ is the length over which a detour is forgotten. $\kappa$ sets how tight the heading stays around the course: its law is von Mises($\kappa$), so $\langle\cos\delta\rangle=A=I_1(\kappa)/I_0(\kappa)$, with $I_0,I_1$ modified Bessel functions. The course drifts freely,
+with $W$ a Brownian motion in the arc length. The course drifts freely and jumps at the turn points,
 \begin{equation}\label{eq:phi}
-d\varphi=\sqrt{2/\ell_\varphi}\;dW_\varphi,\qquad \ell_\varphi=\ell_0+c\,L_F ,
+d\varphi=\sqrt{2/\ell_\varphi}\;dW_\varphi+\text{jumps }\psi\text{ at the turn points},\qquad \ell_\varphi=\ell_0+c\,L_F .
 \end{equation}
-with a memory length $\ell_\varphi$ that grows with the flight length $L_F$: the long flights are the straight ones~\cite{lowland}. For the same reason the pull grows with $L_F$, $\kappa=\kappa_0\,(L_F/40\,\mathrm{km})^b$.
+Why the arc length and not the time: a pilot bends with the ground (valleys, crests, a cloud street), so the heading changes per metre flown. In time, Eq.~\eqref{eq:delta} reads $d\delta=-(v_\sigma/\ell_d)\sin\delta\,dt+\sqrt{2v_\sigma/(\kappa\ell_d)}\,dW_t$: the heading turns fast in a glide and hardly at all while the pilot circles in place.
 
-\paragraph{Turn points.} A flight of type $K$ (0 to 3 turn points) has its turn points at random fractions of $L_F$, with Dirichlet($a$) leg lengths, a random split of $L_F$: $a=1$ gives uniformly random positions, $a\to\infty$ equal legs. At each, the course reverses with probability $p$, by an angle $\psi$ drawn from the measured law.
+\paragraph{Meaning of the parameters.} $\ell_d$ is the length over which a detour is forgotten. $\kappa$ sets how tight the heading stays around the course: the stationary law of Eq.~\eqref{eq:delta} is von Mises, $p(\delta)\propto e^{\kappa\cos\delta}$ (checked below), so
+\begin{equation}\label{eq:A}
+A\equiv\langle\cos\delta\rangle=\frac{I_1(\kappa)}{I_0(\kappa)}\approx1-\frac1{2\kappa}\quad(\kappa\gg1),
+\end{equation}
+with $I_0,I_1$ modified Bessel functions. $A$ is the share of the speed that goes along the course. $\ell_\varphi$ is the memory length of the course; it grows with the route length of the flight $L_F$ because long flights are the straight ones~\cite{lowland}. For the same reason the pull grows with $L_F$, $\kappa=\kappa_0(L_F/40\,\mathrm{km})^b$.
 
-\paragraph{Kinetic equation.} For a particle in state $i\in\{f,s\}$, let $P_i(\mathbf r,\theta,\varphi,t)$ be the density. With exponential durations (rates $k_{fs}=1/T_f$, $k_{sf}=1/T_s$; other laws with no heavy tail are chains of such states),
+\paragraph{Turn points.} A flight of declared type $K$ (0 to 3 turn points) has them at random fractions of $L_F$, with Dirichlet($a$) leg lengths, a random split of $L_F$: $a=1$ gives uniformly random places, $a\to\infty$ equal legs. At each, the course reverses with probability $p$, by an angle $\psi$ drawn from the measured law, with a random sign; its mean cosine is $m_\psi=\umMpsi$.
+
+\subsection{From the stochastic equations to the kinetic equation}\label{sec:kinetic}
+
+\Q{Which equation does the probability density of the pilot obey?}
+Fix the phase $\sigma$ for a moment. Then $(\mathbf r,\delta,\varphi)$ is a diffusion process: Eqs.~\eqref{eq:drdt}--\eqref{eq:phi} give it the drift $\mathbf b=\big(v_\sigma\mathbf e(\varphi+\delta),\,-v_\sigma\sin\delta/\ell_d,\,0\big)$ and the noise intensities $v_\sigma/(\kappa\ell_d)$ for $\delta$ and $v_\sigma/\ell_\varphi$ for $\varphi$, none for $\mathbf r$. The density of a diffusion obeys the Fokker--Planck equation: probability is carried by the drift and spread by the noise, $\partial_tP=-\nabla\cdot(\mathbf bP)+\sum_i D_i\,\partial_i^2P$. The noise intensities do not depend on the state, so the Itô and Stratonovich readings agree.
+
+Now let the phase switch. In a time $dt$ a fraction $k_f\,dt$ of the gliders becomes slow and a fraction $k_s\,dt$ of the slow ones glides again: a gain and a loss term, as in any master equation. Adding the two pieces gives the \emph{kinetic equation} for the density $P_\sigma(\mathbf r,\delta,\varphi,t)$ of the pilots in phase $\sigma$:
 \begin{equation}\label{eq:kinetic}
-\partial_t P_i+v_i\,\mathbf e(\theta)\cdot\nabla P_i
-=v_i\Big[\tfrac{1}{\kappa\ell_d}\partial_\theta^2P_i+\tfrac{1}{\ell_d}\partial_\theta\big(\sin(\theta-\varphi)P_i\big)+\tfrac{1}{\ell_\varphi}\partial_\varphi^2P_i\Big]
-+\sum_{j\ne i}\big(k_{ji}P_j-k_{ij}P_i\big)+\text{turn points}.
+\underbrace{\partial_tP_\sigma+v_\sigma\,\mathbf e(\varphi+\delta)\cdot\nabla P_\sigma}_{\text{transport}}
+=v_\sigma\,\underbrace{\Big[\frac{1}{\ell_d}\partial_\delta(\sin\delta\,P_\sigma)+\frac{1}{\kappa\ell_d}\partial_\delta^2P_\sigma+\frac{1}{\ell_\varphi}\partial_\varphi^2P_\sigma\Big]}_{\text{heading: pull and noise per metre}}
+\;\underbrace{-\,k_\sigma P_\sigma+k_{\sigma'}P_{\sigma'}}_{\text{phase switching}},
 \end{equation}
-$\mathbf r$ is the position and $\mathbf e(\theta)=(\cos\theta,\sin\theta)$; the last term is the jump of $\varphi$ at the turn points. The heading noise is per metre, so it acts at the rate $v_i$: a pilot bends with the ground (valleys, crests), so the heading changes with the distance flown, not with time. The turn points are jumps of $\varphi$ at fixed places of the flight; so the process is not stationary.
+with $\sigma'$ the other phase. The bracket is multiplied by $v_\sigma$ because the heading changes per metre.
 
-\paragraph{Direction memory.} Detour, drift and turn-backs are independent, so their correlations multiply:
+\emph{Check.} Integrate Eq.~\eqref{eq:kinetic} over $\mathbf r$ and look for a state that does not change. The angular flux $J_\delta=-\big(\sin\delta\,P+\kappa^{-1}\partial_\delta P\big)/\ell_d$ must vanish, so $\partial_\delta\ln P=-\kappa\sin\delta$ and $P\propto e^{\kappa\cos\delta}$: the von Mises law used in Eq.~\eqref{eq:A}.
+
+\emph{Turn points.} They sit at fixed places $s_k$ of the flight, so the density must also carry the arc length $s$ flown since take-off. Eq.~\eqref{eq:kinetic} gains the transport term $v_\sigma\partial_sP_\sigma$ on the left, and at each turn point the course jumps:
+\begin{equation}\label{eq:jump}
+P(s_k^+,\varphi)=(1-p)\,P(s_k^-,\varphi)+p\int g(\psi)\,P(s_k^-,\varphi-\psi)\,d\psi ,
+\end{equation}
+with $g$ the law of the turn angle; the detour $\delta$ is unchanged, so the heading turns by $\psi$ at once. Without turn points $s$ drops out and the motion has a stationary regime. With them the process depends on where one is along the flight, and inside a flight it never forgets this.
+
+\begin{takehome}\Th The kinetic equation~\eqref{eq:kinetic} follows from the stochastic equations in two steps: the Fokker--Planck equation of a diffusion at fixed phase, plus the gain and loss of a two-state master equation. Turn points add a jump of the course at fixed places of the flight, Eq.~\eqref{eq:jump}.\end{takehome}
+
+\section{What the equations give in closed form}\label{sec:theory}
+
+\Q{Which predictions can we write down without a simulation, and where do they stop?}
+Figure~\ref{fig:chain} is the map. Three times order it: the detour time $\rho_d=\ell_d/\bar v$, the clock time $\tau_V=(k_f+k_s)^{-1}$ and the course time $\rho_\varphi=\ell_\varphi/\bar v$. From the kinetic equation we derive the direction memory of the route exactly. Then, lag by lag, we drop what has relaxed: the clock and the route become telegraph processes, and at longer lags a drift--diffusion (Fokker--Planck) equation. Turn-backs have no such reduction.
+
+\begin{figure}[h]
+\fw[0.98]{reduction_chain}
+\caption{\textbf{From the stochastic equations to diffusion.} Each arrow is one step of Secs.~\ref{sec:kinetic}--\ref{sec:fp}, with the lags over which it holds: $\rho_d=\ell_d/\bar v$ (detours), $\tau_V=(k_f+k_s)^{-1}$ (clock), $\rho_\varphi=\ell_\varphi/\bar v$ (course). Turn-backs at fixed places of a finite flight stay at the kinetic level.}\label{fig:chain}
+\end{figure}
+
+\subsection{Direction memory of the route}\label{sec:memory}
+
+The heading change over a length $u$ is $\Delta\theta=\Delta\varphi+\Delta\delta$. Detour and course are independent, and the course change is symmetric (random sign of the turns), so $\langle\sin\Delta\varphi\rangle=0$. From $\cos(a+b)=\cos a\cos b-\sin a\sin b$,
 \begin{equation}\label{eq:Cmodel}
-C(u)=C_\delta(u)\;e^{-u/\ell_\varphi}\;\big\langle f^{N(u)}\big\rangle,\qquad f=1-p+p\,m_\psi .
+C(u)=\underbrace{\langle\cos\Delta\delta\rangle}_{C_\delta(u)}\;\underbrace{e^{-u/\ell_\varphi}}_{\text{course drift}}\;\underbrace{\big\langle f^{N(u)}\big\rangle}_{C_{\rm turn}(u)},\qquad f=1-p+p\,m_\psi .
 \end{equation}
-$C_\delta$ falls from 1 to $A^2$ over a few $\ell_d$ (computed exactly, Appendix~\ref{app:derivation}). $N(u)$ is the number of turn points between $s$ and $s+u$. With $p$ near 1, each turn point multiplies the memory by $f\approx m_\psi=\umMpsi$, so one turn point in between makes $C$ negative.
+Each factor is one line. \emph{Detours:} for $\kappa\gg1$, Eq.~\eqref{eq:delta} is an Ornstein--Uhlenbeck process of variance $1/\kappa$, $\Delta\delta$ is Gaussian with variance $\frac2\kappa(1-e^{-u/\ell_d})$, and $\langle\cos X\rangle=e^{-\mathrm{Var}X/2}$ gives
+\begin{equation}\label{eq:Cdelta}
+C_\delta(u)\approx\exp\!\Big[-\frac{1-e^{-u/\ell_d}}{\kappa}\Big]\;\xrightarrow{u\gg\ell_d}\;e^{-1/\kappa}\approx A^2 .
+\end{equation}
+The heading forgets its detour within $\ell_d$ but keeps a share $A^2$ of memory: the part carried by the course. Our $\kappa$ is 2--5, so we use the exact sum over the eigenmodes of the angular operator (Appendix~\ref{app:derivation}). \emph{Course drift:} $\Delta\varphi$ is Gaussian with variance $2u/\ell_\varphi$, hence $e^{-u/\ell_\varphi}$. \emph{Turn points:} each crossed turn point multiplies $\cos\Delta\varphi$ by $\cos\psi$ with probability $p$ and by 1 otherwise, on average by $f$; with $N(u)$ turn points between $s$ and $s+u$ the factor is $f^{N}$.
 
-\begin{takehome}\Th One equation for all populations: an \textbf{active Brownian particle with two speeds}, its heading pulled to a \textbf{course that drifts and may reverse} at the declared turn points. Seven route parameters ($\kappa_0,b,\ell_d,\ell_0,c,p,a$) and the clock ($v_f,v_s$ and two duration laws) per population.\end{takehome}
+\paragraph{Where the turn points are decides the sign.} With $p$ near 1, $f\approx m_\psi\approx-0.9$, yet $C_{\rm turn}$ is not always negative. Three cases have closed forms (Fig.~\ref{fig:toy}a):
+\begin{align}
+\text{random places, rate }\lambda:&\quad C_{\rm turn}=\sum_n\frac{(\lambda u)^n}{n!}e^{-\lambda u}f^n=e^{-\lambda u(1-f)}>0, \label{eq:poisson}\\
+\text{regular legs of length }\ell:&\quad C_{\rm turn}=1-(1-f)\,\frac u\ell\quad(u<\ell), \label{eq:legs}\\
+\text{one turn point, uniform in a flight of length }L:&\quad C_{\rm turn}=1-(1-f)\,\frac uL . \label{eq:oneTP}
+\end{align}
+
+Turn points at random places act only as extra forgetting: however strong each reversal, $C$ never goes below zero. A negative lobe needs turn points at places tied to the flight, like regular legs or a turn point in a finite flight; then $C<0$ beyond $u\approx\ell/2$ or $L/2$. This is why the model puts the turn points at fractions of $L_F$.
+
+\begin{figure}[h]
+\fw[0.95]{toy_theory}
+\caption{\textbf{Toy cases with closed forms.} (a) Turn factor $C_{\rm turn}(u)$ for strong reversals ($f=-0.91$): random places, Eq.~\eqref{eq:poisson}, stay positive; regular legs, Eq.~\eqref{eq:legs}, and one turn point in a finite flight, Eq.~\eqref{eq:oneTP}, go negative. (b) $\alpha^*$ of the route, Eq.~\eqref{eq:alphaR}: an exponential memory (Ornstein--Fürth) goes from 1 to $\tfrac12$; random reversals stay above $\tfrac12$; regular legs fall below and swing with period $2\ell$, as the pilot goes back and forth.}\label{fig:toy}
+\end{figure}
+
+\subsection{From direction memory to $\alpha^*$}\label{sec:alphaR}
+
+Flown at constant speed, the route has the mean squared displacement~\cite{mountain}
+\begin{equation}\label{eq:MR}
+M_R(s)=2\int_0^s(s-u)\,C(u)\,du,\qquad \alpha^*_R(s)=\frac12\,\frac{s\,M_R'(s)}{M_R(s)} .
+\end{equation}
+For an exponential memory $C=e^{-u/\ell}$ both are closed (Ornstein--Fürth):
+\begin{equation}\label{eq:alphaR}
+M_R=2\ell^2\big(x-1+e^{-x}\big),\qquad \alpha^*_R=\frac{x\,(1-e^{-x})}{2\,(x-1+e^{-x})},\qquad x=\frac s\ell ,
+\end{equation}
+from 1 at $x\ll1$ (straight) to $\tfrac12$ at $x\gg1$ (random walk). A general rule follows from Eq.~\eqref{eq:MR}: $M_R'(s)=2\int_0^sC\,du$, so if $C\ge0$ everywhere, $M_R'$ never decreases, $M_R$ is convex and $M_R(s)\le s\,M_R'(s)$, i.e.\ $\alpha^*_R\ge\tfrac12$. \textbf{An exponent below $\tfrac12$ needs a negative direction memory.} With random reversals, Eq.~\eqref{eq:poisson}, the route stays above $\tfrac12$; with regular legs it falls below (Fig.~\ref{fig:toy}b). In the mountains the data are below $\tfrac12$, so the turn points must sit at places tied to the flight.
+
+Without turn points the fitted memory is close to two exponentials, $C\approx[(1-A^2)e^{-u/\ell_d}+A^2]\,e^{-u/\ell_\varphi}$, and $M_R$ is the sum of two Ornstein--Fürth terms of lengths $(\ell_d^{-1}+\ell_\varphi^{-1})^{-1}$ and $\ell_\varphi$, with weights $1-A^2$ and $A^2$.
+
+\subsection{The clock: a random telegraph process}\label{sec:clock}
+
+Keep only the phase and the arc length $S$ flown: integrating the kinetic equation (with its $s$ variable) over position and heading leaves two coupled transport equations, one per phase,
+\begin{equation}\label{eq:clockPDE}
+\partial_tp_f+v_f\partial_Sp_f=-k_fp_f+k_sp_s,\qquad \partial_tp_s+v_s\partial_Sp_s=k_fp_f-k_sp_s .
+\end{equation}
+This is a \emph{random telegraph process}: a speed that flips between two values at random times. Write $L_\sigma=\partial_t+v_\sigma\partial_S$. Applying $(L_s+k_s)$ to the first equation and using the second eliminates $p_s$; the same holds for $p_f$, so the total density $P=p_f+p_s$ obeys
+\begin{equation}\label{eq:telegraph1D}
+\partial_t^2P+(v_f+v_s)\,\partial_t\partial_SP+v_fv_s\,\partial_S^2P+\frac{1}{\tau_V}\big(\partial_tP+\bar v\,\partial_SP\big)=0,\qquad \tau_V=\frac{1}{k_f+k_s},
+\end{equation}
+since $(k_fv_s+k_sv_f)/(k_f+k_s)=\bar v$. With equal rates and speeds $\bar v\pm w$, in the frame moving at $\bar v$, it is the telegraph equation of Goldstein and Kac~\cite{goldstein}, $\partial_t^2P+2k\,\partial_tP=w^2\partial_x^2P$: a wave equation with damping. Below $\tau_V$ the wave part wins (the pilot flies at a definite speed); above $\tau_V$ the damping wins.
+
+\emph{Long lags.} At leading order the density moves at $\bar v$, so in the second-order terms $\partial_t\approx-\bar v\,\partial_S$. Substituting, the second-order terms give $(\bar v-v_f)(\bar v-v_s)\,\partial_S^2P$, and Eq.~\eqref{eq:telegraph1D} becomes the drift--diffusion equation
+\begin{equation}\label{eq:clockFP}
+\partial_tP+\bar v\,\partial_SP=D_S\,\partial_S^2P,\qquad D_S=\tau_V\,(v_f-\bar v)(\bar v-v_s)=\sigma_V^2\tau_V,\qquad \sigma_V^2=f_m(1-f_m)(v_f-v_s)^2 .
+\end{equation}
+The exact variance at every lag follows from the speed covariance $\sigma_V^2e^{-t/\tau_V}$ of the two-state chain: $\mathrm{Var}\,S(t)=2\sigma_V^2\tau_V^2(t/\tau_V-1+e^{-t/\tau_V})$. For durations that are not exponential, a renewal argument gives
+\begin{equation}\label{eq:DS}
+D_S=\frac{(v_f-v_s)^2\,\big(T_s^2\,\mathrm{Var}\,T_f+T_f^2\,\mathrm{Var}\,T_s\big)}{2\,(T_f+T_s)^3},
+\end{equation}
+which reduces to $\sigma_V^2\tau_V$ for exponential laws ($\mathrm{Var}\,T=T^2$): at long lags only the means and variances of the durations matter.
+
+\subsection{The route in the plane: telegraph, then Fokker--Planck}\label{sec:fp}
+
+\paragraph{Telegraph in two dimensions.} Take one speed $v$, no pull ($\kappa\to0$) and heading noise $1/\ell$ per metre. Integrate Eq.~\eqref{eq:kinetic} over the heading to get the density $n=\int P\,d\theta$, and multiply by $v\,\mathbf e(\theta)$ to get the current $\mathbf J=\int v\,\mathbf e\,P\,d\theta$:
+\begin{equation}\label{eq:moments}
+\partial_tn+\nabla\cdot\mathbf J=0,\qquad \partial_t\mathbf J+\frac{v^2}{2}\nabla n+v^2\,\nabla\cdot\mathsf Q=-\frac{\mathbf J}{\rho},\qquad \rho=\frac{\ell}{v}.
+\end{equation}
+The first is conservation of pilots. In the second, the noise damps the current at the rate $1/\rho$ (the first angular harmonic decays as $e^{-u/\ell}$), and $\mathsf Q=\int(\mathbf e\mathbf e-\tfrac12\mathsf I)P\,d\theta$ is the anisotropy of the headings. $\mathsf Q$ is the second harmonic and decays four times faster; setting $\mathsf Q=0$ closes the system. Eliminating $\mathbf J$:
+\begin{equation}\label{eq:telegraph2D}
+\partial_t^2n+\frac1\rho\,\partial_tn=\frac{v^2}{2}\,\nabla^2n .
+\end{equation}
+This is the two-dimensional telegraph (Cattaneo) equation. Multiplying by $r^2$ and integrating gives $M''+M'/\rho=2v^2$ for the mean squared displacement $M$, whose solution is Eq.~\eqref{eq:alphaR} in time. This is exact despite the closure: the equations for $\int r^2n$ and $\int\mathbf r\cdot\mathbf J$ involve $\mathsf Q$ only through its trace, which is zero; $M=2v^2\rho^2(\tau/\rho-1+e^{-\tau/\rho})$. For $\tau\gg\rho$ the second derivative drops and $\partial_tn=D\nabla^2n$ with $D=v^2\rho/2=v\ell/2$.
+
+\paragraph{Fokker--Planck with a course.} With the pull ($\kappa>0$) the headings do not spread evenly: the mean velocity is $\langle V\mathbf e(\varphi+\delta)\rangle=A\bar v\,\hat{\boldsymbol\varphi}$, since $\langle\sin\delta\rangle=0$ and clock and heading are independent. For lags long compared to $\rho_d$ and $\tau_V$, the fast variables $\delta$ and $\sigma$ have relaxed to their stationary laws, and their fluctuations add up as many weakly correlated kicks (Chapman--Enskog to first order). By the central limit theorem the position becomes Gaussian, moving at $A\bar v$ along the course and widening linearly in time. Its density obeys the Fokker--Planck (advection--diffusion) equation
+\begin{equation}\label{eq:FP}
+\partial_tn+A\bar v\,\hat{\boldsymbol\varphi}\cdot\nabla n=D_\parallel\,\partial_\parallel^2n+D_\perp\,\partial_\perp^2n .
+\end{equation}
+The coefficients come from the Green--Kubo formula $D_{ij}=\int_0^\infty\mathrm{Cov}[V_i(t),V_j(0)]\,dt$. With $V(t)$ the speed ($v_f$ or $v_s$), split the velocity along and across the course, $V_\parallel=V\cos\delta$, $V_\perp=V\sin\delta$, and read the heading at the mean arc length $u=\bar vt$ (an approximation, Appendix~\ref{app:derivation}):
+\begin{equation}\label{eq:Dcoef}
+D_\parallel=\underbrace{A^2D_S}_{\text{clock}}+\underbrace{\bar v\int_0^\infty\mathrm{Cov}[\cos\delta(u),\cos\delta(0)]\,du}_{\text{detours along}},\qquad D_\perp=\underbrace{\bar v\int_0^\infty\langle\sin\delta(u)\sin\delta(0)\rangle\,du}_{\text{detours across}} .
+\end{equation}
+(A cross term of order $\sigma_V^2\times$ detour covariance is dropped.) For $\kappa\gg1$, the same Gaussian detour gives $D_\perp\approx\bar v\ell_d/\kappa$ and a much smaller detour part of $D_\parallel$, $\bar v\ell_d/(4\kappa^2)$. So the clock spreads the pilots along the course and the detours across it.
+
+\paragraph{Wandering course.} The course itself turns, diffusively, with time $\rho_\varphi=\ell_\varphi/\bar v$. The drift of Eq.~\eqref{eq:FP} is then itself an active Brownian particle of speed $A\bar v$, and Eq.~\eqref{eq:alphaR} applies to it:
+\begin{equation}\label{eq:dd}
+\MSD(\tau)=2(A\bar v)^2\rho_\varphi^2\Big(\frac{\tau}{\rho_\varphi}-1+e^{-\tau/\rho_\varphi}\Big)+2(D_\parallel+D_\perp)\,\tau\;\xrightarrow{\tau\gg\rho_\varphi}\;4D_{\rm eff}\,\tau,\qquad D_{\rm eff}=\frac{(A\bar v)^2\rho_\varphi}{2}+\frac{D_\parallel+D_\perp}{2}.
+\end{equation}
+At long lags the motion is isotropic diffusion, dominated by the course term $(A\bar v)^2\rho_\varphi/2$.
+
+\paragraph{Turn-backs.} They are jumps of the course at fixed places of a finite flight, Eq.~\eqref{eq:jump}. They act on lags comparable to the flight itself, so no separation of scales removes them, and there is no diffusive limit inside a flight. They stay at the kinetic level and only the simulation handles them.
+
+\begin{takehome}\Th The clock is a \textbf{random telegraph process}, Eq.~\eqref{eq:telegraph1D}, that becomes drift--diffusion with $D_S=\sigma_V^2\tau_V$. The route obeys a \textbf{two-dimensional telegraph equation}, then the \textbf{Fokker--Planck equation}~\eqref{eq:FP} with a drift $A\bar v$ along the course, and finally isotropic diffusion. $\alpha^*<\tfrac12$ needs $C<0$, which only turn points at places tied to the flight can give.\end{takehome}
 
 \section{Fitting the model}\label{sec:fits}
 
@@ -190,7 +318,14 @@ Three facts fail.
 
 \paragraph{A turn-back probability that grows with the flight.} If only long flights turn back, a single $p$ averages them away, so we let $p$ grow with $L_F$, either as a power or as a step at a threshold length (Appendix~\ref{app:pLF}). The power form changes the misfit by \umVfourDsse\%, with $p$ at its bound for the longest flights, but the lobe stays at \umVfourLobeB. The step form is rejected: above $L^\ast=\umVfourLstarZero$~km the data choose no turn-backs at all. $\alpha^*$ at \umFthreeLagAlps~s moves from \umMfourAlphaLong{} to \umMfiveAlphaLong. We drop it.
 
-\paragraph{What the data say instead.} A separate measurement (\texttt{analyses/motion/turns\_plan.md}) splits each pair of headings by the number of turn-backs between them. Independent turn-backs, each multiplying the memory by $m_\psi$, reproduce $C$ up to about 35~km but not the lobe. The lobe needs \emph{correlated} returns: the pilot comes back along the way out, so the heading after the turn mirrors the heading before it. In Eq.~\eqref{eq:Cmodel} the course after a reversal forgets the course before it; in the data it retraces it. Why this makes a deep lobe: if the way back follows the way out, the heading a distance $x$ after the turn is opposite to the heading a distance $x$ before it. Pairs of headings that straddle the turn then stay anti-aligned at every lag, and $C$ goes well below zero. An independent reversal only flips the sign of a memory that the drift has already erased.
+\begin{figure}[h]
+\fw[0.95]{lobe_mechanism}
+\caption{\textbf{Why retracing makes a deep lobe.} (a) Independent reversal: the way back follows a new line, so headings a distance $x$ before and after the turn are only roughly opposite. (b) Retracing: the way back follows the way out, the two headings are exactly opposite, $\cos(\theta_+-\theta_-)=-1$, at every $x$.}\label{fig:lobe}
+\end{figure}
+
+\paragraph{What the data say instead.} A separate measurement (\texttt{analyses/motion/turns\_plan.md}) splits each pair of headings by the number of turn-backs between them. Independent turn-backs, each multiplying the memory by $m_\psi$, reproduce $C$ up to about 35~km but not the lobe.
+
+The lobe needs \emph{correlated} returns (Fig.~\ref{fig:lobe}): the pilot comes back along the way out, so the heading after the turn mirrors the heading before it. In Eq.~\eqref{eq:Cmodel} the course after a reversal forgets the course before it; in the data it retraces it. Why this makes a deep lobe: if the way back follows the way out, the heading a distance $x$ after the turn is opposite to the heading a distance $x$ before it. Pairs of headings that straddle the turn then stay anti-aligned at every lag, and $C$ goes well below zero. An independent reversal only flips the sign of a memory that the drift has already erased.
 
 \paragraph{A link no independent model can make.} In the real flights the route and the clock are not fully independent: a route correlates with its own clock (treating them as independent errs by up to 2.3\% at 1230~s in the mountains~\cite{mountain}). Our model is independent by construction and cannot reproduce it. The error is small, below the tolerance on $\alpha^*$.
 
@@ -198,31 +333,23 @@ Three facts fail.
 
 Where turn-backs are absent, the model is simple enough for closed forms.
 
-\section{When is the motion a telegraph process or a diffusion?}\label{sec:reduction}
+\section{Do the reduced equations hold for the fitted model?}\label{sec:reduction}
 
-\Q{Can the kinetic model be replaced by a simpler equation, and over which lags?}
-The kinetic equation~\eqref{eq:kinetic} describes every lag but has no closed form. Two standard reductions (Appendix~\ref{app:derivation}) leave out the turn-backs, so we compare them with the simulation of M3.
-
-\emph{Telegraph level.} If each part of the velocity forgets itself exponentially, the mean squared displacement is a sum of terms that are straight-line (ballistic) below their time scale and random-walk (diffusive) above it, with weights $w_k$ and times $\rho_k$,
+\Q{Over which lags can the telegraph and Fokker--Planck equations replace the kinetic model?}
+We test the reductions of Sec.~\ref{sec:theory} on the fitted parameters. They leave out the turn-backs, so their reference is the simulation of M3. \emph{Telegraph level:} the clock covariance $\sigma_V^2e^{-t/\tau_V}$ times the two-exponential memory, read at $u=\bar vt$, gives a velocity autocorrelation $C_v(t)=(\bar v^2+\sigma_V^2e^{-t/\tau_V})\,C(\bar vt)$ that is a sum of exponentials $w_ke^{-t/\rho_k}$. Each one is an Ornstein--Fürth term:
 \begin{equation}\label{eq:telegraph}
-\MSD(\tau)=\sum_k 2w_k\rho_k^2\Big(\frac{\tau}{\rho_k}-1+e^{-\tau/\rho_k}\Big).
+\MSD(\tau)=2\int_0^\tau(\tau-t)\,C_v(t)\,dt=\sum_k 2w_k\rho_k^2\Big(\frac{\tau}{\rho_k}-1+e^{-\tau/\rho_k}\Big).
 \end{equation}
-The time scales $\rho_k$ are the detour time $\rho_d=\ell_d/\bar v$ (\umRhodAlps~s in the Alps), the clock time $\tau_V=(1/T_f+1/T_s)^{-1}$ (\umTauVAlps~s), and the course time $\rho_\varphi=\ell_\varphi/\bar v$ (median \umRhoPhiAlps~min in the Alps, \umRhoPhiPlain~min in the plain). The name comes from the one-dimensional case: a particle switching between two velocities obeys the telegraph equation~\cite{goldstein}.
-
-\emph{Drift-diffusion level.} For $\tau\gg\rho_d,\tau_V$ the fast parts are diffusive and only the course remains:
-\begin{equation}\label{eq:dd}
-\MSD(\tau)=2(A\bar v)^2\rho_\varphi^2\Big(\frac{\tau}{\rho_\varphi}-1+e^{-\tau/\rho_\varphi}\Big)+2(D_\parallel+D_\perp)\,\tau .
-\end{equation}
-The particle drifts at $A\bar v$ along a course that wanders, with $D_\parallel=A^2D_S+\bar v\int_0^\infty\mathrm{Cov}[\cos\delta(u),\cos\delta(0)]\,du$ (clock and detours along the course) and $D_\perp=\bar v\int_0^\infty\langle\sin\delta(u)\sin\delta(0)\rangle\,du$ (detours across it). $D_S$ is the spread of the clock (Appendix~\ref{app:derivation}). For $\tau\gg\rho_\varphi$ it becomes diffusion, the same in all directions, $\MSD\to4D_\mathrm{eff}\tau$.
+The times are $\rho_d$ (\umRhodAlps~s in the Alps), $\tau_V$ (\umTauVAlps~s) and $\rho_\varphi$ (median \umRhoPhiAlps~min in the Alps, \umRhoPhiPlain~min in the plain). \emph{Fokker--Planck level:} Eq.~\eqref{eq:dd} with the coefficients~\eqref{eq:Dcoef}.
 
 \begin{figure}[h]
 \fw[0.98]{levels}
-\caption{\textbf{Reduced levels against the kinetic model.} $\alpha^*$ of the flight: simulation without turn-backs (M3, band) and with them (M4), data, telegraph level Eq.~\eqref{eq:telegraph}, drift-diffusion Eq.~\eqref{eq:dd}, all averaged over the real pieces. Over the plain and the hills both levels follow M3 for hours; in the mountains the data leave them where the turn-backs act.}\label{fig:levels}
+\caption{\textbf{Reduced equations against the kinetic model.} $\alpha^*$ of the flight: simulation without turn-backs (M3, band) and with them (M4), data, telegraph level Eq.~\eqref{eq:telegraph}, Fokker--Planck level Eq.~\eqref{eq:dd}, all averaged over the real pieces. Over the plain and the hills both follow M3 for hours; in the mountains the data leave them where the turn-backs act.}\label{fig:levels}
 \end{figure}
 
-Figure~\ref{fig:levels} compares them, averaged over the real pieces with the estimator of the data. Over the plain the telegraph level follows M3 at \umTelWinPlain~s, and the drift-diffusion level at \umDdWinPlain~s; it starts once the fast times $\rho_d$ and $\tau_V$ are a few times shorter than the lag. In the hills, \umTelWinHill~s and \umDdWinHill~s. In the Alps the telegraph level follows M3 at \umTelWinAlps~s; in between it is off by up to \umTelDevAlps, just above the tolerance. The isotropic limit $\tau\gg\rho_\varphi$ is reached only after hours, and in the mountains the data have left the model before that, because of the turn-backs.
+Every curve uses each piece's own $\kappa(L_F)$ and $\ell_\varphi(L_F)$ and is pooled as the data are (Appendix~\ref{app:derivation}). Over the plain the telegraph level follows M3 at \umTelWinPlain~s, and the Fokker--Planck level at \umDdWinPlain~s: it holds once $\rho_d$ and $\tau_V$ are a few times shorter than the lag. In the hills, \umTelWinHill~s and \umDdWinHill~s. In the Alps the telegraph level follows M3 at \umTelWinAlps~s; in between it is off by up to \umTelDevAlps. The isotropic limit $\tau\gg\rho_\varphi$ comes only after hours, and in the mountains the data have left the model before, because of the turn-backs.
 
-\begin{takehome}\Th Without turn-backs the kinetic model \textbf{is a telegraph process} from a minute on and \textbf{a drift-diffusion with a wandering course} from about ten minutes on. Over the plain and the hills this describes the flights; in the mountains \textbf{the turn-backs, not the diffusive limit}, set the long lags.\end{takehome}
+\begin{takehome}\Th Without turn-backs the kinetic model \textbf{is a telegraph process} from a minute on and \textbf{a Fokker--Planck drift--diffusion with a wandering course} from about ten minutes on. Over the plain and the hills this describes the flights; in the mountains \textbf{the turn-backs, not the diffusive limit}, set the long lags.\end{takehome}
 
 \section{Conclusions}\label{sec:conclusions}
 
@@ -234,29 +361,27 @@ One active Brownian particle, with two speeds and a heading pulled to a drifting
 
 \appendix
 
-\section{From the kinetic equation to drift-diffusion}\label{app:derivation}
+\section{Details of the derivations}\label{app:derivation}
 
-\paragraph{Detour memory.} The detour Eq.~\eqref{eq:delta} has the generator $\mathcal L=\frac{1}{\ell_d}\big(\kappa^{-1}\partial_\delta^2-\sin\delta\,\partial_\delta\big)$ in arc length. In the Fourier basis $e^{in\delta}$ it is tridiagonal. We truncate at $|n|\le40$ and diagonalise: $C_\delta(u)=\langle\cos[\delta(u)-\delta(0)]\rangle=\sum_k w_k e^{\lambda_k u}$, with the zero mode giving the plateau $A^2=[I_1(\kappa)/I_0(\kappa)]^2$. For $\kappa\gg1$ the detour is an Ornstein--Uhlenbeck process of variance $1/\kappa$ and $C_\delta\approx\exp[-(1-e^{-u/\ell_d})/\kappa]$. Our $\kappa$ is 2--5, so we use the exact sum.
-
-\paragraph{Moments.} With the clock independent of the route, the velocity autocorrelation in time is, at the mean arc length $u=\bar vt$,
+\paragraph{Exact detour memory.} In arc length the detour~\eqref{eq:delta} has the generator $\mathcal L=\ell_d^{-1}\big(\kappa^{-1}\partial_\delta^2-\sin\delta\,\partial_\delta\big)$. On a Fourier mode, using $\sin\delta=(e^{i\delta}-e^{-i\delta})/2i$,
 \begin{equation}
-C_v(t)=\big(\bar v^2+\sigma_V^2e^{-t/\tau_V}\big)\,C(\bar vt),\qquad \sigma_V^2=f_m(1-f_m)(v_f-v_s)^2 ,
+\ell_d\,\mathcal L\,e^{in\delta}=-\frac{n^2}{\kappa}\,e^{in\delta}-\frac n2\big(e^{i(n+1)\delta}-e^{i(n-1)\delta}\big),
 \end{equation}
-and $\MSD(\tau)=2\int_0^\tau(\tau-t)C_v(t)\,dt$. Replacing $C_\delta$ by $(1-A^2)e^{-u/\ell_d}+A^2$ and multiplying by the course memory $e^{-u/\ell_\varphi}$ gives four exponentials in $t$, hence Eq.~\eqref{eq:telegraph}. For one speed switching between $\pm V$ at rate $\gamma$, the density obeys $\partial_t^2P+2\gamma\partial_tP=V^2\partial_x^2P$, the telegraph equation~\cite{goldstein}; each exponential term is one such mode.
+a tridiagonal matrix. We truncate at $|n|\le40$ and diagonalise it, $\mathcal L=\sum_k\lambda_k\,|k\rangle\langle k|$. Then $C_\delta(u)=\langle e^{-i\delta(0)}e^{u\mathcal L}e^{i\delta}\rangle_{\rm vM}=\sum_kw_ke^{\lambda_ku}$, with the weights from the von Mises averages $\langle e^{im\delta}\rangle=I_m(\kappa)/I_0(\kappa)$. The zero mode gives the plateau $A^2$. The two integrals of Eq.~\eqref{eq:Dcoef} use $\langle\cos\delta_u\cos\delta_0\rangle=\tfrac12(C_\delta+C_{\rm sum})$ and $\langle\sin\delta_u\sin\delta_0\rangle=\tfrac12(C_\delta-C_{\rm sum})$, with $C_{\rm sum}=\langle\cos(\delta_u+\delta_0)\rangle$ on the same modes; each mode integrates to $-w_k/\lambda_k$, the zero mode left out.
 
-\paragraph{Drift-diffusion.} For $\tau$ much longer than $\rho_d$ and $\tau_V$ we integrate out $\delta$ and the clock state (Chapman--Enskog to first order: an expansion in the ratio of the fast times to $\tau$). With the course fixed, the density of the position obeys
-\begin{equation}
-\partial_tP+A\bar v\,\hat{\boldsymbol\varphi}\cdot\nabla P=D_\parallel\partial_\parallel^2P+D_\perp\partial_\perp^2P ,
-\end{equation}
-with $D_\parallel$, $D_\perp$ of Sec.~\ref{sec:reduction} and the clock diffusion in arc length
-\begin{equation}
-D_S=\frac{(v_f-v_s)^2\,(T_s^2\,\mathrm{Var}\,T_f+T_f^2\,\mathrm{Var}\,T_s)}{2(T_f+T_s)^3}.
-\end{equation}
-The two angular integrals use the same eigenmodes as $C_\delta$: each mode contributes $-1/\lambda_k$. When the course drifts, the drift term becomes the motion of an active Brownian particle of speed $A\bar v$ and persistence time $\rho_\varphi$, which gives Eq.~\eqref{eq:dd} and, for $\tau\gg\rho_\varphi$, $D_\mathrm{eff}=(A\bar v)^2\rho_\varphi/2+(D_\parallel+D_\perp)/2$ (\umDeffAlps~km$^2$/h in the Alps, \umDeffPlain~km$^2$/h in the plain).
+\paragraph{Clock diffusion for any durations.} Over one cycle (a glide and a slow phase) the arc length grows by $X=v_fT_f+v_sT_s$ in the time $Y=T_f+T_s$. Over many cycles $S(t)-\bar vt$ is a sum of independent terms $X-\bar vY=(v_f-\bar v)T_f+(v_s-\bar v)T_s$, one per cycle, and there are $t/\langle Y\rangle$ cycles. So $\mathrm{Var}\,S\approx t\,\mathrm{Var}(X-\bar vY)/\langle Y\rangle=2D_St$. With $v_f-\bar v=(v_f-v_s)T_s/(T_f+T_s)$ and $\bar v-v_s=(v_f-v_s)T_f/(T_f+T_s)$ this is Eq.~\eqref{eq:DS}.
 
-\paragraph{Turn-backs.} The turn points sit at fixed fractions of a finite flight. The process is not stationary, and there is no diffusive limit inside a flight: the reversals act on lags comparable to the flight itself. Only the simulation handles them. A theoretical closed course (triangles) would give a bounded motion, but the data hold open distances only.
+\paragraph{Green--Kubo along the course.} With clock and detours independent, $\langle V_tV_0\rangle=\bar v^2+\sigma_V^2e^{-t/\tau_V}$ and $\langle\cos\delta_t\cos\delta_0\rangle=A^2+\mathrm{Cov}_c(t)$, so
+\begin{equation}
+\mathrm{Cov}[V_\parallel(t),V_\parallel(0)]=A^2\sigma_V^2e^{-t/\tau_V}+\bar v^2\,\mathrm{Cov}_c(t)+\sigma_V^2e^{-t/\tau_V}\mathrm{Cov}_c(t).
+\end{equation}
+The first term integrates to $A^2\sigma_V^2\tau_V=A^2D_S$, the second to $\bar v\int\mathrm{Cov}_c\,du$ with $u=\bar vt$; the third is the dropped cross term, smaller than the first by the factor $\mathrm{Cov}_c(0)/A^2\le(1-A^2)/A^2$ and acting only over $\min(\tau_V,\rho_d)$.
+
+\paragraph{Reading the heading at the mean arc length.} Eq.~\eqref{eq:telegraph} reads the route memory at $u=\bar vt$. Exactly, $\MSD(\tau)=\langle M_R(\Delta S(\tau))\rangle$ over the law of the arc length $\Delta S$ flown in $\tau$~\cite{mountain}; the two agree when $\Delta S$ spreads little around $\bar v\tau$, which holds since $\alpha^*_{\rm clock}\ge0.95$. The simulation does not use this approximation.
 
 \paragraph{Averaging over pieces.} Every analytic curve uses each piece's own $\kappa(L_F)$ and $\ell_\varphi(L_F)$ and is pooled with the data estimator: one weight per piece, a piece entering lag $\tau$ when its duration exceeds $\tau/0.8$, slopes chained between lags. Weights proportional to the number of time pairs would push $\alpha^*$ above 1 at long lags.
+
+\paragraph{Closed courses.} A closed course (a triangle) would bring the pilot back to the start and give a bounded motion. The data hold open distances only, so this regime stays theoretical.
 
 \section{Turn-back detector}\label{app:detector}
 

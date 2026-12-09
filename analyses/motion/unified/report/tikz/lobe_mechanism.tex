@@ -1,0 +1,61 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[sc]{mathpazo}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\definecolor{cout}{HTML}{0072B2}
+\definecolor{cback}{HTML}{D55E00}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,x=0.95cm,y=0.95cm,
+  po/.style={cout,line width=0.9pt}, pb/.style={cback,line width=0.9pt},
+  hd/.style={->,line width=1.1pt},
+  brc/.style={decorate,decoration={brace,amplitude=3pt,raise=1pt},line width=0.5pt}]
+
+% ---------- (a) independent reversal ----------
+\begin{scope}
+  \node[font=\bfseries\small,anchor=south west] at (-0.3,2.6) {(a)};
+  \node[font=\small,anchor=south west] at (0.3,2.6) {independent reversal};
+  % way out
+  \draw[po] plot[smooth] coordinates {(0,0) (0.8,0.25) (1.6,-0.05) (2.4,-0.3) (3.1,-0.05) (3.6,0.15) (4.1,0.35) (4.6,0.2) (5.2,-0.1) (5.8,0.1) (6.3,0)};
+  \draw[->,cout] (1.1,0.2) -- (1.3,0.14);
+  % way back: a different line
+  \begin{scope}[shift={(6.3,0)},rotate=208]
+    \draw[pb] plot[smooth] coordinates {(0,0) (0.9,0.2) (1.8,-0.12) (2.3,-0.12) (2.8,0) (3.3,0.12) (4.2,0.25) (5.0,0)};
+    \coordinate (B) at (2.8,0);
+    \draw[hd,cback] (B) -- ++(15:1.1) coordinate (Bt);
+    \draw[brc] (2.8,0.45) -- (0,0.45);
+    \node at (1.4,0.95) {$x$};
+    \draw[->,cback] (0.95,0.2) -- (0.8,0.2);
+  \end{scope}
+  \fill (6.3,0) ++(-0.09,-0.09) rectangle ++(0.18,0.18);
+  \node[anchor=south west,inner sep=2pt] at (6.3,0.15) {turn point};
+  % heading before
+  \coordinate (A) at (3.6,0.15);
+  \draw[hd,cout] (A) -- ++(22:1.1) coordinate (At);
+  \node[cout,anchor=south,inner sep=1pt] at ($(At)+(-0.2,0.12)$) {$\theta_-$};
+  \node[cback,anchor=north,inner sep=1pt] at ([shift={(-0.25,-0.25)}]Bt) {$\theta_+$};
+  % distance x
+  \draw[brc] (6.3,1.35) -- (3.6,1.35);
+  \node at (4.95,1.85) {$x$};
+  \node[align=center,anchor=north] at (3.6,-2.55) {new random direction:\\ $\cos(\theta_+-\theta_-)>-1$};
+\end{scope}
+
+% ---------- (b) retracing ----------
+\begin{scope}[shift={(9.4,0)}]
+  \node[font=\bfseries\small,anchor=south west] at (-0.3,2.6) {(b)};
+  \node[font=\small,anchor=south west] at (0.3,2.6) {retracing};
+  \draw[po] plot[smooth] coordinates {(0,0) (0.8,0.25) (1.6,-0.05) (2.4,-0.3) (3.1,-0.05) (3.6,0.15) (4.1,0.35) (4.6,0.2) (5.2,-0.1) (5.8,0.1) (6.3,0)};
+  \draw[pb,densely dashed] plot[smooth] coordinates {(6.3,-0.07) (5.8,0.03) (5.2,-0.17) (4.6,0.13) (4.1,0.28) (3.6,0.08) (3.1,-0.12) (2.4,-0.37) (1.6,-0.12) (0.8,0.18) (0,-0.07)};
+  \fill (6.3,0) ++(-0.09,-0.09) rectangle ++(0.18,0.18);
+  \node[anchor=south west,inner sep=2pt] at (6.3,0.15) {turn point};
+  \coordinate (A) at (3.6,0.15);
+  \draw[hd,cout] (A) -- ++(22:1.1) coordinate (At);
+  \draw[hd,cback] (A) -- ++(202:1.1) coordinate (Bt);
+  \node[cout,anchor=south,inner sep=1pt] at ($(At)+(-0.2,0.12)$) {$\theta_-$};
+  \node[cback,anchor=north,inner sep=1pt] at ([shift={(-0.1,-0.05)}]Bt) {$\theta_+$};
+  \draw[brc] (6.3,1.35) -- (3.6,1.35);
+  \node at (4.95,1.85) {$x$};
+  \node[align=center,anchor=north] at (3.6,-2.55) {same line, reversed:\\ $\cos(\theta_+-\theta_-)=-1$};
+\end{scope}
+\end{tikzpicture}
+\end{document}

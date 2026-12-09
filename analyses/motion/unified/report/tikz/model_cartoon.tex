@@ -1,0 +1,56 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[sc]{mathpazo}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{glide}{HTML}{0072B2}
+\definecolor{slow}{HTML}{D55E00}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,x=0.88cm,y=0.88cm,
+  pg/.style={glide,line width=0.9pt}, ps/.style={slow,line width=0.9pt}]
+
+% ---------- (a) a stretch of route ----------
+\node[font=\bfseries\small,anchor=south west] at (-2.1,2.35) {(a)};
+\begin{scope}
+  % course
+  \draw[->,dashed,line width=0.7pt] (0,0) -- (9.0,0);
+  \node[anchor=east] at (0,0) {course $\phi$};
+  % glide before the slow phase
+  \draw[pg] plot[smooth] coordinates {(0,-0.15) (0.6,0.07) (1.0,0.30) (1.4,0.53) (1.9,0.52) (2.4,0.32) (2.9,0.2) (3.4,0.5)};
+  % heading and detour
+  \draw[dotted] (1.0,0.30) -- (2.7,0.30);
+  \draw[->,line width=1.1pt] (1.0,0.30) -- ++(30:1.3) coordinate (tip);
+  \node[anchor=south east,inner sep=1pt] at ([shift={(0.1,0.05)}]tip) {heading $\theta$};
+  \draw[->] ($(1.0,0.30)+(0:0.95)$) arc[start angle=0,end angle=30,radius=0.95];
+  \node at ($(1.0,0.30)+(15:1.28)$) {$\delta$};
+  % slow phase: loops (climb) and chord, centred on the chord
+  \draw[ps,domain=1.5708:{1.5708+3*6.2832},samples=140,variable=\t,smooth]
+     plot ({3.4+0.1*(\t-1.5708)-0.3*(sin(\t r)-1)},{0.5-0.3*cos(\t r)});
+  \draw[ps,dotted,line width=1.5pt] (3.4,0.5) -- (5.2832,0.5);
+  \node[slow,align=center] at (4.35,1.55) {slow phase: chord,\\ speed $v_s$};
+  % glide after
+  \draw[pg] plot[smooth] coordinates {(5.2832,0.5) (5.5,0.3) (5.9,0.45) (6.4,0.15) (6.9,-0.1) (7.5,-0.05) (8.2,0.2) (8.7,0.1) (9.0,0)};
+  \node[glide] at (6.9,0.95) {glide, speed $v_f$};
+  % turn point
+  \fill (9.0,0) ++(-0.09,-0.09) rectangle ++(0.18,0.18);
+  \draw[densely dotted,gray] (9.0,0) -- (10.3,0);
+  \draw[->,dashed,line width=0.7pt] (9.0,0) -- ++(200:4.4) coordinate (c2);
+  \node[anchor=north east,inner sep=1pt] at (c2) {new course $\phi+\psi$};
+  \draw[->] (10.05,0) arc[start angle=0,end angle=-160,radius=1.05];
+  \node at ([shift={(9.0,0)}]-80:1.5) {$\psi$};
+  \begin{scope}[shift={(9.0,0)},rotate=200]
+    \draw[pg] plot[smooth] coordinates {(0,0) (0.6,0.25) (1.3,-0.1) (2.1,-0.32) (2.9,0.05) (3.6,0.25) (4.3,0.05)};
+  \end{scope}
+  \node[align=center,anchor=south] at (9.0,0.5) {turn point:\\ reverses with\\ probability $p$};
+\end{scope}
+
+% ---------- (b) two-state diagram ----------
+\begin{scope}[shift={(12.4,0.2)}]
+  \node[font=\bfseries\small,anchor=south west] at (-1.3,2.15) {(b)};
+  \node[circle,draw=glide,fill=glide!10,line width=0.9pt,minimum size=1.55cm,align=center] (G) at (0,0) {glide\\ $v_f$};
+  \node[circle,draw=slow,fill=slow!10,line width=0.9pt,minimum size=1.55cm,align=center] (S) at (3.0,0) {slow\\ $v_s$};
+  \draw[->,line width=0.8pt] (G) to[bend left=40] node[above] {$k_f=1/T_f$} (S);
+  \draw[->,line width=0.8pt] (S) to[bend left=40] node[below] {$k_s=1/T_s$} (G);
+\end{scope}
+\end{tikzpicture}
+\end{document}
