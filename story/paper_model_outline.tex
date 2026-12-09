@@ -1,0 +1,425 @@
+\documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\input{outline_macros}
+\graphicspath{{../analyses/motion/unified/report/figures/}}
+\setcounter{secnumdepth}{2}
+\newcommand{\LL}{\textsc{ll}}   % lowland
+\newcommand{\LM}{\textsc{lm}}   % low mountains
+\newcommand{\HM}{\textsc{hm}}   % high mountains
+\newcommand{\MSD}{\mathrm{MSD}}
+\newcommand{\e}{\mathbf e}
+
+\begin{document}
+
+\title{One kinetic equation for soaring flight: telegraph, Fokker--Planck, and the turn-backs that escape them\\
+{\normalfont\small [working title; bullet-point paper, version 2, 2026-12-09; third paper, after motion and groups]}}
+\author{Authors}
+\affiliation{[affiliation]}
+
+\begin{abstract}
+\begin{itemize}
+  \item \textbf{Question.} One stochastic model, same equations on every terrain, parameters by terrain: does it reproduce how soaring flights spread?
+  \item \textbf{Model.} Active Brownian particle, two speeds (glide; search + climb), heading pulled to a course; course drifts, may reverse at the declared turn points.
+  \item \textbf{Theory.} Stochastic equations $\to$ kinetic equation $\to$ telegraph (clock 1D, route 2D) $\to$ Fokker--Planck drift--diffusion along a wandering course $\to$ isotropic diffusion. All coefficients closed.
+  \item \textbf{Rule.} $\alpha^*<\tfrac12$ needs $C<0$; reversals at random places never give $C<0$: turn-backs must be tied to the flight.
+  \item \textbf{Fit/predict.} Fit: direction memory on equal-length routes + phase durations. Predicted: $H$ right on every terrain. Course drift carries most of the route; turn-backs only in the mountains.
+  \item \textbf{Miss.} Lobe of long mountain routes ($-0.12$ data, $-0.01$ model) and $\alpha^*$ over hours (0.44 vs 0.64). \hyptext{Needs a way back that retraces the way out.}
+\end{itemize}
+\end{abstract}
+\maketitle
+\Legend
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\footnotesize
+\textbf{State of the numbers.} Theory: done. \rerun{} All numbers from Part A, old populations (open flights; [plain], [hill], [Alps], [Pyrenees]); paper populations \LL, \LM, \HM{} with open and closed flights (story/plan.md). Source: analyses/motion/unified/ (report/unified\_model.pdf, out/*.json). First passage, groups: \todo.}}
+
+% =====================================================================================
+\section{Introduction}
+\begin{itemize}
+  \item Motion paper: lowland straight, mountains back and forth; route makes the difference, clock sets the pace.
+  \item Here: the mechanism as equations; each fact derived or predicted; each ingredient justified by the fact it alone brings (ablation ladder).
+  \item Background: active Brownian particles~\cite{romanczuk}; persistent walks, telegraph equation~\cite{goldstein,kac}; soaring transport from glide/climb alternation~\cite{vilpellet}.
+  \item New: course with reversals at declared turn points; closed reduction chain; rule $\alpha^*<\tfrac12\Rightarrow C<0$; ladder against data.
+\end{itemize}
+
+% =====================================================================================
+\section{Model}\label{s:model}
+\Q{Simplest equations with clock, heading memory, turn-backs?}
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{model_cartoon}
+\caption{Model. (a) heading $\theta=\varphi+\delta$; glide at $v_f$; slow phase as chord at $v_s$; turn point: reversal $\psi$ with prob.\ $p$. (b) clock, rates $k_f=1/T_f$, $k_s=1/T_s$. \done}\label{f:cartoon}
+\end{figure}
+\begin{itemize}
+  \item Clock: $\sigma(t)\in\{f,s\}$, $f\to s$ at $k_f=1/T_f$, $s\to f$ at $k_s=1/T_s$;
+  \begin{equation}\label{eq:drdt}
+  \dot{\mathbf r}=v_\sigma\,\e(\theta),\quad \e=(\cos\theta,\sin\theta),\quad ds=v_\sigma dt .
+  \end{equation}
+  $f_m=T_f/(T_f+T_s)$, $\bar v=f_mv_f+(1-f_m)v_s$.
+  \item Heading $\theta=\varphi+\delta$, in arc length (bends with the ground, per metre):
+  \begin{align}
+  d\delta&=-\frac{\sin\delta}{\ell_d}ds+\sqrt{\frac{2}{\kappa\ell_d}}\,dW,\label{eq:delta}\\
+  d\varphi&=\sqrt{2/\ell_\varphi}\,dW_\varphi+\textstyle\sum_k\psi_kB_k\,\delta(s-s_k)\,ds .\label{eq:phi}
+  \end{align}
+  $B_k\sim$ Bernoulli($p$); $\psi_k$ measured law, random sign, $m_\psi=\langle\cos\psi\rangle=-0.91$.
+  \item Stationary $\delta$: von Mises($\kappa$), $A=\langle\cos\delta\rangle=I_1(\kappa)/I_0(\kappa)\approx1-1/2\kappa$.
+  \item Scaling with flight length: $\ell_\varphi=\ell_0+cL_F$, $\kappa=\kappa_0(L_F/40\,\mathrm{km})^b$.
+  \item Turn points: $K=0..3$ by declared type; $s_k/L_F$ from Dirichlet($a$) ($a=1$ uniform, $a\to\infty$ equal legs).
+  \item Parameters per terrain: route $(\kappa_0,b,\ell_d,\ell_0,c,p,a)$; clock $(v_f,v_s$, two duration laws$)$.
+  \item Closed courses: last leg back to start. \todo{} [\LM{} 43\%, \HM{} 69\% closed]
+\end{itemize}
+
+% =====================================================================================
+\section{Kinetic equation}\label{s:kinetic}
+\Q{Evolution equation of the density?}
+\begin{itemize}
+  \item Fixed $\sigma$: $(\mathbf r,\delta,\varphi)$ diffusion $\Rightarrow$ Fokker--Planck; switching $\Rightarrow$ master-equation gain/loss (App.~\ref{a:kin}).
+  \begin{multline}\label{eq:kinetic}
+  \partial_tP_\sigma+v_\sigma\e(\varphi+\delta)\cdot\nabla P_\sigma=v_\sigma\Big[\tfrac{1}{\ell_d}\partial_\delta(\sin\delta P_\sigma)\\
+  +\tfrac{1}{\kappa\ell_d}\partial_\delta^2P_\sigma+\tfrac{1}{\ell_\varphi}\partial_\varphi^2P_\sigma\Big]-k_\sigma P_\sigma+k_{\sigma'}P_{\sigma'}
+  \end{multline}
+  \item Check: $J_\delta=0\Rightarrow P\propto e^{\kappa\cos\delta}$. \done
+  \item Turn points: add $v_\sigma\partial_sP_\sigma$; jump at $s_k$, $\delta$ unchanged:
+  \begin{equation}\label{eq:jump}
+  P(s_k^+,\varphi)=(1-p)P(s_k^-,\varphi)+p\!\int\! g(\psi)P(s_k^-,\varphi-\psi)d\psi .
+  \end{equation}
+  Not stationary inside a flight.
+\end{itemize}
+
+% =====================================================================================
+\section{Closed forms}\label{s:closed}
+\Q{What follows without simulation?}
+\begin{itemize}
+  \item Direction memory, parts independent, $\langle\sin\Delta\varphi\rangle=0$ (App.~\ref{a:mem}):
+  \begin{equation}\label{eq:C}
+  C(u)=C_\delta(u)\,e^{-u/\ell_\varphi}\,\langle f^{N(u)}\rangle,\quad f=1-p+p\,m_\psi ;
+  \end{equation}
+  \begin{equation}\label{eq:Cdelta}
+  C_\delta\approx\exp\!\big[-(1-e^{-u/\ell_d})/\kappa\big]\to e^{-1/\kappa}\approx A^2\quad(\kappa\gg1);
+  \end{equation}
+  exact: eigenmodes of the angular operator (App.~\ref{a:modes}).
+  \item Turn factor by placement (App.~\ref{a:turn}):
+  \begin{align}
+  \text{random, rate }\lambda:&\ e^{-\lambda u(1-f)}>0,\label{eq:poisson}\\
+  \text{regular legs }\ell:&\ 1-(1-f)u/\ell\ \ (u<\ell),\label{eq:legs}\\
+  \text{1 turn point in }L:&\ 1-(1-f)u/L .\label{eq:oneTP}
+  \end{align}
+  \item Route MSD and exponent:
+  \begin{equation}\label{eq:MR}
+  M_R(s)=2\!\int_0^s\!(s-u)C(u)du,\quad \alpha^*_R=\frac{sM_R'}{2M_R}.
+  \end{equation}
+  \item \textbf{Rule:} $C\ge0\ \forall u\Rightarrow M_R$ convex $\Rightarrow\alpha^*_R\ge\tfrac12$ (App.~\ref{a:rule}). So $\alpha^*<\tfrac12$ needs $C<0$: turn points tied to the flight. \done
+  \item Exponential $C=e^{-u/\ell}$ (Ornstein--Fürth), $x=s/\ell$:
+  \begin{equation}\label{eq:OF}
+  M_R=2\ell^2(x-1+e^{-x}),\quad \alpha^*_R=\frac{x(1-e^{-x})}{2(x-1+e^{-x})}:\ 1\to\tfrac12 .
+  \end{equation}
+  \item No turns: $C\approx[(1-A^2)e^{-u/\ell_d}+A^2]e^{-u/\ell_\varphi}$ $\Rightarrow$ $M_R$ = two OF terms, lengths $(\ell_d^{-1}+\ell_\varphi^{-1})^{-1}$, $\ell_\varphi$; weights $1-A^2$, $A^2$.
+\end{itemize}
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{toy_theory}
+\caption{Closed forms, $f=-0.91$. (a) $C_{\rm turn}$: random places (\ref{eq:poisson}) $>0$; regular legs (\ref{eq:legs}), one turn point (\ref{eq:oneTP}) $<0$. (b) $\alpha^*_R$: OF $1\to\frac12$; random reversals $\ge\frac12$; regular legs below, period $2\ell$. \done}\label{f:toy}
+\end{figure}
+
+% =====================================================================================
+\section{Reductions}\label{s:reduce}
+\Q{When telegraph, Fokker--Planck, diffusion?}
+\begin{itemize}
+  \item Times: $\rho_d=\ell_d/\bar v$ (47--88~s), $\tau_V=(k_f+k_s)^{-1}$ (130--136~s), $\rho_\varphi=\ell_\varphi/\bar v$ (median 27~min [Alps] -- 384~min [plain]). \rerun
+  \item \textbf{Clock = random telegraph process} (App.~\ref{a:clock}):
+  \begin{align}\label{eq:clockPDE}
+  \partial_tp_f+v_f\partial_Sp_f&=-k_fp_f+k_sp_s,\nonumber\\
+  \partial_tp_s+v_s\partial_Sp_s&=k_fp_f-k_sp_s ,
+  \end{align}
+  \begin{multline}\label{eq:tel1}
+  \partial_t^2P+(v_f+v_s)\partial_t\partial_SP+v_fv_s\partial_S^2P\\
+  +\tau_V^{-1}(\partial_tP+\bar v\partial_SP)=0 .
+  \end{multline}
+  Symmetric case: $\partial_t^2P+2k\partial_tP=w^2\partial_x^2P$~\cite{goldstein}.
+  \item Clock, long lags:
+  \begin{gather}\label{eq:clockFP}
+  \partial_tP+\bar v\partial_SP=D_S\partial_S^2P,\\
+  D_S=\sigma_V^2\tau_V,\quad \sigma_V^2=f_m(1-f_m)(v_f-v_s)^2 ;\nonumber
+  \end{gather}
+  any durations:
+  \begin{equation}\label{eq:DS}
+  D_S=\frac{(v_f-v_s)^2(T_s^2\mathrm{Var}T_f+T_f^2\mathrm{Var}T_s)}{2(T_f+T_s)^3};
+  \end{equation}
+  exact $\mathrm{Var}S=2\sigma_V^2\tau_V^2(t/\tau_V-1+e^{-t/\tau_V})$.
+  \item \textbf{Route = 2D telegraph} ($\kappa\to0$, one speed; App.~\ref{a:tel2}):
+  \begin{equation}\label{eq:tel2}
+  \partial_t^2n+\rho^{-1}\partial_tn=\tfrac{v^2}{2}\nabla^2n,\quad \rho=\ell/v ;
+  \end{equation}
+  MSD exact $=2v^2\rho^2(\tau/\rho-1+e^{-\tau/\rho})$; $\tau\gg\rho$: $D=v\ell/2$.
+  \item \textbf{Fokker--Planck} ($\tau\gg\rho_d,\tau_V$; App.~\ref{a:fp}):
+  \begin{equation}\label{eq:FP}
+  \partial_tn+A\bar v\,\hat{\boldsymbol\varphi}\cdot\nabla n=D_\parallel\partial_\parallel^2n+D_\perp\partial_\perp^2n ,
+  \end{equation}
+  \begin{align}\label{eq:D}
+  D_\parallel&=A^2D_S+\bar v\!\int_0^\infty\!\!\mathrm{Cov}[\cos\delta_u,\cos\delta_0]du,\nonumber\\
+  D_\perp&=\bar v\!\int_0^\infty\!\!\langle\sin\delta_u\sin\delta_0\rangle du ;
+  \end{align}
+  $\kappa\gg1$: $D_\perp\approx\bar v\ell_d/\kappa$, detour part of $D_\parallel\approx\bar v\ell_d/4\kappa^2$. Clock spreads along, detours across.
+  \item Wandering course (drift = ABP of speed $A\bar v$):
+  \begin{multline}\label{eq:dd}
+  \MSD=2(A\bar v)^2\rho_\varphi^2\Big(\tfrac{\tau}{\rho_\varphi}-1+e^{-\tau/\rho_\varphi}\Big)\\
+  +2(D_\parallel+D_\perp)\tau\ \to\ 4D_{\rm eff}\tau ,
+  \end{multline}
+  $D_{\rm eff}=(A\bar v)^2\rho_\varphi/2+(D_\parallel+D_\perp)/2$: 96 [Alps], 83 [Pyr.], 428 [hill], 1906 [plain] km$^2$/h. \rerun
+  \item Turn-backs: lags $\sim$ flight, no reduction.
+  \item Test on fitted model, reference MC M3 (no turns), Table~\ref{t:win}: lowland telegraph $\approx$ M3 for hours, FP from 870/1230~s; mountains: isotropic only after $\sim$2.6~h, data already left. \done{} \rerun
+\end{itemize}
+\begin{figure*}[t]
+\includegraphics[width=0.49\linewidth]{reduction_chain}\hfill
+\includegraphics[width=0.49\linewidth]{levels}
+\caption{Left: reduction chain with validity lags. Right: $\alpha^*_{\rm flight}$, MC M3 (band), MC M4, data, telegraph (\ref{eq:tel1}--\ref{eq:tel2} on fitted $C_v$), FP (\ref{eq:dd}); averaged over real pieces. \done{} \rerun}\label{f:reduce}
+\end{figure*}
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Lags (s) where each level matches MC M3 within tol.\ $\max(0.01,$ half band$)$. \rerun}\label{t:win}
+\begin{tabular}{@{}lll@{}}\toprule
+ & telegraph & Fokker--Planck (isotropic)\\\midrule
+{[Alps]} & 110--2250, 7630--25810 & 9350--25810\\
+{[Pyr.]} & 210--2250, 11450--14030 & 11450--14030\\
+{[hill]} & 80--11450 & 1230--11450\\
+{[plain]} & 50--25810 & 870--25810\\\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================================
+\section{Turn-backs in the data}\label{s:tb}
+\Q{Where and how often do pilots reverse?}
+\begin{itemize}
+  \item Detector: fixes every 500~m; angle $>120^\circ$ between 3~km chords before/after (SM~\ref{sm:det}).
+  \item Rate /100~km [90\% band]: [Alps] 2.57 [2.52, 2.63]; [Pyr.] 3.33 [3.10, 3.60]; [hill] 1.61 [1.41, 1.85]; [plain] 0.46 [0.41, 0.51]. \done{} \rerun
+  \item Real turn points: within 3~km of a scored turn point 70\% [Alps] vs 29\% chance; 69/36 [Pyr.], 78/46 [hill], 80/38 [plain]. \done
+  \item Angle: $m_\psi=-0.91$ (true reversal). Position $u/L$: U-shaped, median 0.49 for $K=2,3$ [Alps]: random places $\Rightarrow$ Dirichlet legs. \done
+\end{itemize}
+\begin{figure*}[t]
+\includegraphics[width=0.56\linewidth]{tracks}\hfill
+\includegraphics[width=0.42\linewidth]{turnbacks}
+\caption{Left: typical flights ([Alps] by type, one [plain]): start $\circ$, end $\blacktriangle$, scored turn points $\blacksquare$, turn-backs $\times$. Right: (a) rate /100~km, data (band) and M4; (b) $u/L$ density. \done{} \rerun}\label{f:tb}
+\end{figure*}
+
+% =====================================================================================
+\section{Fit once, predict the rest}\label{s:ladder}
+\Q{Is each ingredient needed, for which fact?}
+\begin{itemize}
+  \item Fit route on $C(u)$ of equal-length routes (pooled long lags = selection); clock on durations (SM~\ref{sm:fit}). Table~\ref{t:par}.
+  \item Ladder: M0 line; M1 + clock; M2 + detours; M3 + course drift; M4 + turn-backs. Kinetic MC on real flights, data estimator.
+  \item Facts: F1 $\alpha^*$ 60--600~s; F2 $H$; F3 $\alpha^*\ge1$~h; F4 cohort $C$ + lobe depth; F5 rate; F6 $u/L$; F7 pooled $C$ (1/10/29/63~km).
+  \item Misfit of $C$ (SSE) M2$\to$M3$\to$M4: [Alps] 3.08$\to$0.169$\to$0.156; [Pyr.] 1.08$\to$0.137$\to$0.127; [hill] 0.556$\to$0.194$\to$0.194; [plain] 0.256$\to$0.085$\to$0.085. Course drift $-65$ to $-95\%$; turns $-7$/$-8\%$ mountains, 0 lowland. \done{} \rerun
+  \item Data choose $p=0$ lowland, $p=0.86$/0.99 mountains.
+  \item M4: $H$ 0.82/0.81 [Alps], 0.83/0.83 [Pyr.], 0.91/0.92 [hill], 0.95/0.95 [plain] (model/data). F1 dev $\le0.02$ (tol 0.01: fails narrowly). F3: [plain] 0.97/0.96, [hill] 0.92/0.91, [Pyr.] 0.68/0.72, [Alps] 0.64/0.44. F5 only [Alps] 2.19/2.57. \done{} \rerun
+\end{itemize}
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Fitted parameters, M4. $\kappa_0$ at $L_F=40$~km. \rerun}\label{t:par}
+\begin{tabular}{@{}lcccc@{}}\toprule
+ & [Alps] & [Pyr.] & [hill] & [plain]\\\midrule
+$\kappa_0$ & 2.8 & 2.4 & 2.7 & 3.5\\
+$b$ & 0.27 & 0.16 & 0.41 & 0.39\\
+$\ell_d$ (m) & 361 & 514 & 453 & 368\\
+$\ell_0$ (km) & 15.0 & 6.4 & 0.1 & 0.1\\
+$c$ & 0.44 & 0.36 & 1.2 & 2.9\\
+$p$ & 0.86 & 0.99 & 0 & 0\\
+$a$ & 1.0 & 0.29 & -- & --\\
+rms $C$ & 0.024 & 0.024 & 0.030 & 0.018\\\midrule
+$v_f,v_s$ (m/s) & 10.1, 2.1 & 10.3, 2.1 & 10.7, 3.3 & 12.4, 4.3\\
+$T_f,T_s$ (s) & 306, 233 & 254, 267 & 246, 288 & 238, 314\\
+$f_m$, $\bar v$ & 0.57, 6.6 & 0.49, 6.1 & 0.46, 6.7 & 0.43, 7.8\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure*}[t]
+\includegraphics[width=0.49\linewidth]{ladder}\hfill
+\includegraphics[width=0.49\linewidth]{alpha}
+\caption{Left: fact $\times$ model, green within tolerance. Right: $\alpha^*_{\rm flight}$, data (band) and M1--M4. \done{} \rerun}\label{f:ladder}
+\end{figure*}
+\Take{Course drift carries the route on every terrain; turn-backs are a mountain ingredient; $H$ right everywhere.}
+
+% =====================================================================================
+\section{What independent turn-backs cannot do}\label{s:miss}
+\Q{Which facts fail, what do they ask for?}
+\begin{itemize}
+  \item Lobe (min $C$, 80--320~km classes): [Alps] $-0.12$ data, $-0.01$ M4, $+0.01$ M3; [Pyr.] 0.08/0.02. $\alpha^*$ 25810~s [Alps] 0.44/0.64. \done{} \rerun
+  \item Cause (Eq.~\ref{eq:C}): independent reversal $\times$ drift memory $e^{-u/\ell_\varphi}$, already small at the lobe lag.
+  \item $p(L_F)$ rising: $-7\%$ SSE, lobe $\approx0$, $\alpha^*$ 0.63 (SM~\ref{sm:pLF}). \done
+  \item \hyptext{Retracing course:} heading at $x$ after the turn $=$ heading at $x$ before $+\pi$. Pair straddling the turn: $\cos\Delta\theta=-C_0(|u-2x_1|)$; averaged (App.~\ref{a:mirror}):
+  \begin{equation}\label{eq:mirror}
+  C_{\rm cross}^{\rm retrace}(u)=-\frac1u\!\int_0^u\!C_0(y)\,dy\quad\text{vs}\quad C_{\rm cross}^{\rm indep}=f\,C_0(u).
+  \end{equation}
+  $C_0=e^{-y/\ell}$, $u=3\ell$: $-0.32$ vs $-0.05$. Data: independent reversals reproduce $C$ to $\sim$35~km, not the lobe (turns\_plan.md). \hyp{} \todo{} [add to MC, refit]
+  \item Rate too low off [Alps] (1.95/3.33 [Pyr.], 0.17/1.61 [hill], 0.02/0.46 [plain]): turn-backs near take-off missing. \open
+  \item Route--own-clock link (up to 2.3\% [mountains]): not producible by an independent model. \done
+\end{itemize}
+\begin{figure*}[t]
+\includegraphics[width=0.58\linewidth]{cohort_C}\hfill
+\includegraphics[width=0.40\linewidth]{lobe_mechanism}
+\caption{Left: cohort $C(u)$, data (dots), M3, M4; [Alps] long classes reach $-0.12$, model $\approx0$. Right: independent reversal vs retracing ($\cos\Delta\theta=-1$ at every $x$). \done{} \hyptext{mirror curve to add}}\label{f:miss}
+\end{figure*}
+\Take{Independent turn-backs cannot make the deep lobe. \hyptext{Retracing can, Eq.~(\ref{eq:mirror}).}}
+
+% =====================================================================================
+\section{First passage}\label{s:fpt}
+\Q{Time to get $r$ from the start, before landing?}
+\begin{itemize}
+  \item Landing competes (slow pilots land): cumulative incidence $F_r(t)$ of ``reach $r$ before landing''; median; no Kaplan--Meier, no mean. \todo
+  \item Guides: progress with drift, $r\bar V/D\gg1$: inverse Gaussian, mean $r/\bar V$, $\bar V=A\bar v$; radial with random legs: $T\sim r^2/4D_{\rm eff}$.
+  \item Model: MC + landing time from flight-duration law (test: duration vs mean speed). \todo
+  \item \hyptext{Lowland inverse Gaussian; mountains slower, set by turn-backs.} \hyp
+\end{itemize}
+
+\section{Groups as shifted parameters}\label{s:groups}
+\Q{Does a group only shift the parameters?}
+\begin{itemize}
+  \item Refit on group cache ([hill] $C(10\,\mathrm{km})$ pooled 0.47; S/A/G 0.56/0.66/0.72). \todo
+  \item Shape of G$-$A vs lag, where its band excludes 0. \todo
+  \item \hyptext{Group = longer course memory, fewer turn-backs.} \hyp
+\end{itemize}
+
+\section{Discussion}
+\begin{itemize}
+  \item Terrain in the numbers: lowland long course memory, $p=0$; mountains reversal at nearly every turn point.
+  \item Reduction chain = which equation at which lag; mountain flights never reach the diffusive limit; turn-backs set the long lags.
+  \item $\alpha^*<\tfrac12\Rightarrow C<0$: memory loss cannot make sub-diffusion; coming back can.
+  \item Limits: open courses only; route $\perp$ clock; clock laws not one family (untested); take-off turn-backs.
+\end{itemize}
+
+% =====================================================================================
+\appendix
+\section{Kinetic equation from the stochastic equations}\label{a:kin}
+\begin{itemize}
+  \item Fixed $\sigma$, state $X=(\mathbf r,\delta,\varphi)$, $dX=\mathbf b\,dt+\sqrt{2\mathsf D}\,dW_t$:
+  $\mathbf b=(v_\sigma\e(\varphi+\delta),\,-v_\sigma\sin\delta/\ell_d,\,0)$, $\mathsf D=\mathrm{diag}(0,0,v_\sigma/\kappa\ell_d,v_\sigma/\ell_\varphi)$ (arc-length noise $dW_s\overset{d}{=}\sqrt{v_\sigma}\,dW_t$).
+  \item $\partial_tP=-\nabla_X\!\cdot(\mathbf bP)+\sum_iD_{ii}\partial_i^2P$; $\mathsf D$ constant: Itô = Stratonovich.
+  \item Switching in $dt$: loss $k_\sigma P_\sigma dt$, gain $k_{\sigma'}P_{\sigma'}dt$ $\Rightarrow$ Eq.~(\ref{eq:kinetic}); $\nabla\cdot(\e P)=\e\cdot\nabla P$.
+  \item Stationary angle: $J_\delta=-\ell_d^{-1}(\sin\delta P+\kappa^{-1}\partial_\delta P)=0\Rightarrow\partial_\delta\ln P=-\kappa\sin\delta$.
+  \item Turn points: extend state with $s$ ($\dot s=v_\sigma$); jump map (\ref{eq:jump}) at $s=s_k$.
+\end{itemize}
+
+\section{Detour memory: eigenmodes}\label{a:modes}
+\begin{itemize}
+  \item Generator $\mathcal L=\ell_d^{-1}(\kappa^{-1}\partial_\delta^2-\sin\delta\,\partial_\delta)$;
+  $\ell_d\mathcal Le^{in\delta}=-\frac{n^2}{\kappa}e^{in\delta}-\frac n2(e^{i(n+1)\delta}-e^{i(n-1)\delta})$: tridiagonal, $|n|\le40$.
+  \item $C_\delta(u)=\sum_kw_ke^{\lambda_ku}$, weights from $\langle e^{im\delta}\rangle_{\rm vM}=I_m(\kappa)/I_0(\kappa)$; zero mode $=A^2$.
+  \item $\kappa\gg1$: OU, $\mathrm{Var}\,\delta=1/\kappa$, $\langle\delta_u\delta_0\rangle=\kappa^{-1}e^{-u/\ell_d}$ $\Rightarrow$ (\ref{eq:Cdelta}); $A=1-\frac{1}{2\kappa}+O(\kappa^{-2})$, $A^2\approx e^{-1/\kappa}$.
+\end{itemize}
+
+\section{Direction memory and turn factor}\label{a:mem}\label{a:turn}
+\begin{itemize}
+  \item $\cos(\Delta\varphi+\Delta\delta)$, independence, $\langle\sin\Delta\varphi\rangle=0$ (symmetric) $\Rightarrow C=\langle\cos\Delta\varphi\rangle C_\delta$.
+  \item Drift: $\Delta\varphi\sim\mathcal N(0,2u/\ell_\varphi)\Rightarrow e^{-u/\ell_\varphi}$.
+  \item Each crossed turn point: $\langle\cos(B\psi)\rangle=1-p+p\,m_\psi=f$ $\Rightarrow\langle f^N\rangle=\sum_nP_n(u)f^n$.
+  \item Poisson: $P_n=(\lambda u)^ne^{-\lambda u}/n!\Rightarrow e^{-\lambda u(1-f)}$: positive for any $f\in[-1,1]$.
+  \item Regular legs $\ell$, window start uniform: $u=(m+r)\ell\Rightarrow P_{m+1}=r$, $P_m=1-r$; $C_{\rm turn}=(1-r)f^m+rf^{m+1}$; $m=0$: $1-(1-f)u/\ell$.
+  \item One turn point uniform in $[0,L]$: $P(\text{in window})=u/L\Rightarrow1-(1-f)u/L$; $<0$ for $u>L/(1-f)\approx0.52L$.
+  \item Dirichlet($a$), $K$ points, window inside a piece $[f_0,f_1]$ of the flight: tables of $P(N=n)$ over window length $\times$ start, interpolated (route\_model.table3).
+\end{itemize}
+
+\section{Rule $\alpha^*<\frac12\Rightarrow C<0$}\label{a:rule}
+\begin{itemize}
+  \item $M_R'(s)=2\int_0^sC$, $M_R''=2C(s)$.
+  \item $C\ge0\Rightarrow M_R''\ge0$; convex, $M_R(0)=0\Rightarrow M_R(s)\le sM_R'(s)\Rightarrow\alpha^*_R=\frac{sM_R'}{2M_R}\ge\frac12$.
+  \item Contrapositive: $\alpha^*_R<\tfrac12$ at some $s$ $\Rightarrow C<0$ somewhere in $(0,s)$.
+  \item OF: $M_R=2\ell^2(x-1+e^{-x})$, $M_R'=2\ell(1-e^{-x})$ $\Rightarrow$ (\ref{eq:OF}).
+\end{itemize}
+
+\section{Clock: telegraph and drift--diffusion}\label{a:clock}
+\begin{itemize}
+  \item $L_\sigma=\partial_t+v_\sigma\partial_S$: $(L_f+k_f)p_f=k_sp_s$, $(L_s+k_s)p_s=k_fp_f$.
+  \item $(L_s+k_s)(L_f+k_f)p_f=k_fk_sp_f\Rightarrow[L_sL_f+k_fL_s+k_sL_f]p_f=0$; same for $p_s$ ($L$'s commute) $\Rightarrow$ for $P$.
+  \item $L_sL_f=\partial_t^2+(v_f+v_s)\partial_t\partial_S+v_fv_s\partial_S^2$; $k_fL_s+k_sL_f=\tau_V^{-1}(\partial_t+\bar v\partial_S)$ since $\frac{k_fv_s+k_sv_f}{k_f+k_s}=\bar v$ $\Rightarrow$ (\ref{eq:tel1}).
+  \item Long lags: $\partial_t\approx-\bar v\partial_S$ in 2nd order: $(\bar v-v_f)(\bar v-v_s)\partial_S^2P+\tau_V^{-1}(\partial_t+\bar v\partial_S)P=0$ $\Rightarrow D_S=\tau_V(v_f-\bar v)(\bar v-v_s)=\sigma_V^2\tau_V$.
+  \item Exact: $\mathrm{Cov}[V_t,V_0]=\sigma_V^2e^{-t/\tau_V}$ $\Rightarrow\mathrm{Var}S$ as in Sec.~\ref{s:reduce}.
+  \item Renewal: cycle advance $X=v_fT_f+v_sT_s$, time $Y=T_f+T_s$; $\mathrm{Var}S\approx t\,\mathrm{Var}(X-\bar vY)/\langle Y\rangle$; $X-\bar vY=(v_f-\bar v)T_f+(v_s-\bar v)T_s$, $v_f-\bar v=(v_f-v_s)\frac{\langle T_s\rangle}{\langle Y\rangle}$, $\bar v-v_s=(v_f-v_s)\frac{\langle T_f\rangle}{\langle Y\rangle}$ $\Rightarrow D_S$ general.
+\end{itemize}
+
+\section{Route: 2D telegraph}\label{a:tel2}
+\begin{itemize}
+  \item One speed, $\kappa\to0$, noise $\ell^{-1}\partial_\theta^2$ per metre. $n=\int P$, $\mathbf J=v\int\e P$, $\mathsf Q=\int(\e\e-\frac12\mathsf I)P$.
+  \item $\partial_tn+\nabla\cdot\mathbf J=0$; $\partial_t\mathbf J+\frac{v^2}{2}\nabla n+v^2\nabla\cdot\mathsf Q=-\mathbf J/\rho$ ($\int\e\,\partial_\theta^2P=-\int\e P$).
+  \item Harmonic $m$ decays at $m^2/\rho$: $\mathsf Q$ (m=2) 4$\times$ faster; $\mathsf Q=0$ $\Rightarrow$ (\ref{eq:tel2}).
+  \item MSD exact: $\frac{d}{dt}\!\int r^2n=2\!\int\mathbf r\cdot\mathbf J$, $\frac{d}{dt}\!\int\mathbf r\cdot\mathbf J=v^2-\frac1\rho\!\int\mathbf r\cdot\mathbf J$ ($\mathrm{tr}\,\mathsf Q=0$) $\Rightarrow M''+M'/\rho=2v^2$.
+\end{itemize}
+
+\section{Fokker--Planck coefficients}\label{a:fp}
+\begin{itemize}
+  \item Mean velocity $\langle V\e(\varphi+\delta)\rangle=\bar vA\hat{\boldsymbol\varphi}$.
+  \item CLT for $\tau\gg\rho_d,\tau_V$: Gaussian, mean $A\bar v\tau\hat{\boldsymbol\varphi}$, cov.\ $2\mathsf D\tau$, $D_{ij}=\int_0^\infty\mathrm{Cov}[V_i(t),V_j(0)]dt$ (Green--Kubo) $\Rightarrow$ (\ref{eq:FP}).
+  \item $\mathrm{Cov}[V_\parallel]=A^2\sigma_V^2e^{-t/\tau_V}+\bar v^2\mathrm{Cov}_c(t)+\sigma_V^2e^{-t/\tau_V}\mathrm{Cov}_c(t)$; last dropped (ratio $\le(1-A^2)/A^2$, range $\min(\tau_V,\rho_d)$); $dt=du/\bar v$ $\Rightarrow$ (\ref{eq:D}).
+  \item Integrals: $\langle\cos\cos\rangle=\frac12(C_\delta+C_{\rm sum})$, $\langle\sin\sin\rangle=\frac12(C_\delta-C_{\rm sum})$, $C_{\rm sum}=\langle\cos(\delta_u+\delta_0)\rangle$; mode $\to-w_k/\lambda_k$.
+  \item $\kappa\gg1$: $\langle\delta_u\delta_0\rangle=\kappa^{-1}e^{-u/\ell_d}\Rightarrow D_\perp=\bar v\ell_d/\kappa$; $\mathrm{Cov}[\delta_u^2,\delta_0^2]/4=\frac{1}{2\kappa^2}e^{-2u/\ell_d}\Rightarrow\bar v\ell_d/4\kappa^2$.
+  \item Wandering course: $\langle\hat{\boldsymbol\varphi}_t\cdot\hat{\boldsymbol\varphi}_0\rangle=e^{-t/\rho_\varphi}$ $\Rightarrow$ drift = ABP $\Rightarrow$ (\ref{eq:dd}); 2D: $\MSD=4D\tau$.
+  \item Mean-field $u=\bar vt$; exact $\MSD=\langle M_R(\Delta S(\tau))\rangle$; agree since $\alpha^*_{\rm clock}\ge0.95$. MC does not use it.
+\end{itemize}
+
+\section{Retracing course}\label{a:mirror}
+\begin{itemize}
+  \item Turn at $t$, perfect retrace: $\theta(t+x)=\theta(t-x)+\pi$.
+  \item Pair $s=t-x_1$, $s+u=t+x_2$, $x_1+x_2=u$: $\cos[\theta(t+x_2)-\theta(t-x_1)]=-\cos[\theta(t-x_2)-\theta(t-x_1)]=-C_0(|x_2-x_1|)$.
+  \item $x_1$ uniform in $[0,u]$: $y=|u-2x_1|$ uniform in $[0,u]$ $\Rightarrow$ (\ref{eq:mirror}).
+  \item $C_0=e^{-y/\ell}$: $-\frac{\ell}{u}(1-e^{-u/\ell})$ vs $f e^{-u/\ell}$; $u=3\ell$: $-0.32$ vs $-0.045$. \hyp
+\end{itemize}
+
+% =====================================================================================
+\section*{Supplementary Material}
+\renewcommand{\thesubsection}{S\arabic{subsection}}
+\subsection{Data and populations}
+\begin{itemize}
+  \item Part A: open distances (free, 1, 2, 3 pts), [plain]/[hill] = 90\% of route $<300$~m / 300--800~m; [Alps]/[Pyr.] masks. Flights in detector: 30\,154 / 2\,734 / 2\,168 / 9\,230. \rerun{} $\to$ \LL, \LM, \HM, open + closed.
+  \item Pieces: gap-free, 90\% mask; cohort classes on piece length; $L_F$ from piece\_fractions.
+\end{itemize}
+
+\subsection{Turn-back detector}\label{sm:det}
+\begin{itemize}
+  \item $d_0=500$~m (removes climb circles 100--200~m); $W=3$~km ($>$ detours, $<$ legs); $120^\circ$; local maxima merged within $W$.
+  \item Sensitivity [Alps]/[plain] per 100~km: $W$=1.5~km 5.43/1.51 (90$^\circ$), 3.99/1.05 (120$^\circ$), 2.97/0.72 (150$^\circ$); 3~km 3.53/0.64, 2.57/0.46, 1.94/0.32; 6~km 2.30/0.24, 1.76/0.17, 1.32/0.13. Ratio 3.6--10.4. \done
+  \item Coarse routes (10~s grid, type, $L$) cached for first passage: SSD\_DATA/xc-lab/motion/unified/turnbacks\_clean\_d0-500\_W3000\_thr120\_grid10s. \done
+\end{itemize}
+
+\subsection{Route fit}\label{sm:fit}
+\begin{itemize}
+  \item Classes 5--10 \dots\ 160--320~km, $\ge100$ flights; weighted LS, one weight per flight and lag; each piece: own $L_F$, $K$, $[f_0,f_1]$.
+  \item Bounds: $\kappa$ [0.3, 200], $\ell_d$ [10, 5000]~m, $c$ [0.05, 1000], $\ell_0$ [0.1, 500]~km, $b$ [$-1$, 2], $p$ [0, 1], $a$ [0.1, 100]. $\ell_0$ at bound [hill], [plain].
+  \item $b=0$ variant SSE: 0.257/0.159/0.600/0.583 vs 0.156/0.127/0.194/0.085: $b$ needed. \done
+  \item Profile of $a$ [Alps]: minimum $a\approx1$, model lobe $\approx0$ for all $a\in[0.3,50]$. \done
+  \item Bootstrap: 200 flight draws on M4. \done
+\end{itemize}
+
+\subsection{Clock fit}
+\begin{itemize}
+  \item Laws ($x_0=15$~s): [plain] gamma/gamma (shape 1.17/1.13); [hill] exp/gamma (1.11); [Pyr.] Lomax $\mu=42.7$/gamma (1.28); [Alps] Lomax $\mu=11.8$/exp. All light-tailed. One common family: \todo.
+  \item Speeds from 1~s fixes, 200 boot. $D_S$ [Alps] 2019~m$^2$/s.
+\end{itemize}
+
+\subsection{Kinetic Monte Carlo}
+\begin{itemize}
+  \item Whole flights (real $L_F$, $K$), heading on 10~m grid, clock path, cut into real pieces; same chain estimator as data (one weight per piece, piece enters lag $\tau$ if $T\ge\tau/0.8$).
+  \item Unit test: MC route+clock vs $\langle M_R(\Delta S)\rangle$. \done
+\end{itemize}
+
+\subsection{Facts and tolerances}
+\begin{itemize}
+  \item F1, F3: every lag within $\max(0.01,$ half band$)$; F2 same on $H$; F4 rms $\le0.05$ and lobe value within 0.05; F5 20\%; F6 0.05 ($K$=2,3); F7 0.05.
+  \item Passes M4: [Alps] F2, F5, F6; [Pyr.] F2, F3; [hill] F2; [plain] F2, F3, F4, F7. M3 [Pyr.] also F4, F7. \done{} \rerun
+\end{itemize}
+
+\subsection{Turn-back probability rising with $L_F$}\label{sm:pLF}
+\begin{itemize}
+  \item Power $p=\min[1,p_0(L_F/80\,\mathrm{km})^g]$: [Alps] $p_0=1.0$ (bound), $g=0.36$, $\Delta$SSE $-7\%$; lobe 0.00/0.00. Step $p_{\rm hi}\mathbf 1[L_F\ge L^*]$: $p_{\rm hi}=0$ for $L^*\ge80$~km; best $L^*=40$, worse than one $p$.
+  \item MC M5: $\alpha^*$(25810~s) 0.63 vs M4 0.64, data 0.44; rate 2.31. Rejected. \done
+\end{itemize}
+
+\subsection{Open checks}
+\begin{itemize}
+  \item Clock with empirical (Kaplan--Meier) durations: $\Delta\alpha^*<$ tol? \todo
+  \item Parameter bands $\to$ predictions; detector $W$, threshold; fit window; seeds. \todo
+  \item Turn-backs near take-off ($u/L<0.2$): a launch phase? \open
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{romanczuk} P.~Romanczuk et al., Eur.\ Phys.\ J.\ Spec.\ Top.\ \textbf{202}, 1 (2012).
+\bibitem{goldstein} S.~Goldstein, Q.\ J.\ Mech.\ Appl.\ Math.\ \textbf{4}, 129 (1951).
+\bibitem{kac} M.~Kac, Rocky Mountain J.\ Math.\ \textbf{4}, 497 (1974).
+\bibitem{vilpellet} J.~Vilpellet, A.~Darmon, M.~Benzaquen, arXiv:2601.01293 (2026).
+\end{thebibliography}
+
+\end{document}
