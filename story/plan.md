@@ -415,3 +415,4 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   needed (e.g. how to treat the opening: homing as an ingredient, or the open class only, or rho as a
   parameter); pick the best route by the model rules above (minimal kinetic model, few measured parameters,
   ablation ladder, MC next to analytic), decided after motion v4 closes.
+- Same standard for all three papers (Matteo, 2026-12-09 night): the judges panel, the closing of disagreements, the figure pass, the writing rules and the physics framing apply to groups and model exactly as to motion.
