@@ -51,6 +51,8 @@ def memory(R, flights):
     with np.errstate(divide="ignore", invalid="ignore"):
         C = R[:, :n] / R[:, n:]
     K = autocorr.kept(flights)
+    if K == 0:  # a population that never keeps MIN_FLIGHTS flights (a rare subset)
+        return {"u_m": [], "flights": [], "empty": True}, C[:, :0]
     return {**tail(C, K, twoway.quote), "flights": flights[:K].tolist()}, C[:, :K]
 
 
@@ -84,12 +86,17 @@ def main():
         M, flights = stream(fl, load.only(meta, cell, i), len(pilot))
         res["population"][k], curve[k] = memory(autocorr.weighted(counts, M), flights)
         r = res["population"][k]
+        if r.get("empty"):
+            print(k, "no lag keeps", load.MIN_FLIGHTS, "flights")
+            continue
         t, c = r["tail"], r["C"]["value"]
         u = np.array(r["u_m"])
         print(k, "last lag km", u[-1] / 1e3, "tail", t["first_lag_m"], t["last_lag_m"], "ell", t["exp"]["ell_m"]["value"],
               "C(1 km), C(10 km)", [round(c[int(np.argmin(abs(u - m)))], 3) for m in AT_M.values()])
     for a, b in (("G", "A"), ("A", "S")):  # the difference of C with its own band (the same draws for the three populations)
         K = min(curve[a].shape[1], curve[b].shape[1])
+        if K == 0:
+            continue
         res["gap"][f"{a}-{b}"] = {"u_m": U_M[:K].tolist(), "gap": twoway.quote(curve[a][:, :K] - curve[b][:, :K])}
     load.write("memory.json", res)
 
