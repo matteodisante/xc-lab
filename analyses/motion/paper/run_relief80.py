@@ -18,7 +18,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from analyses.motion.decomposition import selection
 
 LAB = Path(__file__).resolve().parents[3]
 MOTION = LAB / "analyses" / "motion"
@@ -36,7 +35,7 @@ STAGES = {  # stage: (module, json written, subsets, extra args)
 
 def out_json(stage, subset):
     module, base, name, _ = STAGES[stage]
-    return selection.out_dir(base, subset) / name
+    return Path(base) / "relief80" / subset.replace("/", "_") / name  # as selection.out_dir in relief80 mode (the driver itself runs in the default mode)
 
 
 def command(module, subset, gb, extra=()):
@@ -67,7 +66,7 @@ def main():
         todo = []
         for s in (args.only.split(",") if args.only else TERRAINS):
             for part in ("semi", "sim"):
-                f = selection.out_dir(MOTION / "model" / "out", s) / "asymptotic.json"
+                f = MOTION / "model" / "out" / "relief80" / s.replace("/", "_") / "asymptotic.json"
                 done = f.exists() and part in json.loads(f.read_text())
                 if not done:
                     todo.append(command("analyses.motion.model.asymptotic", s, args.gb, ("--part", part)))

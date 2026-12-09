@@ -66,6 +66,18 @@ round where they disagree:
 - a skeptical reader who marks every place where they would ask "why did you do it this way?" or "are you
   sure?": each mark is fixed by giving the reason or the evidence at that point (body or Methods).
 
+Closing every disagreement (Matteo, 2026-12-09: agents close them, not Matteo). After round 2, each
+point still open is sorted:
+- a question of fact (a number, a test, a check that could be run): a Sonnet agent runs the deciding
+  test, with the claim and the counter-claim written as the two outcomes in its brief; the result
+  closes the point.
+- a question of judgement (is it a fair reading, is it supported, is it in the right place): a fresh
+  strong arbiter (Opus), who has not seen the debate before, reads both positions with their evidence
+  and rules, giving the reason; it may ask for one deciding test as above.
+- one arbitration per point; if the arbiter's ruling leaves a point open, the claim is weakened to what
+  both sides accept and marked as a hypothesis in the text.
+Only choices of taste or of scope (what the paper should be about) go to Matteo, one line each.
+
 Standard for both outlines: the reader gives time, so the messages are few and clear, how each was obtained is
 clear, and every analysis choice carries its reason where it is used.
 
@@ -267,3 +279,51 @@ Redraw after outline v3 fixes which message each figure carries: figures follow 
 Atlas convention: lowland #9fd38a green, low mountains #c08a3e ochre, high mountains #5e3b1f brown
 (L* 79/61/28). Grey only for references, mixed flights and backgrounds. Region colours (still greys)
 and COAST (#c2a35a, near the ochre) to settle in the figure pass. All figures redrawn then.
+- Departure cut applies to the whole motion paper (one definition of a flight): in v3, measure how
+  much alpha*, the route/clock split and the durations move when flights start at departure; within
+  the bands -> a Methods check; outside -> rerun the core with the cut.
+
+## Correction (2026-12-09, relief80_turns.json lobe_min per course)
+- "Lobe only in HM" holds only for pooled courses. Per course: closed flights have the lobe in every
+  terrain (LL closed -0.20 to -0.33, LM closed -0.26 to -0.30); open flights only in HM, weak and
+  growing with length (-0.02 at 20-40 km to -0.16 at 160-320 km); LL and LM open have none.
+  So the lobe is mainly the closed course coming home; HM open flights add a smaller return.
+  The model report line "it needs flights that come back along their way out" is half of this.
+- Cleaning stays as is (cuts only the ground time). The phase before departure is described in the
+  motion paper and the thesis as part of a typical flight, and counted apart in the analyses.
+
+## The "come back" per terrain (Matteo, 2026-12-09): to show in the motion paper, then use in the model
+Question: when a route comes back, is it closing a course or retracing the outward line, and does
+this differ by terrain and region (HM Alps, HM Pyrenees, LM, LL)?
+- Observable: retrace index of each turn-back = share of the route after it lying within d (1 km) of
+  the route before it, over the next L km; per terrain x region x course, two-way bands; null = the
+  same routes with the return leg rotated.
+- Then: if retracing is specific to HM, the model gets it as an ingredient (run-and-reverse along
+  one line) and the model paper says so; if it is the course everywhere, the model takes closed
+  courses as geometry.
+- Why retrace (hypotheses, each with its test):
+  1. Known thermals: the way back reuses climbs found on the way out -> share of return climbs
+     within 500 m of an outward climb, against the null.
+  2. Valley confinement: the relief leaves one corridor -> retrace index against the number of
+     alternative corridors (crest network density, valley width) along the route.
+  3. Safety: known landing fields and terrain on the way out -> retrace higher when the return is
+     low above ground; and for pilots far from their home sites (less known terrain).
+  4. Valley winds: symmetric up/down-valley flows favour the same line -> retrace against wind
+     direction relative to the valley axis.
+  Pyrenees: one chain, so retracing may be forced by geometry, not chosen; compare at equal length.
+Run in the v3 chat (RAM: not while the core run uses its memguard budget).
+
+## Core rerun returned (2026-12-09, analyses/motion/paper/out/relief80_summary.json)
+- alpha* of the flight at 9350 s: LL 0.959, LM 0.646, HM 0.327 (all courses). Open only: LL 0.963,
+  LM 0.847, HM 0.622; closed: LL -0.139, LM -0.292, HM 0.122. HM open reaches 0.478 at 25,810 s
+  (101 flights). So alpha* < 1/2 is mostly closed courses coming home; open HM flights only touch
+  1/2 at the longest lags. The terrain order of pooled alpha* is largely the closed share (9/43/69%).
+  v3 must show open and closed side by side everywhere and say this plainly.
+- Split at 9350 s: clock toll 0.014/0.009/0.009, topology 0.024/0.423/1.095: the route sets the long
+  lags; the clock dominates only in LL between 150 and 1400 s.
+- C(u) of the route: LL power law (beta 0.06), LM exp ell 12.5 km, HM exp ell 6.9 km (Alps 7.4,
+  Pyrenees 3.6). ICRW limits: exponential tail -> 1/2, power tail LL -> 0.97 (undetermined).
+- Clock: 6.6-7.8 events/h everywhere; climb share 0.41/0.36/0.28; mean speed 7.3 vs 6.3 m/s.
+- Purity 0.9: alpha* within 0.02, C within 0.013.
+- Figures: alpha_terrain, split_terrain, memory_terrain, zeta_terrain, clock_terrain, open_closed
+  (12 panels: to slim), asymptotic_terrain.

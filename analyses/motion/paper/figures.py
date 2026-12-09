@@ -53,8 +53,8 @@ def alpha_terrain(S):
     ax.axhline(1.0, color=REF, lw=0.6, ls="--", zorder=0)
     ax.axhline(0.5, color=REF, lw=0.6, ls="--", zorder=0)
     ax.axvline(HOUR, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
-    ax.text(HOUR * 1.08, 0.30, "1 h", color="#777777", fontsize=6.5)
-    ax.set(xscale="log", xlabel=AXIS_TAU, ylabel=r"$\alpha^*(\tau)$", ylim=(0.25, 1.03))
+    ax.text(HOUR * 1.08, -0.5, "1 h", color="#777777", fontsize=6.5)
+    ax.set(xscale="log", xlabel=AXIS_TAU, ylabel=r"$\alpha^*(\tau)$", ylim=(-0.6, 1.03))
     ax.legend(frameon=False, loc="lower left")
     fig.tight_layout()
     save(fig, "alpha_terrain")
@@ -76,7 +76,7 @@ def split_terrain(S):
             base = base + p
         ax.plot(lags, tm["series"]["composition"]["value"], color=palette.TERM["factorization"], lw=0.9, ls="--", label="factorization")
         ax.axhline(0, color=fs.GUIDE, lw=0.5, zorder=0)
-        ax.set(xscale="log", xlabel=AXIS_TAU, title=LABEL[t])
+        ax.set(xscale="log", xlabel=AXIS_TAU, title=LABEL[t], ylim=(-0.02, 1.0))  # the high-mountain term diverges where alpha* -> 0: cut at 1
         ax.title.set_color("black")
         if j == 0:
             ax.set_ylabel(r"$-\ln\alpha^*$ (absolute)")
@@ -90,7 +90,8 @@ def split_terrain(S):
     mat = np.full((len(TERRAINS), len(grid)), np.nan)
     for i, t in enumerate(TERRAINS):
         for l, d in zip(S["terrains"][t]["alpha"]["lags"], S["terrains"][t]["terms"]["dominant"]):
-            mat[i, grid.index(l)] = names.index(d)
+            if d is not None:
+                mat[i, grid.index(l)] = names.index(d)
     edges = np.r_[grid[0] / 1.1, np.sqrt(np.array(grid[1:]) * np.array(grid[:-1])), grid[-1] * 1.1]
     ax.pcolormesh(edges, np.arange(len(TERRAINS) + 1), np.ma.masked_invalid(mat), cmap=ListedColormap([TERM_COLOR[k] for k in names]), vmin=-0.5, vmax=2.5)
     ax.set(xscale="log", xlabel=AXIS_TAU, yticks=np.arange(len(TERRAINS)) + 0.5, yticklabels=[LABEL[t] for t in TERRAINS])
@@ -141,7 +142,7 @@ def memory_panels(ax_semi, ax_log, ax_lin, items, fit=True):
 
 def memory_terrain(S):
     fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 5.6))
-    gs = fig.add_gridspec(2, 6, hspace=0.5, wspace=1.4)
+    gs = fig.add_gridspec(2, 6, hspace=0.5, wspace=2.2)
     axes = [fig.add_subplot(gs[0, 0:2]), fig.add_subplot(gs[0, 2:4]), fig.add_subplot(gs[0, 4:6]), fig.add_subplot(gs[1, 1:3]), fig.add_subplot(gs[1, 3:5])]
     items = [(S["terrains"][t]["memory"], COLOR[t], LABEL[t], "-", BAND_ALPHA) for t in TERRAINS]
     memory_panels(axes[0], axes[1], axes[2], items)
@@ -199,7 +200,7 @@ def clock_terrain(S):
     for j, t in enumerate(TERRAINS):
         q = S["terrains"][t]["clock"]["quantities"]["speed"]
         ax.errorbar(j, q["value"], yerr=[[q["value"] - q["band"][0]], [q["band"][1] - q["value"]]], fmt="o", ms=4, color=COLOR[t], mec="black", mew=0.4, capsize=2, lw=0.9)
-    ax.set_xticks(range(3), [LABEL[t].replace(" mountains", "\nmountains") for t in TERRAINS])
+    ax.set_xticks(range(3), [t for t in TERRAINS])
     ax.set_ylabel("mean speed of the route (m/s)")
     ax.set_xlim(-0.6, 2.6)
     for a, l in zip(axes, "abc"):
@@ -219,7 +220,7 @@ def open_closed(S):
             band_plot(ax, a["lags"], a["series"]["flight"], COLOR[t], f"{k} ({oc[k]['counts']['flights']:,})", ls=OC_LS[k], alpha=0.2 if k == "open" else 0.12)
         ax.axhline(1, color=REF, lw=0.6, ls="--", zorder=0)
         ax.axhline(0.5, color=REF, lw=0.6, ls="--", zorder=0)
-        ax.set(xscale="log", xlabel=AXIS_TAU, title=LABEL[t], ylim=(0.25, 1.03))
+        ax.set(xscale="log", xlabel=AXIS_TAU, title=LABEL[t], ylim=(-0.6, 1.03))
         ax.legend(frameon=False, loc="lower left", fontsize=6)
         if j == 0:
             ax.set_ylabel(r"$\alpha^*(\tau)$")
@@ -250,7 +251,7 @@ def asymptotic_terrain(S):
         band_plot(ax, a["lags"], a["series"]["route_clock"], "black", "data", lw=1.1, alpha=0.2)
         ax.axhline(0.5, color=REF, lw=0.6, ls="--", zorder=0)
         ax.axhline(1.0, color=REF, lw=0.6, ls="--", zorder=0)
-        ax.set(xscale="log", xlim=(10, 1e6), ylim=(0.35, 1.03), xlabel=AXIS_TAU, title=LABEL[t])
+        ax.set(xscale="log", xlim=(10, 1e6), ylim=(-0.6, 1.03), xlabel=AXIS_TAU, title=LABEL[t])
         ax.legend(frameon=False, loc="lower left", fontsize=6)
     axes[0].set_ylabel(r"$\alpha^*(\tau)$ of route + clock")
     fig.tight_layout()

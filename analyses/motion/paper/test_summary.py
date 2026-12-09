@@ -43,6 +43,7 @@ def test_compare_block_difference():
         return {"alpha": {"lags": [1000, 9350], "series": {"flight": q}, "at": {"flight": at}}, "memory": {"at": {"10": {"value": v, "band": [v - 0.02, v + 0.02]}}}}
     c = summary.compare_block(blk(0.9), blk(0.7))
     assert np.isclose(c["alpha_flight"]["1000"]["diff"], -0.2) and not c["alpha_flight"]["1000"]["bands_overlap"]
+    assert c["alpha_flight"]["longest_common"]["lag"] == 9350 and "60" not in c["alpha_flight"]
     assert np.isclose(c["C"]["10"]["diff"], -0.2)
 
 
@@ -76,11 +77,13 @@ def test_alpha_values_are_the_raw_json_values_and_inside_their_bands():
                 i = raw["lags"].index(q["lag"])
                 assert q["value"] == raw["alpha"][k]["value"][i]
                 assert q["band"][0] <= q["value"] <= q["band"][1]
-                assert 0.2 < q["value"] <= 1.05
+                assert -1.0 < q["value"] <= 1.05  # a closed-flight terrain can have alpha* < 0 at long lags (the MSD falls)
         assert a["at"]["flight"]["longest"]["lag"] == raw["lags"][-1]
         # the log split adds up: -ln alpha_flight = topology + dynamics + composition + breaks... at every quoted lag
         tm = S["terrains"][t]["terms"]["at"]
         for key in ("60", "1000", "9350", "longest"):
+            if not np.isfinite(tm["flight"][key]["value"]):
+                continue  # alpha* <= 0: -ln alpha* undefined
             parts = sum(tm[k][key]["value"] for k in ("topology", "dynamics", "composition", "breaks"))
             assert abs(parts - tm["flight"][key]["value"]) < 1e-9
             assert abs(tm["flight"][key]["value"] + np.log(a["at"]["flight"][key]["value"])) < 1e-9
@@ -111,6 +114,8 @@ def test_open_closed_and_robustness_blocks_are_consistent():
         d = S["open_closed"][t]["compare_closed_minus_open"]["alpha_flight"]["9350"]
         o, c = (S["open_closed"][t][k]["alpha"]["at"]["flight"]["9350"]["value"] for k in ("open", "closed"))
         assert np.isclose(d["diff"], c - o)
+        lag = S["open_closed"][t]["compare_closed_minus_open"]["alpha_flight"]["longest_common"]["lag"]
+        assert lag == min(S["open_closed"][t][k]["alpha"]["lags"][-1] for k in ("open", "closed"))
         r = S["robust_p90"][t]["compare_p90_minus_p80"]["alpha_flight"]["1000"]
         assert abs(r["diff"]) < 0.1  # the purity-0.9 flights are a subset of the purity-0.8 ones: alpha* at 1000 s moves little
         assert S["robust_p90"][t]["p90"]["counts"]["flights"] <= S["terrains"][t]["counts"]["flights"]

@@ -76,7 +76,8 @@ def term_block(dec):
     lags = dec["chain"]["lags"]
     t = dec["terms"]
     value = {k: np.array(t[k]["value"]) for k in (*TERMS, "composition", "flight")}
-    dominant = [TERMS[int(np.nanargmax([abs(value[k][i]) if np.isfinite(value[k][i]) else -1 for k in TERMS]))] for i in range(len(lags))]
+    dominant = [TERMS[int(np.argmax([abs(value[k][i]) for k in TERMS]))] if all(np.isfinite(value[k][i]) for k in TERMS) else None for i in range(len(lags))]
+    # None where alpha* <= 0 (the MSD of the flight falls: -ln alpha* is undefined)
     return {"series": {k: t[k] for k in (*TERMS, "composition", "flight")}, "at": {k: at_lags(t[k], lags) for k in (*TERMS, "composition", "flight")},
             "dominant": dominant, "topology_share": dec["topology_share"], "dynamics_share": dec["dynamics_share"]}
 
@@ -157,17 +158,21 @@ def overlap(a, b):
 def compare_block(x, y):
     """alpha* of the flight and C(u) of the subsets x and y (dicts of split_block): the values at the quoted points and the difference y - x."""
     out = {"alpha_flight": {}, "C": {}}
-    for k, v in x["alpha"]["at"]["flight"].items():
-        w = y["alpha"]["at"]["flight"][k]
-        out["alpha_flight"][k] = {"x": v["value"], "y": w["value"], "diff": w["value"] - v["value"], "bands_overlap": not (v["band"][0] > w["band"][1] or w["band"][0] > v["band"][1])}
+    qx, qy = x["alpha"]["series"]["flight"], y["alpha"]["series"]["flight"]
+    lx, ly = x["alpha"]["lags"], y["alpha"]["lags"]
+    last = min(lx[-1], ly[-1])  # the longest lag that both subsets reach (their own longest lags differ)
+    for name, lag in (*((str(l), l) for l in LAGS_S if l in lx and l in ly), ("longest_common", last)):
+        i, j = lx.index(lag), ly.index(lag)
+        v, w = x["alpha"]["series"]["flight"], y["alpha"]["series"]["flight"]
+        bx, by = [v["band"][0][i], v["band"][1][i]], [w["band"][0][j], w["band"][1][j]]
+        out["alpha_flight"][name] = {"lag": int(lag), "x": v["value"][i], "y": w["value"][j], "diff": w["value"][j] - v["value"][i],
+                                     "bands_overlap": not (bx[0] > by[1] or by[0] > bx[1])}
     for k, v in x["memory"]["at"].items():
         if k in y["memory"]["at"]:
             w = y["memory"]["at"][k]
             out["C"][k] = {"x": v["value"], "y": w["value"], "diff": w["value"] - v["value"], "bands_overlap": not (v["band"][0] > w["band"][1] or w["band"][0] > v["band"][1])}
-    lags = x["alpha"]["lags"]
-    common = [l for l in lags if l in y["alpha"]["lags"]]
-    ix, iy = [lags.index(l) for l in common], [y["alpha"]["lags"].index(l) for l in common]
-    qx, qy = x["alpha"]["series"]["flight"], y["alpha"]["series"]["flight"]
+    common = [l for l in lx if l in ly]
+    ix, iy = [lx.index(l) for l in common], [ly.index(l) for l in common]
     out["alpha_flight_series"] = {"lags": common, "x": [qx["value"][i] for i in ix], "y": [qy["value"][i] for i in iy],
                                   "x_band": [[qx["band"][0][i] for i in ix], [qx["band"][1][i] for i in ix]],
                                   "y_band": [[qy["band"][0][i] for i in iy], [qy["band"][1][i] for i in iy]]}

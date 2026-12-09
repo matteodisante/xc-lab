@@ -209,7 +209,7 @@ def regime_fits(r, tol=BREAK_TOL):
     j = regime_break(u, c, i0, tol)
     fits = tail_fits(u, c[None, :], i0, j)
     return {"first_lag_m": float(u[i0]), "break_lag_m": float(u[j]), "next_lag_m": float(u[j + 1]), "tol": tol,
-            "first_not_positive_m": float(u[np.flatnonzero(c <= 0)[0]]),
+            "first_not_positive_m": float(u[np.flatnonzero(c <= 0)[0]]) if (c <= 0).any() else float("inf"),  # inf: C stays positive (lowland)
             "exp": {"ell_m": float(fits["exp"][0][0]), "intercept": float(fits["exp"][1][0]), "rms": float(fits["exp"][2][0])},
             "power": {"beta": float(fits["power"][0][0]), "intercept": float(fits["power"][1][0]), "rms": float(fits["power"][2][0])}}
 
