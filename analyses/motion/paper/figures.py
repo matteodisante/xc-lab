@@ -28,6 +28,7 @@ TERM_COLOR = {"topology": palette.TERM["topology"], "dynamics": palette.TERM["in
 TERM_LABEL = {"topology": "topology (route)", "dynamics": "intermittency (clock)", "breaks": "inside breaks"}
 REF = palette.REF["ballistic"]
 BAND_ALPHA = 0.25
+MIN_ALPHA = 0.05  # lags where the flight alpha* is below this are dropped from the split of -ln alpha* (undefined at alpha* -> 0)
 HOUR = 3600
 AXIS_TAU = r"$\tau$ (s)"
 OC_LS = palette.COURSE_STYLE
@@ -64,19 +65,23 @@ def split_terrain(S):
     fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 4.9))
     gs = fig.add_gridspec(2, 3, height_ratios=[1.6, 1.0], hspace=0.55, wspace=0.12)
     first = None
+    ymax = 0.0
     for j, t in enumerate(TERRAINS):
         ax = fig.add_subplot(gs[0, j], sharey=first)
         first = first or ax
         tm = S["terrains"][t]["terms"]
-        lags = S["terrains"][t]["alpha"]["lags"]
-        parts = [np.clip(np.nan_to_num(tm["series"][k]["value"]), 0, None) for k in ("topology", "dynamics", "breaks")]
+        al = S["terrains"][t]["alpha"]
+        ok = np.array([v is not None and v >= MIN_ALPHA for v in al["series"]["flight"]["value"]])  # -ln alpha* is undefined where alpha* -> 0
+        lags = np.array(al["lags"], float)[ok]
+        parts = [np.clip(np.nan_to_num(np.array(tm["series"][k]["value"], float)[ok]), 0, None) for k in ("topology", "dynamics", "breaks")]
         base = np.zeros(len(lags))
         for k, p in zip(("topology", "dynamics", "breaks"), parts):
             ax.fill_between(lags, base, base + p, color=TERM_COLOR[k], lw=0, label=TERM_LABEL[k])
             base = base + p
-        ax.plot(lags, tm["series"]["composition"]["value"], color=palette.TERM["factorization"], lw=0.9, ls="--", label="factorization")
+        ymax = max(ymax, base.max())
+        ax.plot(lags, np.array(tm["series"]["composition"]["value"], float)[ok], color=palette.TERM["factorization"], lw=0.9, ls="--", label="factorization")
         ax.axhline(0, color=fs.GUIDE, lw=0.5, zorder=0)
-        ax.set(xscale="log", xlabel=AXIS_TAU, title=LABEL[t], ylim=(-0.02, 1.0))  # the high-mountain term diverges where alpha* -> 0: cut at 1
+        ax.set(xscale="log", xlabel=AXIS_TAU, title=LABEL[t])
         ax.title.set_color("black")
         if j == 0:
             ax.set_ylabel(r"$-\ln\alpha^*$ (absolute)")
@@ -84,6 +89,7 @@ def split_terrain(S):
         else:
             plt.setp(ax.get_yticklabels(), visible=False)
         fs.letter(ax, "a" if j == 0 else "", x=-0.05 if j == 0 else 0)
+    first.set_ylim(-0.02, ymax * 1.04)
     ax = fig.add_subplot(gs[1, :])
     grid = sorted({l for t in TERRAINS for l in S["terrains"][t]["alpha"]["lags"]})
     names = list(TERM_COLOR)
@@ -141,24 +147,32 @@ def memory_panels(ax_semi, ax_log, ax_lin, items, fit=True):
 
 
 def memory_terrain(S):
-    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 5.6))
-    gs = fig.add_gridspec(2, 6, hspace=0.5, wspace=2.2)
-    axes = [fig.add_subplot(gs[0, 0:2]), fig.add_subplot(gs[0, 2:4]), fig.add_subplot(gs[0, 4:6]), fig.add_subplot(gs[1, 1:3]), fig.add_subplot(gs[1, 3:5])]
+    """Body figure: C(u) on semilog-y (exponential), log-log (power law) and the lobe on linear axes, three terrains."""
+    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.5), gridspec_kw=dict(wspace=0.45))
     items = [(S["terrains"][t]["memory"], COLOR[t], LABEL[t], "-", BAND_ALPHA) for t in TERRAINS]
     memory_panels(axes[0], axes[1], axes[2], items)
-    axes[0].legend(frameon=False, loc="lower left", fontsize=6)
+    axes[2].set(ylim=(-0.3, 0.85), ylabel=r"$C(u)$")  # lowland stays near 0.6, the mountains show the lobe
+    axes[0].legend(frameon=False, loc="center right", bbox_to_anchor=(1.0, 0.63), fontsize=6)
+    for a, l in zip(axes, "abc"):
+        fs.letter(a, l, x=-0.2)
+    save(fig, "memory_terrain")
+
+
+def memory_terrain_cohort(S):
+    """Supplementary: C(u) of the flights with L = 40-80 km, semilog-y and log-log."""
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN * 0.7, 2.5), gridspec_kw=dict(wspace=0.35))
     cohort = []
     for t in TERRAINS:
         c = (S["cohorts"] or {}).get("terrains", {}).get(t, {}).get("40-80")
         if c:
             cohort.append(({"u_m": c["u_m"], "C": {"value": c["C"], "band": c["band"]}}, COLOR[t], f"{LABEL[t]} ({c['flights']:,})", "-", BAND_ALPHA))
-    memory_panels(axes[3], axes[4], None, cohort, fit=False)
-    axes[3].set(xlim=(0, 40), ylabel=r"$C(u)$, $L$ = 40-80 km")
-    axes[4].set(xlim=(0.01, 40))
-    axes[3].legend(frameon=False, loc="lower left", fontsize=6)
-    for a, l in zip(axes, "abcde"):
+    memory_panels(axes[0], axes[1], None, cohort, fit=False)
+    axes[0].set(xlim=(0, 40), ylabel=r"$C(u)$, $L$ = 40-80 km")
+    axes[1].set(xlim=(0.01, 40))
+    axes[0].legend(frameon=False, loc="lower left", fontsize=6)
+    for a, l in zip(axes, "ab"):
         fs.letter(a, l, x=-0.2)
-    save(fig, "memory_terrain")
+    save(fig, "memory_terrain_cohort")
 
 
 def zeta_terrain(S):
@@ -261,7 +275,7 @@ def asymptotic_terrain(S):
 def main():
     S = json.loads(SUMMARY.read_text())
     fs.apply()
-    for f in (alpha_terrain, split_terrain, memory_terrain, zeta_terrain, clock_terrain, open_closed, asymptotic_terrain):
+    for f in (alpha_terrain, split_terrain, memory_terrain, memory_terrain_cohort, zeta_terrain, clock_terrain, open_closed, asymptotic_terrain):
         f(S)
         print("drawn", f.__name__, flush=True)
 

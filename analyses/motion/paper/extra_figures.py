@@ -28,7 +28,7 @@ FIGURES = HERE / "figures"
 TERRAINS = ("lowland", "low mountains", "high mountains")
 KEY = {"lowland": "lowland", "low mountains": "low", "high mountains": "high"}
 COLOR = {t: palette.TERRAIN[KEY[t]] for t in TERRAINS}
-EDGE = {"lowland": "#4f9a4f", "low mountains": "#1b6b3a", "high mountains": "#6d6d6d"}  # the light terrain colours need a darker line on white
+EDGE = COLOR  # lines and bands in the terrain palette (lowland green is light: lines are drawn a little thicker)
 LS = palette.COURSE_STYLE
 MIN_N = 30  # flights behind a point of a quartile curve or a class
 MIN_TAU_S = 1200  # s; below, the displacement sits at the 500 m step of the coarse route
@@ -52,7 +52,8 @@ def draw_band(ax, x, q, t, course, label=None, alpha=0.25, lw=fs.LW):
     ax.plot(x, v, color=EDGE[t], ls=LS[course], lw=lw, label=label)
 
 
-def first_passage(J):
+def first_passage_full(J):
+    """Supplementary: F_r(t) for r = 5 ... 100 km, one panel per r, and the plateau against r."""
     fp = J["first_passage"]
     r_km, t = fp["r_km"], np.array(fp["t_s"])
     fig, axes = plt.subplots(2, 3, figsize=(fs.TEXT_WIDTH_IN, 4.3), gridspec_kw=dict(hspace=0.5, wspace=0.5))
@@ -65,7 +66,19 @@ def first_passage(J):
         ax.set(xscale="log", xlim=(300, 36000), ylim=(0, 1.02), xlabel="t (s)", ylabel=rf"$F_{{{r}}}(t)$")
         ax.set_title(f"r = {r} km", fontsize=8)
         fs.letter(ax, "abcdef"[k])
-    ax = axes.flat[5]
+    plateau(axes.flat[5], fp)
+    fs.letter(axes.flat[5], "f")
+    fig.legend(*legend_handles(), loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, -0.04))
+    save(fig, "first_passage_full")
+
+
+def legend_handles():
+    h = [plt.Line2D([], [], color=COLOR[t], lw=fs.LW + 0.4) for t in TERRAINS] + [plt.Line2D([], [], color="k", ls=LS[c], lw=fs.LW) for c in ("open", "closed")]
+    return h, list(TERRAINS) + ["open (solid)", "closed, CFD label (dashed)"]
+
+
+def plateau(ax, fp):
+    r_km = fp["r_km"]
     for terr in TERRAINS:
         for course in ("open", "closed"):
             c = fp["cells"][f"{terr}/{course}"]
@@ -73,13 +86,17 @@ def first_passage(J):
             lo, hi = nan([c["plateau"][str(r)]["band"][0] for r in r_km]), nan([c["plateau"][str(r)]["band"][1] for r in r_km])
             ok = v > 0
             ax.fill_between(np.array(r_km)[ok], np.where(lo[ok] > 0, lo[ok], np.nan), hi[ok], color=COLOR[terr], alpha=0.25, lw=0)
-            ax.plot(np.array(r_km)[ok], v[ok], color=EDGE[terr], ls=LS[course], lw=fs.LW, marker="o", ms=2.5,
-                    label=f"{terr}, {course}" if terr == "lowland" or course == "open" else None)
-    ax.set(yscale="log", xlabel="r (km)", ylabel=r"plateau $F_r(\infty)$", ylim=(2e-3, 1.3))
+            ax.plot(np.array(r_km)[ok], v[ok], color=COLOR[terr], ls=LS[course], lw=fs.LW + 0.4, marker="o", ms=2.5)
+    ax.set(yscale="log", xlabel="radius r (km)", ylabel=r"plateau $F_r(\infty)$", ylim=(2e-3, 1.3))
     ax.set_xticks([5, 25, 50, 75, 100])
-    fs.letter(ax, "f")
-    h = [plt.Line2D([], [], color=EDGE[t], lw=fs.LW) for t in TERRAINS] + [plt.Line2D([], [], color="k", ls=LS[c], lw=fs.LW) for c in ("open", "closed")]
-    fig.legend(h, list(TERRAINS) + ["open", "closed"], loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, -0.04))
+
+
+def first_passage(J):
+    """Body: the plateau F_r(inf) against r, semilog-y."""
+    fig, ax = plt.subplots(figsize=(fs.TEXT_WIDTH_IN * 0.55, 2.7))
+    plateau(ax, J["first_passage"])
+    ax.legend(*legend_handles(), loc="lower left", frameon=False, fontsize=6.5)
+    fig.tight_layout()
     save(fig, "first_passage")
 
 
@@ -153,8 +170,8 @@ def same_pilots(J):
 
 def wind_lowland(J):
     w = J["wind"]
-    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.5), gridspec_kw=dict(wspace=0.38))
-    for k, (stat, yl, log) in enumerate([("rate_per_100km", "turn-back rate (per 100 km)", True), ("C_10km", "C(10 km)", False), ("C_20km", "C(20 km)", False)]):
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN * 0.7, 2.5), gridspec_kw=dict(wspace=0.38))
+    for k, (stat, yl, log) in enumerate([("rate_per_100km", "turn-back rate (per 100 km)", True), ("C_10km", "C(10 km)", False)]):
         ax = axes[k]
         for terr in ("lowland", "high mountains"):
             cl = w["cells"][terr]["classes"]
@@ -165,13 +182,13 @@ def wind_lowland(J):
             lo = np.array([cl[n][stat]["band"][0] for n in use])
             hi = np.array([cl[n][stat]["band"][1] for n in use])
             ax.fill_between(x, lo, hi, color=COLOR[terr], alpha=0.3, lw=0)
-            ax.plot(x, v, color=EDGE[terr], lw=fs.LW, marker="o", ms=3, label=terr)
+            ax.plot(x, v, color=COLOR[terr], lw=fs.LW + 0.4, marker="o", ms=3, label=terr)
         ax.set(xlabel=r"day's wind $|W|$ (m/s)", ylabel=yl, yscale="log" if log else "linear")
         if log:
             ax.set_yticks([0.3, 0.5, 1, 2, 4])
             ax.set_yticklabels(["0.3", "0.5", "1", "2", "4"])
             ax.minorticks_off()
-        fs.letter(ax, "abc"[k])
+        fs.letter(ax, "ab"[k])
     axes[0].legend(frameon=False, loc="lower left", fontsize=7)
     save(fig, "wind_lowland")
 
@@ -179,7 +196,7 @@ def wind_lowland(J):
 def main():
     J = json.loads(DATA.read_text())
     fs.apply()
-    for f in (first_passage, range_growth, same_pilots, wind_lowland):
+    for f in (first_passage, first_passage_full, range_growth, same_pilots, wind_lowland):
         f(J)
         print("drawn", f.__name__, flush=True)
 
