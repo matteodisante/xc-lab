@@ -462,3 +462,11 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Open plateau: in the lowland it is there for all flights (40-80 km cohort, C(40 km) 0.55 all vs 0.63 open). In LM/HM it appears only after the rho filter; an exponential walk with the measured memory plus the same filter gives only +0.02-0.10, below the real open cohort in LL/LM (LM C(20 km) 0.53 real vs 0.28 walk), equal in HM.
 - Reading for the paper: open flights are a real class of straighter routes, not a filter artefact; in the mountains the class is selected by how the flight ends. The plateau todo becomes a stated caveat with these numbers.
 - Figure `figures/selection.*` (panel b: HM all-flights curve leaves the log axis below 0; fine for Suppl.).
+
+## Groups rerun (2026-12-10, `analyses/motion/group/out/relief80_groups_summary.json`, 61a903f)
+
+- Departure cut applied (cache `..._legstate_dep3km`); G time before departure ~0 by construction (contacts searched after departure), so launch-gaggle time is not measured here.
+- G−A in alpha* (flight): peak +0.009 LL (1500 s), +0.019 LM (870 s), +0.027 HM (1230 s), Pyrenees +0.045; LL ~0 beyond 3000 s; HM negative at long lags (−0.016 at 5000 s). LM long-lag pooled gap is rho composition (G 47% open vs A 38%; within class ~0).
+- Team proxy (same date+club+take-off): dropping it leaves the peaks unchanged.
+- Clock G/A: climbs per hour +8-9%, glides +3.5%, glides 5-7% shorter, same on all terrains.
+- Open: A−S is large and grows with lag (HM 0.123 at 3000 s), carried by returned flights. Suspected artefact of cutting flights into stretches (pieces miss the way back, cf. selection tests). Deciding test running: length- and position-matched S* and A* (`relief80_groups_matched.json`). Until it returns, no A−S or long-lag G−A claim goes in the groups outline.
