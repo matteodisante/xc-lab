@@ -93,6 +93,7 @@ def test_verdict_and_entry():
     assert dj.verdict(1.0, [0.9, 1.1], 0.05) == "within"
     assert dj.verdict(1.0, [0.9, 1.1], -0.2) == "outside"
     assert dj.verdict(None, [0.9, 1.1], 0.0) is None
+    assert dj.verdict(np.nan, [np.nan, np.nan], 0.1) is None and dj.entry(np.nan, [np.nan, np.nan], np.nan)["shift"] is None
     e = dj.entry(0.5, [0.4, 0.6], 0.3)
     assert e["with_cut"] == pytest.approx(0.8) and e["verdict"] == "outside" and e["shift_over_half_band"] == pytest.approx(3.0)
 
@@ -114,6 +115,7 @@ def test_json_structure_and_arithmetic():
     for s, v in r["alpha_split"].items():
         for k, e in v["metrics"].items():
             if e["shift"] is None:
+                assert e["verdict"] is None and e["with_cut"] is None
                 continue
             assert e["with_cut"] == pytest.approx(e["without_cut"] + e["shift"])
             if e["band_without_cut"] is not None:

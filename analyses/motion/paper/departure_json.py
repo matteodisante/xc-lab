@@ -55,13 +55,15 @@ def extract(res):
 
 def verdict(value, band, shift):
     """within / outside: value + shift inside band; None if one of them is missing."""
-    if value is None or band is None or shift is None:
+    if value is None or band is None or shift is None or not np.isfinite([value, shift, *band]).all():
         return None
     return "within" if band[0] <= value + shift <= band[1] else "outside"
 
 
 def entry(without, band, shift, sample=None):
     """The JSON record of one quantity: the uncut value and band, the shift, the cut value, the verdict, and (shifts of the sample) the sample values."""
+    if shift is not None and not np.isfinite(shift):
+        shift = None
     out = {"without_cut": without, "band_without_cut": band, "shift": shift, "with_cut": None if shift is None or without is None else without + shift,
            "verdict": verdict(without, band, shift)}
     if band is not None and shift is not None:
