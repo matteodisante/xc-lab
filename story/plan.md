@@ -338,3 +338,35 @@ Run in the v3 chat (RAM: not while the core run uses its memguard budget).
   between (0.2-0.8, reported apart). The CFD label stays as metadata and as a check. Rerun the
   open/closed splits (alpha*, C, turn-backs, lobe) on rho classes; this is what alpha* < 1/2 and the
   lobe depend on physically (coming home), so it must be measured.
+
+## Outline v3 session (2026-12-09 evening): decisions
+- Time box: data runs start no later than 19:45, everything stopped and committed by 20:00 (Matteo moved
+  the limit from 19:45 to 20:00); what does not fit goes to the logbook "Prossimo".
+- Step 1 ran as three Sonnet agents in parallel (RAM 4 GB each): opening.py (rho classes),
+  comeback.py (retrace index + C(x1,x2) + thermal reuse), departure.py (cut at first exit of 3 km).
+  alpha* per rho class: aggregate with a flight filter if the per-piece sums carry the flight id;
+  otherwise a resumable run_objects rerun, stopped by the deadline. Departure cut measured on the same
+  flights (10% subsample if a full rerun is needed), never a core rerun in this session.
+- v3 layout: body two columns, Methods and Supplementary one column (\onecolumngrid), as Matteo asked.
+- Annotations of v1 (story/out/annotations_paper_motion_outline_20261209-145445.md), applied in v3:
+  open/closed -> rho classes, returned and open side by side; "topology beyond a quarter of an hour"
+  rewritten; scored turn points removed from the body (circular); "pilot, wing, day act on pace"
+  made precise (speed, not the regime: same pilots keep the terrain contrast); phases in Methods with
+  the four macro phases and the search/exit distinction, 5 s interpolation; relief assignment, the
+  three classes and the Alps/Pyrenees masks in Methods; chained MSD and alpha* in Methods; group
+  effect one bullet in Discussion (small, transient, through the route, neglected here: not a model
+  ingredient); mixed model dropped; crest following and jumps between crests kept in the turn-back
+  section with the jumps as a todo; "how would motion be without turn-backs" answered in the
+  asymptotic section (legs C_0 alone vs the measured route); exponent formula (power tail C ~ u^-beta
+  -> alpha = 1 - beta/2) and exponential tail -> 1/2 stated with the route C(u).
+- Numbers verified on the JSONs this session: alpha*(9350 s) LL 0.959 [0.955,0.963], LM 0.646
+  [0.596,0.697], HM 0.327 [0.311,0.343]; at 60 s 0.944/0.923/0.923; split at 1000 s LL clock 0.027 vs
+  route 0.021 (clock leads), at 9350 s route 0.024/0.423/1.095, clock 0.014/0.009/0.009; C(u) LL power
+  beta 0.062, LM exp ell 12.5 km, HM exp ell 6.9 km; turn-back rate per 100 km LL 0.78, LM 3.02, HM 3.17
+  (open 0.46/1.90/2.70); angle median 164/169/~172 deg.
+- Figure pass, v3 session (PNGs looked at): alpha_terrain kept as is. split_terrain: HM panel clipped
+  at 1 and spiking where the flight alpha* < 0.05 -> drop those lags; panel (b) (dominant term per lag)
+  carries a message of its own: inside breaks lead below 60 s everywhere, the clock leads only in LL
+  150-1400 s. memory_terrain: 5 panels, (b) and (e) repeat -> body = semilog-y, log-log, linear lobe;
+  cohorts to Supplementary. first_passage and wind_lowland still in the old palette -> redrawn; body
+  keeps the plateau vs r and wind (a) rate + (b) C(10 km) (C(20 km) repeats (b)). Sonnet agent redraws.
