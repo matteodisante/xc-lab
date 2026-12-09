@@ -327,3 +327,14 @@ Run in the v3 chat (RAM: not while the core run uses its memguard budget).
 - Purity 0.9: alpha* within 0.02, C within 0.013.
 - Figures: alpha_terrain, split_terrain, memory_terrain, zeta_terrain, clock_terrain, open_closed
   (12 panels: to slim), asymptotic_terrain.
+
+## Open/closed label is weak: use the measured opening (Matteo's doubt, checked 2026-12-09)
+- CFD "closed" means the track contains a scored loop (start/end points chosen on the track), not
+  that the pilot lands near take-off. Measured opening rho = |landing - take-off| / max distance from
+  take-off (flown.parquet chord / features.parquet dmax_m): U-shaped, peaks at rho < 0.1 (27k) and
+  rho > 0.9 (33k); 26% of labelled-closed flights have rho > 0.3, 1,181 have rho > 0.9.
+  Label vs rho < 0.3 agree 98% LL, 85% LM, 80% HM.
+- Decision for v3: the course axis is the measured opening: returned (rho < 0.2), open (rho > 0.8),
+  between (0.2-0.8, reported apart). The CFD label stays as metadata and as a check. Rerun the
+  open/closed splits (alpha*, C, turn-backs, lobe) on rho classes; this is what alpha* < 1/2 and the
+  lobe depend on physically (coming home), so it must be measured.
