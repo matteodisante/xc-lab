@@ -232,20 +232,35 @@ flight that leaves loses it slowly, reversing as often as one that comes home.}
 
 % =====================================================================================
 \section{How a route comes back}\label{s:back}
-\Q{Does the way back retrace the way out, and does it depend on the terrain?}
-\Tools{} Retrace index: share of the 20~km after a turn-back within 1~km of the 20~km before; null =
-the after-segment rotated about the turn-back. Cross-memory $C(x_1,x_2)$ of the heading $x_1$ before and
-$x_2$ after the turn-back, $x_1,x_2>3$~km, against the detector null (M\ref{m:back}).
+\Q{When a route turns back to return, does it come back the way it went?}
+\Tools{} Turn-backs that return, with 20~km of route on both sides (29\% of all). Retrace index: share of
+the 20~km after within 1~km of the 20~km before. Two nulls: the after-segment rotated at random about the
+turn-back, and the detector null (legs rejoined with random signs: collinear legs, so it already retraces
+by construction, a generous baseline). Heading cross-memory $C(x_1,x_2)$, $x_1$ before and $x_2$ after,
+$x_1,x_2\ge4$~km $>W$ (M\ref{m:back}).
 \Steps
 \begin{itemize}
-  \item Retrace index per terrain $\times$ region $\times$ $\rho$ class. \todo{} [comeback run]
-  \item $C(x,x)$ along the diagonal: retracing predicts $-1$ at every $x$; independent reversal a decay
-        with $2x$. \todo{} [comeback run]
-  \item Known thermals: share of return climbs within 500~m of an outward climb, against the null.
-        \todo
-  \item Valley corridors, safety, valley winds: hypotheses for later (story/plan.md). \open
+  \item \textbf{The way back runs near the way out in the mountains} (Fig.~\ref{f:back}a). Retrace index,
+        data against detector null: Alps \textbf{0.50} against 0.35 (+0.15 [0.14, 0.16]); low mountains
+        +0.07; Pyrenees +0.06; lowland none (0.31 against 0.34). Same in returned and open flights. \done
+  \item \textbf{A corridor, not a line.} At 3~km tolerance the Alpine excess shrinks to +0.05, and it grows
+        with distance up to about 10~km. \done
+  \item \textbf{The heading stays reversed at every distance} (Fig.~\ref{f:back}b): $C(x,x)$ from $-0.72$
+        at 4~km to $-0.57$ at 15~km in the Alps, null $-0.43$; no peak at mirrored distances
+        ($x_1\ne x_2$ gives the same). The route comes back along its axis, not point by point. \done
+  \item \textbf{Known thermals.} 18\% of the climbs on an Alpine way back lie within 500~m of a climb of
+        the way out, twice the null (9\%); Pyrenees 19\% against 10\%; lowland no excess. \done
+  \item Valley width, safety near known fields, valley winds: hypotheses (Pyrenees, one chain, retrace less
+        than the Alps, so geometry alone does not set it). \open
 \end{itemize}
-\Take{[to write from the comeback run]}
+\begin{figure*}[t]\centering
+\IncFig{0.85\linewidth}{comeback}
+\caption{(a) Retrace index of returning turn-backs, data, detector null and random rotation, returned (R)
+and open (O) flights per terrain and region. (b) $-C(x,x)$ against $x$, data (solid) and null (dashed),
+log-log.}\label{f:back}
+\end{figure*}
+\Take{A mountain pilot who turns back comes home along the same corridor and reuses the thermals of the way
+out; a lowland pilot does not.}
 \Next{The lowland barely turns back: what keeps its routes straight?}
 
 % =====================================================================================
@@ -378,8 +393,11 @@ Each item: what, how, why.
         label, but only 58--80\% of CFD-closed flights are returned and 51--98\% of CFD-open flights open.
   \item \label{m:dep}\textbf{Departure.} First exit from the 3~km disc around take-off; turn-backs
         before it are counted apart. Effect on $\alpha^*$, the split and durations: \todo{} [departure run].
-  \item \label{m:back}\textbf{Come-back measures.} Retrace index, rotated null, $C(x_1,x_2)$ with
-        $x_1,x_2>W$.
+  \item \label{m:back}\textbf{Come-back measures.} Turn-backs with outcome ``return'' (the old heading is
+        not taken back within $60^\circ$ and the leg ends nearer take-off) and 20~km of route on both sides.
+        Retrace index at 1 and 3~km tolerance; rotated null; detector null; $C(x_1,x_2)$ on headings over
+        2~km of route at $x=4,6,10,15$~km; climbs located on the 500~m route (error a few hundred m, so the
+        1~km reuse number is the safer one).
   \item \label{m:fpt}\textbf{First passage.} Cumulative incidence with landing as a competing risk; no
         Kaplan--Meier, no mean.
   \item \label{m:wind}\textbf{Wind.} Drift of climbs; the day's wind per flight; alignment in the air frame.

@@ -370,3 +370,24 @@ Run in the v3 chat (RAM: not while the core run uses its memguard budget).
   150-1400 s. memory_terrain: 5 panels, (b) and (e) repeat -> body = semilog-y, log-log, linear lobe;
   cohorts to Supplementary. first_passage and wind_lowland still in the old palette -> redrawn; body
   keeps the plateau vs r and wind (a) rate + (b) C(10 km) (C(20 km) repeats (b)). Sonnet agent redraws.
+
+## Come-back result (for the model chat)
+Source: analyses/motion/paper/out/relief80_comeback.json (comeback.py, run_comeback.py; 2026-12-09).
+Turn-backs with outcome "return" and >= 20 km of route on both sides (29% of all turn-backs kept).
+- Retrace index (share of the 20 km after within 1 km of the 20 km before), data / detector null /
+  random rotation: lowland 0.31 / 0.34 / 0.15 (no excess); low mountains 0.41 / 0.34 (+0.07 [0.05,
+  0.09]); Alps 0.50 / 0.35 (+0.15 [0.14, 0.16]); Pyrenees 0.43 / 0.37 (+0.06 [0.03, 0.09]). Same excess
+  for returned flights; open HM flights also (+0.13 Alps). At 3 km tolerance the excess shrinks to +0.05
+  (Alps): the way back runs close to the way out, mostly within 1-3 km, growing with distance to ~10 km.
+- C(x1,x2), x in 4-15 km: the heading after a return stays reversed at every distance (Alps -0.65,
+  null -0.43), with no peak on the diagonal x1 = x2 (off-diagonal -0.63). So no point-by-point mirror:
+  the route comes back along the same corridor (axis), not along its exact line.
+- Thermal reuse: share of return climbs within 500 m of an outward climb, Alps 0.18 vs null 0.09
+  (2x), Pyrenees 0.19 vs 0.10, low mountains 0.10 vs 0.07, lowland 0.09 vs 0.09.
+- Verdict for the model: add the ingredient as "a return keeps the corridor": after a reversal the
+  heading is anti-correlated with the outward heading beyond the detector null, at all distances
+  4-15 km, strongest in the Alps, weak in low mountains and Pyrenees, absent in lowland. The mirrored
+  retracing of Eq. (mirror) in the model outline (cos = -C_0(|u - 2x_1|)) is not supported: use a
+  reversed axis memory (heading after = -(heading before) with an axis that decays over ~10-15 km), not a
+  mirror. Pyrenees (one chain) retrace less than the Alps: corridors are not the whole story; thermal
+  reuse (2x null) is the measured reason so far. Not tested yet: valley width, safety, valley winds.
