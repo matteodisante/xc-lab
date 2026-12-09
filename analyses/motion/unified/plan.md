@@ -1,6 +1,8 @@
 # Unified model of cross-country motion: plan
 
-Status: Part A started 2026-12-08 (steps A1, A2 running). Part B: next chat, recipe below.
+Status: Part A closed 2026-12-09 with the lab report `report/unified_model.tex` + `_synthetic.tex` (fits v3, MC mc_v3, telegraph v3).
+p(L_F) (fits v4, model M5) tried and dropped: no Alpine lobe, alpha* over hours unchanged. Next ingredient to test: a course that
+retraces the way out after a turn-back (analyses/motion/turns_plan.md). Part B waits for the model paper (story/plan.md, step 3).
 
 ## Spec (from prompt.md, 2026-12-08)
 

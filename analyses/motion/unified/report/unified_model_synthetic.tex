@@ -1,0 +1,158 @@
+\documentclass[10pt,a4paper]{article}
+\input{preamble}
+
+\title{\textbf{One model for cross-country motion}\\[1mm]\large Synthetic version}
+\author{Authors}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{The answer in bullets}
+\addcontentsline{toc}{section}{The answer in bullets}
+\begin{itemize}
+\item \textbf{Question:} can one stochastic model, with the same equations everywhere and parameters that change with the terrain, describe how paraglider flights move in the Alps, the Pyrenees, the hills and the plain?
+\item \textbf{Model:} an active Brownian particle, i.e.\ a self-propelled particle whose heading diffuses. It flies at two speeds (glide; search and climb). Its heading is pulled to a \emph{course}, the long-run direction the pilot aims at, which drifts slowly and may reverse at the turn points the pilot declared.
+\item \textbf{Fitted} on the direction memory $C(u)$ (mean cosine of the heading change over a distance $u$) of routes of equal length, and on the phase durations. \textbf{Predicted:} the exponent $\alpha^*$ of the mean squared displacement (1 straight, $\tfrac12$ random walk) and its long-lag slope $H$, the turn-back rate, $C(u)$ of all routes together.
+\item \textbf{Works:} $H$ right in all four populations. The slow drift of the course is the ingredient that matters most; turn-backs matter only in the mountains.
+\item \textbf{Misses:} the negative dip (\emph{lobe}) of $C(u)$ of long Alpine flights (\umLobeDataAlps{} data, \umLobeModelAlps{} model), and with it $\alpha^*$ of the Alps over hours. Independent reversals cannot make it; flights retrace their way out.
+\end{itemize}
+\begin{itemize}
+\item \textbf{Reduction:} without turn-backs, a telegraph process and then drift-diffusion with a wandering course. This describes the plain and the hills; in the mountains the turn-backs set the long lags.
+\end{itemize}
+
+\fw[0.95]{ladder}
+\begin{center}\small\textbf{Which facts each model reproduces} (green: within tolerance). M0 straight line, M1 + clock, M2 + detours, M3 + course drift, M4 + turn-backs.\end{center}
+
+\tableofcontents
+
+\section{Tools}\label{sec:intro}
+\Q{How do we describe a flight?}
+\begin{itemize}
+\item Flight = route flown with a clock, $X(t)=R(S(t))$. $R(s)$: point reached after a distance $s$ flown along the route, each climb replaced by the straight line between its ends. $S(t)$: distance along the route at time $t$.
+\item Direction memory: $C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle$, $\theta$ the heading. 1 = straight; negative = the route comes back.
+\item Motion exponent: $\alpha^*(\tau)=\tfrac12\,d\log\MSD/d\log\tau$, with MSD the mean squared displacement after a time lag $\tau$. 1 straight, $\tfrac12$ random walk. $H$ = the same exponent fitted as one slope over the long lags.
+\item Data: open-distance flights only (no triangles): Alps, Pyrenees, hills, plain.
+\end{itemize}
+
+\section{What is a turn point, and what does a turn-back look like?}
+\Q{What do the flights look like?}
+\begin{itemize}
+\item An open flight declares 0 to 3 turn points; the pilot may go out and come back.
+\item Alpine flights go out, reverse, and fly back over ground already crossed. Plain flights go almost straight.
+\item Reversals make $C<0$ and $\alpha^*<\tfrac12$: hours of flight, small net displacement.
+\end{itemize}
+\fw[0.98]{tracks}
+\begin{center}\small Typical flights: Alps by type, one plain flight. Squares: scored turn points; red crosses: detected turn-backs.\end{center}
+\begin{takehome}\Th Mountain flights \textbf{go out and come back}; plain flights go \textbf{almost straight}.\end{takehome}
+
+\section{Where do the flights turn back?}
+\Q{How often and where do pilots reverse their heading?}
+\begin{itemize}
+\item Detector: positions kept every \umDzero~m of path (removes the climb circles); a turn-back is a peak above \umThr$^\circ$ of the angle between the straight segments of \umWkm~km before and after a point.
+\item Rate per 100~km: Alps \umTbRateAlps, plain \umTbRatePlain.
+\item They are real turn points: \umTbNearAlps\% within \umWkm~km of a turn point that counts for the flight's score (chance \umTbNearChanceAlps\%). Mean cosine $m_\psi=\umMpsi$: true reversals.
+\item Positions along the flight are U-shaped, not at equal legs: we model the leg lengths as random.
+\end{itemize}
+\fw[0.95]{turnbacks}
+\begin{center}\small (a) Rate per 100~km, data (filled, 90\% band) and model M4 (open). (b) Position $u/L$ along the flight.\end{center}
+\begin{takehome}\Th Turn-backs are \textbf{six times more frequent in the Alps than in the plain} and sit at the \textbf{declared turn points}, at random places along the flight.\end{takehome}
+
+\section{The model}
+\Q{What is the simplest set of equations with a clock, heading memory and turn-backs?}
+\begin{itemize}
+\item Clock: alternating glides (speed $v_f$) and slow phases of search and climb (net speed $v_s$ along the line joining their ends). Durations with no heavy tail, means $T_f$, $T_s$; mean speed $\bar v$.
+\item Heading $\theta=\varphi+\delta$: course $\varphi$ plus detour angle $\delta$, both functions of the distance $s$ flown. The detour is pulled back to the course ($W$: Brownian noise; $\ell_d$: length over which a detour is forgotten; $\kappa$: how tight the heading stays; $I_0,I_1$: Bessel functions):
+\begin{equation*}
+d\delta=-\frac{\sin\delta}{\ell_d}\,ds+\sqrt{\frac{2}{\kappa\ell_d}}\,dW,\qquad \langle\cos\delta\rangle=A=\frac{I_1(\kappa)}{I_0(\kappa)} .
+\end{equation*}
+\item The course drifts with a memory length $\ell_\varphi$ that grows with the flight length $L_F$ (long flights are straighter); $\ell_0,c,b,\kappa_0$ are fitted constants:
+\begin{equation*}
+d\varphi=\sqrt{2/\ell_\varphi}\,dW_\varphi,\qquad \ell_\varphi=\ell_0+c\,L_F,\qquad \kappa=\kappa_0(L_F/40\,\mathrm{km})^b .
+\end{equation*}
+\item Turn points: $K=0$--3 by declared type, at a random split of $L_F$ into legs (Dirichlet($a$): $a=1$ uniform, $a\to\infty$ equal legs). Each reverses the course with probability $p$, by an angle $\psi$ with $m_\psi=\langle\cos\psi\rangle=\umMpsi$.
+\item Kinetic equation for the density $P_i(\mathbf r,\theta,\varphi,t)$ in state $i$ (glide or slow): transport at speed $v_i$ along $\mathbf e(\theta)=(\cos\theta,\sin\theta)$, heading diffusion and pull (per metre, so at rate $v_i$), switching between states at rates $k_{ij}$:
+\begin{equation*}
+\partial_tP_i+v_i\mathbf e(\theta)\cdot\nabla P_i=v_i\Big[\tfrac{1}{\kappa\ell_d}\partial_\theta^2P_i+\tfrac{1}{\ell_d}\partial_\theta\big(\sin(\theta-\varphi)P_i\big)+\tfrac{1}{\ell_\varphi}\partial_\varphi^2P_i\Big]+\sum_{j\ne i}(k_{ji}P_j-k_{ij}P_i)+\text{turn points}.
+\end{equation*}
+\item Direction memory, the three parts independent:
+\begin{equation*}
+C(u)=C_\delta(u)\,e^{-u/\ell_\varphi}\,\langle f^{N(u)}\rangle,\qquad f=1-p+p\,m_\psi .
+\end{equation*}
+$C_\delta$: memory of the detours, from 1 down to $A^2$. $N(u)$ = turn points between $s$ and $s+u$. With $p$ near 1, $f\approx m_\psi<0$, so one turn point in between makes $C$ negative.
+\end{itemize}
+\begin{takehome}\Th One equation for all populations; only the parameters change.\end{takehome}
+
+\section{Fitting the model}
+\Q{Which data fix the parameters?}
+\begin{itemize}
+\item Route fitted on $C(u)$ of routes of equal length (classes 5--10 to 160--320~km): pooling mixes bendy short and straight long flights.
+\item Each piece enters with its own $L_F$, type and place in the flight. Clock from durations and speeds.
+\item Plain: long course memory ($c=\umCPlain$, Alps \umCAlps) and no turn-backs ($p=\umPPlain$), chosen by the data.
+\item Mountains: reversal at almost every turn point ($p=\umPAlps$ Alps, \umPPyrenees{} Pyrenees).
+\item Detours short everywhere: $\ell_d$ of a few hundred metres.
+\end{itemize}
+\fw[0.98]{cohort_C}
+\begin{center}\small $C(u)$ on routes of equal length: data (dots), M3 without turn-backs (dashed), M4 (solid).\end{center}
+\begin{takehome}\Th Same equations, different numbers: \textbf{long course memory, no turn-backs} over the plain; \textbf{reversal at almost every turn point} in the mountains.\end{takehome}
+
+\section{What does each ingredient bring?}
+\Q{Is each part needed, and for which fact?}
+\begin{itemize}
+\item Ladder M0 $\to$ M4, one ingredient per step; each simulated on the real flights and analysed as the data.
+\item Seven facts: $\alpha^*$ at 60--600~s, $H$, $\alpha^*$ beyond 1~h, cohort $C$ with its lobe depth, turn-back rate, turn-back position, pooled $C$.
+\item The clock alone bends nothing. The course drift cuts the misfit of $C$ on routes of equal length by \umDropThreeAlps\% (Alps). Turn-backs cut another \umDropFourAlps\% and bring the Alpine turn-back rate.
+\item Full model: $H$ right everywhere (Alps \umHModelAlps{} vs \umHDataAlps). $\alpha^*$ at 60--600~s off by $\le\umFoneDevAlps$.
+\end{itemize}
+\fw[0.98]{alpha}
+\begin{center}\small $\alpha^*$ of the flight: data (black, band) and models M1--M4.\end{center}
+\begin{takehome}\Th The \textbf{course drift carries most of the route}; \textbf{turn-backs are a mountain ingredient}. $H$ right everywhere.\end{takehome}
+
+\section{What does the model miss?}
+\Q{Which facts fail, and why?}
+\begin{itemize}
+\item Lobe of long Alpine routes: data \umLobeDataAlps, model \umLobeModelAlps. A reversal multiplies the memory left by the drift, $e^{-u/\ell_\varphi}$, already small at the lag of the lobe.
+\item Same cause: Alpine $\alpha^*$ after hours, \umFthreeModelMinAlps{} model, \umFthreeDataMinAlps{} data.
+\item Turn-back rate outside the Alps too low: many reversals near the start, a phase the model lacks.
+\item $p$ rising with $L_F$: misfit \umVfourDsse\%, but no lobe, and $\alpha^*$ unchanged (\umMfiveAlphaLong{} vs \umMfourAlphaLong). Not kept.
+\item The data (\texttt{turns\_plan.md}): independent reversals give $C$ up to $\sim$35~km, not the lobe; the lobe needs returns that \emph{retrace} the way out: then the headings a distance $x$ before and after the turn are opposite, at every lag.
+\item Real route and clock are weakly linked (up to 2.3\%, mountains); the model assumes them independent.
+\end{itemize}
+\begin{takehome}\Th Missed: the \textbf{deep lobe of long Alpine flights} and the \textbf{Alpine $\alpha^*$ over hours}. Needed: \textbf{returns that retrace the way out}.\end{takehome}
+
+\section{When is the motion a telegraph process or a diffusion?}
+\Q{Can a simpler equation replace the kinetic one, and over which lags?}
+\begin{itemize}
+\item Without turn-backs, each memory that decays exponentially, with weight $w_k$ and time $\rho_k$, gives a term that is straight-line below $\rho_k$ and random-walk above it (telegraph level, after the telegraph equation of a particle switching between two velocities):
+\begin{equation*}
+\MSD(\tau)=\sum_k2w_k\rho_k^2\Big(\frac{\tau}{\rho_k}-1+e^{-\tau/\rho_k}\Big).
+\end{equation*}
+Times: detours $\rho_d=\ell_d/\bar v$ (\umRhodAlps~s Alps), clock $\tau_V=(1/T_f+1/T_s)^{-1}$ (\umTauVAlps~s), course $\rho_\varphi=\ell_\varphi/\bar v$ (\umRhoPhiAlps~min Alps, \umRhoPhiPlain~min plain).
+\item For $\tau\gg\rho_d,\tau_V$: drift-diffusion with a wandering course,
+\begin{equation*}
+\MSD(\tau)=2(A\bar v)^2\rho_\varphi^2\Big(\frac{\tau}{\rho_\varphi}-1+e^{-\tau/\rho_\varphi}\Big)+2(D_\parallel+D_\perp)\tau ,
+\end{equation*}
+drift at $A\bar v$ along a course that wanders; $D_\parallel=A^2D_S+\bar v\!\int\!\mathrm{Cov}[\cos\delta]\,du$ (spread along the course from the clock, $D_S$, and the detours), $D_\perp=\bar v\!\int\!\langle\sin\delta\sin\delta'\rangle\,du$ (detours across). Beyond $\rho_\varphi$ it is diffusion equal in all directions.
+\item Plain: telegraph matches the simulation at \umTelWinPlain~s, drift-diffusion at \umDdWinPlain~s.
+\item Alps: telegraph at \umTelWinAlps~s; isotropic diffusion only after hours, and the data leave the model before, because of turn-backs.
+\end{itemize}
+\fw[0.98]{levels}
+\begin{center}\small $\alpha^*$: simulation without (M3) and with (M4) turn-backs, data, telegraph and drift-diffusion levels.\end{center}
+\begin{takehome}\Th Without turn-backs: \textbf{telegraph} from a minute, \textbf{drift-diffusion} from about ten minutes. True for plain and hills; in the mountains \textbf{turn-backs set the long lags}.\end{takehome}
+
+\section{Conclusions}
+\begin{itemize}
+\item \textbf{Worked:} one set of equations for four populations; $H$ everywhere; closed forms without turn-backs.
+\item \textbf{Partly:} $\alpha^*$ at short lags within $\sim$0.02, just above tolerance; Pyrenees over hours.
+\item \textbf{Open:} the Alpine lobe and $\alpha^*$ over hours (test a course that retraces itself); turn-backs near the start; first passage and group effect.
+\end{itemize}
+Definitions, derivations and checks are in the full report (\texttt{unified\_model.pdf}).
+
+\begin{thebibliography}{9}
+\bibitem{mountain} Motion of mountain flights, xc-lab note, \texttt{analyses/motion/mountain\_motion} (2026).
+\bibitem{lowland} Motion of lowland flights, xc-lab note, \texttt{analyses/motion/lowland/report} (2026).
+\bibitem{romanczuk} P.\ Romanczuk et al., Active Brownian particles, Eur.\ Phys.\ J.\ Special Topics \textbf{202}, 1 (2012).
+\bibitem{goldstein} S.\ Goldstein, On diffusion by discontinuous movements, and on the telegraph equation, Q.\ J.\ Mech.\ Appl.\ Math.\ \textbf{4}, 129 (1951).
+\end{thebibliography}
+
+\end{document}
