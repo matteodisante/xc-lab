@@ -1,122 +1,382 @@
 \documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib]{revtex4-2}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb}
+\usepackage{booktabs}
 \usepackage{hyperref}
 \input{outline_macros}
 \setcounter{secnumdepth}{2}
+\newcommand{\LL}{\textsc{ll}}   % lowland
+\newcommand{\LM}{\textsc{lm}}   % low mountains
+\newcommand{\HM}{\textsc{hm}}   % high mountains
+\newcommand{\MSD}{\mathrm{MSD}}
 
 \begin{document}
 
-\title{Terrain acts through the route: how cross-country flights spread\\
-{\normalfont\small [working title, to be chosen; outline of structure, order and messages]}}
+\title{Soaring flights run straight over plains and shuttle back and forth over mountains\\
+{\normalfont\small [working title; bullet-point paper, version 2, 2026-12-09]}}
 \author{Authors}
 \affiliation{[affiliation]}
 
 \begin{abstract}
-\textbf{Message, in five sentences (the model sentence is a test, not a claim).}
-(1) Cross-country flights spread very differently from the plain to the Alps: almost ballistic in
-the plain, below diffusion on long Alpine flights. (2) On $N$ paraglider flights we split the
-spreading into a route and the clock that runs it: the intermittent clock of climbs and glides has
-light tails (no Lévy walk) and lowers the persistence by about the same amount everywhere, so
-beyond a quarter of an hour the terrains differ in the topology of the route. (3) In the
-mountains the route follows the crests and jumps between them, and turns back at the scored turn
-points, which the relief makes frequent; in the plain it keeps its direction with no length
-scale. (4) Pilot, wing and day act mostly on the pace. (5) We test how far one kinetic model, the
-same equations with parameters per population, holds all four terrains.
+\begin{itemize}
+  \item \textbf{Phenomenon.} Paraglider flights spread alike for the first minute on every terrain.
+        Beyond, the relief orders them: lowland flights stay nearly straight for hours, high-mountain
+        flights lose their way within the hour.
+  \item \textbf{The route makes the difference.} A flight is a route run by an intermittent clock of
+        glides and breaks. The clock sets the pace and costs a little persistence, about the same on
+        every terrain. Beyond about half an hour the terrains differ in the route.
+  \item \textbf{Mountain routes go back and forth.} After a turn-back the heading of a mountain route
+        is inverted: the route travels back along its way, still remembering it. Its heading memory decays as
+        reversals pile up and turns negative where a single reversal separates most pairs of points.
+        \hyptext{The route keeps its axis while it reverses.}
+  \item \textbf{Closing the course is a mountain habit.} 69\% of high-mountain flights are closed
+        courses, 43\% in low mountains, 9\% in the lowland. A closed course bounds the spreading.
+  \item \textbf{What turns a route back.} \hyptext{The relief: turn-backs come where high relief ends.}
+        Crests shape the route over a few kilometres only. \hyptext{Over the lowland the wind keeps
+        routes straight.}
+  \item \textbf{Long scales.} Lowland: nearly ballistic as far as flights go, with no memory scale
+        shorter than the flight. High mountains: back-and-forth motion along a slowly turning axis,
+        \hyptext{diffusive beyond the axis memory}, and bounded where the course closes.
+        \hyptext{Low mountains: to measure.}
+\end{itemize}
 \end{abstract}
 \maketitle
+\Legend
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\footnotesize
+\textbf{State of the numbers.} Populations decided 2026-12-09 (story/plan.md): all declared flights,
+open and closed; terrain = Hammond relief of the whole flight at purity 0.8 (0.9 as robustness):
+lowland \LL, low mountains \LM, high mountains \HM; region (Alps, Pyrenees) second axis. Counts and
+closed shares are from the new table. \rerun{} Every other number is from the old runs (open flights
+only; plain, hill, Alps, Pyrenees), quoted with the old name in brackets; reruns running
+(analyses/motion/paper/). Version 2 applies the cold read and the two adversarial reports of
+2026-12-09 (scratchpad adv\_wrong.md, adv\_verify.md, cold\_read.md).}}
 
+% =====================================================================================
 \section{Introduction}
 \begin{itemize}
-  \item Hook: soaring flight chains invisible thermals; tracks are a natural experiment on
-        intermittent, terrain-bound movement (animal movement, soaring birds).
-  \item Gap: phases are known (Vilpellet et al.); what sets the spreading, and whether one model
-        holds across terrains, is not.
-  \item What we do and find, one line per section.
+  \item Hook: a cross-country flight chains invisible thermals over a terrain it cannot ignore.
+        Tens of thousands of tracks make a natural experiment on intermittent, terrain-bound
+        movement, the problem of foraging animals and soaring birds.
+  \item Null models of movement: the persistent (correlated) random walk~\cite{prw}, which turns
+        diffusive beyond its memory, and the Lévy walk~\cite{levy}, with heavy-tailed steps.
+  \item Gap: the phases of a flight are known~\cite{vilpellet}. How the terrain changes the way a
+        flight spreads, through what and at which scale, is not.
+  \item Path: the phenomenon (Sec.~\ref{s:pheno}) $\to$ route or clock (\ref{s:split}) $\to$ what a
+        route does: holds, reverses, returns (\ref{s:route}) $\to$ courses, open and closed
+        (\ref{s:course}) $\to$ what turns a route back (\ref{s:drivers}) $\to$ the motion at long
+        scales on each terrain (\ref{s:asym}).
 \end{itemize}
+\Fig{\textbf{Box 1 + Fig.~1} (one column, end of the Introduction). Definitions with a schematic on one
+track: route (glides joined by the chords of the breaks), clock (glides and breaks in time),
+persistence $\alpha^*(\tau)$ (local MSD exponent, used only for this: 1 ballistic, 1/2 diffusive;
+it needs a straight route AND a steady clock to reach 1, since a straight route run by an irregular
+clock can be diffusive or slower), heading memory $C(u)$, turn-back
+($\ge120^\circ$ between 3~km chords), leg (route between turn-backs), course (open: free distance with
+0--3 turn points; closed: triangle, out-and-back). Reader learns every term before it is used.
+[to draw, tikz]}
 
-\section{Data and the phenomenon}
-\Q{What do we measure, and what needs explaining?}
-\begin{itemize}
-  \item FFVL archive, paragliders, loggers at 5~s or faster (App.~\ref{app:clean}); phases by a
-        refitted HMM valid at 5~s (App.~\ref{app:hmm}); four populations ordered by relief.
-  \item $\alpha^*(\tau)$ is not one exponent and is ordered by relief.
-\end{itemize}
-\Fig{1: real tracks: a plain flight and an Alpine flight on the crests, with turn points and
-turn-backs; phases coloured. [to build]}
-\Fig{2: $\alpha^*(\tau)$ of the four populations. [lowland/report/figures/compare\_alpha.pdf, a]}
-
-\section{What matters, and how much}
-\Q{Is it terrain, or who flies there and on which days?}
-\Tools{} Mixed model on windows of fixed length and duration, short and long scale; pilot, day
-and flight as random effects. Length treated as selection (fixed-length cohorts).
-\Fig{3: variance shares of shape and pace: terrain, pilot, wing, day, group. [to build]}
-\Take{Placeholder (to test): terrain sets the shape; the others act on the pace.}
-
-\section{Route and clock}
-\Q{Is it the route or the waiting?}
+% =====================================================================================
+\section{Data, terrains and the phenomenon}\label{s:pheno}
+\Q{How differently do flights spread over different terrains?}
+\Tools{} Persistence $\alpha^*(\tau)$ of the chained MSD (M\ref{m:alpha}): how fast the spread
+grows at lag $\tau$, from the route and the clock together (their split is Sec.~\ref{s:split}); two-way bootstrap of
+pilots and days (M\ref{m:boot}).
 \Steps
 \begin{itemize}
-  \item Flight = route run by a clock; the exponents multiply up to a small error
-        (App.~\ref{app:fact}); four terms of $-\ln\alpha^*$.
-  \item The clock: light tails; it lowers $\alpha^*$ by about the same amount everywhere and acts
-        in the minutes. Beyond about 1000~s the terrains differ in topology.
+  \item The three terrains (Table~\ref{t:pops}): \LL{} 12\,632 flights, \LM{} 19\,328, \HM{} 94\,894
+        with a track; \HM{} is 91\% Alps. \done
+  \item Real tracks first (Fig.~2). \done{} [Alps and plain built; add \LM{} and a closed flight]
+  \item At 60~s all terrains agree ($\alpha^*\approx0.92$--$0.94$). Beyond they fan out: at 2.6~h
+        [plain] 0.96, [hill] 0.92, [Pyrenees] 0.74, [Alps] 0.64. \done{} \rerun
+  \item Lowland: $\alpha^*$ 0.94--0.97 at every lag, 0.97 at 4.8~h. High mountains: down to about
+        1/2 within a flight ([Alps] 0.53 at 3.9~h, band touching 1/2). \doubt{The long-lag value comes
+        from the longest flights only and mixes open pieces (0.59 at 5.9~h) with closed ones:
+        reported by course type in Sec.~\ref{s:course}.} \rerun
+  \item No single exponent: the displacement distribution changes shape with the lag (flatness,
+        $\zeta(q)$, failed collapse), so persistence is read lag by lag. \done{} [mountain;
+        lowland in the rerun]
 \end{itemize}
-\Fig{4: absolute split of $-\ln\alpha^*$ into topology, intermittency, inside slow phases and
-factorization error. [lowland compare\_clock.pdf; Pyrenees to add]}
+\begin{table}[h]\centering\footnotesize
+\caption{Populations (purity 0.8). Flights with a track; pilots and medians \todo.}\label{t:pops}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & flights & closed & with group time & pilots\\\midrule
+\LL & 12\,632 & 9\% & 17\% & \todo\\
+\LM & 19\,328 & 43\% & 14\% & \todo\\
+\HM & 94\,894 & 69\% & 27\% & \todo\\\bottomrule
+\end{tabular}
+\end{table}
+\Fig{\textbf{Fig.~2} (two columns). Real tracks on a relief map: (a) lowland, straight, downwind;
+(b) \HM{} open flight going back and forth along a chain; (c) \HM{} closed triangle; (d) \LM.
+Phases coloured, turn-backs marked. Reader sees the three behaviours before any statistic.
+[unified/report/figures/tracks.pdf for (a), (b); (c), (d) to add]}
+\Fig{\textbf{Fig.~3} (one column). (a) $\alpha^*(\tau)$ of \LL, \LM, \HM, 90\% bands, log lag 10~s--7~h,
+dashed 1 and 1/2, ticks at one cycle and one hour. (b) Flatness of the displacement against lag per
+terrain (no single shape). Reader sees: alike for a minute, then ordered by relief.
+[paper/figures/alpha\_terrain.pdf, zeta\_terrain.pdf: rerun running]}
+\Take{Flights spread alike for a minute, then the relief orders them: the higher the relief, the
+sooner the flight loses its way.}
+\Next{Is the difference in how pilots wait (clock) or where they go (route)?}
 
-\section{How terrain shapes the route}
-\Q{What is the topology made of?}
+% =====================================================================================
+\section{Route or clock}\label{s:split}
+\Q{Is the difference in the clock or in the route?}
+\Tools{} If route and clock are independent and the route is the same along the path, the exponents
+multiply, $\alpha^*\approx\alpha^*_\text{route}\,\alpha^*_\text{clock}$, up to a small error
+(M\ref{m:fact}); $-\ln\alpha^*$ splits into topology (route), intermittency (clock), motion inside
+breaks, and the factorization error.
 \Steps
 \begin{itemize}
-  \item Mountains: from 3 to 10~km the routes bend like the main crest lines; flights follow the
-        crests and jump between them (App.~\ref{app:crest}).
-  \item Plain: a memory with no length scale, which survives at fixed flight length; its level
-        is selection.
-  \item Turn-backs at the scored turn points: the lobe of $C$ comes from the course; the relief
-        makes turn-backs five times more frequent than in the plain at equal declared type.
+  \item The clock's toll is small and similar: $-\ln\alpha^*_\text{clock}$ at 1000~s 0.026
+        [plain] to 0.045 [Pyrenees]; it fades at long lags (0.011--0.019 at 2.6~h). Glides and breaks
+        have light tails: the clock is no Lévy walk (S\ref{s:durations}). \done{} \rerun
+  \item The route's toll grows with relief: at 2.6~h 0.019 [plain], 0.060 [hill], 0.26
+        [Pyrenees], 0.43 [Alps]. \done{} \rerun
+  \item Lowland: clock and route weigh the same up to about half an hour (clock 50\% of the total at
+        1000~s), and both are small. Mountains: the route takes over within minutes. \done{} \rerun
+  \item The clocks differ in pace (mean speed 6.1--7.8~m/s, share of time gliding 0.43--0.57); their toll on
+        persistence is about the same. \done{} [rates per hour and shares per terrain in the rerun]
+  \item Factorization error 0.8\% [plain] to 2.9\% [Pyrenees] of $\alpha^*$; it comes from each route
+        being linked to its own clock (rolled-clock test, S\ref{s:fact}). \done
 \end{itemize}
-\Fig{5: crests: route memory against crest memory; following and jumping.
-[story/figures/network\_geometry.pdf, network\_follow]}
-\Fig{6: plain memory in fixed-length cohorts. [lowland compare\_memory.pdf]}
-\Fig{7: turn-backs: rate by population and declared type; lobe of $C(u)$ by course class.
-[unified/out/turnbacks.pdf; lobe to build]}
-\Take{Beyond about 1000~s the differences between terrains are topology of the route.}
+\Fig{\textbf{Fig.~4} (two columns). (a) $-\ln\alpha^*$ in absolute terms, one panel per terrain,
+stacked: topology, intermittency, inside breaks; factorization error as a line. (b) Map lag $\times$
+terrain coloured by the dominant term. Reader sees: the clock is a thin band everywhere; the route
+grows with relief. [paper/figures/split\_terrain.pdf: rerun running]}
+\Take{The terrain acts on the route. The clock sets the pace and costs a little persistence, the
+same on every terrain.}
+\Next{What does a route do on each terrain?}
 
-\section{One model}
-\Q{How far can one model hold all terrains?}
+% =====================================================================================
+\section{What a route does: it holds, reverses, returns}\label{s:route}
+\Q{How does a route lose its direction on each terrain?}
+\Tools{} Heading memory $C(u)=\langle\cos\Delta\theta\rangle$ at arc-length separation $u$
+(M\ref{m:memory}); fixed-length cohorts against selection, since longer flights are straighter
+(M\ref{m:cohorts}); $C_n(u)$, the memory of pairs of points with $n$ turn-backs between them
+(M\ref{m:turns}); axial memory $C_2(u)=\langle\cos2\Delta\theta\rangle$, blind to reversals.
 \Steps
 \begin{itemize}
-  \item The walk: detours, wandering of the leg direction, turn points; two-state clock with the
-        slow state as a chord (valid above about a minute). Kinetic equation as definition.
-  \item Fit (what on what); ladder of models, each ingredient kept only if it moves a curve.
-  \item What it holds and what it misses; telegraph and drift-diffusion windows
-        (App.~\ref{app:model}).
+  \item \textbf{The observation.} Lowland: $C$ stays high (0.68 at 10~km [plain]) and decays slowly;
+        no length scale shorter than the flight (cohorts: an exponential length grows from 64 to
+        1049~km with the flight length). High mountains: $C$ drops within about 10--15~km and turns
+        negative from 54~km (minimum $-0.12$ at 100~km, band excludes 0 from 54 to 158~km). \done{}
+        \rerun{} \doubt{The Alpine length also grows with flight length (9 to 28~km): the contrast is
+        of degree, stated with the cohorts.}
+  \item \textbf{Legs hold.} Pairs with no turn-back between: $C_0=0.57$ at 10~km, slow decay over tens
+        of kilometres [mountains, open]. \done{} \rerun{} \doubt{Selection by leg length and threshold
+        dependence: stated as ``slow'', no length.} Lowland legs: in the rerun.
+  \item \textbf{One reversal inverts.} Pairs with one turn-back between: $C_1\approx-0.42$ from 3 to
+        140~km [mountains]: the heading is inverted and kept: the route goes back along its way.
+        $C_2\approx+0.30$ at 10~km. \done{} \rerun
+  \item \textbf{The decay is the count of reversals.} $C(u)=\sum_n p_n(u)\,C_n(u)$: as $u$ grows,
+        pairs with one reversal take over, and $C$ turns negative where $p_1|C_1|>p_0C_0$ (54~km).
+        \done{} A model of independent reversals with a mean angle does not hold class by class
+        (the match up to 35~km is a cancellation), so the paper uses the measured $C_n$. \done
+  \item \textbf{The axis stays} \hyp: $C_2$ high where $C$ has turned negative would mean the route
+        keeps its axis (a chain, a valley) and travels it back and forth. \todo{} [rerun running]
+  \item \textbf{Reversal or detour.} [Pyrenees] turn back more often than [Alps] (3.3 against 2.6 per
+        100~km) yet keep $C>0$ at equal length (+0.075 against $-0.11$ at 80--160~km) and a higher
+        $\alpha^*$ (0.73 against 0.53 at 3.9~h). \done{} So the rate of turn-backs does not order
+        persistence. \hyptext{What follows a turn-back does: a detour resumes the old heading, a
+        return keeps the new one.} Test: share of returns per terrain and region, against the lobe.
+        \todo{} [rerun running]
 \end{itemize}
-\Fig{8: (a) fact $\times$ model grid; (b) model against data, four populations.
-[unified/out/mc\_v3/ladder.pdf, alpha.pdf; drafts]}
-\Take{Placeholder: what one model holds, and what it does not.}
+\Fig{\textbf{Fig.~5} (two columns). (a) $C(u)$ of \LL, \LM, \HM, 0.5--150~km, bands, on semilog-$y$ (exponential straight) and log-log (power straight), negative lobe in a linear inset, with
+the 40--80~km cohort as inset. (b) $C_n(u)$ for $n=0,1,2$ in \HM, with $p_n(u)$ on a twin axis and
+the crossing $p_1|C_1|=p_0C_0$ marked. (c) $C$ and $C_2$ of \HM: direction lost, axis kept.
+(d) Alps against Pyrenees at equal length: lobe depth against the share of returns. Reader sees:
+legs hold, one reversal inverts, the route travels an axis back and forth.
+[paper/figures/memory\_terrain, legs\_terrain, turnback\_outcome: reruns running]}
+\Take{A mountain route does not wander off its direction: it reverses along it. Its memory decays
+because reversals pile up, and turns negative when the route comes back.}
+\Next{The route comes back: is it the course the pilot chose?}
 
+% =====================================================================================
+\section{Courses: open and closed}\label{s:course}
+\Q{How much of the coming back is the course flown?}
+\Tools{} The declared course (CFD type), computed by the FFVL site from the track: open (free
+distance with 0--3 turn points) or closed (flat triangle, FAI triangle, out-and-back). Since the
+type follows from the track, it describes the course and is kept as a split of the data
+(M\ref{m:data}).
+\Steps
+\begin{itemize}
+  \item Closed share: \HM{} 69\%, \LM{} 43\%, \LL{} 9\%. \done
+  \item Closed flights: their spreading is bounded by the course; $C$ crosses 0 at about 12~km and
+        reaches $-0.5$ at $u/L\approx0.45$ for long triangles, as the triangle geometry says. \done{}
+        \rerun
+  \item Open flights reverse too: 80\% of open [Alps] flights have a turn-back, and their legs keep
+        $C_1<0$. \done{} \rerun
+  \item By type in \HM: $\alpha^*$ and $C$ for free distance, 1/2/3 points, triangles, out-and-back.
+        \todo{} \doubt{The $120^\circ$ detector misses triangle corners: counted in the rerun.}
+\end{itemize}
+\Fig{\textbf{Fig.~6} (one column). (a) Closed share by terrain. (b) $\alpha^*(\tau)$ of \HM{} by
+course type. (c) $C$ against $u/L$ for triangles, out-and-back and open flights. Reader sees: in the
+mountains most flights close a course, and the course sets the long lags. [paper/figures/open\_closed:
+rerun running]}
+\Take{Most mountain flights fly a closed course, and even open ones reverse: coming back is part of
+how pilots fly the mountains.}
+\Next{Why do mountain pilots reverse and close, and lowland pilots not?}
+
+% =====================================================================================
+\section{What turns a route back}\label{s:drivers}
+\Q{What in the terrain makes a route reverse, and what keeps a lowland route straight?}
+\Steps
+\begin{itemize}
+  \item \textbf{The relief, without selection.} Turn-backs per 100~km flown over each relief class,
+        from the class under each point of every flight (mixed flights included), so that the
+        whole-flight purity rule cannot create the rate. \todo{} [rerun running] \hyptext{Turn-backs
+        come where high relief ends}: distance of each turn-back to the nearest lower-relief cell
+        against random route points. \todo
+  \item \textbf{Crests shape the route locally.} Flights follow crests (57.7\% of the length within
+        250~m, null route 38.3\%) and jump between them at the pace of crest density. \done{} Route
+        and main crest lines share their geometry from 3 to 10~km: explained fraction $\approx1$, box
+        dimension of crest trunks 1.07--1.17 against Fehr's 1.10 and the routes' $1/\alpha^*$.
+        \done{} \doubt{The mechanism differs: legs are straighter than crests (0.62 against 0.32 at
+        10~km) and turn-backs shorten the route memory. The orientation field (no direction beyond
+        2.5~km) uses the side-crest strokes: redo on main lines.} \open
+  \item \textbf{A pilot who only follows crests} (crest walk run by the real clock): how much of
+        $\alpha^*$ it gives, and where it fails. \todo{} [result to reread, rerun on \HM]
+  \item \textbf{Lowland straightness and the wind.} Glides line up with the wind in the air frame
+        (0.58--0.76 at 3--6~m/s [plain], 0.22--0.26 [Alps]). \done{} The lowland is windier (median
+        4.4 against 1.7~m/s), a confound of every terrain contrast. Test within the lowland: $C$ at
+        10~km of the 40--80~km cohort by the day's wind. \todo
+  \item Turn-backs at scored turn points (70--80\% on every terrain) are not used: the points are
+        chosen after the flight to maximise the score. \cut
+\end{itemize}
+\Fig{\textbf{Fig.~7} (two columns). (a) Turn-backs per 100~km flown over each relief class.
+(b) Distance of turn-backs to lower relief against random route points. (c) Crests: following and
+jumping on a map excerpt, with the box dimension of routes and crest trunks against scale as inset.
+(d) Lowland $C$ at 10~km against the day's wind. Reader sees: relief makes routes reverse, crests
+shape them locally, \hyptext{wind keeps lowland routes straight}. [(c) network\_follow + D(r)
+exist; (a), (b), (d) reruns]}
+\Take{\hyptext{Routes reverse where high relief ends; crests shape them over a few kilometres; the
+wind keeps lowland routes straight.}}
+\Next{What motion do these ingredients give at long scales on each terrain?}
+
+% =====================================================================================
+\section{The motion at long scales}\label{s:asym}
+\Q{On each terrain, what motion does a flight tend to, and what sets it?}
+\Tools{} Two meanings kept apart. (i) Measured: the regime reached inside flights, up to the longest
+lag the data support (3.9--7.2~h). (ii) Extended: the walk built from the measured ingredients (legs,
+reversals with their measured $C_n$, clock), run beyond one flight, stated with its condition. A
+closed course has a bounded displacement, so (ii) describes the walk; a closed flight stays bounded.
+Turn-backs stay in the data: they are motion chosen by the pilot. ``Without turn-backs'' means the
+legs as measured; we do not build flights that never turned.
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{2pt}
+\caption{Long-scale motion by terrain and course. \rerun}\label{t:asym}
+\begin{tabular}{@{}p{0.13\linewidth}p{0.29\linewidth}p{0.29\linewidth}p{0.25\linewidth}@{}}
+\toprule
+ & inside flights (measured) & beyond (walk, condition) & set by\\\midrule
+\LL{} & nearly ballistic, $\alpha^*\approx0.97$ at 4.8~h & undetermined: no memory scale shorter than a flight & rare reversals, long legs, \hyptext{wind}\\
+\LM{} & \todo & \todo & \todo\\
+\HM{} open & $\alpha^*$ 0.59 at 5.9~h & \hyptext{back and forth along a slowly turning axis: diffusive beyond the axis memory} & reversals that retrace\\
+\HM{} closed & bounded by the course & --- & the course\\\bottomrule
+\end{tabular}
+\end{table}
+\Steps
+\begin{itemize}
+  \item Lowland: no diffusive regime inside flights. Beyond, the data cannot say: the memory scale
+        grows with the flight, so any limit is an assumption. \done
+  \item High mountains, open: reversals that retrace make the walk a back-and-forth along an axis
+        (telegraph-like); with the axis turning slowly it becomes diffusive at the scale of the axis
+        memory. \hyp{} [needs $C_2$ and the axis memory] \todo
+  \item High mountains, closed: the displacement saturates at the course size; $\alpha^*$ falls by
+        construction. \done{} \rerun
+  \item Low mountains: the first run on this population. Like the high mountains or the lowland?
+        This also decides the low-mountain puzzle of the group paper. \todo
+\end{itemize}
+\Fig{\textbf{Fig.~8} (one column). $\alpha^*(\tau)$ per terrain and course, data with bands, and the
+walk built from the measured ingredients extended to $10^6$~s, shaded where the data end. Reader
+sees: what is measured, what is extended, and where each terrain goes. [paper/figures/
+asymptotic\_terrain: rerun running; the walk with measured $C_n$ to build]}
+\Take{Lowland flights stay nearly ballistic as far as flights go. High-mountain flights travel back
+and forth along the relief and close their courses; \hyptext{beyond a flight their walk turns
+diffusive along a slowly turning axis.}}
+
+% =====================================================================================
 \section{Discussion}
 \begin{itemize}
-  \item What moves the spreading a lot, what little; crests and turn points as the causes in the
-        mountains.
-  \item Lessons for movement data: no Lévy walk; apparent subdiffusion from finite out-and-back
-        tasks; apparent straightening from mixing tracks of different lengths.
-  \item Limits: observational factors; declared flights, one country; claims kept inside the
-        flights (the plain asymptote is not identifiable); the wind as cause of the plain's
-        straight routes is untested.
-  \item Outlook: groups (companion paper), closed courses, other terrains, birds.
+  \item The map: the clock acts on pace, the same everywhere; the relief acts on the route, through
+        reversals that retrace and courses that close; crests act only locally.
+  \item For groups: group and alone time of a flight share its course and its reversals, so beyond the
+        leg scale a gain of the group in heading memory cannot change how the spread grows. This is the test of the group paper.
+  \item For the model: measured ingredients are the leg memory, the reversal rate with the inverted
+        memory $C_1$, the axis memory, the course, and one clock. The model paper writes the
+        kinetic equation from them.
+  \item Lessons for movement data: no Lévy walk in the clock; apparent subdiffusion from courses that
+        come back; apparent straightening from pooling tracks of different lengths; a memory that
+        reverses is not a memory that fades.
+  \item Limits: declared flights, one country; the course follows scoring rules; inside-flight
+        claims only, extensions stated as such; wind and relief co-vary across terrains.
 \end{itemize}
 
-\appendix
-\section{Cleaning}\label{app:clean}
-\section{Phases at 5~s}\label{app:hmm}
-\section{Estimators and uncertainties}\label{app:boot}
-Chained MSD, fixed cohorts; two-way bootstrap of pilots and days.
-\section{Why the exponents multiply}\label{app:fact}
-Factorization of route and clock and its error.
-\section{Crest extraction and following}\label{app:crest}
-\section{Model: definition, fits, Monte Carlo, reductions}\label{app:model}
+% =====================================================================================
+\section*{Methods}
+Each item: what, how (parameters, code), why.
+\begin{enumerate}[label=M\arabic*]
+  \item \label{m:data}\textbf{Data and cleaning.} FFVL archive, paragliders, loggers at 5~s or faster;
+        cleaning in xc-dynamics (27\,524 flights without a cleaned track are dropped); declared type
+        computed by the FFVL site from the track, so open and closed are both kept.
+  \item \label{m:pops}\textbf{Populations.} Hammond relief classes (BD ALTI 25~m averaged to 200~m,
+        window of 49 cells); sampled every 10~s along each flight; plains and hills merged; class of
+        a flight at purity 0.8 (0.9 robustness); regions by the Alps and Pyrenees masks
+        (common/populations.py).
+  \item \label{m:hmm}\textbf{Phases.} Vilpellet HMM refitted at 5~s, keeping the meaning of the
+        states; break = search + climb.
+  \item \label{m:alpha}\textbf{Chained MSD and $\alpha^*$.} Pieces, chaining, log-lag grid, support
+        rule ($\ge80\%$ of pieces, $\ge100$ flights).
+  \item \label{m:boot}\textbf{Uncertainties.} Two-way bootstrap of pilots and days everywhere,
+        turn-backs included.
+  \item \label{m:fact}\textbf{Factorization.} Route at uniform speed; derivation, second-order error,
+        the four terms.
+  \item \label{m:memory}\textbf{Heading and axial memory.} $C(u)$ and $C_2(u)$ on the route in arc
+        length; one fit-window rule for all (regime break); exponential and power fits, rms in
+        $\log C$; one weight per flight.
+  \item \label{m:cohorts}\textbf{Fixed-length cohorts.} Classes of $L$, only $u\le$ the lower edge.
+  \item \label{m:turns}\textbf{Turn-backs, legs, $C_n$.} Coarse route (circles of climbs removed),
+        chords of $W=3$~km, threshold 120$^\circ$, merging within $W$; why these values; legs; pairs
+        classed by the number of turn-backs between them; outcome of a turn-back (detour or return).
+  \item \label{m:relief}\textbf{Turn-backs and relief.} Class of the cell under each turn-back and
+        each route point; distance to lower relief; null of random route points.
+  \item \label{m:crest}\textbf{Crests.} Extraction, main lines, following within $\delta=250$~m, null
+        routes; box dimension; explained fraction; crest walk with the real clock.
+  \item \label{m:wind}\textbf{Wind.} Drift of climbs, glide circle as check, alignment in the air
+        frame; the day's wind per flight.
+  \item \label{m:walk}\textbf{The walk for the extension.} Measured clock, legs, $C_n$ and axis
+        memory; semi-analytic MSD $=\mathbb E_S[M_R(\Delta S)]$.
+\end{enumerate}
 
+% =====================================================================================
+\section*{Supplementary}
+Supporting analyses, kept out of the body.
+\begin{enumerate}[label=S\arabic*]
+  \item \label{s:durations}Duration laws of glides, searches, climbs and breaks per terrain: light
+        tails. [compare\_durations]
+  \item \label{s:fact}Factorization: error per terrain, rolled-clock test. [decomposition\_alpha (c)]
+  \item Shares of the four terms (Fig.~4 in relative terms). [compare\_split]
+  \item $\zeta(q)$ and collapse per terrain (Fig.~3b in full).
+  \item Clock per terrain: rates per hour, shares of time, speeds.
+  \item Regions: Alps against Pyrenees inside \HM; regions of the lowland alike.
+  \item Turn-back detector: rates over the $W\times$ threshold grid; positions along the flight;
+        triangle corners missed.
+  \item Fixed-length cohorts of $C$ and $C_n$ per terrain.
+  \item Crest geometry in full: explained fraction, box dimension against Fehr, orientation field on
+        main lines.
+  \item Terrain or who flies there: the same pilots in the lowland and in the mountains. \todo
+  \item Robustness: purity 0.9.
+  \item Coast: soaring along cliffs, flight $\alpha^*$ only.
+\end{enumerate}
+
+\section*{Left out of the paper}
+\begin{itemize}
+  \item \cut{} Gyration tensor; route + another clock (superseded by the rolled clock); turn-backs at
+        scored turn points (circular); the ceiling study; group analyses (group paper); the kinetic
+        model and its reductions (model paper).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{vilpellet} Vilpellet et al.
+\bibitem{prw} Persistent random walk / telegraph process: Goldstein (1951); Kac (1974).
+\bibitem{levy} Lévy walks: Viswanathan et al.; Zaburdaev, Denisov, Klafter (2015).
+\bibitem{fehr} Fehr et al., box dimension of mountain ridges.
+\end{thebibliography}
 \end{document}

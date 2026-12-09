@@ -10,6 +10,9 @@
 \titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter}{0.8em}{}
 \titlespacing*{\chapter}{0pt}{-10pt}{10pt}
 \newcommand{\drafted}{\textcolor{teal}{\textsf{[drafted]}}}
+\newcommand{\LL}{\textsf{LL}}
+\newcommand{\LM}{\textsf{LM}}
+\newcommand{\HM}{\textsf{HM}}
 
 \title{What shapes cross-country flight\\[4pt]\large Thesis outline: structure, order and messages}
 \author{Authors}
@@ -23,49 +26,64 @@ deliver. Every section has the same shape (question, tools and why, analyses and
 results, take-home); the English narrative is written on top of it later. Messages are the
 targets; where a message is a hypothesis not yet tested, it says so. Tags: \done{} built and run;
 \rerun{} built, to rerun on the final pipeline; \drafted{} text exists; \todo{} to build; \open{}
-not settled.
+not settled; \hyp{} a hypothesis.
 
-\medskip\noindent\textbf{The thread.} From the raw FFVL tracks (2) to a clean dataset (3) with
-phases (4) and groups (5); then what shapes the motion, and how much (6); how terrain acts,
-population by population (7); what flying together adds, and why (8); one model tested on all
-terrains (9).
+\medskip\noindent\textbf{The thread.} The thesis follows the three papers in their order: motion,
+groups, model. Chapters 2--4 build the data: the archive and its terrains (2), clean tracks (3), and
+phases (4). Part~I (5--6) studies the motion. How does terrain shape it, at which lags, through the
+route or through the clock, by which drivers? What motion does each terrain tend to? Part~II (7--8)
+starts from that answer. It identifies groups and measures what flying together changes. The gain
+can only be read against the motion of each terrain: it is large where routes hold their direction
+and fades where they turn back. Part~III (9) asks which is the simplest physical model that
+reproduces the facts of Part~I, scale by scale, and what it predicts (first passage).
 
-\medskip\noindent\textbf{Conventions.} One persistence statistic everywhere: $\alpha^*$ ($\tfrac12$
-diffusive, $1$ ballistic). One pipeline for every number: today groups run on the legacy cleaning
-and motion on xc-dynamics, and both select declared open flights; the rerun on all flights will
-change the samples of Chapters 5--9. Every count quotes the flights actually analysed. Flight shape
-is the measured one (opening, turn-backs); the declared type is metadata. Terms as in the motion
-reports: fast and slow phases; topology, intermittency, inside slow phases, factorization error.
+\medskip\noindent\textbf{Conventions.} One persistence statistic everywhere: $\alpha^*(\tau)$, the
+local exponent of the chained MSD. It is $1$ for ballistic motion, which needs a straight route
+\emph{and} a steady clock, $\tfrac12$ for diffusive motion, and below $\tfrac12$ when the walk
+comes back on itself. Populations: all declared flights, open and closed, classed by the relief of
+the whole route (Hammond classes at 200~m, purity 0.8): lowland \LL{} (plains and hills, mostly
+hills), low mountains \LM, high mountains \HM. Region (Alps, Pyrenees, other) is a second axis.
+Open and closed is a split, never a filter. One pipeline (xc-dynamics) for every number; every
+count quotes the flights actually analysed. One palette and one set of symbols for all chapters
+(story/palette.tex). Terms: fast and slow phases; route and clock; topology, intermittency, inside
+slow phases, factorization error.
 
 \tableofcontents
 
 % ---------------------------------------------------------------------------------------------
 \chapter{Introduction}
 \Msg{Cross-country flight is a random walk built by physics we know (thermals, ridges, wind) and
-by choices we do not see (pilot, task). The thesis asks which of these set how a flight spreads,
-measured on the FFVL archive.}
+by choices we do not see (pilot, course). The thesis asks how terrain sets the way a flight
+spreads, what flying with others adds, and which simple model holds it all, measured on the FFVL
+archive.}
 
 \section{Cross-country flight}
 \begin{itemize}
   \item Glide, search, climb: the cycle of a flight. Where thermals form (sun-facing slopes,
         ridges, contrasts of the ground) and why this ties the route to the relief.
-  \item Open distance and closed courses: what pilots try to do and how it is scored.
+  \item Open distance and closed courses: what pilots try to do and how the CFD scores it. The
+        course type and turn points are optimised from the track after the flight.
 \end{itemize}
 \section{Movement as a random walk}
 \begin{itemize}
   \item MSD and its local exponent; heading memory; intermittent motion (fast and slow phases);
-        Lévy walks and why they are the usual suspect; animal movement and soaring birds.
+        run-and-reverse walks; Lévy walks and why they are the usual suspect; animal movement and
+        soaring birds; transient and asymptotic regimes.
 \end{itemize}
 \section{Prior work}
 \begin{itemize}
   \item Vilpellet et al.: phases from tracks with a hidden Markov model. What was left open.
+  \item Collective flight in birds and pilots: what is known about flying together.
 \end{itemize}
 \section{Questions and contributions}
 \begin{itemize}
-  \item Q1 Which factors shape the motion, and how much? Q2 How does terrain act? Q3 What does
-        flying together change? Q4 Can one model hold all terrains?
-  \item Contributions: cleaning, phases at 5~s, group identification, factor analysis, motion by
-        terrain, unified model, the viewer.
+  \item Q1 How does terrain shape the motion: at which lags, through route or clock, by which
+        drivers, and towards which long-scale motion? Q2 What does flying together change, and why
+        does it depend on the terrain? Q3 Which simplest physical model holds the facts of Q1, and
+        what does it predict?
+  \item Contributions: cleaning, phases at 5~s, terrain populations, the route and clock split,
+        turn-backs as a measured part of the motion, group identification, the group effect by
+        terrain, the model ladder, the viewer.
 \end{itemize}
 \section{Structure of the thesis}
 \begin{itemize}
@@ -74,29 +92,33 @@ measured on the FFVL archive.}
 
 % ---------------------------------------------------------------------------------------------
 \chapter{Dataset}
-\Msg{A large, heterogeneous archive of declared flights from one country: what it contains before
-any cleaning, and the categories (flight shape, terrain) that the rest of the thesis uses.}
-\Src{../xc-dynamics/thesis/chapters/dataset.tex}
+\Msg{A large archive of declared flights from one country: what it contains, how it is scored, and
+the terrain populations that the rest of the thesis uses.}
+\Src{../xc-dynamics/thesis/chapters/dataset.tex; common/populations.py; story/plan.md (CFD rules)}
 
 \section{The FFVL cross-country archive}
 \Q{What is in the raw archive?}
-\Res{} Flights, pilots, years, disciplines; logging intervals; lengths and durations; map of
-take-offs. Only flights declared to the competition: a selection to state. \drafted{} \todo
-\Fig{map of take-offs; distribution of logging intervals.}
-\section{Flight shapes}
+\Res{} Flights, pilots, years, disciplines; logging intervals; lengths and durations. Only flights
+declared to the competition: a selection to state. \drafted{} \todo
+\Fig{distribution of logging intervals.}
+\section{The scoring rule}
 \begin{itemize}
-  \item Declared types (free distance, 1--3 points; triangle, FAI triangle, quadrilateral,
-        out-and-return; hike and fly), their scoring, shares by region.
-  \item Declared ``open'' is not straight: in the Alps almost all open flights have turn points
-        and most contain a turn-back. Hence the shape used in the thesis is measured on the
-        track: opening (take-off to landing over path) and turn-backs. \rerun
+  \item Types and coefficients (free distance 1.0, flat triangle 1.2, FAI 1.4); an out-and-back is
+        a flat triangle; closing within 3~km or 5\%; the type is optimised from the track. Hence
+        open and closed are labels on the outcome: a split of the data, never a filter.
+  \item Team flights (\S15): pilots of one club on a common course; no flag in the data, a proxy
+        from club, take-off and date. Used in Chapter~8. \done
 \end{itemize}
 \section{Terrain classes}
-\begin{itemize}
-  \item One rule for all: plain, hill, Pyrenees, Alps, coast; counts per class. Four
-        classifications exist today (lowland 90\% rule, mountain masks, median elevation,
-        landforms): one is chosen, the others are checks. \open
-\end{itemize}
+\Tools{} Hammond landform classes on the 25~m DEM at 200~m; each flight takes the class of most of
+its route when that class holds at least 80\% of it (90\% as a check), else it is mixed. Why three
+classes: low and high mountains differ beyond their bands (open turn-back rate 1.90 against 2.70
+per 100~km; closed share 43\% against 69\%; the lobe only in \HM); pure plains are too few (1,057
+flights) to stand alone, so the lowland is mostly hills. \done
+\Res{} \LL{} 12,632 flights (9\% closed), \LM{} 19,328 (43\%), \HM{} 94,894 (69\%); Alps and
+Pyrenees inside \HM. \done
+\Fig{map of France: terrain classes, and where the flights of each class take off (mixed flights
+at the borders). [figures/map\_populations, being drawn]}
 \section{Pilots and wings}
 \begin{itemize}
   \item Flights per pilot, terrains per pilot (needed to separate pilot from terrain), wing
@@ -104,10 +126,10 @@ take-offs. Only flights declared to the competition: a selection to state. \draf
 \end{itemize}
 \section{A first look in the viewer}
 \begin{itemize}
-  \item A plain and an Alpine flight; the tool is described in Chapter~11.
+  \item A lowland and an Alpine flight; the tool is described in Chapter~11.
 \end{itemize}
-\Take{Placeholder: size of the archive; open share by terrain (mountain about one third, plain
-almost all).}
+\Take{Placeholder: size of the archive; the three populations and where they fly; closed share
+grows with relief.}
 
 % ---------------------------------------------------------------------------------------------
 \chapter{Pre-processing}
@@ -135,8 +157,8 @@ almost all).}
 % ---------------------------------------------------------------------------------------------
 \chapter{Flight phases}
 \Msg{At every instant a pilot glides, searches or climbs. At 5~s glide and climb are labelled as
-well as at 1~s, search less well; the motion model only needs fast against slow phases, which
-are reliable.}
+well as at 1~s, search less well; the motion only needs fast against slow phases, which are
+reliable.}
 \section{Hidden Markov models}
 \begin{itemize}
   \item States, emissions, Baum--Welch, Viterbi: what each does and why an HMM fits phases.
@@ -153,10 +175,103 @@ meaning; agreement with Vilpellet. Hang gliders: one line, details in the append
 \Fig{label agreement against logging interval, per phase.}
 \Take{Placeholder: labels kept at 5~s, per phase; labels applied to every flight at 5~s or faster.}
 
+% =============================================================================================
+\part{The motion}
+
+% ---------------------------------------------------------------------------------------------
+\chapter{How terrain shapes the motion}
+\Msg{Lowland flights run nearly straight for hours; mountain flights spread more slowly and, in the
+high mountains, fall below diffusion at long lags. The clock lowers persistence by a similar amount
+everywhere and only within the first tens of minutes; beyond, the terrains differ through the
+route.}
+\Src{story/paper\_motion\_outline (Sections 2--3); analyses/motion/unified (relief80 run)}
+
+\section{The phenomenon}
+\begin{itemize}
+  \item A lowland and a high-mountain flight side by side, then $\alpha^*(\tau)$ for the three
+        populations, open and closed: the phenomenon to explain. Observables born here as answers:
+        $\alpha^*$ (how fast the pilot moves away), heading memory $C(u)$ (how long the route keeps
+        its direction), speed and time moving (the pace). \rerun
+\end{itemize}
+\Fig{two tracks; $\alpha^*(\tau)$ of the three populations, open and closed.}
+\section{Terrain, or who flies there?}
+\Tools{} The same pilots on different terrains; two-way bootstrap over pilots and days (resampling
+pilots widens the bands two to four times more than resampling days); fixed-length cohorts.
+\Res{} Whether the terrain gap survives within pilots. \todo{} [extra analyses running] In
+fixed-length cohorts straightness rises with length in every terrain: the rise of the pooled curve
+is selection. \done{} \rerun
+\begin{itemize}
+  \item Variance shares of pilot, wing and day (mixed model): only if the same-pilot test leaves
+        the question open. \open
+\end{itemize}
+\section{Route or clock}
+\Tools{} The flight as a route (glides joined by the chords of the breaks, run at uniform speed) and
+a clock (the sequence of glides and breaks). Why the exponents nearly multiply; the split of
+$-\ln\alpha^*$ into topology, intermittency, inside slow phases and factorization error; the
+rolled-clock test. \rerun
+\Res{} Which of the two sets $\alpha^*$ at each lag, per terrain. The factorization error stays
+within a few per cent (largest in the Pyrenees, 2.9\%). In the lowland the clock matters as much
+as the route up to about 30~min. \rerun
+\Fig{split of $-\ln\alpha^*$ into its terms against lag, three populations.}
+\section{The clock}
+\Res{} Fast and slow phases per terrain, in rates per hour and shares of time; duration laws with
+light tails (no Lévy walk). Terrain acts on the pace: longer climbs in the lowland slow the pilot
+without bending the motion. \rerun
+\subsection{Inside the slow phases}
+\Res{} Above about 50~s to 1~min, in every terrain, a slow phase is replaced by a chord at constant
+speed: the slow state of the model. Circling as a rotating velocity is a note. \done{} \todo
+\Take{Placeholder: the clock acts at short lags and alike everywhere; the route makes the
+terrains different.}
+
+% ---------------------------------------------------------------------------------------------
+\chapter{Turn-backs and the long scales}
+\Msg{Relief multiplies turn-backs and bends the legs between them; the memory of the route
+rescales with the distance between turn-backs. High-mountain flights add returns in mid-course,
+which push $\alpha^*$ below one half. Turn-backs are part of the motion: they are kept, and the
+long-scale motion of each terrain follows from them.}
+\Src{story/paper\_motion\_outline (Sections 4--7); analyses/motion/paper (figures, relief80\_turns.json)}
+
+\section{What a route does: it holds, reverses, returns}
+\Tools{} Turn-back detector on the coarse route (3~km chords, at least $120^\circ$, merged); its
+null on routes with shuffled legs; legs between turn-backs ($C_0$); outcome of each turn-back
+(detour, return, other). Why the detector and why its null. \done
+\Res{} Turn-backs per 100~km: \LL{} 0.78 (open 0.46, closed 6.6), \LM{} 3.02, \HM{} 3.17 (Alps
+3.03, Pyrenees 4.92). Per km flown over each class: plains 0.49, hills 0.87, low mountains 2.76,
+high mountains 3.17. Legs hold in the lowland ($C_0\approx0.79$ at 100~km) and bend in the
+mountains (\LM{} 0.44, \HM{} 0.06). The heading memory scaled by the turn-back rate brings the
+open flights together (spread 0.23 to 0.10). The negative value of $C$ across one turn-back is a
+detector artefact; the negative lobe of $C(u)$ is real and only in \HM. \done
+\Fig{gallery of real turn-backs per terrain; rate by terrain and course; collapse of $C$ against
+the number of turn-backs.}
+\section{Courses: open and closed}
+\Res{} Closed courses bound the displacement and carry the lobe; open courses turn back too, less
+often. Out-and-backs are scored as triangles. Triangle corners missed by the detector: 14\% flat,
+27\% FAI. \done{} \rerun
+\section{What turns a route back}
+\Res{} Relief per km, crests (followed and jumped; box dimension of crests and routes; explained
+fraction), the crest walk, wind in the lowland, airspace. Lowland open turn-backs sit 1.3--2~km
+from take-off (winch release?). \rerun{} \todo
+\Fig{turn-back rate against relief; crests and routes.}
+\section{The motion at long scales}
+\Tools{} Two meanings kept apart: the regime reached inside flights (up to 4--7~h), and the walk
+built from the measured ingredients extended beyond one flight, with its condition stated.
+\Res{} \LL: nearly ballistic as far as flights go; beyond, undetermined. \HM{} open: back and forth
+along a slowly turning axis, \hyptext{diffusive beyond the axis memory}. \HM{} closed: bounded by
+the course. \LM: between the two. \rerun{} \todo
+\Fig{$\alpha^*(\tau)$ per terrain and course, data and extended walk; regime map with crossovers.}
+\section{Ingredients and targets for the model}
+\Res{} The measured facts the model of Chapter~9 must reproduce: leg lengths, reversal and return
+rates, $C_n$, durations, speeds, per terrain. \todo
+\Take{Placeholder: answer to Q1, terrain by terrain, with the lag where route or clock dominates
+and the factors ranked by order.}
+
+% =============================================================================================
+\part{Flying together}
+
 % ---------------------------------------------------------------------------------------------
 \chapter{Groups}
 \Msg{Who flies with whom, and when, can be read from the tracks with a rule calibrated against
-chance encounters. Groups are frequent, but how frequent depends on the thresholds: the thesis
+chance encounters. Groups are frequent; how frequent depends on the thresholds, and the thesis
 says so.}
 \Src{methods/group-identification (note, tuning); meetings/2026-11/method\_assessment;
 analyses/groups/structure}
@@ -170,209 +285,121 @@ depends on the class of shifts (about 23 against 53~min); the trade-off in $q$ (
 in a group at $q=0.05$, 21.7\% at $q=0.1$). \rerun
 \Fig{share of contacts explained by chance against duration; $\tau^*$.}
 \section{Configurations, groups, episodes}
-\Res{} Definitions; a group without direct contact of all members. \rerun
+\Res{} Definitions; a group without direct contact of all members. Identification extended to all
+flights, open and closed. \rerun{} \todo
 \section{Thresholds decide the share}
 \Res{} No plateau: the share of flights in a group moves up to threefold with the thresholds;
 the heading condition has no effect. Whether the group effect of Chapter~8 holds at other
-thresholds is not yet checked. \rerun{} \todo
+thresholds is checked there. \rerun{} \todo
 \section{What groups look like}
 \Res{} Size and lifetime: the median episode lasts about an hour; groups of three or more are a
-quarter of the episodes but half of the pilot time in groups. Inside a group, between groups,
-pilots across days; who leads (pruned from the structure note; the rest to the appendix).
-\rerun
+quarter of the episodes but half of the pilot time in groups. Share of group flights per terrain
+(\LL{} 17\%, \LM{} 14\%, \HM{} 27\%); team flights declared to the CFD. \rerun
 \Fig{one episode in the viewer; size and duration laws.}
 \Take{Placeholder: share of flights in a group and its dependence on the thresholds; typical size
 and duration.}
 
 % ---------------------------------------------------------------------------------------------
-\chapter{What shapes the motion}
-\Msg{Target, to test: terrain sets the shape of the motion and part of its pace; pilot, wing and
-day act mostly on the pace; the group is small on the same scale. Flight length is selection,
-not a cause; the course (turn points, closure) is a choice of the pilot under the scoring rule,
-treated as its own layer in Chapter~7.}
-\section{Two flights, four populations}
-\begin{itemize}
-  \item A plain and an Alpine flight side by side, then $\alpha^*(\tau)$ for the four populations:
-        the phenomenon to explain. Raw observables born here as answers: $\alpha^*$ (how fast the
-        pilot moves away), straightness and $C(u)$ (how long the route keeps its direction),
-        speed and time moving (the pace). The route and clock split comes in Chapter~7.
-  \item The question: is this terrain, or who flies there and on which days?
-\end{itemize}
-\Fig{two tracks; $\alpha^*(\tau)$ of the four populations.}
-\section{Design}
-\Tools{} Windows of fixed route length (shape) and fixed duration (pace) as units, at a short and
-a long scale, so that a factor that changes inside a flight (the group) enters like the others.
-Mixed model: fixed effects terrain, wing, season, group state ($S$, $A$, $G$); crossed random
-effects pilot, day (site-day), flight. Why not one regression per flight; why not a bigger model.
-First hint already measured: resampling pilots widens the bands of $\alpha^*$ two to four times
-more than resampling days. \todo
-\section{Terrain}
-\Res{} Share of variance of shape and pace, at each scale. \todo
-\section{Pilot, wing and day}
-\Res{} Their shares; pilots flying several terrains separate pilot from terrain; the cloud base as
-a measured weather covariate beside the day; experienced against other pilots; is the day or the
-pilot behind the long straight flights of the plain? \todo
-\section{The group, on the same scale}
-\Res{} $G-A$ within the flight as one row; in $\alpha^*$ it is 0.01--0.03 at 1000~s. The analysis
-is Chapter~8. \todo
-\section{What is selection, not a cause}
-\Res{} In fixed-length cohorts straightness rises with length in every terrain: the level of the
-memory and the rise of the pooled curve are selection (who flies long flies straight, no causal
-arrow). Year to year variability. \done{} \rerun
-\Fig{variance shares of all factors, shape and pace, short and long scale.}
-\Take{Placeholder: answer to Q1, with the scale at which it holds.}
-
-% ---------------------------------------------------------------------------------------------
-\chapter{Motion by terrain}
-\Msg{The clock lowers $\alpha^*$ by about the same amount everywhere and acts only in the minutes;
-beyond about 1000~s the differences between terrains are topology of the route: crests followed
-and jumped in the mountains, a memory with no length scale in the plain, and turn-backs at the
-turn points, set by how flights are scored and made frequent by the relief.}
-\Src{analyses/motion/mountain\_motion (extended and synthetic), analyses/motion/lowland/report}
-\section{Four populations ordered by relief}
-\begin{itemize}
-  \item Plain, hill, Pyrenees, Alps; regions inside each; the coast as a flight-only case apart.
-        Mountain pooled only where Alps and Pyrenees agree. \rerun
-\end{itemize}
-\section{Route and clock}
-\Tools{} The flight as a route run by a clock; why the exponents multiply; four terms of
-$-\ln\alpha^*$: topology, intermittency, inside slow phases, factorization error (up to 20\% of a
-small total in the plain); the error comes from each route tied to its own clock. \rerun
-\Res{} Nearly one shape: the clock narrows the distribution, the route widens it. A preliminary
-independent route $\times$ clock walk gives $\alpha^*$ within 5\% from 1~min to 3~h in the
-mountains and fails beyond; in the plain it holds only with the slow tail of the memory. \rerun
-\Fig{absolute split of $-\ln\alpha^*$ into the four terms, four populations.}
-\section{The clock}
-\Res{} Fast and slow phases; duration laws with light tails (no Lévy walk). Terrain acts also on
-the pace: plain climbs are longer, which slows the pilot without bending the motion. Coupling of
-successive durations: a first check only. \rerun{} \todo
-\subsection{Inside the slow phases}
-\Res{} Conditional MSD of climb (circling plus drift), glide and search (mountains done; plain
-and hill to do). Above about 50~s to 1~min, in every terrain, the slow phase is replaced by a
-chord at constant speed; this is the slow state of the model. Circling as a rotating velocity is
-a note; the search is not understood. \done{} \todo
-\section{Topology in the mountains: crests}
-\Res{} Crest network extracted from the DEM. From 3 to 10~km the routes bend like the main crest
-lines; below, pilot detours. Flights follow the crests and jump between them (57.7\% of the
-length within 250~m against 38.3\% for a null route; a jump every few km). Box dimension of the
-routes. Alps against Pyrenees (network against chain?). \rerun{} \open
-\Fig{route memory against crest memory; following and jumping.}
-\section{Topology in the plain}
-\Res{} A slow decay of the memory with no length scale, which survives in fixed-length cohorts.
-Glides drift downwind from 3~m/s, plain against mountain; whether the wind keeps the route
-straight is a planned test. \rerun{} \todo
-\section{Turn-backs and the course}
-\Res{} Turn-backs fall at the scored turn points (70\% within 3~km, 29\% by chance), spread along
-the flight; rate per 100~km Alps 2.57, Pyrenees 3.33, hill 1.61, plain 0.46. The negative lobe of
-$C(u)$ comes from the course, set by the scoring; the relief makes turn-backs frequent (five times
-the plain at equal declared type). Do routes without turn-backs tend to a random walk? Under way,
-not yet written. \rerun{} \open
-\Fig{turn-back rate by population and type; lobe of $C(u)$ by course class.}
-\Take{Placeholder: answer to Q2.}
-
-% ---------------------------------------------------------------------------------------------
 \chapter{The effect of the group}
-\Msg{Flying in a group straightens the path: in the same flights, in its shape, after joining. The
-group effect is $G-A$, not $G-S$.}
-\Src{meetings/2026-11/group\_story (the current version; analyses/groups on the grouping run,
-declared open, loggers at 5~s or faster, refit labels); analyses/motion/group (mountains, route
-and clock)}
+\Msg{Flying with others straightens and speeds up the flight: in the same flights, after joining,
+and through the route. The gain is large where routes hold their direction and fades where they
+turn back, because shared reversals set the spread beyond the leg scale.}
+\Src{story/paper\_groups\_outline; meetings/2026-11/group\_story; analyses/groups}
 \section{Three populations: S, A, G}
 \Tools{} Solo flights $S$; group flights in their time alone $A$ and in their group time $G$.
 $X_G-X_S=(X_G-X_A)+(X_A-X_S)$: the first term is the group (same flights), the second the
-flights (other routes, days, places). Why not pool pieces of different length; the chained
-exponent. \rerun
-\section{Is there an effect?}
-\Res{} Group time is more persistent, visibly from about 200~s. \rerun
-\section{The group or the flights?}
-\Res{} Beyond a few hundred seconds $G-S\approx G-A$; $A-S$ is small, slightly negative at long
-lags (Simpson's paradox). $A-S$ is not the cause: excluding the pilots changes nothing; the
-opening of the flights acts on $A-S$, not on $G-A$. Where $A-S$ comes from (day, site) is open.
-\rerun{} \open
-\section{Where: the ground}
-\Res{} The absolute gap grows about fivefold with relief; relative to the room left, it is the
-same everywhere. The ground sets the lag of the peak, which is not the glide and climb cycle. In
-the mountains the gap peaks where the route memory of $G$ exceeds that of $A$ most; in plains and
-hills the lag is unexplained. \rerun{} \open
-\section{When, and cause or effect}
+flights (other routes, days, places). The chained exponent. \rerun
+\section{Group time is more persistent}
+\Res{} Visibly from about 200~s; first pooled, then per terrain. $A-S$ per terrain in the
+Supplementary. \rerun
+\section{The gain comes and goes with the group}
 \Res{} $\alpha$ rises at the entry and falls at the exit; matched solo flights at the same time
-since take-off stay flat; before joining $\alpha$ is not high; no carry-over after the exit:
-group $\to$ straight, at the scale of the window. \rerun
-\section{Dynamics: phases and durations}
-\Res{} Groups seldom form during a search; a faster cycle: more climbs per hour, shorter glides
-and searches, climbs as long; climb rate unchanged: climbs are found more reliably, not stronger;
-not the wind (to verify); tails of the durations. \rerun
-\section{Geometry: a straighter shape, or less waiting?}
-\Res{} Route and time for $S$, $A$, $G$: a straighter shape, not only less circling. Route memory
-$G$ 24.6~km, $A$ 17.6, $S$ 13.9; swapping in the route of $G$ moves $\alpha^*$ five times more than
-swapping in its clock. A stationary model gives the size of the gap but no peak; the fall after
-the peak is real and unexplained; far beyond the flights the gap vanishes. \rerun{} \open
+since take-off stay flat; no carry-over after the exit. \rerun
+\section{The ground sets the size and the duration of the gain}
+\Res{} $G-A$ per terrain on the new populations; relative to the room left below ballistic motion.
+The low-mountain case, by course type. Team flights (club, site, day) as a confound of the lowland
+gain: $G-A$ with and without them. \rerun{} \todo
+\section{Route and clock: where the gain comes from}
+\Res{} Route rebuilt from glides joined by the chords of every break. Swapping in the route of $G$
+moves $\alpha^*$ much more than swapping in its clock (five times, to rerun). \rerun
+\section{Why the gain fades where routes turn back}
+\Res{} Groups end at turn-backs (confound tested with the turn-back events of Chapter~6). Beyond
+the leg scale a gain in straightness inside legs cannot change how the spread grows: shared
+reversals set it. This links the group effect to the motion of each terrain. \todo
+\section{How group time is flown: the clock}
+\Res{} Rates per hour and shares of the time of $A$ in the body, seconds in the Supplementary;
+the time budget of $S$, $A$, $G$; per terrain. Groups seldom form during a search; climbs are
+found more reliably, not stronger. \rerun
+\section{Size of the group}
+\Res{} Does the gain grow with the size? \rerun
 \section{What is open}
 \begin{itemize}
-  \item How a group shows the lift lines: information, following, better air; who leads (link
-        to the structure note); the direction of the effect below the window scale.
+  \item How a group shows the lift lines: information, following, better air; who leads (link to
+        the structure note). Matteo's hypothesis: in the mountains the motion stays diffusive with
+        or without the group; in the lowland the group changes the exponent. \hyp
 \end{itemize}
-\Fig{$\alpha^*$ of $S$, $A$, $G$ and the gaps; gap by ground; entry and exit against the matched
-control; route and time for $S$, $A$, $G$.}
-\Take{Placeholder: answer to Q3.}
+\Take{Placeholder: answer to Q2.}
+
+% =============================================================================================
+\part{A model of the motion}
 
 % ---------------------------------------------------------------------------------------------
-\chapter{One model for all terrains}
-\Msg{Target, under test: one kinetic model, the same equations everywhere, parameters per
-population. Part of the data it holds (short and middle lags, $H$, light-tailed clock); part it
-does not yet (the turn-back lobe and $\alpha^*<\tfrac12$ in the Alps).}
-\Src{analyses/motion/unified (plan.md, out/); no report yet}
+\chapter{A model for the motion}
+\Msg{Target, under test: the simplest physical model, the same equations on every terrain with
+parameters that have a meaning, built up scale by scale until it reproduces the facts of
+Part~I; Monte Carlo and analytic results agree; it predicts how long a pilot takes to reach a
+distance before landing.}
+\Src{analyses/motion/unified (report Part A); paper\_motion\_outline (ingredients and targets)}
 \section{Ingredients and the kinetic equation}
 \begin{itemize}
-  \item Route: detours (von Mises, relaxation length of a few hundred metres); slow wandering of
-        the leg direction, growing with the flight length; turn points from the declared type,
-        legs of random length, a probability of turning back.
+  \item Route: detours with a short relaxation length; the slow wandering of the leg direction;
+        turn-backs at a rate, with the measured return probability (run-and-reverse).
   \item Clock: two states with light-tailed durations; the slow state is a chord at constant
-        speed (Chapter~7).
-  \item The kinetic equation as the definition of the walk. \todo
+        speed (Chapter~5).
+  \item The kinetic equation as the definition of the walk; Langevin form; random telegraph
+        clock. \drafted
 \end{itemize}
-\section{Fit}
-\Res{} What is fitted on what: heading memory on fixed-length cohorts, duration laws, speeds.
-Parameters per population, clock included (chord speed, time moving). \todo
-\section{Why this model and not a simpler one}
-\Tools{} Ladder from a straight line at mean speed (M0) up to M4: facts against models, each
-ingredient kept only if it moves a curve beyond a tolerance. The wandering of the leg direction is
-the largest step; turn-backs earn their place only in the Alps. \todo
+\section{The model ladder}
+\Tools{} From a straight line at mean speed (M0) upwards: facts $\times$ models; each ingredient
+kept only if it moves a curve beyond a stated tolerance. Larger scales need more ingredients. \todo
 \Fig{fact $\times$ model grid.}
+\section{Fit}
+\Res{} What is fitted on what: heading memory on fixed-length cohorts, duration laws, speeds,
+turn-back rates. Parameters per terrain. \todo
 \section{Model against data}
-\Res{} $\alpha^*$ from 60 to 600~s within about 0.02 and $H$ right in all four populations; long
-lags right in plain, hill and Pyrenees, missed in the Alps (the model never goes below one half);
-the lobe, though fitted, missed in the Alps; turn-back rate right only in the Alps. \todo
-\Fig{model against data, four populations.}
+\Res{} $\alpha^*$, $C(u)$, $H$ and the lobe per terrain; what the model holds and what it misses.
+\todo
+\Fig{model against data, three populations.}
 \section{From the walk to the equations}
-\Steps{} Telegraph equation from about a minute; drift-diffusion from about ten minutes;
-isotropic diffusion only far beyond (Alps about half an hour, plain hours); turn-backs live only
-in the kinetic Monte Carlo. \todo
+\Steps{} Telegraph equation from about a minute; drift-diffusion with Green--Kubo coefficients
+from about ten minutes; closed forms of the turn factor and of $\alpha^*$. Analytic where possible,
+Monte Carlo to check. \drafted{} \todo
 \section{Regimes and long lags}
-\Res{} What the model says of each terrain inside the flights; beyond them only for the mountains
-(the plain asymptote is not identifiable). \rerun{} \todo
+\Res{} The regime map of each terrain from the model; what is extrapolated and under which
+condition. \todo
 \section{First passage}
-\Res{} Time to reach a distance, with landing as a competing risk: a prediction. \todo
+\Res{} Mean time to reach a distance, with landing as a competing risk: backward Kolmogorov
+equations (analytic) against Monte Carlo and against the data (cumulative incidence). \todo
 \section{The group in the model}
-\Res{} Group as shifted parameters, if done. \open
-\Take{Placeholder: answer to Q4, with what the model does not hold.}
+\Res{} The group as shifted parameters, if done. \open
+\Take{Placeholder: answer to Q3, with what the model does not hold.}
 
 % ---------------------------------------------------------------------------------------------
 \chapter{Conclusions}
 \begin{itemize}
-  \item Answers to Q1--Q4. Lessons for movement studies: no Lévy walk; apparent subdiffusion from
-        finite out-and-back tasks; apparent straightening from mixing tracks of different
+  \item Answers to Q1--Q3. Lessons for movement studies: no Lévy walk; apparent subdiffusion from
+        reversals and closed courses; apparent straightening from mixing tracks of different
         lengths.
   \item Limits: observational factors; declared flights only; one country; one logger range;
         group shares set by thresholds.
-  \item What comes next: closed courses, other terrains, birds.
+  \item What comes next: other countries, birds.
 \end{itemize}
 
 % ---------------------------------------------------------------------------------------------
 \chapter{The viewer}
 \begin{itemize}
   \item What it shows (tracks, phases, groups on the map), how the data reach it, how it was used
-        (cleaning, labels, groups, crests).
+        (cleaning, labels, groups, crests, turn-backs).
 \end{itemize}
 
 \appendix
@@ -383,11 +410,12 @@ pieces leave.
 \chapter{Observables at a glance}
 Table: symbol, what it measures, where it is introduced.
 \chapter{Inside the slow phases in detail}
+\chapter{Turn-back detector and its null}
 \chapter{Crests: extraction and masks}
 \chapter{Wind from the climbs}
 \chapter{Hang gliders}
 Phases refit; the comparison with paragliders.
 \chapter{Method details}
-Cleaning thresholds, grouping parameters, terrain rules, turn-back detector, group structure.
+Cleaning thresholds, grouping parameters, terrain rules, group structure.
 
 \end{document}

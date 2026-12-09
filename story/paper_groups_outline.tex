@@ -29,56 +29,76 @@
 
 \begin{document}
 
-\title{Together, straighter: soaring pilots keep their heading longer in a group\\
-{\normalfont\small }}
+\title{Flying with others straightens and speeds up soaring flight}
 \author{Authors}
 \affiliation{[affiliation]}
 
 \begin{abstract}
-\textbf{Messages.}
+\textbf{The path, one message per section.}
 \begin{itemize}
   \item \textbf{Design.} Group and solo flights differ in routes, days and places. We compare each
-        group flight with itself: its group time $\G$ against its alone time $\A$; flights never in a group are solo flights $\Sl$.
-  \item \textbf{Persistence.} From about 200~s on, group time is more persistent: the path keeps
-        its direction longer, so it is straighter.
-  \item \textbf{Cause.} The higher persistence appears when a pilot joins, ends when the pilot
-        leaves, and is absent before joining. Hence flying in the group makes the path straighter.
-  \item \textbf{Ground.} The gain in persistence, $\alpha^*_\G-\alpha^*_\A$:
-  \begin{itemize}
-    \item in absolute terms grows about fivefold from the plains to the high mountains;
-    \item against the room left below a straight line, $1-\alpha^*_\A$, is about 0.2 on every
-          ground, a relative boost independent of the terrain;
-    \item peaks at a lag set by the ground.
-  \end{itemize}
-  \item \textbf{Clock.} More climbs per hour, fewer failed searches, faster and flatter glides
-        (12~m less height lost per km), longest glides more frequent; on every ground, most in
-        the mountains.
-  \item \textbf{Route.} It keeps its heading longer at intermediate lags, and it carries most of
-        the gain in persistence.
-  \item \textbf{Lags.} The gain in persistence lives at intermediate lags:
-  \begin{itemize}
-    \item below one glide--climb cycle it has no time to build;
-    \item at long lags the heading memories of $\G$ and $\A$ converge and the clock has light
-          tails, so both spread alike again;
-    \item the distance gained in between stays.
-  \end{itemize}
+        group flight with itself: its group time $\G$ against its alone time $\A$. Flights never in
+        a group are solo flights $\Sl$.
+  \item \textbf{Persistence.} Persistence at lag $\tau$ is the local exponent $\alpha^*(\tau)$ of the
+        mean squared displacement, $\MSD\propto\tau^{2\alpha^*}$: 1 is ballistic (displacement in
+        proportion to time, which needs both a straight route and a steady clock), 1/2 diffusive.
+        A straight route run by an irregular clock can be diffusive or slower, so a higher
+        $\alpha^*$ alone does not mean a straighter path. From about one glide--climb cycle (200~s) on, the MSD of group time grows faster
+        than that of alone time.
+  \item \textbf{Cause.} The gain appears when a pilot joins and ends when the pilot leaves; matched
+        solo flights show no such steps. Flying in the group is what raises $\alpha^*$.
+  \item \textbf{The terrain decides how long the gain lasts.} It opens on every terrain. In the high
+        mountains it closes again at long lags; over the lowland it lasts as far as we measure.
+        \doubt{Low mountains reopen it late: unexplained.} \rerun{} [new populations, new route]
+  \item \textbf{The route carries the gain, \hyptext{the turn-backs erase it}.} The route of group
+        time keeps its heading longer; the clock moves $\alpha^*$ little. \hyptext{Where routes
+        turn back often~\cite{motion}, a turn-back inverts the heading and the route travels back
+        along its way. Beyond the leg scale the growth of the spread is set by the reversals, which
+        group and alone time of a flight share: $\alpha^*_\G$ returns to $\alpha^*_\A$ while the MSD of
+        $\G$ stays higher.} Test: $\G-\A$
+        on the legs between turn-backs. \todo
+  \item \textbf{The clock.} The group also changes how the flight is flown (per-flight means,
+        $\A\to\G$): thermals found more reliably (searches ending in a climb
+        \PhFoundAAll\%$\to$\PhFoundGAll\%), more climbs per hour (\PhCphAAll$\to$\PhCphGAll), equally
+        strong, glides faster (\PhSpeedAAll$\to$\PhSpeedGAll~km/h) and flatter
+        (\PhSinkAAll$\to$\PhSinkGAll~m lost per km).
+  \item \textbf{Size} (expected, analysis to be completed). Most of the gain in persistence is there
+        with one companion; more companions add to the clock.
 \end{itemize}
 \end{abstract}
 
 \maketitle
+\Legend
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\footnotesize
+\textbf{Matteo's notes of 2026-12-09: what changes.}
+(1) Route = glides joined by the chords of every break, as in~\cite{motion}: all route analyses
+\rerun.
+(2) Order: the pooled $\G-\A$ is the first look (Secs.~\ref{s:persist}, \ref{s:cause}); the study
+of persistence and route is then per terrain (Secs.~\ref{s:ground}, \ref{s:route}, \ref{s:turns}).
+Populations as in~\cite{motion} (decided 2026-12-09): all declared flights, open and closed, terrain
+= Hammond relief of the whole flight at purity 0.8 (lowland, low mountains, high mountains), 0.9 as
+robustness. Every number below is from the old runs (open flights, relief classes per piece) \rerun.
+(3) The lag picture differs by terrain: the mountains close the gap at long lags, plains and hills
+do not, low mountains reopen it. To explain, with turn-backs as the lead~\cite{motion}.
+(4) The clock is pooled; a per-terrain check in Suppl.\ justifies it, or the clock gets split too.
+(5) Clock quantities: rates per hour and change in \% of $\A$ in the body, seconds in Suppl.
+(6) Style for the prose: few semicolons, no ``A, not B''.}}
 
 % =====================================================================================
 \section{Introduction}
 \begin{itemize}
-  \item Collective movement and information: soaring birds and pilots look for invisible thermals;
-        others circling or rising show where the air goes up.
+  \item Context: a cross-country flight moves through invisible, intermittent lift. Many pilots
+        share the same sky, and others circling or rising show where the air goes up.
+  \item Focus: what flying with others does to the motion of each flight (how it spreads, how it
+        is flown). How information passes inside a group and how the group moves as a whole are
+        not the subject. The structure of groups is only touched (Outlook).
   \item Two questions. Does flying together change how a flight spreads over the ground? And does
         it change how the flight is flown: gliding, searching for thermals, climbing?
   \item Three populations, used throughout (Fig.~\ref{fig:pops}). A \emph{group flight} is a flight
         that spends part of its time in a group.
   \begin{itemize}
-    \item $\Sl$, \emph{solo flights}: flights never in a group;
-    \item $\G$, \emph{group time}: the stretches of a group flight spent in a group;
+    \item $\Sl$, \emph{solo flights}: flights never in a group
+    \item $\G$, \emph{group time}: the stretches of a group flight spent in a group
     \item $\A$, \emph{alone time}: the stretches of the same group flights spent alone.
   \end{itemize}
 \begin{figure}[t]
@@ -97,55 +117,71 @@ $\G-\A$ within the same flights, and the difference between flights, $\A-\Sl$.}
 
   \item The language of motion: a flight is a route run by an intermittent clock of glides,
         searches and climbs. The framework (route and clock, heading memory, lag regimes) comes from
-        the companion paper on motion and terrain~\cite{motion}; the phase labels from
-        Vilpellet et al.~\cite{vilpellet}, refitted at 5~s as in~\cite{motion}. We restate what we
+        the companion paper on motion and terrain~\cite{motion}. The phase labels are from Vilpellet et al.~\cite{vilpellet}, refitted at 5~s as in~\cite{motion}. We restate what we
         use in the Methods.
-  \item Data: paraglider flights of the FFVL archive over the four ground classes (plains, hills,
-        low and high mountains), \FlightsEvery{} flights, \KindGroupFlights{} of them with group
-        time.
+  \item Persistence: the local exponent $\alpha^*(\tau)$ of the MSD, $\MSD\propto\tau^{2\alpha^*}$,
+        from 1/2 (diffusive) to 1 (ballistic: a straight route at steady speed). It rises with a
+        straighter route and with a steadier clock, so which of the two moves it is a separate
+        question (Sec.~\ref{s:route}). It depends on the lag $\tau$, so every
+        statement on persistence names its lags.
+  \item Route: the glides joined by the chords of the breaks (what lies between two glides: search
+        and climb), run at uniform speed along each chord~\cite{motion}. Clock: the sequence of
+        glides and breaks in time.
+  \item Data: paraglider flights of the FFVL archive, open and closed, over three terrains: lowland,
+        low mountains, high mountains (relief of the whole flight, as in~\cite{motion}).
+        \FlightsEvery{} flights, \KindGroupFlights{} of them with group time \rerun.
+  \item Path: groups and the design (Sec.~\ref{s:pops}) $\to$ is group time more persistent
+        (\ref{s:persist})? $\to$ is it the group (\ref{s:cause})? $\to$ how much and how long, by
+        terrain (\ref{s:ground}) $\to$ route or clock (\ref{s:route}) $\to$ why it fades where routes
+        turn back (\ref{s:turns}) $\to$ how the flight is flown (\ref{s:clock}) $\to$ size
+        (\ref{s:size}).
   \item What we find, one line per section.
 \end{itemize}
 \Src{paper order: \cite{motion} comes out first and this paper cites it for route, clock and the
-phase labels; the model paper (kinetic equation, telegraph, Fokker--Planck) is not cited for now.}
+phase labels. The model paper (kinetic equation, telegraph, Fokker--Planck) is not cited for now.}
 
 % =====================================================================================
-\section{Groups and the three populations}
+\section{Groups and the three populations}\label{s:pops}
 \Q{When are two pilots flying together, and what do we compare?}
 \Tools{} A contact rule along the path (within 120~s, 500~m horizontally, 300~m vertically),
 calibrated against chance encounters by a time-shift null model (Methods~\ref{m:groups}).
 \Steps
 \begin{itemize}
-  \item The contact rule cuts each flight into group time $\G$ and alone time $\A$; flights with no
+  \item The contact rule cuts each flight into group time $\G$ and alone time $\A$. Flights with no
         contact are solo flights $\Sl$ (Fig.~\ref{fig:pops}).
   \item For any quantity $X$: $X_\G-X_\Sl=(X_\G-X_\A)+(X_\A-X_\Sl)$. The first term compares the
-        same flights, pilots and days; the second compares different flights.
+        same flights, pilots and days. The second compares different flights.
 \end{itemize}
-\Res{} The group effect is $\G-\A$; $\A-\Sl$ measures how flights with group time, when flown alone, differ from solo flights.
+\Res{} The group effect is $\G-\A$. $\A-\Sl$ measures how flights with group time, when flown alone, differ from solo flights.
 
 % =====================================================================================
-\section{Group time is more persistent}
+\section{Group time is more persistent}\label{s:persist}
 \Q{Does group time spread more persistently than solo time?}
 \Tools{} Chained MSD exponent $\alpha^*(\tau)$: one curve per population over every lag, with
 the bias of pooled pieces removed (Methods~\ref{m:alpha}).
 \Steps
 \begin{itemize}
-  \item $\alpha^*$ of $\Sl$, $\A$, $\G$: no gap up to 100~s (at most \ChainGSSmall); $\G-\Sl$
-        grows visibly from about 200~s.
-  \item Split into $\G-\A$ and $\A-\Sl$: beyond a few hundred seconds $\G-\Sl\approx\G-\A$;
-        $\A-\Sl$ is small and slightly negative on every flight, positive within each ground class
-        (Simpson's paradox, App.~\ref{a:checks}).
+  \item $\alpha^*$ of $\Sl$, $\A$, $\G$: no gap up to 100~s (at most \ChainGSSmall), and $\G-\Sl$ grows visibly from about 200~s.
+  \item Split into $\G-\A$ and $\A-\Sl$: beyond a few hundred seconds $\G-\Sl\approx\G-\A$. $\A-\Sl$ is small and slightly negative on every flight, positive within each ground class
+        (Simpson's paradox, Suppl.~\ref{a:checks}).
+  \item Where in lag: no gain up to about one glide--climb cycle. The gap peaks at intermediate lags
+        (the peak lag depends on the ground, Sec.~\ref{s:ground}). \doubt{Pooled, the gap rises,
+        plateaus, then rises again at long lags: a mixture of the terrains} (Sec.~\ref{s:ground}).
+        \hyptext{Reading: it opens on every terrain; it plateaus because it closes in the mountains
+        while it keeps growing over plains and hills; the late rise is the low mountains.}
 \end{itemize}
-\Res{} Within the same flights group time is straighter: $\G-\A=$ \ChainGAThousand{} at 1\,000~s.
+\Res{} Within the same flights group time spreads faster: $\G-\A=$ \ChainGAThousand{} at 1\,000~s.
 \PlotW{slide_persistent}{(a) $\alpha^*(\tau)$ of $\Sl$, $\A$, $\G$ with 90\% bands.
 \Redraw{one row with (b): slide\_gaps, $\G-\A$, $\A-\Sl$, $\G-\Sl$ against lag}}
-\Take{From about 200~s on, group time is more persistent, and the difference belongs to the group.}
+\Take{From about 200~s on, group time is more persistent, and the difference belongs to the group.
+What happens at long lags depends on the terrain.}
+\Src{Pooled curves are the first look only, for completeness: the terrain changes the picture.}
 
 % =====================================================================================
-\section{The higher persistence comes and goes with the group}
+\section{The higher persistence comes and goes with the group}\label{s:cause}
 \Q{Does the persistence follow the pilot into and out of the group?}
 \Tools{} Windows of \WhenWindow~s of solo time just before and after a group stretch (same
-flight, hour, place), against windows at the start and end of the stretch; the same windows at the
-same time since take-off in matched solo flights as control (Methods~\ref{m:windows}).
+flight, hour, place), against windows at the start and end of the stretch. The same windows at the same time since take-off in matched solo flights serve as control (Methods~\ref{m:windows}).
 \Steps
 \begin{itemize}
   \item Before joining $\alpha$ is not high: no straight leg gathered the group.
@@ -153,21 +189,25 @@ same time since take-off in matched solo flights as control (Methods~\ref{m:wind
         the exit it falls (\WhenAllLongPostMinusEnd{} \WhenAllLongPostMinusEndBand).
   \item The matched control stays flat: the moment of the flight alone does not make the steps.
   \item The solo time around the group carries nothing over: $\A$ is a clean baseline
-        (App.~\ref{a:checks}).
+        (Suppl.~\ref{a:checks}).
 \end{itemize}
 \PlotW{slide_when_long}{$\alpha$ in the windows before, at the start, at the end and after the
 group stretch, every flight, 90\% bands. \Redraw{with the control of slide\_control as a second
 panel}}
-\Take{The higher persistence appears after joining and ends with the group; hence flying in the group is what
-makes the path straighter.}
-\Src{The checks that rule out other causes (flight opening, pilots, carry-over, ground mix, wind,
-axis) are collected in App.~\ref{a:checks}; the body keeps only this on/off test.}
+\Take{The higher persistence appears after joining and ends with the group, hence flying in the group is what
+raises $\alpha^*$ at intermediate lags.}
+\Src{Pooled over terrains on purpose: joining and leaving do not depend on the terrain. The checks
+that rule out other causes (flight opening, pilots, carry-over (slide 14), ground mix, wind, axis)
+are collected in Suppl.~\ref{a:checks}. The body keeps only this on/off test.}
 
 % =====================================================================================
-\section{The ground sets the size and the lag}
-\Q{Is the gain in persistence the same over plains and mountains?}
+\section{The ground sets the size and the duration of the gain}\label{s:ground}
+\Q{Is the group effect the same over plains and mountains, and does it last?}
+Terrains as in~\cite{motion}: lowland, low mountains, high mountains, one class per flight.
+\Tools{} $\G-\A$ of $\alpha^*$ per terrain at every lag, with bands; the share of flights with group
+time per terrain.
 \Tools{} $\G-\A$ per ground class, in absolute terms and against the room left below a
-straight line, $(\alpha^*_\G-\alpha^*_\A)/(1-\alpha^*_\A)$.
+ballistic motion, $(\alpha^*_\G-\alpha^*_\A)/(1-\alpha^*_\A)$.
 \Steps
 \begin{itemize}
   \item Where groups fly: share of flights with group time, plains 18\%, hills 14\%, low
@@ -175,140 +215,244 @@ straight line, $(\alpha^*_\G-\alpha^*_\A)/(1-\alpha^*_\A)$.
         counts].
   \item Absolute: at 1\,000~s $(\G-\A)$ in the high mountains is about five times that in the
         plains.
+  \item Long lags (slides 9--11 of the group story): high mountains rise, peak, fall back to zero;
+        plains and hills keep a gap, and the route memory gap stays at long lags (slide 10).
+        \doubt{Low mountains equal the high mountains up to 2000~s, then the gap grows again.}
+        \todo{} Is it real? Flights and pilots left at those lags, bands, one region or a few
+        pilots dominating, the route definition (rerun first).
+  \item Why the gap closes in the mountains \hyp: beyond the leg scale the reversals, shared by
+        group and alone time, set the growth of the spread. Confound to rule out first: if pilots join
+        or leave groups at turn-backs, group stretches are legs by construction (share of group-stretch
+        ends within 3~km of a turn-back against random route points; $\G-\A$ with both on legs). Test: $\G-\A$ of $C^*$ and $\alpha^*$ on the legs
+        between turn-backs, and the turn-back rate of $\G$ and $\A$. If the gap survives on the
+        legs, the turn-backs erase it. \todo
+  \item Asymptote \hyp: mountains, exponential heading memory, the group lengthens it and the motion
+        stays diffusive in the end; plains and hills, slow (power-law) decay, the group changes its
+        exponent and so the asymptotic Hurst exponent. Test on the legs and in fixed-length cohorts,
+        as in~\cite{motion}. \todo
   \item Relative to the room left: peak \GroundPlainsPeakGA--\GroundHighMtnPeakGA{} on every
-        ground. Over the crests $\alpha^*$ is lower~\cite{motion}, so there is more room to gain;
-        in the plains $\alpha^*$ is near ballistic and the room is small.
+        ground. Over the crests $\alpha^*$ is lower~\cite{motion}, so there is more room to gain.
+ In the plains $\alpha^*$ is near ballistic and the room is small.
   \item The lag of the peak: \GroundLowMtnPeakGALag--\GroundHighMtnPeakGALag~s in the mountains,
         \GroundPlainsPeakGALag~s in the plains, \GroundHillsPeakGALag~s or later in the hills.
         The cycle lasts \PhCycleMin--\PhCycleMax~min everywhere, so the cycle does not set it.
+  \item Heading memory, plains and hills: $\tau_c$ of $\A$ is \LegChainTcPlainsA~s and
+        \LegChainTcHillsA~s, far from the peak. There the heading memory does not set the lag
+        \open.
+  \item The clock per ground: the same signs on every ground. Searches ending in a climb and height
+        lost per km change most in the mountains (Fig.~of Sec.~\ref{s:clock}, Suppl.~\ref{a:phases}).
 \end{itemize}
 \PlotW{slide_ground_gaps}{$\G-\A$ and $\A-\Sl$ per ground class, every flight in grey.
 \Redraw{(a) absolute, (b) normalised with the peak lags (slide\_cycle), (c) share of group
 flights per class}}
-\Take{The terrain sets how much there is to gain and at which lag; relative to the room left, the
-gain is about the same everywhere.}
+\Take{The terrain sets how much there is to gain and \doubt{at which lag}. Relative to the room
+left, the gain is about the same everywhere. \hyptext{Where turn-backs are rare the gain lasts at
+long lags.}}
 
 % =====================================================================================
-\section{Size of the group}
-\Q{Does the gain in persistence grow with the number of companions?}
-\Tools{} All flights pooled, on scales that remove the terrain: the normalised gain
-$(\alpha^*_{\G_n}-\alpha^*_{\A_n})/(1-\alpha^*_{\A_n})$ (about the same on every ground) against the
-rescaled lag $\tau/\tau_\mathrm{peak}(\text{ground})$; sizes $n=2$, 3--4, 5+.
-\Steps
-\begin{itemize}
-  \item First: the four grounds must collapse on one curve on these scales; if not, estimate per
-        class and average with fixed weights, the same for every size.
-  \item One number per size: the normalised gain averaged around $\tau/\tau_\mathrm{peak}=1$; the
-        full curves in an appendix. Variant without the hills (peak only a lower bound).
-  \item Old note (H$_\mathrm{loc}$ at 1\,000~s): $\G_n-\A$ from $+$0.026 with 2 to
-        $+$0.087 with 7+; at the same site-day and hour 3--6 progress like pairs.
-\end{itemize}
-\Res{} \todo{} Expected reading: most of the gain is there with one companion.
-
-% =====================================================================================
-\section{What the group changes in the clock}
-\Q{How is group time flown: glides, searches, climbs?}
-\Tools{} Phases glide, search, climb from the refitted HMM~\cite{vilpellet,motion}; per-flight
-means; $\G-\A$ in \% of $\A$ per ground class; survival of durations and Hill exponent $\mu$
-(Methods~\ref{m:phases}, \ref{m:durations}).
-\Steps
-\begin{itemize}
-  \item Time: more climbing, less gliding and searching; \PhCphGAAll{} climbs per hour, a cycle
-        \PhCycleShortAll~min shorter.
-  \item Searches: shorter (\PhSearchMeanGAAll~s), fewer fail (\PhKindFailedRunsAAll\% of the runs in
-        $\A$, \PhKindFailedRunsGAll\% in $\G$, \PhKindFailedRunsGAAll{} points), more end in a
-        climb; on every ground, most in the mountains.
-  \item Climbs: as long (\PhClimbMeanGAAll~s, unresolved) and as strong (\PhRateGAAll~m/s): the
-        thermals are found more reliably; their strength is unchanged.
-  \item Glides: faster (\PhSpeedGAAll~km/h) and flatter (\PhSinkGAAll~m per km); on every ground,
-        strongest in the mountains. Typical glides are shorter (median \PhDurMedianGlideGAAll~s),
-        the longest ones more frequent: $\mu_\G-\mu_\A=$ \PhMuGlideGAAll{} \PhMuGlideGAAllBand{}
-        above \PhXminGlideAll~s, resolved in the mountains.
-  \item Reading of the glides: with a group around, the next climb is more certain, so pilots dare
-        to glide faster and longer; and they lose less height per km, so a longer glide costs the
-        same height. Both rest on the group showing the lift lines: a companion ahead who rises
-        without turning has found rising air, and the others follow the same line.
-  \item Not the wind of the thermals: the drift of the climbs is not faster (\PhDriftGAAll~m/s)
-        (App.~\ref{a:checks}).
-\end{itemize}
-\PlotW{slide_dyn_phases}{$\G-\A$ in \% of $\A$ for each phase: share of time, per hour, mean
-duration, glide speed, height lost per km, searches ending in a climb, climb rate; per class and
-every flight, 90\% bands. \Redraw{paper size; glide tail as panel (b) from slide\_dyn\_tails\_glides}}
-\Take{In a group the thermals are found more reliably and the glides are faster, flatter and can
-last longer; the climbs are as strong.}
-\Src{\todo{} durations: fit the five laws of \texttt{common/laws.py} to $\A$ and $\G$ (best law,
-as in~\cite{motion}); keep $\mu$ only as a descriptive index of the far tail, and add a model-free
-number: the share of glides longer than a fixed duration, $\G-\A$ with its band
-(App.~\ref{a:durations}).}
-
-% =====================================================================================
-\section{Route and clock: where the gain in persistence comes from}
-\Q{The group changes the clock and the route: which of the two makes $\alpha^*$ rise?}
-\Tools{} The split of~\cite{motion}: the route is the path with each climb replaced by its chord,
-read in arc length ($\tau=\ell/v$); the clock is the intermittent sequence of phases. Heading
+\section{Route and clock: where the gain in persistence comes from}\label{s:route}
+\Q{The group changes the route and the clock: which of the two makes $\alpha^*$ rise, per
+terrain?} \rerun{} All of this section with the route of~\cite{motion} (chords of every break).
+\Tools{} The split of~\cite{motion}: the route is the glides joined by the chord of each break
+(search and climb between two glides), read in arc length ($\tau=\ell/v$). The clock is the intermittent sequence of phases. Heading
 memory of the route $C^*(\tau)=\langle\cos\Delta\theta\rangle$, chained like $\alpha^*$
 (Methods~\ref{m:route}). Link between the two: at constant speed
 $\MSD(\tau)=2v^2\int_0^\tau(\tau-s)\,C(s)\,ds$.
 \Steps
 \begin{itemize}
+  \item The clock is the other channel: here only its weight on $\alpha^*$. What it changes in the
+        flying is Sec.~\ref{s:clock}.
   \item Route against path for $\Sl$, $\A$, $\G$: circling costs every population alike
-        ($+0.022$ to $+0.027$ at 1\,000~s); on the route $\G$ stays above $\A$.
+        ($+0.022$ to $+0.027$ at 1\,000~s). On the route $\G$ stays above $\A$.
   \item On every flight the route keeps most of the gap: \RouteGAAllThousand{} on the route
         against \ChainGAThousand{} on the path at 1\,000~s. Per class it keeps
-        \RouteKeepMin--\RouteKeepMax\%; the clock weighs most in the plains (\RouteWaitPlains\%),
+        \RouteKeepMin--\RouteKeepMax\%. The clock weighs most in the plains (\RouteWaitPlains\%),
         least in the hills (\RouteWaitHills\%).
   \item Heading memory, mountains: $C^*_\G-C^*_\A$ is largest at \LegChainGapLagHigh~s, the lag of
-        the $\alpha^*$ peak. Three zones: both routes remember; $\A$ forgets while $\G$ holds;
-        both forget. The $\alpha^*$ gap rises and falls with them.
-  \item Heading memory, plains and hills: $\tau_c$ of $\A$ is \LegChainTcPlainsA~s and
-        \LegChainTcHillsA~s, far from the peak; there the heading memory does not set the lag
-        \open.
+        the $\alpha^*$ peak. Three zones: both routes remember, $\A$ forgets while $\G$ holds, and both forget. The $\alpha^*$ gap rises and falls with them.
   \item The three lag regimes. Short lags (below about \ChainGAZero~s): no gain, the group circles
-        more and the path loses its direction sooner; the gain in persistence needs about one cycle to build.
+        more and the path loses its direction sooner. The gain in persistence needs about one cycle to build.
         Intermediate lags: the route of $\G$ holds its heading while $\A$ forgets, the gain peaks.
-        Long lags: the heading memories converge and the clock has light tails (its length grows as
-        $v\tau$), so $\G$ and $\A$ spread with the same law; the distance gained in between stays
-        in the MSD.
+        Long lags: \doubt{in the mountains} the heading memories converge and the clock has light
+        tails (its length grows as $v\tau$), so $\alpha^*_\G=\alpha^*_\A$ again. The distance gained
+        in between stays in the MSD of $\G$. \doubt{Over plains and hills the route gap stays.}
+        \hyptext{Convergence from turn-backs or from ridges?} Ridges carry no direction beyond
+        about 2.5~km~\cite{motion}, so turn-backs are the lead.
 \end{itemize}
 \Res{} In the mountains the gain in persistence is the route of the group keeping its heading
-longer at intermediate lags; the clock changes too, but it moves $\alpha^*$ little. In the plains
+longer at intermediate lags. The clock changes too, but it moves $\alpha^*$ little. In the plains
 the clock takes a larger share.
 \PlotW{slide_why_peak}{High mountains: heading memory $C^*$ of $\A$ and $\G$ (top) and the $\alpha^*$
 gap (bottom), with the three zones. \Redraw{(a) slide\_route\_pops route against path for $\Sl$,
-$\A$, $\G$; (b) slide\_route\_memory2, $C^*$ per class; (c) this panel}}
-\Take{The group acts on the clock at every lag, and on the route at intermediate lags; the rise of
+$\A$, $\G$. (b) slide\_route\_memory2, $C^*$ per class. (c) this panel}}
+\Take{The group acts on the clock at every lag, and on the route at intermediate lags. The rise of
 $\alpha^*$ comes mostly from the route.}
-\Src{\todo{} (a) the four-term split of $-\ln\alpha^*$ of~\cite{motion} on $\A$ and $\G$, per class;
-(b) $\alpha$ predicted from $C^*$ with the integral above, $\G-\A$ against the measured route gap;
+\Src{\todo{} (a) the four-term split of $-\ln\alpha^*$ of~\cite{motion} on $\A$ and $\G$, per class.
+(b) $\alpha$ predicted from $C^*$ with the integral above, $\G-\A$ against the measured route gap.
 (c) whether $\alpha^*_\G-\alpha^*_\A$ returns to zero at long lags in each class (the hills peak
 at the end of the solid range, \ChainSolidEnd~s).}
+
+% =====================================================================================
+\section{Why the gain fades where routes turn back}\label{s:turns}
+\Q{In the high mountains the gain closes at long lags, over the lowland it lasts. What closes it?}
+\Tools{} From~\cite{motion}: a route holds its heading along its legs and forgets it at each
+turn-back; turn-backs are \textasciitilde5 times more frequent in the high mountains; returns of the
+course drive $\alpha^*$ below 1/2. Here: turn-backs, legs and returns of $\G$ and $\A$ within the
+same flights.
+\Steps
+\begin{itemize}
+  \item Do group and alone time turn back alike (rate per 100~km, angle)? \todo
+  \item $\G-\A$ of $C^*$ and $\alpha^*$ on the legs between turn-backs. If the gap survives on the
+        legs at long lags, the turn-backs erase it on the whole route. \todo
+  \item Where group time sits in the flight (before or after a turn-back, distance to the turn
+        points). \todo
+  \item Not the ridges: crests carry no direction beyond about 2.5~km~\cite{motion}, so they cannot
+        set a lag of tens of minutes. \done{} (from~\cite{motion})
+  \item Asymptote \hyp: high mountains, the walk is diffusive beyond the turn-back scale with or
+        without the group, so the group changes the constant and leaves the exponent. Lowland: the memory
+        has no scale, the group changes its slow decay and so the long-scale exponent. Test: $C^*$ of
+        $\G$ and $\A$ in fixed-length cohorts, as in~\cite{motion}. \todo
+\end{itemize}
+\Fig{$\G-\A$ of $\alpha^*$ (a) on whole routes and (b) on legs, per terrain; (c) turn-back rate of
+$\G$ and $\A$. Reader sees: the gain survives on the legs and dies with the turn-backs.
+[to build after the rerun]}
+\Take{\hyptext{The group keeps the heading longer along a leg. Beyond the leg scale the reversals,
+frequent in the mountains and shared by group and alone time, set the growth of the spread, so the
+gain in $\alpha^*$ fades while the distance gained stays.}}
+\Next{The route carries persistence. Does the group also change how the flight is flown?}
+
+% =====================================================================================
+\section{How group time is flown: the clock}\label{s:clock}
+\Q{The clock moves $\alpha^*$ little, but does the group change how the flight is flown: glides,
+searches, climbs?} This is the second face of the group effect, apart from persistence.
+\Tools{} Phases glide, search, climb from the refitted HMM~\cite{vilpellet,motion}. Each quantity
+is given in its own units for $\A$ and $\G$, and as $\G-\A$ (in \% of $\A$ in the figure, to compare
+the classes). Two estimators (Methods~\ref{m:estimators}): \emph{per flight} for means, rates and
+shares, so that $\G-\A$ does not depend on how long the flights last, and \emph{pooled} for medians,
+survival and tails, which need all runs in one sample. Table~\ref{tab:clock} lists each quantity,
+its estimator and its value.
+\Steps
+\begin{itemize}
+  \item Units, chosen once: rates per hour and the change in \% of $\A$ in the body; durations in
+        seconds in Suppl. Shares of time and rates must not be mixed in one sentence (glides take
+        less of the time in $\G$, yet there are more of them per hour). \todo
+  \item Time budget of $\Sl$, $\A$, $\G$ (histogram, slide 17): more of $\G$ spent climbing in
+        relative terms. $\A\approx\Sl$ supports the grouping: alone time is flown like solo time.
+        Into the body. \todo
+  \item Time: more climbing (\PhShareClimbAAll\%$\to$\PhShareClimbGAll\% of the time), less gliding
+        (\PhShareGlideAAll\%$\to$\PhShareGlideGAll\%), slightly less searching
+        (\PhShareSearchAAll\%$\to$\PhShareSearchGAll\%). A cycle of \PhCycleAAll$\to$\PhCycleGAll~min.
+  \item Searches: per hour about the same (\PhSearchPerHourAAll$\to$\PhSearchPerHourGAll), shorter
+        (\PhSearchMeanAAll$\to$\PhSearchMeanGAll~s), more end in a climb
+        (\PhFoundAAll\%$\to$\PhFoundGAll\%), fewer fail (\PhKindFailedRunsAAll\%$\to$\PhKindFailedRunsGAll\%
+        of the runs). These three are the measure of ``finding the thermals more reliably''.
+  \item Climbs: more per hour (\PhCphAAll$\to$\PhCphGAll), as long (\PhClimbMeanAAll$\to$\PhClimbMeanGAll~s)
+        and as strong (\PhRateAAll$\to$\PhRateGAll~m/s): the thermals are found more often. Their strength is unchanged.
+  \item Glides, speed: faster (\PhSpeedAAll$\to$\PhSpeedGAll~km/h) and flatter
+        (\PhSinkAAll$\to$\PhSinkGAll~m lost per km). The same holds on every ground, strongest in the mountains.
+  \item Glides, durations: more per hour (\PhGlidePerHourAAll$\to$\PhGlidePerHourGAll), so the
+        mean per flight is shorter (\PhGlideMeanAAll$\to$\PhGlideMeanGAll~s) and so is the pooled
+        median (\PhDurMedianGlideAAll$\to$\PhDurMedianGlideGAll~s). The far tail goes the other way:
+        long glides are more probable in a group, $\mu$ \PhMuGlideAAll$\to$\PhMuGlideGAll{}
+        ($\G-\A=$ \PhMuGlideGAAll{} \PhMuGlideGAAllBand) above \PhXminGlideAll~s, resolved in the
+        mountains. The shape of the distribution carries the message here.
+  \item Reading of the glides: with a group around, the next climb is more certain, so pilots dare
+        to glide faster and longer. They lose less height per km, so a longer glide costs the
+        same height. Both rest on the group showing the lift lines: a companion ahead who rises
+        without turning has found rising air, and the others follow the same line.
+  \item The wind of the thermals is excluded: the drift of the climbs is not faster (\PhDriftGAAll~m/s)
+        (Suppl.~\ref{a:checks}).
+\end{itemize}
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{The clock of $\A$ and $\G$, every flight. Estimator: F per flight (each flight weighs the
+same), P pooled (all runs). \todo{} [90\% bands of $\G-\A$ from the macros, per class in
+Suppl.~\ref{a:phases}]}\label{tab:clock}
+\begin{tabular}{@{}l c r r r@{}}
+\toprule
+ & est. & $\A$ & $\G$ & $\G-\A$\\\midrule
+time in glide (\%)            & F & \PhShareGlideAAll  & \PhShareGlideGAll  & \PhShareGlideGAAll\\
+time in search (\%)           & F & \PhShareSearchAAll & \PhShareSearchGAll & \PhShareSearchGAAll\\
+time in climb (\%)            & F & \PhShareClimbAAll  & \PhShareClimbGAll  & \PhShareClimbGAAll\\
+cycle (min)                   & F & \PhCycleAAll       & \PhCycleGAll       & \PhCycleGAAll\\
+glides per hour               & F & \PhGlidePerHourAAll & \PhGlidePerHourGAll & \PhGlidePerHourGAAll\\
+searches per hour             & F & \PhSearchPerHourAAll & \PhSearchPerHourGAll & \PhSearchPerHourGAAll\\
+climbs per hour               & F & \PhCphAAll         & \PhCphGAll         & \PhCphGAAll\\
+mean glide (s)                & F & \PhGlideMeanAAll   & \PhGlideMeanGAll   & \PhGlideMeanGAAll\\
+mean search (s)               & F & \PhSearchMeanAAll  & \PhSearchMeanGAll  & \PhSearchMeanGAAll\\
+mean climb (s)                & F & \PhClimbMeanAAll   & \PhClimbMeanGAll   & \PhClimbMeanGAAll\\
+median glide (s)              & P & \PhDurMedianGlideAAll & \PhDurMedianGlideGAll & \PhDurMedianGlideGAAll\\
+glide tail index $\mu$        & P & \PhMuGlideAAll     & \PhMuGlideGAll     & \PhMuGlideGAAll\\
+searches ending in a climb (\%) & F & \PhFoundAAll     & \PhFoundGAll       & \PhFoundGAAll\\
+failed searches (\% of runs)  & F & \PhKindFailedRunsAAll & \PhKindFailedRunsGAll & \PhKindFailedRunsGAAll\\
+glide speed (km/h)            & F & \PhSpeedAAll       & \PhSpeedGAll       & \PhSpeedGAAll\\
+height lost per km (m)        & F & \PhSinkAAll        & \PhSinkGAll        & \PhSinkGAAll\\
+climb rate (m/s)              & F & \PhRateAAll        & \PhRateGAll        & \PhRateGAAll\\
+\bottomrule
+\end{tabular}
+\end{table}
+\PlotW{slide_dyn_phases}{$\G-\A$ in \% of $\A$ for each phase: share of time, per hour, mean
+duration, glide speed, height lost per km, searches ending in a climb, climb rate. Per class and
+every flight, 90\% bands. \Redraw{paper size, glide tail as panel (b) from slide\_dyn\_tails\_glides}}
+\par\noindent\todo{} Clock per terrain (Suppl.): if $\G-\A$ of the clock is the same on every
+terrain, the pooled clock stands. Reason expected: the terrain acts on both clocks alike, so it
+cancels in $\G-\A$. If not, this section is split by terrain.
+\Take{In a group the thermals are found more reliably and the glides are faster, flatter and can last longer. The climbs are as strong.}
+\Src{\todo{} durations: fit the five laws of \texttt{common/laws.py} to $\A$ and $\G$ (best law,
+as in~\cite{motion}). Keep $\mu$ only as a descriptive index of the far tail, and add a model-free
+number: the share of glides longer than a fixed duration, $\G-\A$ with its band
+(Suppl.~\ref{a:durations}).}
+
+% =====================================================================================
+\section{Size of the group}\label{s:size}
+\Q{Does the group effect grow with the number of companions?}
+\Tools{} Group time cut where the group changes, so each stretch has a fixed size $n$ (2, 3--4, 5+).
+Two contrasts: $\G_n-\A$ within the flight, and $\G_n-\G_2$ at the same site, day and hour (does a
+group do more than a pair?). Persistence on scales that remove the terrain: the normalised gain
+against $\tau/\tau_\mathrm{peak}(\text{ground})$ (Methods~\ref{m:size}).
+\Steps
+\begin{itemize}
+  \item Preliminary (old metric $H_\mathrm{loc}$ at 1\,000~s and old phase labels, every flight, \texttt{analyses/groups/vs-solo}, \texttt{decompose\_size\_table}):
+  \begin{itemize}
+    \item within the flight $\G_n-\A$ grows with $n$: persistence $+0.026$ (2) to $+0.087$ (7+),
+          height lost per km $-18$ to $-28$~m, time in climb $+5.8$ to $+9.9$ points
+    \item at the same site-day and hour, groups of 3--6 progress like pairs (persistence within
+          $\pm0.015$), but climb more ($+2$ to $+4$ points) and glide flatter ($-3$ to $-9$~m/km),
+          mostly from 2 to 4 pilots
+    \item 7+ stands apart ($+0.064$), 3\% of the group time, perhaps competition gaggles on a set
+          task, which the archive does not flag.
+  \end{itemize}
+  \item To redo with $\alpha^*$ and the refitted phases: check first that the four grounds collapse
+        on the normalised scales. If not, per class with fixed weights. One number per size, the
+        normalised gain around $\tau/\tau_\mathrm{peak}=1$. Curves in Suppl.~\ref{a:size}. Variant
+        without the hills (their peak is only a lower bound).
+\end{itemize}
+\Res{} \todo{} Expected from the preliminary numbers (the analysis must be completed before this stands): most of the gain in persistence is there with one companion. Larger groups add to the clock, more climbing and flatter glides, mostly from 2 to 4 pilots. Groups of 7+ stand apart.
 
 % =====================================================================================
 \section{Discussion}
 \begin{itemize}
   \item Three meanings of the group effect, to keep apart: on persistence ($\alpha^*$, intermediate
-        lags, mostly the route); on the clock (climbs found, glides, at the scale of a cycle); on
-        the glides (faster, flatter, longer).
-  \item Interpretation: following and exploring; a group samples more air, and each member reads
-        the lift lines from the others. Test \todo: leader and follower find the same thermals, so equal search success is expected; if the leader finds them, the follower's searches are shorter and it starts circling later.
+        lags, mostly the route), on the clock (climbs found, glides, at the scale of a cycle), and on the glides (faster, flatter, longer).
+  \item Interpretation: following and exploring. A group samples more air, and each member reads
+        the lift lines from the others. Test \todo: leader and follower find the same thermals, so equal search success is expected. If the leader finds them, the follower's searches are shorter and it starts circling later.
   \item Open, with hypotheses.
   \begin{itemize}
     \item The lag in plains and hills. Hypothesis: there the route keeps its direction with no
           length scale~\cite{motion}, so the heading memory cannot set a lag, and the clock carries
-          a larger share; the peak may lie at or beyond the longest lags we measure.
+          a larger share. The peak may lie at or beyond the longest lags we measure.
     \item Where $\A-\Sl$ comes from, once pilots and carry-over are excluded. Hypothesis: the day
-          and the site; group flights happen on busy days at busy sites. Test: same site and day.
-    \item The direction below the window scale. Test: entry timing at finer scale; groups leaving
+          and the site. Group flights happen on busy days at busy sites. Test: same site and day.
+    \item The direction below the window scale. Test: entry timing at finer scale, and groups leaving
           the same take-off together.
   \end{itemize}
   \item Limits.
   \begin{itemize}
-    \item Group time depends on the thresholds of the contact rule; the effect holds at other
-          thresholds (App.~\ref{a:thresholds}).
-    \item No experiment: we cannot assign pilots to a group; the direction rests on the timing of
+    \item Group time depends on the thresholds of the contact rule. The effect holds at other
+          thresholds (Suppl.~\ref{a:thresholds}).
+    \item No experiment: we cannot assign pilots to a group. The direction rests on the timing of
           entry and exit and on the matched control.
   \end{itemize}
-  \item Outlook: who leads and who follows within a group; birds.
+  \item Outlook: who leads and who follows within a group, and birds.
 \end{itemize}
 
 % =====================================================================================
@@ -318,22 +462,24 @@ at the end of the solid range, \ChainSolidEnd~s).}
 
 \subsection{Data}\label{m:data}
 \begin{itemize}
-  \item FFVL archive, paragliders, flights declared open, logged every \DtMax~s or faster;
-        \FlightsEvery{} flights, \KindGroupFlights{} with group time, \KindSoloFlights{} without.
-  \item Ground class of a flight (plains, hills, low and high mountains) as in~\cite{motion}.
+  \item FFVL archive, paragliders, flights declared open and closed (the CFD type is computed from
+        the track, so it is not a filter~\cite{motion}), logged every \DtMax~s or faster.
+\FlightsEvery{} flights, \KindGroupFlights{} with group time, \KindSoloFlights{} without.
+  \item Terrain of a flight: Hammond relief of the whole flight, purity 0.8 (0.9 as robustness):
+        lowland, low mountains, high mountains, as in~\cite{motion} (\texttt{common/populations.py}).
+        Group identification covers 85\% of the closed flights \todo{} [extend to all].
 \end{itemize}
 
 \subsection{Group identification}\label{m:groups}
 \begin{itemize}
-  \item Contact along the path: within $\delta=120$~s, 500~m horizontally, 300~m vertically; a
-        pilot is in a group while in contact with at least one other.
-  \item Time-shift null model: shifting tracks in time gives chance encounters; the threshold
+  \item Contact along the path: within $\delta=120$~s, 500~m horizontally, 300~m vertically. A pilot is in a group while in contact with at least one other.
+  \item Time-shift null model: shifting tracks in time gives chance encounters. The threshold
         $\tau^*=38.1$~min keeps a false share $q=0.1$ \Src{methods/group-identification}.
 \end{itemize}
 
 \subsection{Populations and the identity}\label{m:pops}
 The unit is the stretch: a flight with three group stretches gives three $\G$ pieces. $\Sl$, $\A$,
-$\G$ as in Sec.~II; the identity $X_\G-X_\Sl=(X_\G-X_\A)+(X_\A-X_\Sl)$ holds for every estimator
+$\G$ as in Sec.~II. The identity $X_\G-X_\Sl=(X_\G-X_\A)+(X_\A-X_\Sl)$ holds for every estimator
 below, because the three are computed on the same grid and the same thresholds.
 
 \subsection{Persistence: the chained exponent}\label{m:alpha}
@@ -341,34 +487,54 @@ below, because the three are computed on the same grid and the same thresholds.
   \item Pieces, time-averaged MSD, $\alpha=\tfrac12\,d\log\MSD/d\log\tau$.
   \item The pool of all pieces that reach a lag drifts: the short, less straight pieces leave, and
         the pooled $\alpha$ climbs above 1. A fixed cohort stops at its own length.
-  \item Chained MSD: each step uses only the pieces that reach both lags; $\alpha^*$ is its slope;
-        it follows every cohort, on a toy with fixed $\alpha=\ToyPlAlpha$ the chain gives
+  \item Chained MSD: each step uses only the pieces that reach both lags. $\alpha^*$ is its slope. It follows every cohort. On a toy with fixed $\alpha=\ToyPlAlpha$ the chain gives
         \ToyPlChained{} and the pool \ToyPlPool.
 \end{itemize}
 \Plot[.7\linewidth]{slide_chain_pool}{Pool, nested cohorts and $\alpha^*$, per population.}
 
-\subsection{Phases}\label{m:phases}
-\begin{itemize}
-  \item Three-state HMM of Vilpellet et al.~\cite{vilpellet}, refitted at 5~s~\cite{motion}.
-  \item A search is a turn without rising; by its neighbours it is found (glide$\to$search$\to$climb),
-        found again (climb$\to$search$\to$climb), failed (glide$\to$search$\to$glide) or an exit
-        (climb$\to$search$\to$glide).
-  \item Per-flight means (each flight weighs the same), pooled medians; $\G-\A$ in \% of $\A$.
-\end{itemize}
+\subsection{Windows and the matched control}\label{m:windows}
+Windows of \WhenWindow~s before, at the start, at the end and after each group stretch. Control:
+the same windows at the same time since take-off in solo flights matched on month, hour and wing.
+Carry-over: $\A(d)-\Sl$ against the time $d$ from the nearest group stretch.
 
 \subsection{Route and heading memory}\label{m:route}
 \begin{itemize}
-  \item Route: the path on a 1-s grid, each climb replaced by its chord, read in arc length,
+  \item Route: the path on a 1-s grid, each break (search and climb between two glides) replaced
+        by its chord as in~\cite{motion}, read in arc length,
         $\tau=\ell/v$ with $v=\RouteSpeed$~m/s. Check: the path read in length and in time gives
-        the same $\G-\A$ within \RouteCheckGAMax{} (App.~\ref{a:checks}).
-  \item Heading of the 10-s displacement; $C(\tau)=\langle\cos(\theta(t+\tau)-\theta(t))\rangle$;
-        chained $C^*$ as $\alpha^*$ (product of ratios on the pieces that reach both lags);
-        memory time $\tau_c$ at $C=1/e$.
+        the same $\G-\A$ within \RouteCheckGAMax{} (Suppl.~\ref{a:checks}).
+  \item Heading of the 10-s displacement, $C(\tau)=\langle\cos(\theta(t+\tau)-\theta(t))\rangle$. Chained $C^*$ as $\alpha^*$ (product of ratios on the pieces that reach both lags). Memory time $\tau_c$ at $C=1/e$.
+  \item \rerun{} The route numbers quoted so far (\texttt{analyses/groups/route\_arc.py}) replace only
+        the climbs by their chords and keep the searches in the route. To rerun with break chords,
+        the definition of~\cite{motion}.
+\end{itemize}
+
+\subsection{Phases}\label{m:phases}
+\begin{itemize}
+  \item Three-state HMM of Vilpellet et al.~\cite{vilpellet}, refitted at 5~s~\cite{motion}.
+  \item A search is a turn without rising. By its neighbours it is found (glide$\to$search$\to$climb),
+        found again (climb$\to$search$\to$climb), failed (glide$\to$search$\to$glide) or an exit
+        (climb$\to$search$\to$glide).
+  \item $\G-\A$ in its own units (Table~\ref{tab:clock}) and in \% of $\A$ (figures, to compare
+        the classes).
+\end{itemize}
+
+\subsection{Estimators: per flight and pooled}\label{m:estimators}
+\begin{itemize}
+  \item Per flight: $\bar d=\sum_u (D_u/T_u)\,/\,\sum_u (n_u/T_u)$, with $D_u$ the time in the phase,
+        $n_u$ its runs, $T_u$ the time of flight $u$. Only the rhythm of a flight counts. Used for shares of time, runs per hour, mean durations, glide speed, height lost
+        per km, climb rate, share of searches ending in a climb. Why: $\G-\A$ then does not depend
+        on how long the flights last.
+  \item Pooled: all runs of a population in one sample, $\bar d=\frac1N\sum_i d_i$. A long flight
+        counts more. Used for medians, survival curves, Kaplan--Meier and tail indices. Why: these
+        need all runs, censored ones included, in one curve. A single flight has too few.
+  \item Example: a 1~h flight with 2 glides of 100~s and a 5~h flight with 20 glides of 400~s give
+        373~s pooled and 300~s per flight.
 \end{itemize}
 
 \subsection{Durations}\label{m:durations}
 \begin{itemize}
-  \item Survival $P(X>x)$ per phase; searches by Kaplan--Meier with failed searches censored.
+  \item Survival $P(X>x)$ per phase. Searches by Kaplan--Meier with failed searches censored.
   \item Tail: Hill exponent $\hat\mu=n/\sum_{x_i\ge x_\mathrm{min}}\ln(x_i/x_\mathrm{min})$ above
         one threshold per phase (KS choice, Clauset et al.), the same for $\Sl$, $\A$, $\G$.
   \item \todo{} Five laws conditioned on $x>x_0$ with censoring (\texttt{common/laws.py}), best by
@@ -376,50 +542,52 @@ below, because the three are computed on the same grid and the same thresholds.
         read as a descriptive index of the far tail.
 \end{itemize}
 
-\subsection{Windows and the matched control}\label{m:windows}
-Windows of \WhenWindow~s before, at the start, at the end and after each group stretch; control:
-the same windows at the same time since take-off in solo flights matched on month, hour and wing.
-Carry-over: $\A(d)-\Sl$ against the time $d$ from the nearest group stretch.
+\subsection{Group size}\label{m:size}
+\begin{itemize}
+  \item Each group stretch cut where the members change, with size $n$ fixed in a stretch. A flight can
+        give stretches of several sizes.
+  \item Same site, day and hour: strata of site-day-hour holding a pair and a larger group. $\G_n-\G_2$
+        averaged over strata.
+  \item Normalised gain $(\alpha^*_{\G_n}-\alpha^*_{\A_n})/(1-\alpha^*_{\A_n})$ against
+        $\tau/\tau_\mathrm{peak}(\text{ground})$.
+\end{itemize}
 
 \subsection{Uncertainties}\label{m:boot}
-Two-way bootstrap over pilots and days; 90\% bands; $\G$ and $\A$ of a flight drawn together, so
+Two-way bootstrap over pilots and days, 90\% bands. $\G$ and $\A$ of a flight are drawn together, so
 $\G-\A$ has its own band.
 
 % =====================================================================================
-\appendix
-\section{The phases in full}\label{a:phases}
-\Msg{All the dynamic observables, per ground class and on every flight: share of time in each
-phase (\% and absolute), per hour, durations, glide speed and height lost per km, climb rate,
-kinds of search, where pilots join and leave a group.}
-\Plot[.85\linewidth]{slide_dyn_time}{Share of time per phase for $\Sl$, $\A$, $\G$; $\G-\A$ and
-$\A-\Sl$ per class.}
-\begin{center}\adjustbox{max width=\linewidth}{\input{\GS/phases_units_table}}\\[1mm]
-\small Per hour and mean duration (s), per flight, every flight.\end{center}
-\begin{center}\adjustbox{max width=\linewidth}{\input{\GS/phases_kinds_table}}\\[1mm]
-\small Kinds of search: share of runs and of time (\%).\end{center}
-\Plot[.6\linewidth]{slide_dyn_find}{Searches ending in a climb, searches per hour, time in search,
-climb rate, exit duration; $\G-\A$ in \% of $\A$.}
-\Plot[.8\linewidth]{slide_dyn_glide}{Glide speed and height lost per km, per class.}
-\Plot[.8\linewidth]{slide_dyn_joins}{Joining and leaving a group by phase, against chance: pilots
-join less during a search (\EnterRatioSearchAll{} of the average rate), as often as chance in
-glide and climb. Role: the group forms where pilots meet in glide or climb.}
+\clearpage
+\section*{Supplemental Material}
+\renewcommand{\thesubsection}{S\arabic{subsection}}\setcounter{subsection}{0}
+\setcounter{figure}{0}\renewcommand{\thefigure}{S\arabic{figure}}
+\Msg{Full results and robustness, in the order of the main text: thresholds (Sec.~\ref{s:persist}),
+checks that rule out other causes (Sec.~\ref{s:cause}), route and heading memory per class
+(Sec.~\ref{s:route}), the phases and their durations (Sec.~\ref{s:clock}), size
+(Sec.~\ref{s:size}). Each item says what it shows. The Methods say how it is computed.}
 
-\section{Checks that rule out other causes}\label{a:checks}
-\Msg{Each check answers ``could the gain in persistence come from X?''; each one excludes X.}
+\subsection{Thresholds}\label{a:thresholds}
+Share of group time and the effect at other contact thresholds \todo{} [effect at other thresholds
+to run, and the method note shows the share].
+
+\subsection{Checks that rule out other causes}\label{a:checks}
+\Msg{Each check answers ``could the gain in persistence come from X?'' Each one excludes X.}
 \begin{itemize}
   \item \textbf{Flight opening.} Opening $\mathcal O=|x_\mathrm{end}-x_0|/\ell$. Its role: a more open
         flight is straighter as a whole, which would show in $\A-\Sl$ and could be mistaken for a group
         effect. Flights with group time are not more open (median \KindGroupMedian{} against
-        \KindSoloMedian; equal at the same length); $\G-\A$ stays positive at every opening
+        \KindSoloMedian, equal at the same length). $\G-\A$ stays positive at every opening
         threshold. The opening depends on terrain and flight length, and it acts only on $\A-\Sl$.
   \item \textbf{Pilots.} $\A-\Sl$ does not come from who flies.
   \item \textbf{Ground mix.} $\A-\Sl<0$ on every flight and $>0$ in every class: $\A$ flies more in
         the mountains (\SimpMountainA\% of its pieces against \SimpMountainS\%), where $\alpha^*$ is
         lower.
+  \item \textbf{The grouping, per terrain.} $\A-\Sl$ per terrain (slide 8): near zero, $\A$ a little
+        above $\Sl$ (groups around, or group time the contact rule misses). \doubt{High mountains
+        stand apart.} \todo{} [explain, after the rerun with the new route]
   \item \textbf{Carry-over.} $\A(d)-\Sl$ rises with the distance $d$ from the group: no spill-over.
   \item \textbf{Moment of the flight.} Matched control flat (body, Sec.~IV).
-  \item \textbf{Wind of the thermals.} A tailwind would make glides faster and flatter at once; the
-        drift of the climbs is not faster (\PhDriftGAAll~m/s). A tailwind along the glide alone is
+  \item \textbf{Wind of the thermals.} A tailwind would make glides faster and flatter at once. The drift of the climbs is not faster (\PhDriftGAAll~m/s). A tailwind along the glide alone is
         not excluded.
   \item \textbf{The cycle sets the lag.} Peaks move between classes while the cycle stays
         \PhCycleMin--\PhCycleMax~min.
@@ -429,23 +597,39 @@ glide and climb. Role: the group forms where pilots meet in glide or climb.}
 every stratum.}
 \Plot[.6\linewidth]{slide_carry}{Carry-over: $\A(d)-\Sl$ against the distance from the group.}
 
-\section{Thresholds}\label{a:thresholds}
-Share of group time and the effect at other contact thresholds \todo{} [effect at other thresholds
-to run; the method note shows the share].
-
-\section{Heading memory per class}\label{a:memory}
-\Plot[.85\linewidth]{slide_route_memory2}{$C^*$ of $\Sl$, $\A$, $\G$ per class; right axis
-$C^*_\G-C^*_\A$; dashed: lag of the $\alpha^*$ peak.}
+\subsection{Route and heading memory per class}\label{a:memory}
+\Plot[.85\linewidth]{slide_route_memory2}{$C^*$ of $\Sl$, $\A$, $\G$ per class, right axis
+$C^*_\G-C^*_\A$. Dashed: lag of the $\alpha^*$ peak.}
 \Plot[.7\linewidth]{slide_path_memory}{Heading memory of the real path: it mixes circling and
 route.}
 \Plot[.85\linewidth]{slide_route_classes}{Route and path per class: share of the gap kept by the
 route.}
 
-\section{Durations and their tails}\label{a:durations}
+\subsection{The phases in full}\label{a:phases}
+\Msg{All the dynamic observables, per ground class and on every flight: share of time in each
+phase (\% and absolute), per hour, durations, glide speed and height lost per km, climb rate,
+kinds of search, where pilots join and leave a group.}
+\Plot[.85\linewidth]{slide_dyn_time}{Share of time per phase for $\Sl$, $\A$, $\G$. $\G-\A$ and $\A-\Sl$ per class.}
+\begin{center}\adjustbox{max width=\linewidth}{\input{\GS/phases_units_table}}\\[1mm]
+\small Per hour and mean duration (s), per flight, every flight.\end{center}
+\begin{center}\adjustbox{max width=\linewidth}{\input{\GS/phases_kinds_table}}\\[1mm]
+\small Kinds of search: share of runs and of time (\%).\end{center}
+\Plot[.6\linewidth]{slide_dyn_find}{Searches ending in a climb, searches per hour, time in search,
+climb rate, exit duration. $\G-\A$ in \% of $\A$.}
+\Plot[.8\linewidth]{slide_dyn_glide}{Glide speed and height lost per km, per class.}
+\Plot[.8\linewidth]{slide_dyn_joins}{Joining and leaving a group by phase, against chance: pilots
+join less during a search (\EnterRatioSearchAll{} of the average rate), as often as chance in
+glide and climb. Role: the group forms where pilots meet in glide or climb.}
+
+\subsection{Durations and their tails}\label{a:durations}
 \Plot[.85\linewidth]{slide_dyn_tails_glides}{Glides: $\mu_\G-\mu_\A$ per class and survival.}
 \Plot[.85\linewidth]{slide_dyn_tails_sc}{Searches (Kaplan--Meier, $\mu_\G-\mu_\A=$ \KmMuGA{}
 \KmMuGABand) and climbs (within the bands).}
 \todo{} Law fits and the model-free long-glide share (Sec.~VI).
+
+\subsection{Size of the group}\label{a:size}
+\todo{} Normalised gain against $\tau/\tau_\mathrm{peak}$ per size and per ground. $\G_n-\A$ and
+$\G_n-\G_2$ for every clock quantity, with bands.
 
 \twocolumngrid
 \begin{thebibliography}{9}

@@ -28,12 +28,18 @@ MASKS = Path("/Volumes/SSD_DATA/xc-lab/ridges/bdalti25_valley0.5_xsec6-10_hand20
 REGIONS = ("alps", "pyrenees")
 
 # One switch for the whole motion pipeline: MOTION_POPULATION=mountain (default, the Alps and Pyrenees of mountain_motion, a piece is kept
-# by the share of its route in the masks) or lowland (plain, hill and coast flights of lowland/regions.py, labelled per flight).
+# by the share of its route in the masks), lowland (plain, hill and coast flights of lowland/regions.py, labelled per flight) or relief80
+# (every declared flight, open and closed, labelled by the Hammond relief profile of the whole flight at purity 0.8: common/populations.py).
 MODE = os.environ.get("MOTION_POPULATION", "mountain")
-assert MODE in ("mountain", "lowland"), f"MOTION_POPULATION must be mountain or lowland, not {MODE!r}"
+assert MODE in ("mountain", "lowland", "relief80"), f"MOTION_POPULATION must be mountain, lowland or relief80, not {MODE!r}"
 CACHE_BASE = {"mountain": Path("/Volumes/SSD_DISANTE/xc-lab/motion"),
-              "lowland": Path("/Volumes/SSD_DATA/xc-lab/motion/lowland")}  # why: SSD_DISANTE is full, the lowland caches never go there
+              "lowland": Path("/Volumes/SSD_DATA/xc-lab/motion/lowland"),  # why: SSD_DISANTE is full, the lowland caches never go there
+              "relief80": Path("/Volumes/SSD_DATA/xc-lab/motion/relief80")}
 TERRAIN = Path("/Volumes/SSD_DATA/xc-lab/motion/lowland/terrain_dem100_dt5/flights.parquet")  # lowland/run_terrain.py
+POPULATIONS = Path("/Volumes/SSD_DATA/xc-lab/populations/hammond200_purity/populations.parquet")  # common/populations.py
+RELIEF_COLUMN = "profile_80"  # purity 0.8; the 0.9 robustness check is the fourth label part (below), not another run
+PURE = 0.9  # a relief80 flight with purity >= PURE has the fourth label part p90, else p80 (so 'lowland/all/all/p90' is the purity-0.9 set)
+TERRAIN_SHORT = {"lowland": "lowland", "low mountains": "low", "high mountains": "high"}  # the first part of a relief80 label; mixed and unknown are out
 
 DECLARED_OPEN = {"Dist libre", "Dist 1 pt", "Dist 2 pts", "Dist 3 pts"}  # as groups/openflights.py
 MAX_DT_S = 5.0  # why: the refit labels loggers up to 5 s (cubic spline to 1 s)
@@ -78,16 +84,17 @@ def blocks(meta, open_ids):
     return pd.Series(joined, index=flights["flight_id"].to_numpy())
 
 
-def candidates():
-    """The table of the flights to measure, one row per flight, sorted by id, and the count at each stage.
+def candidates(types=None):
+    """The table of the flights to measure, one row per flight, sorted by id, and the count at each stage (`types`: the catalogue flight types
+    to keep, DECLARED_OPEN by default; relief80 mode takes every declared type, open and closed).
     Columns: flight_id, pilot, date, sampling_s, shift (NaN where the viewer lacks the flight), block (-1: not in the run),
     row_group (of the refit files), n_labelled (real fixes the refit labelled), path (of the IGC file, under TRACKS)."""
     cat = pd.read_csv(PARA / "catalog/catalog.csv", usecols=["flight_id", "flight_type", "pilot", "date", "local_path"], dtype=str)
     cat = cat.rename(columns={"local_path": "path"})
     cat["flight_id"] = cat["flight_id"].astype(np.int64)
     counts = {"catalogue": len(cat)}
-    cat = cat[cat["flight_type"].isin(DECLARED_OPEN)]
-    counts["declared open"] = len(cat)
+    cat = cat[cat["flight_type"].isin(DECLARED_OPEN if types is None else types)]
+    counts["declared open" if types is None else "declared"] = len(cat)
     open_ids = set(cat["flight_id"])
     pre = pd.read_csv(PARA / "derived/preprocessing/airborne/flights.csv",
                       usecols=["flight_id", "gnss_ok", "speed_ok", "airborne_ok", "sampling_ok", "sampling_s"])
@@ -146,13 +153,32 @@ def cache_root(part):
 
 
 def cache_name(name):
-    """The cache name of a runner in the current mode: the mask90 of the mountain names becomes lowland90."""
-    return name.replace("mask90", "lowland90") if MODE == "lowland" else name
+    """The cache name of a runner in the current mode: the mask90 of the mountain names becomes lowland90 or relief80."""
+    return name if MODE == "mountain" else name.replace("mask90", {"lowland": "lowland90", "relief80": "relief80"}[MODE])
+
+
+def relief_labels(pop, column=RELIEF_COLUMN):
+    """Label '<terrain>/<region>/<open|closed>/<p80|p90>' of each flight of the populations table (Series by flight id), for the flights whose
+    `column` is lowland, low mountains or high mountains (terrain lowland, low, high; region alps, pyrenees, other); mixed and unknown are left out.
+    p90: the purity of the dominant class is at least PURE."""
+    pop = pop[pop[column].isin(TERRAIN_SHORT)]
+    label = (pop[column].map(TERRAIN_SHORT) + "/" + pop["region"].astype(str) + "/" + np.where(pop["closed"], "closed", "open")
+             + "/" + np.where(pop["purity"] >= PURE - 1e-12, "p90", "p80"))
+    return pd.Series(label.to_numpy(), index=pop["flight_id"].to_numpy())
 
 
 def selected():
     """The flights the runners measure: `candidates()` in mountain mode; in lowland mode only those with a label of regions.assign
-    (not none), in a column `label` ('<population>/<region>'), so a run touches the lowland flights and not all of them."""
+    (not none), in a column `label` ('<population>/<region>'), so a run touches the lowland flights and not all of them; in relief80 mode the
+    declared flights (open and closed) with a label of `relief_labels`."""
+    if MODE == "relief80":
+        from common.populations import DECLARED
+        table, counts = candidates(DECLARED)
+        label = relief_labels(pd.read_parquet(POPULATIONS, columns=["flight_id", RELIEF_COLUMN, "region", "closed", "purity"]))
+        table["label"] = table["flight_id"].map(label)
+        table = table[table["label"].notna()].reset_index(drop=True)
+        counts["relief80 label"] = len(table)
+        return table, counts
     table, counts = candidates()
     if MODE == "mountain":
         return table, counts
@@ -169,7 +195,7 @@ def piece_label(masks, route, flight_label=None):
     mountain: the range with the larger mask share of the route, if at least MIN_MASK. lowland: the label of its flight
     ('<population>/<region>', `flight_label`), every piece of a labelled flight is kept (the 90% rule is per flight, in the label)."""
     share = route_share(masks, route)
-    if MODE == "lowland":
+    if MODE != "mountain":
         return (None if flight_label in (None, regions.NONE) else flight_label), share
     best = max(share, key=share.get)
     return (best if share[best] >= MIN_MASK else None), share
@@ -179,16 +205,23 @@ def describe():
     """One line for PARAMETERS.md: the mode and its selection rule."""
     if MODE == "mountain":
         return f"mountain: a piece is kept with at least {MIN_MASK:.0%} of its route in the Alps or Pyrenees mask; `range` is alps or pyrenees"
+    if MODE == "relief80":
+        return (f"relief80: every piece of a declared flight (open and closed) with a profile of `{POPULATIONS}` column `{RELIEF_COLUMN}` in lowland, low mountains, "
+                "high mountains (Hammond relief of the whole flight, purity 0.8; mixed and unknown are out); `range` is the label `<terrain>/<region>/<open|closed>/<p80|p90>`")
     return (f"lowland: every piece of a flight with a label of `lowland/regions.assign` on `{TERRAIN}` (plain, hill, coast; the 90% rule on the terrain "
             "is per flight); `range` is the label `<population>/<region>`")
 
 
 def in_subset(labels, subset):
-    """Boolean array: the labels equal to `subset` or under it ('plain' holds 'plain/Normandy'); everything when `subset` is empty."""
+    """Boolean array: the labels equal to `subset` or under it ('plain' holds 'plain/Normandy'); everything when `subset` is empty.
+    A part of `subset` equal to `all` matches any part of the label ('high/all/closed' is the closed flights of every region of high)."""
     labels = np.asarray(labels).astype(str)
     if not subset:
         return np.ones(len(labels), bool)
-    return (labels == subset) | np.char.startswith(labels, subset + "/")
+    want = subset.split("/")
+    unique, inverse = np.unique(labels, return_inverse=True)
+    ok = np.array([len(want) <= len(p) and all(w == "all" or w == x for w, x in zip(want, p)) for p in (u.split("/") for u in unique)], bool)
+    return ok[inverse.ravel()]
 
 
 def subset_arg(argv=None):

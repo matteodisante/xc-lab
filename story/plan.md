@@ -1,0 +1,269 @@
+# Plan to the two paper outlines (motion, groups)
+
+Status: opened 2026-12-09. Goal: `paper_motion_outline.tex` and `paper_groups_outline.tex` reliable, clear,
+complete and final (bullet points, prose last). Order of the papers: motion, groups, model.
+Colours in the outlines: see `\Legend` in `outline_macros.tex`.
+
+## The keystone: turn-backs
+
+They matter for all three papers. Position taken in the motion outline (Sec. "Turn-backs: part of the motion"):
+they are real motion and stay in the data. Every result is given on whole flights, plus the split into legs
+(route cut at turn-backs) and turn-back rate, per terrain. "Without turn-backs" means the leg statistic,
+measured, never a counterfactual flight. Long-lag exponents in the mountains are read as course geometry.
+
+## Steps (in this order)
+
+0. **Populations, decided 2026-12-09** (Matteo left the choice to Claude):
+   - All declared flights, open AND closed. The CFD type is computed by the FFVL site from the uploaded
+     track (optimised distance; flat triangle x1.2, FAI x1.4, free distance x1.0), so open/closed is a label
+     of where the flight ended: selecting open flights selects on the long-lag displacement we measure, and
+     drops two thirds of the mountain flights. Open vs closed becomes an analysed split (a driver of the
+     route), never a filter.
+   - Terrain = Hammond relief class of the WHOLE flight (map of analyses/groups/terrain.py), purity >= 0.8
+     (0.9 as robustness): lowland (plains + hills: plains alone has 30 group flights), low mountains (87%
+     outside Alps/Pyrenees: Massif Central, Jura, Vosges; new in motion), high mountains (98% Alps/Pyrenees).
+     Mixed flights out. Region (Alps, Pyrenees, other) is a second axis, Suppl. only. Coast: motion Suppl.
+   - Counts (open flights only, 0.8): lowland 9 293 (group 1 605), low 10 265 (1 482), high 22 760 (6 128),
+     mixed 20%. Scratchpad counts of 2026-12-09; the table for all flights is step 0b.
+   - Why not the old motion rule: its "hill" (ground 300-800 m) is mostly low mountains by relief.
+   b. `common/populations.py` -> per-flight table (cache on SSD_DATA, PARAMETERS.md). Every rerun reads it.
+1. **Turn-backs, motion side** (new chat, Opus high; Sonnet agents for runs). Starts from `analyses/motion/turns_plan.md`.
+   a. Adversarial check of its five interpretation points (already specified there).
+   b. Same cut (legs vs turn-backs) on plain and hill: are the legs alike on every terrain? (Was "later";
+      now step 1.) Expected organising result: terrain acts on the route mostly through the turn-back rate.
+   c. Turn-back rate at equal declared type, with bands.
+   d. Why more turn-backs in the mountains: distance of each turn-back to the end of the massif / to flat
+      ground, end-to-start distance by terrain, against the day's wind.
+   e. Clock per terrain: rates per hour and time shares (motion Sec. "Route and clock"; feeds groups step 2e).
+   No rewrite of the mountain_motion report: results go into the motion outline directly.
+2. **Groups with the motion tools** (new chat after 0; can run beside 1).
+   a. Rerun the route with the chords of every break (motion definition), then all route figures.
+   b. G - A per terrain: alpha*, C*, at all lags; pooled only as first look.
+   c. Low mountains: is the late rise of G - A real (flights left, bands, a few pilots or one region)?
+   d. G - A on the legs, and turn-back rate of G and A: do turn-backs close the gap in the mountains?
+   e. Clock G - A per terrain (Suppl.): same everywhere -> pooled clock stands.
+   f. Clock units: rates/h and % of A in the body, seconds in Suppl.; time-budget histogram (slide 17) into the body.
+   g. Then the `[to do]` already listed in the outline (four-term split on A and G, durations, thresholds, size).
+3. **Model** (the existing chat, time-boxed): finish Part A as a lab report only (telegraph rerun on v3/v4, report
+   + synthetic). Part B (first passage, group) waits: it belongs to the model paper, the last one.
+4. **Outlines final**: after 1 and 2, turn red/violet points into black or drop them; one adversarial pair on
+   each outline's conclusions.
+
+## How every outline is checked (Matteo, 2026-12-09)
+
+A paper is a path, not a set of analyses. Every line is rechecked against: is it really sensible? is it
+interesting, and said in an interesting way? is it in the right order? is there one logical thread (each section
+answers the question the previous one opened)? is it pleasant to read and to hear? Three readers: the adversarial
+pair (numbers and claims) and a cold reader (thread, order, interest, pleasure).
+
+Final panel on each outline, after the reruns, several independent judges (never one), then a reconciliation
+round where they disagree:
+- a top-physicist critic (strong model): where would a Nobel-level referee attack, and why?
+- a storytelling judge: is the way it is told interesting, does it hold attention?
+- a "what did we drop" judge, with the full inventory (scratchpad motion_inventory.md and the analysis folders):
+  which valuable analyses were left out or buried?
+- plus the adversarial pair on the new numbers.
+- a skeptical reader who marks every place where they would ask "why did you do it this way?" or "are you
+  sure?": each mark is fixed by giving the reason or the evidence at that point (body or Methods).
+
+Standard for both outlines: the reader gives time, so the messages are few and clear, how each was obtained is
+clear, and every analysis choice carries its reason where it is used.
+
+## Later, only if needed
+
+- Wind -> straight plain routes test (recipe in the logbook, 2026-12-07); in the motion outline as "planned".
+- Same pilots in plain and mountains (replaces the mixed model of the old outline).
+
+## Decisions for outline v3 (2026-12-09, after cold read, adversarial pair, two judges)
+
+Reports in the session scratchpad (may be cleared): cold_read.md, adv_wrong.md, adv_verify.md, judge_useful.md,
+judge_downstream.md, motion_inventory.md. What was decided, to apply when the reruns are back:
+
+Motion
+- Lead with the two surprises: a reversal inverts the heading memory (C_1 about -0.42, flat 3-140 km) instead
+  of erasing it; the memory length grows with flight length on every terrain. Pyrenees = the test (more
+  turn-backs, no lobe, higher alpha*): what follows a turn-back (detour or return) is the variable.
+- The usable result: C(u) = sum_n p_n C_n, collapse of all terrains x cohorts on (return rate x u); alpha*(tau)
+  from C(u) and the clock. If it holds, this is the law of the paper.
+- New body section "Terrain or task?": turn-back rate at equal declared type (exists: K=3 Alps 2.71, plain 0.51
+  per 100 km), turn-backs at scored turn points against a null track (circularity), same pilots across
+  terrains (from Suppl. to body), wind within the lowland (lowland is windier: confound).
+- Detector null: C_1 real minus null; inversion and lobe also on open free-distance flights only. If the
+  inversion does not survive, it leaves the abstract.
+- Long scales: keep per terrain what is measured (alpha* at the longest lags by course type) and add how the
+  range grows within flights (net displacement / gyration radius against L and tau). The extended walk and the
+  asymptotic formulas go to the model paper; motion states in one line what the measured ingredients imply.
+- Numbers the other papers need, in the body or Suppl.: turn-back rate per terrain x open/closed, leg length
+  and duration distributions, angle distribution, C(u) below 0.5 km, everything on LM (by course type).
+- A "targets for the model" list in the Discussion.
+- Box 1 is the glossary for all three papers (route, clock, alpha*, C, C_2, turn-back, leg, detour, return,
+  course). "Detour" is the motion meaning; the model's small heading noise gets another name.
+
+Groups
+- Mechanism restated (done in text): beyond the leg scale the shared reversals set the growth of the spread.
+- Confound first: group-stretch ends at turn-backs (needs turnbacks_events.parquet from the motion rerun).
+- Low mountains: alpha* and C by course type with the lags each type supports (first guess for the late rise:
+  at long lags only open, lowland-like flights remain, in different shares for G and A).
+- Body still uses four classes and old shares (25% LM): rewrite on the three relief profiles.
+- Drop tau_c of the lowland (motion: no memory time exists there); "ridges carry no direction" only as
+  motion marks it (doubtful until redone on main lines).
+
+Model (later): run-and-reverse / telegraph along a slowly turning axis, reversals regular or position
+dependent; no scored turn points; closed courses included; built only after C_2, leg lengths and out/back
+correlation are measured; compared through the same detector on simulated tracks.
+
+Writing: no AI style (no "A, not B", no false oppositions, no triplets for rhythm, no stock phrases), in the
+outlines, papers and thesis.
+
+Figures (Matteo, 2026-12-09): real data (plots, real tracks) when they can show a concept; a drawing when they cannot, or when the drawing is clearer.
+- Motion: Box 1 schematic (route, clock, leg, turn-back, course); gallery of real routes per terrain with every
+  turn-back marked by outcome (detour / return) — being built as paper/figures/turnback_gallery.pdf; schematic of
+  C_n (pairs of points with 0, 1, 2 reversals between them, and why C_1 < 0); schematic of route x clock
+  (same route, regular and irregular clock: why alpha* = 1 needs both); schematic of a closed triangle and its
+  lobe at u/L ~ 0.45.
+- Groups: schematic of a flight with S/A/G stretches and its turn-backs (where group stretches sit relative to
+  the reversals); the gallery row of group flights with G stretches coloured.
+
+Physics framing (Matteo, 2026-12-09): we are physicists. Both papers speak of transient and asymptotic regimes,
+of behaviour at each time scale, and rank the factors by order (0, 1, 2, 3...) of their effect on the motion.
+- Motion v3: a regime map (lag x terrain: ballistic / transient / diffusive / bounded, with crossover scales:
+  cycle, leg duration, reversal scale, flight duration) and a hierarchy table: for each terrain and lag window,
+  the size of each factor's contribution to -ln alpha* (order 0: steady ballistic motion at mean speed;
+  then route reversals and returns, leg memory, clock intermittency, detours and motion inside breaks,
+  factorization error), measured, with the factor that leads at each scale. The ablation ladder of the model
+  plan is the same idea from the model side.
+- Groups v3: the group effect placed on the same map (at which scale it enters, at which order, when it fades).
+
+Clarity check, zooming out (Matteo, 2026-12-09), on every draft before handing it over: each sentence (is it
+understood? does it say what we mean?), then each paragraph, then each section, then the whole paper (is the
+whole understood, does it say what we want to say?). Fix at the lowest level first.
+
+Form of the outlines (Matteo, 2026-12-09): paper outlines with all the substance and no full prose. Bullets
+where items are parallel, enumerate where order matters (steps of an argument, a derivation, a procedure),
+short connective sentences only where the logic needs them. Claude chooses the form section by section.
+Typography for reading (Matteo, 2026-12-09): use bold, boxes and colours freely to carry the messages: one
+message box at the top of each section (the answer first), bold for each term at its definition and for the
+key number of a bullet, take-home box at the end, status colours of the legend. Never so much that the page
+turns noisy.
+
+Notation and colours, shared by the three papers (Matteo, 2026-12-09):
+- Colours: `common/palette.py` (figures) and `story/palette.tex` (tikz): terrains lowland light green, low
+  mountains dark green, high mountains grey (Alps grey, Pyrenees dark grey); S blue, A aqua, G orange, G-A brown;
+  open solid / closed dashed; detour violet, return red; terms of -ln alpha* fixed. Never blue/orange for terrain.
+- Symbols: tau lag (s); u arc-length separation (km); L flight (route) length; alpha*(tau) persistence (local MSD
+  exponent); C(u) heading memory, C_n(u) with n turn-backs between the two points, C_2(u) axial memory, all in arc
+  length in both papers (groups' C*(tau) in time becomes C(u), or is converted with tau = u / v and said so);
+  r turn-back rate per 100 km; p_n(u) share of pairs with n turn-backs; ell memory length, beta power exponent;
+  populations LL / LM / HM, S / A / G. One glossary: motion Box 1.
+
+Split between motion and model papers (Matteo, 2026-12-09): every measurement the model needs is in the motion
+paper; the model paper is only the model, citing motion as its experimental base. Motion body keeps what the
+story needs; the rest goes to a motion Supplementary section "Ingredients and targets for models" (turn-back
+locations and kinds, retracing or not, leg length/duration distributions, out/back leg correlation, angle
+distribution, C(u) below 0.5 km, clock duration laws, axis memory), each as a distribution, function or number
+with its band. No model fits in motion: the extended walk moves to the model paper; motion states in one line
+what the measured ingredients imply.
+
+Later, model paper (noted 2026-12-09): first passage. Data side in motion (cumulative incidence of reaching
+distance r before landing; landing is a competing risk, no Kaplan-Meier, MFPT only conditional on arrival).
+Model side: analytic MFPT where it exists (1D telegraph / run-and-reverse along an axis, backward Kolmogorov
+equations; slowly turning axis as a perturbation), Monte Carlo for the full 2D walk with clock, returns and
+landing; path integrals only if needed for rare long-distance tails (large deviations). Group link: does the
+group bring a pilot far sooner (G vs A first passage)?
+
+First passage placement (decided 2026-12-09): measured first passage goes in the MOTION body, section on long
+scales, next to range growth within flights: per terrain (and course), cumulative incidence of reaching r =
+5/10/20/50/100 km from take-off before landing (landing a competing risk) and median time to r; pilot x day
+bands. It is a prediction target for the model, never fitted.
+Model paper rules (Matteo): physical models with meaningful parameters (each measured in motion); the simplest
+model that reproduces what we care about (ablation ladder fact x model, an ingredient stays only if it moves a
+curve beyond tolerance); Monte Carlo and analytic calculations side by side; coarse-graining from the kinetic
+walk to telegraph to drift-diffusion, each with the scales where it holds; MFPT analytic at the coarsest level
+with a closed form, Monte Carlo for the full walk, the gap between them is the cost of coarse-graining. As in
+analyses/motion/unified (plan.md there).
+Motion analyses still to run for v3 (after the core rerun): measured first passage per terrain x course; range
+growth (net displacement / gyration radius vs L and tau); same pilots across terrains; wind within lowland;
+lowland turn-backs near take-off (1.3-2 km: launch/winch phase?) explained or cut from the rate.
+
+## CFD rulebook 2024-25: what it changes (read 2026-12-09)
+
+- §6-7.1: the scoring type and turn points are optimised automatically from the track after the
+  flight. Open/closed is a label on the outcome, never the pilot's plan: keep it a split.
+- §6.2: an out-and-back is scored as a flat triangle. Closing rule: start-end ≤ 3 km or ≤ 5% of
+  the distance. FAI: smallest side ≥ 28% of the perimeter. Coefficients 1.0 / 1.2 / 1.4.
+  The scoring rewards closing a course, so turn-backs are partly a scoring choice (Methods, motion).
+- §3: winch and tow allowed, start counted after release. Candidate explanation of the lowland
+  open turn-backs 1.3-2 km from take-off (check: winch take-offs among them).
+- §2: prohibited airspace with zero tolerance (Grenoble, Geneva, Chamonix reserves, Montpellier,
+  Puy-de-Dôme): a turn-back driver to mention, not to model.
+- §15 team flights: ≥2 pilots of one club, same site within 1 h (2 h winch), same course and turn
+  points; group score = flight value × pilots. No flag in our data (flights_meta, catalog).
+  Proxy from catalog.csv (same date, club, take-off, type): 27% of flights, 38% in lowland,
+  26% in mountains. Among group-run flights, G share is 37% with the proxy, 16% without.
+  Groups paper: declared teams with a common course are a confound of the lowland G effect
+  (a shared plan straightens the route). Test: G − A with and without the proxy, per terrain.
+
+## Why three terrain classes (checked 2026-12-09, Matteo asked)
+
+- Rule: the fewest classes that keep the observables apart beyond their 90% bands, each with
+  enough flights for C(u) and alpha* at long lags.
+- Low vs high mountains stay apart: open turn-back rate 1.90 [1.77, 2.05] vs 2.70 [2.62, 2.79]
+  per 100 km; closed share 43% vs 69%; memory beyond the rate (collapse, open, at r u = 0.5:
+  0.33 vs 0.14); the lobe only in high mountains. Merging them would average two motions.
+- Plains vs hills: only 1,057 flights are >= 80% plains, 8,971 >= 80% hills; the lowland class
+  has a median hill share of 0.94. A plains class is too thin for long lags. Per km flown the
+  rate is 0.49 (plains) vs 0.87 (hills), both far below the mountains (2.8-3.2).
+- Consequences: (1) the name "lowland" hides that it is mostly hills: write "lowland (plains and
+  hills; mostly hills)" in the Data section, and show the plains-only rate as a check in
+  Supplementary. (2) Low vs high may be partly region and pilots (Massif Central, Jura, Pre-Alps vs
+  Alps): the same-pilot comparison (extra analyses) decides it; say so in Methods.
+
+## Figure pass (2026-12-09): every plot is checked before it enters an outline
+
+Ask of each: is it understood at a glance? Is it the clearest, leanest form of one message?
+Verdict on the turn-back figures (analyses/motion/paper/figures), as analysis dumps:
+- detector_null: 10 panels, 5 columns. Message "C_1 is a detector artefact, the lobe is real":
+  one row, 3 terrains, real vs null. Supplementary.
+- legs_terrain: 9 panels. Message "legs hold in lowland, bend in mountains": C_0 of the 3 terrains
+  in one semilog-y panel + one linear panel for the lobe. Drop log-log (lowland is flat).
+- memory_axial: 8 panels for a modest C_2. One panel, Supplementary.
+- turnback_outcome: cryptic labels (Lo, Lc, LMo...): write terrain and course in full; colour
+  the scatter by terrain.
+- turnback_rate: (a) crowded; (c) too many lines. Keep (b) as the body panel; (a) and (c) to
+  Supplementary, fewer series.
+- turnback_gallery: good concept; relief background must use the palette (terrain colours, light)
+  and lowland examples must show their turn-back marker.
+- turnback_where: mixed categories on one axis (low m., Alps, Pyr, HM open, HM closed): one
+  grouping only. Supplementary.
+- returns, collapse_cohorts: acceptable (Supplementary).
+Redraw after outline v3 fixes which message each figure carries: figures follow the path.
+- Map (analyses/motion/paper/figures/map_populations.pdf, 2026-12-09): low-mountain take-offs
+  (19,328) come from the Massif Central (about 8,300), the Vosges (4,700), the Jura (1,300) and the
+  Pre-Alpine fringe outside the Alps mask; only 2,267 lie inside the Alps mask. Regions are compared
+  only within one terrain class (old Alps/Pyrenees masks mixed high and low mountains).
+
+## Extra motion analyses returned (2026-12-09, analyses/motion/paper/out/relief80_extra.json)
+
+- Same pilots: the terrain contrast holds within pilots (LL->HM dC(30 km) -0.67 same vs -0.66 all;
+  rate ratio 6.1 vs 5.9; LL->LM 3.6 vs 4.1). Terrain acts, not who flies there. The mixed model of
+  variance shares is dropped.
+- Wind, lowland 40-80 km: turn-backs per 100 km 2.08 -> 0.26 from calm to >4 m/s; windy minus calm
+  dC(10 km) +0.18 [0.17, 0.21], within 47 pilots +0.19. Wind straightens lowland routes (caveat:
+  windy days may be better days). Mountains: too few windy flights.
+- Near take-off: 71% of lowland open turn-backs lie within 3 km of take-off (median 0.8 km,
+  39 min in, 255 m above launch, 94% detours): local soaring before leaving, not the winch.
+  Decision for v3: the cross-country starts at departure, the first exit from the 3 km disc
+  around take-off; turn-backs before it are reported apart ("before departure"). Rates without
+  them: LL open 0.46 -> 0.13, LM open 1.90 -> 1.14, HM open 2.70 -> 2.21. Rerun the turn-back
+  numbers with this cut.
+- First passage: the share reaching r falls about exponentially with r (plateau at 50 km: LL open
+  0.43, LM open 0.20, HM open 0.17); median time to 50 km 2.1 / 2.5 / 3.0 h. Body: plateau vs r.
+- Range growth against path length s, 5-100 km: slope 1.05 LL and LM open, 0.83 HM open; against
+  time slopes > 1 are selection (long flights are fast): use s.
+- Figures (first_passage 6 panels, range_growth 4, wind 3) to slim in the figure pass: body keeps
+  plateau vs r, D against s, wind panels (a) and (c), same_pilots forest plot.
+
+## Terrain colours changed (2026-12-09)
+Atlas convention: lowland #9fd38a green, low mountains #c08a3e ochre, high mountains #5e3b1f brown
+(L* 79/61/28). Grey only for references, mixed flights and backgrounds. Region colours (still greys)
+and COAST (#c2a35a, near the ochre) to settle in the figure pass. All figures redrawn then.

@@ -100,3 +100,49 @@ def test_selected_in_lowland_keeps_the_labelled_flights(monkeypatch):
     assert table["label"].notna().all() and not (table["label"] == "none").any()
     assert table["flight_id"].is_monotonic_increasing and table["flight_id"].is_unique
     assert set(table["label"].str.split("/").str[0]) == {"plain", "hill", "coast"}
+
+
+def test_in_subset_all_matches_any_part():
+    labels = np.array(["high/alps/open/p90", "high/alps/closed/p80", "high/pyrenees/closed/p90", "low/other/closed/p90", "lowland/other/open/p80"])
+    assert selection.in_subset(labels, "high").tolist() == [True, True, True, False, False]
+    assert selection.in_subset(labels, "high/alps").tolist() == [True, True, False, False, False]
+    assert selection.in_subset(labels, "high/all/closed").tolist() == [False, True, True, False, False]
+    assert selection.in_subset(labels, "all/all/all/p90").tolist() == [True, False, True, True, False]
+    assert selection.in_subset(labels, "lowland/all/open").sum() == 1
+    assert selection.in_subset(labels, "hig").sum() == 0  # whole parts only
+
+
+def test_relief80_mode_cache_names_out_dir_and_piece_label(monkeypatch):
+    import pandas as pd
+    monkeypatch.setattr(selection, "MODE", "relief80")
+    assert selection.cache_name("refit_declared_dt5_mask90_q05-4") == "refit_declared_dt5_relief80_q05-4"
+    assert selection.cache_root("model") == Path("/Volumes/SSD_DATA/xc-lab/motion/relief80/model")
+    assert selection.out_dir(Path("/x/out"), "high/all/closed") == Path("/x/out/relief80/high_all_closed")
+    assert selection.piece_label(masks(False, False), ROUTE, "high/alps/open/p90")[0] == "high/alps/open/p90"
+    assert selection.piece_label(masks(True, False), ROUTE, None)[0] is None
+    pop = pd.DataFrame({"flight_id": [1, 2, 3, 4, 5], "profile_80": ["lowland", "low mountains", "high mountains", "mixed", "unknown"],
+                        "region": ["other", "other", "alps", "alps", "other"], "closed": [False, True, True, False, False],
+                        "purity": [0.95, 0.85, 0.9, 0.5, 0.0]})
+    lab = selection.relief_labels(pop)
+    assert lab.to_dict() == {1: "lowland/other/open/p90", 2: "low/other/closed/p80", 3: "high/alps/closed/p90"}
+
+
+def test_selected_in_relief80_matches_the_populations_table(monkeypatch):
+    import pandas as pd
+    if not (selection.POPULATIONS.exists() and (selection.PARA / "catalog/catalog.csv").exists()):
+        pytest.skip("the populations table or the catalogue is not mounted")
+    monkeypatch.setattr(selection, "MODE", "relief80")
+    table, counts = selection.selected()
+    pop = pd.read_parquet(selection.POPULATIONS)
+    pop = pop[pop[selection.RELIEF_COLUMN].isin(selection.TERRAIN_SHORT)]
+    assert counts["relief80 label"] == len(table) == len(pop)  # every flight of the table is a candidate
+    assert table["flight_id"].is_monotonic_increasing and table["flight_id"].is_unique
+    parts = table["label"].str.split("/", expand=True)
+    for name, t in selection.TERRAIN_SHORT.items():
+        for closed in (False, True):
+            n = ((pop[selection.RELIEF_COLUMN] == name) & (pop["closed"] == closed)).sum()
+            assert ((parts[0] == t) & (parts[2] == ("closed" if closed else "open"))).sum() == n
+    for region in ("alps", "pyrenees"):
+        assert (parts[1] == region).sum() == (pop["region"] == region).sum()
+    assert selection.in_subset(table["label"], "high/all/closed").sum() == ((pop[selection.RELIEF_COLUMN] == "high mountains") & pop["closed"]).sum()
+    assert selection.in_subset(table["label"], "all/all/all/p90").sum() == (pop["purity"] >= selection.PURE - 1e-12).sum()
