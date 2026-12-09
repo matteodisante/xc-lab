@@ -253,6 +253,27 @@ At long lags the motion is isotropic diffusion, dominated by the course term $(A
 
 \begin{takehome}\Th The clock is a \textbf{random telegraph process}, Eq.~\eqref{eq:telegraph1D}, that becomes drift--diffusion with $D_S=\sigma_V^2\tau_V$. The route obeys a \textbf{two-dimensional telegraph equation}, then the \textbf{Fokker--Planck equation}~\eqref{eq:FP} with a drift $A\bar v$ along the course, and finally isotropic diffusion. $\alpha^*<\tfrac12$ needs $C<0$, which only turn points at places tied to the flight can give.\end{takehome}
 
+\section{What the density means, and how it meets the data}\label{sec:density}
+
+\Q{The equations give a probability density, as if thousands of pilots took off together from one point. The data are flights at different places and times. How do the two meet?}
+$P$ is not a crowd. It is the \emph{propagator} of one pilot: the probability to be displaced by $\mathbf r$ after a lag $\tau$, given the internal state (heading, course, phase) at the start of the lag. ``Many pilots released from one point'' is only its frequency reading. The data estimate its moments differently. Each window of a piece is moved so that it starts at the origin, and the squared displacements are averaged over the window starts and over the pieces:
+\begin{equation}\label{eq:estimator}
+\mathrm{MSD}^{\rm data}(\tau)=\frac{\sum_iw_i\,\frac{1}{T_i-\tau}\int_0^{T_i-\tau}|X_i(t+\tau)-X_i(t)|^2dt}{\sum_iw_i},\qquad T_i\ge\tau/0.8 ,
+\end{equation}
+with one weight $w_i$ per piece of duration $T_i$. The model gives $\mathrm{MSD}^{\rm model}(\tau)=\int|\mathbf r|^2P(\mathbf r,\tau)\,d\mathbf r$. The two are equal only under four conditions, and each can fail.
+
+\emph{1. Space is the same everywhere.} Moving each window to the origin is allowed only if $P$ depends on the displacement and not on the starting point. The model has no map: valleys and plains enter only through the statistics of the heading. A real valley is a place, not a statistic.
+
+\emph{2. The internal state at the window start is drawn from its stationary law.} A window starts at a random time, so its starting phase is glide with probability $f_m$ and its detour follows the von Mises law. The model must start from the same law, $P(\mathbf r,\delta,\sigma,0)=\delta(\mathbf r)\,p_{\rm vM}(\delta)\,\pi_\sigma$, not from ``all pilots gliding''. Then the increments are stationary, and the average over window starts equals the ensemble average. Turn points break this: they sit at fixed places of the flight, so the increments depend on where the window starts. The take-off phase breaks it too. The closed forms of Sec.~\ref{sec:theory} assume stationarity; the simulation does not need to, because it is analysed with Eq.~\eqref{eq:estimator} itself.
+
+\emph{3. Long lags see only long flights.} A piece enters lag $\tau$ only if $T_i\ge\tau/0.8$. At long lags the data are conditioned on flights that lasted, and those are the straight ones. A crowd released at once would also contain the pilots who landed early. So model and data must be conditioned the same way: the simulation flies the real flights with their real lengths. For the time to reach a distance this conditioning becomes the central problem (landing is a competing event, part B).
+
+\emph{4. The pooled curve is a mixture.} Flights differ ($\kappa$ and $\ell_\varphi$ grow with $L_F$, pilots differ). The pooled MSD is a weighted mean of the MSDs of single flights, not the MSD of an average flight. So we average the MSD over the real pieces with the weights of Eq.~\eqref{eq:estimator}, and only then take $\alpha^*$. The mean of the $\alpha^*$ would be wrong.
+
+Two smaller points. A single flight's time average fluctuates and is biased when $\tau$ approaches $T_i$; pooling thousands of pieces removes the noise, and the factor 0.8 keeps the bias small. Pilots are not independent (groups), but the propagator of one pilot does not need independence; only reading $P$ as a real crowd would.
+
+\begin{takehome}\Th $P$ is the propagator of one pilot, not a crowd. The data estimate it by moving every window to the origin, which is exact only if space is homogeneous, the state at the window start is stationary, long lags are not selected, and flights are alike. None holds exactly. So we compare model and data through the \textbf{same estimator on the same flights}, and use the closed forms only where stationarity holds.\end{takehome}
+
 \section{Fitting the model}\label{sec:fits}
 
 \Q{Which data fix the parameters, and what values do they take?}
