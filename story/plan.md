@@ -442,3 +442,4 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   configurations / groups / episodes, S/A/G cut, team-flight proxy. Model owns: the kinetic equations,
   reductions, Monte Carlo, the simulated-detector comparison. A method of groups used by model is detailed in
   groups and cited in model.
+- Freeze = when a paper's outline has its deciding tests and the second judges round closed and no number is expected to move; before its prose version and slides (which quote the numbers). Order: motion (after v4), groups, model. A number changed after the freeze is regenerated alone.

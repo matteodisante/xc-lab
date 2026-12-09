@@ -197,8 +197,8 @@ def build():
                        "asymptotic": asymptotic_block(a, dec) if a and "semi" in a else None,
                        "dropped": dec["dropped"]}
     cohort = HERE / "out" / ("cohort_" + DEP + ".json" if DEP else "cohort.json")
-    res = {"params": {"lags_s": LAGS_S, "km": KM, "break_tol": autocorr.BREAK_TOL, "population": "relief80 (profile_80), every declared flight",
-                      "source": selection.POPULATIONS.name},
+    res = {"params": {"lags_s": LAGS_S, "km": KM, "break_tol": autocorr.BREAK_TOL, "population": "relief80 (profile_80), every declared flight" + (", each flight cut at its departure (3 km from the first fix)" if DEP else ""),
+                      "source": selection.POPULATIONS.name, "departure": DEP or None},
            "terrains": terrains,
            "regions": {s: split_block(*subsets[s]) for s in rr.REGIONS if s in subsets},
            "cohorts": json.loads(cohort.read_text()) if cohort.exists() else None}
