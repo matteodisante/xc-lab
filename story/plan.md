@@ -391,3 +391,27 @@ Turn-backs with outcome "return" and >= 20 km of route on both sides (29% of all
   reversed axis memory (heading after = -(heading before) with an axis that decays over ~10-15 km), not a
   mirror. Pyrenees (one chain) retrace less than the Alps: corridors are not the whole story; thermal
   reuse (2x null) is the measured reason so far. Not tested yet: valley width, safety, valley winds.
+
+## Route to the end (Matteo, 2026-12-09 night): three papers x (bullets, minimal prose, slides)
+No time limit; autonomous; every adversarial check. Order (each phase committed, logbook at each phase end):
+A. Motion: departure cut finished; deciding tests of the judges (story/judges_v3/): (1) alpha* and C before
+   dmax per terrain x rho; (2) fixed-length cohorts of C without the rho filter + C in the air frame (is the
+   open plateau a drift or selection?); (3) wind coverage in HM and relief at equal wind for all terrains;
+   (4) thermal reuse against a density-matched null (climbs of other flights in the same corridor). Then
+   number check against JSON (Sonnet), judges round 2 (critic + reader, fresh Opus), close disagreements
+   (Sonnet test / Opus arbiter), outline v4 final.
+B. Groups: read the groups outline + Matteo's notes (story/out/annotations_paper_groups_outline_*),
+   run G-A per terrain on the relief80 populations with rho classes, team-flight proxy confound, route
+   with chords of all breaks; outline v3 groups; judges; close.
+C. Model: the model outline/minimal paper (story/paper_model_*) belonged to another chat until now; Matteo
+   asked for all three here: align it to motion v4 (ingredients measured, come-back = corridor without
+   mirror, rho classes, wind), judges, close.
+D. Minimal-prose versions: story/paper_<x>_prose.tex for motion and groups (model already has
+   paper_model_minimal.tex: align), same path as the bullets, prose only to link.
+E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), compiled and checked.
+- Coherence (Matteo, 2026-12-09 night): motion is the foundation. Groups and model take from motion its
+  definitions (route = glides + chords of every break; departure; rho classes; terrain classes; detector and
+  its null), its notation and palette, and its results; they never redefine them. Model: changes are surely
+  needed (e.g. how to treat the opening: homing as an ingredient, or the open class only, or rho as a
+  parameter); pick the best route by the model rules above (minimal kinetic model, few measured parameters,
+  ablation ladder, MC next to analytic), decided after motion v4 closes.
