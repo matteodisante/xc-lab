@@ -1,0 +1,58 @@
+% Box 1 of the motion paper: one schematic flight seen from above, and its clock. Width 8.4 cm.
+% Palette: outReturn for the turn-back; black = glides, grey = breaks (climbs).
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,
+  clm/.style={circle,draw=black!55,line width=0.5pt,minimum size=0.32cm,inner sep=0pt}]
+  % centres of the climb circles (breaks); D = farthest point = turn-back
+  \coordinate (T)  at (1.0,2.0);
+  \coordinate (C1) at (2.3,3.0);
+  \coordinate (C2) at (3.8,3.7);
+  \coordinate (C3) at (5.4,3.9);
+  \coordinate (D)  at (7.2,3.9);
+  \coordinate (C4) at (5.9,2.7);
+  \coordinate (C5) at (4.5,2.0);
+  \coordinate (C6) at (3.4,1.3);
+  \coordinate (L)  at (2.5,0.85);
+  % 3 km disc and the departure point
+  \draw[dashed,black!45,line width=0.5pt] (T) circle (0.6cm);
+  \node[black!60,anchor=north] at ($(T)+(0.2,-0.62)$) {3 km};
+  % ideal d_max and landing distance (dotted)
+  \draw[dotted,black!70,line width=0.8pt] (T) -- (D) node[pos=0.55,below,sloped,inner sep=1.5pt] {$d_{\max}$};
+  \draw[dotted,black!70,line width=0.8pt] (T) -- (L) node[midway,above right=-2pt,inner sep=1pt] {$d_{\mathrm{land}}$};
+  % climb circles
+  \foreach \c in {C1,C2,C3,D,C4,C5,C6}{\draw[black!55,line width=0.5pt] (\c) circle (0.16cm);}
+  % glides: solid; chords across the breaks: dashed
+  \foreach \a/\b in {T/C1,C1/C2,C2/C3,C3/D,D/C4,C4/C5,C5/C6,C6/L}{
+    \draw[black,line width=1pt] ($(\a)!0.16cm!(\b)$) -- ($(\b)!0.16cm!(\a)$);}
+  \draw[black,line width=1pt] (T) -- ($(C1)!0.16cm!(T)$);
+  \draw[black,line width=1pt] ($(C6)!0.16cm!(L)$) -- (L);
+  \foreach \p/\a/\b in {C1/T/C2,C2/C1/C3,C3/C2/D,D/C3/C4,C4/D/C5,C5/C4/C6,C6/C5/L}{
+    \draw[black,dash pattern=on 2.2pt off 1.8pt,line width=0.9pt] ($(\p)!0.16cm!(\a)$) -- ($(\p)!0.16cm!(\b)$);}
+  % departure: first exit from the disc
+  \coordinate (Dep) at ($(T)!0.6cm!(C1)$);
+  \fill[black] (Dep) circle (1.6pt);
+  \draw[->,shorten >=2pt] (0.35,3.45) -- (Dep) node[pos=0,above,inner sep=1pt] {departure};
+  % turn-back: red dot and angle
+  \fill[outReturn] (D) circle (2.4pt);
+  \node[outReturn,anchor=south] at ($(D)+(0.0,0.2)$) {turn-back ($\ge120^\circ$)};
+  % take-off, landing
+  \node[regular polygon,regular polygon sides=3,draw=black,fill=white,inner sep=1.5pt,line width=0.7pt] at (T) {};
+  \node[left=3pt,fill=white,inner sep=1pt] at (T) {take-off};
+  \node[rectangle,draw=black,fill=white,inner sep=2pt,line width=0.7pt] at (L) {};
+  \node[right=3pt] at (L) {landing};
+  % legs and rho
+  \node[anchor=south,inner sep=1pt] at (3.1,3.5) {leg 1};
+  \node[anchor=north west,inner sep=1pt] at (5.4,2.35) {leg 2};
+  \node[anchor=north west,align=left,inner sep=1pt] at (5.3,1.6) {$\rho=\dfrac{d_{\mathrm{land}}}{d_{\max}}$};
+  % time strip: glide (black) and break (grey)
+  \pgfmathsetmacro{\xs}{1.0}
+  \foreach \i in {0,...,7}{
+    \pgfmathsetmacro{\x}{\xs+\i*0.9}
+    \fill[black] (\x,-0.15) rectangle (\x+0.62,0.1);
+    \ifnum\i<7 \fill[black!35] (\x+0.62,-0.15) rectangle (\x+0.9,0.1);\fi}
+  \draw[->,line width=0.6pt] (\xs-0.05,-0.3) -- (8.35,-0.3) node[below left=-1pt] {$t$};
+  \node[anchor=east] at (\xs-0.1,-0.02) {clock};
+  \fill[outReturn] (\xs+3*0.9+0.62+0.14,0.25) circle (1.8pt);
+  \draw[decorate,decoration={brace,amplitude=2.5pt,mirror},line width=0.5pt] (\xs+1*0.9,-0.38) -- (\xs+2*0.9,-0.38);
+  \node[anchor=north,inner sep=3pt] at (\xs+1.5*0.9,-0.4) {one cycle};
+  \node[anchor=north west,inner sep=3pt] at (4.6,-0.4) {\textcolor{black}{\rule{5pt}{5pt}} glide\quad\textcolor{black!35}{\rule{5pt}{5pt}} break};
+\end{tikzpicture}

@@ -1,0 +1,29 @@
+% Three tiny tracks: how the opening rho = |landing - take-off| / d_max reads. Neutral black/grey (shapes, not terrains).
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.8pt]
+  \tikzset{tk/.style={black,line width=0.9pt},
+           dl/.style={black!35,line width=2.4pt,line cap=round},
+           far/.style={draw=black,fill=white,circle,inner sep=1.1pt,line width=0.6pt},
+           to/.style={regular polygon,regular polygon sides=3,draw=black,fill=white,inner sep=1.2pt,line width=0.6pt},
+           ld/.style={rectangle,draw=black,fill=white,inner sep=1.5pt,line width=0.6pt}}
+  % (1) open
+  \begin{scope}[shift={(0,0)}]
+    \draw[dl] (0,0) -- (2.4,0.5);
+    \draw[tk,smooth] plot coordinates {(0,0) (0.5,0.35) (0.9,0.1) (1.4,0.55) (1.9,0.35) (2.4,0.5)};
+    \node[far] at (2.4,0.5) {}; \node[to] at (0,0) {}; \node[ld] at (2.4,0.5) {};
+    \node at (1.2,-0.55) {open, $\rho\approx1$};
+  \end{scope}
+  % (2) between
+  \begin{scope}[shift={(2.95,0)}]
+    \draw[dl] (0,0) -- (1.15,0.2);
+    \draw[tk,smooth] plot coordinates {(0,0) (0.5,0.4) (1.0,0.2) (1.55,0.6) (2.3,0.55) (2.0,0.25) (1.5,0.5) (1.15,0.2)};
+    \node[far] at (2.3,0.55) {}; \node[to] at (0,0) {}; \node[ld] at (1.15,0.2) {};
+    \node at (1.2,-0.55) {between, $\rho\approx0.5$};
+  \end{scope}
+  % (3) returned
+  \begin{scope}[shift={(5.9,0)}]
+    \draw[dl] (0,0) -- (0.2,0.1);
+    \draw[tk,smooth] plot coordinates {(0,0) (0.5,0.4) (1.1,0.25) (1.9,0.6) (2.3,0.5) (1.7,0.35) (1.0,0.55) (0.5,-0.05) (0.2,0.1)};
+    \node[far] at (2.3,0.5) {}; \node[to] at (0,0) {}; \node[ld] at (0.2,0.1) {};
+    \node at (1.2,-0.55) {returned, $\rho\approx0.1$};
+  \end{scope}
+\end{tikzpicture}

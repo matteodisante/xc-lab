@@ -1,0 +1,47 @@
+% How a route comes back: (a) mirror, (b) corridor of 1-3 km (what the data show). Width 8.4 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.8pt,
+  declare function={yout(\x)=0.40*sin(0.8*\x r)+0.18*sin(2.3*\x r);
+                    yback(\x)=yout(\x)+0.30*sin(2.9*\x r+1);}]
+  \tikzset{wout/.style={black,line width=1.1pt},
+           back/.style={outReturn,line width=1.1pt},
+           clo/.style={draw=black,fill=white,circle,minimum size=0.22cm,inner sep=0pt,line width=0.6pt},
+           clr/.style={draw=outReturn,fill=white,circle,minimum size=0.22cm,inner sep=0pt,line width=0.6pt},
+           clf/.style={draw=outReturn,fill=outReturn,circle,minimum size=0.22cm,inner sep=0pt,line width=0.6pt}}
+  % ---------- (a) mirror ----------
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=north west,font=\scriptsize\bfseries] at (-0.1,1.05) {(a) mirror: point by point};
+    \draw[wout,domain=0:8,samples=90,smooth,variable=\x] plot (\x,{yout(\x)});
+    \draw[back,domain=0:8,samples=90,smooth,variable=\x] plot (\x,{yout(\x)-0.2});
+    \foreach \x in {0.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5}{
+      \draw[black!45,line width=0.4pt] (\x,{yout(\x)}) -- (\x,{yout(\x)-0.2});
+      \fill[black] (\x,{yout(\x)}) circle (1.1pt);
+      \fill[outReturn] (\x,{yout(\x)-0.2}) circle (1.1pt);}
+    \node[regular polygon,regular polygon sides=3,draw=black,fill=white,inner sep=1.4pt] at (0,{yout(0)}) {};
+    \fill[outReturn] (8,{yout(8)}) circle (2.4pt);
+  \end{scope}
+  % ---------- (b) corridor ----------
+  \begin{scope}[shift={(0,-2.9)}]
+    \node[anchor=north west,font=\scriptsize\bfseries] at (-0.1,1.45) {(b) corridor: within a band around the way out};
+    \fill[outReturn!14] plot[domain=0:8,samples=90,smooth,variable=\x] (\x,{yout(\x)+0.42})
+       -- plot[domain=8:0,samples=90,smooth,variable=\x] (\x,{yout(\x)-0.42}) -- cycle;
+    \draw[wout,domain=0:8,samples=90,smooth,variable=\x] plot (\x,{yout(\x)});
+    \draw[back,domain=8:0,samples=120,smooth,variable=\x] plot (\x,{yback(\x)});
+    % outward climbs (open black) and reused return climbs (filled)
+    \foreach \x in {1.1,3.0,5.0,6.7}{
+      \node[clo] at (\x,{yout(\x)}) {};
+      \node[clf] at (\x+0.28,{yback(\x+0.28)}) {};}
+    % return climbs not near an outward one
+    \foreach \x in {2.1,4.1}{\node[clr] at (\x,{yback(\x)}) {};}
+    \node[regular polygon,regular polygon sides=3,draw=black,fill=white,inner sep=1.4pt] at (0,{yout(0)}) {};
+    \fill[outReturn] (8,{yout(8)}) circle (2.4pt);
+    % band width
+    \draw[<->,line width=0.6pt] (5.85,{yout(5.85)}) -- (5.85,{yout(5.85)+0.42});
+    \node[anchor=south,inner sep=1pt] at (5.85,{yout(5.85)+0.45}) {1--3 km};
+    % legend
+    \draw[wout] (0,-1.3) -- (0.45,-1.3); \node[anchor=west] at (0.5,-1.3) {way out};
+    \draw[back] (1.85,-1.3) -- (2.3,-1.3); \node[anchor=west] at (2.35,-1.3) {way back};
+    \node[clo] at (4.0,-1.3) {}; \node[anchor=west] at (4.15,-1.3) {climb out};
+    \node[clf] at (5.9,-1.3) {}; \node[anchor=west] at (6.05,-1.3) {return, reused};
+    \node[clr] at (4.0,-1.75) {}; \node[anchor=west] at (4.15,-1.75) {return, other};
+  \end{scope}
+\end{tikzpicture}
