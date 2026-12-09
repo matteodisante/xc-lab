@@ -1,0 +1,122 @@
+\documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\input{outline_macros}
+\setcounter{secnumdepth}{2}
+
+\begin{document}
+
+\title{Terrain acts through the route: how cross-country flights spread\\
+{\normalfont\small [working title, to be chosen; outline of structure, order and messages]}}
+\author{Authors}
+\affiliation{[affiliation]}
+
+\begin{abstract}
+\textbf{Message, in five sentences (the model sentence is a test, not a claim).}
+(1) Cross-country flights spread very differently from the plain to the Alps: almost ballistic in
+the plain, below diffusion on long Alpine flights. (2) On $N$ paraglider flights we split the
+spreading into a route and the clock that runs it: the intermittent clock of climbs and glides has
+light tails (no Lévy walk) and lowers the persistence by about the same amount everywhere, so
+beyond a quarter of an hour the terrains differ in the topology of the route. (3) In the
+mountains the route follows the crests and jumps between them, and turns back at the scored turn
+points, which the relief makes frequent; in the plain it keeps its direction with no length
+scale. (4) Pilot, wing and day act mostly on the pace. (5) We test how far one kinetic model, the
+same equations with parameters per population, holds all four terrains.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+\begin{itemize}
+  \item Hook: soaring flight chains invisible thermals; tracks are a natural experiment on
+        intermittent, terrain-bound movement (animal movement, soaring birds).
+  \item Gap: phases are known (Vilpellet et al.); what sets the spreading, and whether one model
+        holds across terrains, is not.
+  \item What we do and find, one line per section.
+\end{itemize}
+
+\section{Data and the phenomenon}
+\Q{What do we measure, and what needs explaining?}
+\begin{itemize}
+  \item FFVL archive, paragliders, loggers at 5~s or faster (App.~\ref{app:clean}); phases by a
+        refitted HMM valid at 5~s (App.~\ref{app:hmm}); four populations ordered by relief.
+  \item $\alpha^*(\tau)$ is not one exponent and is ordered by relief.
+\end{itemize}
+\Fig{1: real tracks: a plain flight and an Alpine flight on the crests, with turn points and
+turn-backs; phases coloured. [to build]}
+\Fig{2: $\alpha^*(\tau)$ of the four populations. [lowland/report/figures/compare\_alpha.pdf, a]}
+
+\section{What matters, and how much}
+\Q{Is it terrain, or who flies there and on which days?}
+\Tools{} Mixed model on windows of fixed length and duration, short and long scale; pilot, day
+and flight as random effects. Length treated as selection (fixed-length cohorts).
+\Fig{3: variance shares of shape and pace: terrain, pilot, wing, day, group. [to build]}
+\Take{Placeholder (to test): terrain sets the shape; the others act on the pace.}
+
+\section{Route and clock}
+\Q{Is it the route or the waiting?}
+\Steps
+\begin{itemize}
+  \item Flight = route run by a clock; the exponents multiply up to a small error
+        (App.~\ref{app:fact}); four terms of $-\ln\alpha^*$.
+  \item The clock: light tails; it lowers $\alpha^*$ by about the same amount everywhere and acts
+        in the minutes. Beyond about 1000~s the terrains differ in topology.
+\end{itemize}
+\Fig{4: absolute split of $-\ln\alpha^*$ into topology, intermittency, inside slow phases and
+factorization error. [lowland compare\_clock.pdf; Pyrenees to add]}
+
+\section{How terrain shapes the route}
+\Q{What is the topology made of?}
+\Steps
+\begin{itemize}
+  \item Mountains: from 3 to 10~km the routes bend like the main crest lines; flights follow the
+        crests and jump between them (App.~\ref{app:crest}).
+  \item Plain: a memory with no length scale, which survives at fixed flight length; its level
+        is selection.
+  \item Turn-backs at the scored turn points: the lobe of $C$ comes from the course; the relief
+        makes turn-backs five times more frequent than in the plain at equal declared type.
+\end{itemize}
+\Fig{5: crests: route memory against crest memory; following and jumping.
+[story/figures/network\_geometry.pdf, network\_follow]}
+\Fig{6: plain memory in fixed-length cohorts. [lowland compare\_memory.pdf]}
+\Fig{7: turn-backs: rate by population and declared type; lobe of $C(u)$ by course class.
+[unified/out/turnbacks.pdf; lobe to build]}
+\Take{Beyond about 1000~s the differences between terrains are topology of the route.}
+
+\section{One model}
+\Q{How far can one model hold all terrains?}
+\Steps
+\begin{itemize}
+  \item The walk: detours, wandering of the leg direction, turn points; two-state clock with the
+        slow state as a chord (valid above about a minute). Kinetic equation as definition.
+  \item Fit (what on what); ladder of models, each ingredient kept only if it moves a curve.
+  \item What it holds and what it misses; telegraph and drift-diffusion windows
+        (App.~\ref{app:model}).
+\end{itemize}
+\Fig{8: (a) fact $\times$ model grid; (b) model against data, four populations.
+[unified/out/mc\_v3/ladder.pdf, alpha.pdf; drafts]}
+\Take{Placeholder: what one model holds, and what it does not.}
+
+\section{Discussion}
+\begin{itemize}
+  \item What moves the spreading a lot, what little; crests and turn points as the causes in the
+        mountains.
+  \item Lessons for movement data: no Lévy walk; apparent subdiffusion from finite out-and-back
+        tasks; apparent straightening from mixing tracks of different lengths.
+  \item Limits: observational factors; declared flights, one country; claims kept inside the
+        flights (the plain asymptote is not identifiable); the wind as cause of the plain's
+        straight routes is untested.
+  \item Outlook: groups (companion paper), closed courses, other terrains, birds.
+\end{itemize}
+
+\appendix
+\section{Cleaning}\label{app:clean}
+\section{Phases at 5~s}\label{app:hmm}
+\section{Estimators and uncertainties}\label{app:boot}
+Chained MSD, fixed cohorts; two-way bootstrap of pilots and days.
+\section{Why the exponents multiply}\label{app:fact}
+Factorization of route and clock and its error.
+\section{Crest extraction and following}\label{app:crest}
+\section{Model: definition, fits, Monte Carlo, reductions}\label{app:model}
+
+\end{document}
