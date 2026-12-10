@@ -5,6 +5,7 @@
 \usepackage{graphicx}
 \usepackage{siunitx}
 \sisetup{group-separator={\,}}
+\usepackage{xfp}
 \usepackage{hyperref}
 \input{outline_macros}
 \input{palette}
@@ -33,53 +34,74 @@
 \newcommand{\gv}[1]{\nm{Grp#1}}
 \newcommand{\gbd}[1]{\bd{Grp#1}}
 \newcommand{\gvb}[1]{\vb{Grp#1}}
+% Numbers derived from the macros (never typed): \calc{digits}{expression of macros}.
+\newcommand{\calc}[2]{\begingroup\def\ensuremath##1{##1}\fpeval{round(#2,#1)}\endgroup}
+% Past-only design (relief80_groups_v6_past.json): #1 = D (OneZero 10 min, TwoZero 20 min, ThreeEight 38.1 min),
+% #2 = L (One, Two, Four thousand s), #3 = terrain. Gap of alpha* (all weights before t), turn-back ratio G/A, placebo gap.
+\newcommand{\PG}[3]{\gvb{PastGapFull#1#2ZeroZeroZero#3}}
+\newcommand{\PGv}[3]{\gv{PastGapFull#1#2ZeroZeroZero#3}}
+\newcommand{\PT}[3]{\gvb{PastTbRatioFull#1#2ZeroZeroZero#3}}
+\newcommand{\PTv}[3]{\gv{PastTbRatioFull#1#2ZeroZeroZero#3}}
+\newcommand{\PL}[3]{\gvb{PastPlGapFull#1#2ZeroZeroZero#3}}
+\newcommand{\PC}[4]{\gvb{PastMemGapFull#1Km#2#3ZeroZeroZero#4}} % #1 = u (One, Three, Ten km)
+% tau* of the identification run q = 0.1 (methods/group-identification calibration; TAU_STAR_S = 2285 s in
+% analyses/motion/group/v6_past.py). A design constant of this paper, like D = 10 and 20 min.
+\newcommand{\TauStarMin}{38.1}
+% Relief contrast of the motion paper at 1000 s and largest |band end| of the clean design over L, as a share of alpha*.
+\newcommand{\ReliefC}{\calc{3}{\AlphaFlightOneZeroZeroZeroLL-\AlphaFlightOneZeroZeroZeroHM}}
+\newcommand{\BoundPct}[2]{\calc{1}{100*abs(\csname GrpPastGapFull#1\endcsname)/\csname AlphaFlightOneZeroZeroZero#2\endcsname}}
+\newcommand{\ShareFl}[1]{\calc{0}{100*\csname GrpNFlightsG#1\endcsname/\csname GrpNFlightsDeparture#1\endcsname}}
 
 \begin{document}
 
-\title{Flying in a group barely changes how paraglider routes spread: fewer turn-backs in low mountains, a
-small loss over an hour in high mountains\\
-{\normalfont\small [working title; bullet-point paper, version 4, 2026-12-10]}}
+\title{Flying together leaves the spread of paraglider routes unchanged at the scales measured\\
+{\normalfont\small [working title; bullet-point paper, version 5, 2026-12-10]}}
 \author{Authors}
 \affiliation{[affiliation]}
 
 \begin{abstract}
 \begin{itemize}
-  \item \textbf{Question.} Does flying with others change how a flight spreads? A quarter of high-mountain
-        flights and a sixth of lowland and low-mountain ones spend part of their time in a group ($\G$). Each is
-        compared with its own alone time ($\A$).
-  \item \textbf{A trap.} A group ends when one member's route bends away. So time kept only while the group
-        lasts is straight by construction. The design labels a window by the state at its start and follows it
-        for a fixed time $L$, whatever happens (intent to treat).
-  \item \textbf{Lowland: nothing in absolute terms.} The gap in persistence $\alpha^*$ is zero at every $L$, at
-        most $+$\gv{ItGapWTwoZeroZeroZeroLLHi} at 25~min. Lowland flights are nearly straight, so relative to the
-        little room left a gain of the low-mountain size is not excluded.
-  \item \textbf{Low mountains: fewer turn-backs.} Group time turns back \gv{TbRatioWTwoZeroZeroZeroLM} times as
-        often as alone time (\gv{ClsTbRatioDistTwoZeroZeroZeroLM} with distance from take-off matched), and $\alpha^*$ gains $+$\gvb{ItGapWTwoZeroZeroZeroLM} at 25~min. About half of
-        that gain is composition: group time sits more on open flights.
-  \item \textbf{High mountains: a small loss.} The same turn-back rate, a clock 2\% faster, and
-        \gvb{ItGapWFourZeroZeroZeroHM} at 46~min (\gv{ClsGapDistFourZeroZeroZeroHM} with distance from take-off
-        matched), negative in every opening class.
-  \item \textbf{Scale.} Every gap is about ten times smaller than the relief contrast of the motion
-        paper~\cite{motion} (\AlphaFlightOneZeroZeroZeroLL{} against \AlphaFlightOneZeroZeroZeroHM{} at
-        1000~s). The terrain sets the route. Companions change turn-backs only where the relief leaves a choice
-        (a hypothesis). The minimal model needs no group term.
+  \item \textbf{Question.} Does flying with others change how a paraglider route spreads? Part of the flight is
+        spent in a group on \ShareFl{HM}\% of high-mountain flights, \ShareFl{LL}\% of lowland and \ShareFl{LM}\%
+        of low-mountain ones.
+  \item \textbf{Three designs find an effect, and each reads the future.} Windows kept only while the group lasts
+        ($+$\gv{EqGapPosTwoZeroZeroZeroHM} in persistence $\alpha^*$, high mountains); a group label that needs the
+        contact to last $\tau^*=\TauStarMin$~min (\gv{ItGapWFourZeroZeroZeroHM} at 46~min); weights on the
+        position in the flight, which is scaled by the landing time.
+  \item \textbf{A clean design.} The label at time $t$ uses only the contact over $[t-D,t]$; each window is
+        followed for a fixed time $L$ whatever happens; every weight is fixed at $t$; a placebo runs the same
+        pipeline on contacts shifted in time.
+  \item \textbf{Finding: no detectable effect on $\alpha^*$ or turn-backs.} At $D=\TauStarMin$~min the gap in $\alpha^*$ stays within
+        \BoundPct{ThreeEightFourZeroZeroZeroHMHi}{HM}\% of $\alpha^*$ in high mountains,
+        \BoundPct{ThreeEightFourZeroZeroZeroLMHi}{LM}\% in low mountains and
+        \BoundPct{ThreeEightTwoZeroZeroZeroLLHi}{LL}\% over the lowland (largest band end over $L$ up to 46~min).
+        With $D=10$~min and more flights the bounds tighten to \BoundPct{OneZeroFourZeroZeroZeroHMHi}{HM}\%,
+        \BoundPct{OneZeroFourZeroZeroZeroLMLo}{LM}\% and \BoundPct{OneZeroTwoZeroZeroZeroLLHi}{LL}\%. Turn-back
+        ratios are compatible with 1 at $D=\TauStarMin$~min.
+  \item \textbf{Not established.} A small gain in high mountains ($+$\PGv{ThreeEight}{Two}{HM} in $\alpha^*$ at
+        25~min, band above 0 at $D=10$ and 20~min; heading kept slightly longer over 1--3~km) and fewer
+        turn-backs in low mountains (\PTv{OneZero}{Two}{LM} at $D=10$~min). The placebo is too sparse to test either.
+  \item \textbf{Meaning.} The terrain sets the route~\cite{motion}; companions ride along without changing its
+        spread. The model of these flights needs no group term. A label that uses the future creates effects: this
+        holds for any study of groups from tracks.
 \end{itemize}
 \end{abstract}
 \maketitle
 \Legend
 \noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\footnotesize
-\textbf{State of the numbers.} Version 4 quotes the groups freeze of 2026-12-10: every number is a macro of
-\texttt{story/groups\_numbers.tex} (prefix \texttt{Grp}), generated from
-\texttt{analyses/motion/group/out/freeze/} \texttt{relief80\_groups\_\{v4,v5\_class,summary,equal\}.json}; motion numbers from
-\texttt{story/motion\_numbers.tex}. Bands are 95\%, pigeonhole bootstrap over pilots and calendar days, 1000 draws
+\textbf{State of the numbers.} Version 5 quotes the groups freeze of 2026-12-10: every number is a macro of
+\texttt{story/groups\_numbers.tex} (prefix \texttt{Grp}; \texttt{GrpPast} for the clean design), generated from
+\texttt{analyses/motion/group/out/freeze/} \texttt{relief80\_groups\_\{v6\_past,v4,v5\_class,summary,equal\}.json};
+motion numbers from \texttt{story/motion\_numbers.tex}. Percentages and ratios in the text are computed from the
+macros at compile time. Bands are 95\%, pigeonhole bootstrap over pilots and calendar days, 1000 draws
 (\ref{m:boot}). Populations, departure cut and opening classes are those of~\cite{motion}. Decisions in
-\texttt{story/plan.md} (``Groups story v4 decided''); judges' round-1 text fixes applied.}}
+\texttt{story/plan.md} (``Groups deciding test: past-only label settles it''); judges of outline v4 applied.}}
 
 % =====================================================================================
 \section{Introduction}
 \begin{itemize}
-  \item Hook: a cross-country pilot looks for invisible lift. Other pilots circling or rising show where it
-        is. Many flights share the sky, so the archive is a natural experiment on what company does to motion.
+  \item Hook: a cross-country pilot looks for invisible lift. Pilots circling or rising nearby show where it is.
+        Many flights share the sky on good days, so the archive can show what company does to motion.
   \item Foundation: the motion paper~\cite{motion} shows that relief turns routes back and that the route, more
         than the clock, sets how flights spread beyond twenty minutes. Its words and methods are used here
         unchanged: departure, route, clock, opening $\rho$, terrain classes, turn-backs, heading memory $C(u)$,
@@ -88,20 +110,25 @@ small loss over an hour in high mountains\\
         \begin{equation}
           \alpha^*(\tau)=\tfrac12\,\frac{d\ln\MSD}{d\ln\tau},
         \end{equation}
-        1 for straight motion, $\tfrac12$ for diffusion. A gap $\delta$ in $\alpha^*$ held from $\tau_0$ to
-        $\tau$ changes the rms displacement by the factor $(\tau/\tau_0)^{\delta}$: over a decade of lags,
-        $\delta=0.01$ moves it by about 2\%.
+        1 for straight motion, $\tfrac12$ for diffusion. A gap $\Delta(\tau)=\alpha^*_\G-\alpha^*_\A$ changes the
+        ratio of rms displacements at lag $\tau$ by
+        \begin{equation}
+          \frac{r_\G(\tau)}{r_\A(\tau)}=\exp\!\int_{\tau_0}^{\tau}\Delta(s)\,d\ln s\;\le\;(\tau/\tau_0)^{\Delta_{\max}}.
+          \label{e:rms}
+        \end{equation}
   \item Gap: group soaring is known in birds and among pilots. How company changes the spread of a flight, on
-        which terrain and at which time scale, has not been measured.
-  \item Path: who flies together and where (Sec.~\ref{s:pops}) $\to$ why the naive comparison is biased
-        (\ref{s:bias}) $\to$ the group effect by terrain and window length (\ref{s:itt}) $\to$ low mountains:
-        fewer turn-backs (\ref{s:lm}) $\to$ high mountains: a small loss over an hour (\ref{s:hm}) $\to$ what
-        the terrain leaves to companions (Discussion).
+        which terrain and at which time scale, has not been measured. Measuring it needs a label for ``in a
+        group'' and a comparison that the label itself does not bias.
+  \item Path: who flies together, where and when (Sec.~\ref{s:pops}) $\to$ what a group effect would change
+        (\ref{s:question}) $\to$ three designs that find an effect, and the future each one reads (\ref{s:bias})
+        $\to$ a label from the past, and its result (\ref{s:clean}) $\to$ what this means for routes, for the model
+        and for group studies (Discussion).
 \end{itemize}
+
 \begin{figure*}[t]\centering
-\resizebox{0.86\textwidth}{!}{%
+\resizebox{0.9\textwidth}{!}{%
 \begin{tikzpicture}[x=0.8cm,y=0.5cm,font=\scriptsize]
-  % ---------------- (a) the time of two flights and the ITT windows
+  % ---------------- (a) the clean design on the time of two flights
   \node[anchor=east,font=\small\bfseries] at (-1.2,3.0) {(a)};
   \fill[black!15] (-1,2.8) rectangle (0,3.2);
   \fill[popS] (0,2.8) rectangle (10,3.2);
@@ -114,21 +141,27 @@ small loss over an hour in high mountains\\
   \node[text=popG] at (3.25,2.15) {$\G$: in a group};
   \node[text=popA] at (7.6,2.15) {$\A$: alone};
   \node[anchor=west] at (10.1,1.5) {flight with group time};
-  \foreach \x in {0,0.5,...,9.5}{\draw[black!55] (\x,1.05) -- (\x,1.3);}
-  \draw[dashed,black!60] (0,-0.2) -- (0,3.6);
+  \draw[dashed,black!60] (0,-0.4) -- (0,3.6);
   \node[anchor=south west,inner sep=1pt] at (0.02,3.6) {departure};
   \node[anchor=south east,inner sep=1pt,black!55] at (-0.05,3.6) {before: not used};
-  % ITT windows: label at the start, follow L
-  \draw[popG,line width=1pt] (2.5,0.35) rectangle (6.0,0.75);
-  \fill[popG] (2.5,0.55) circle (2.6pt);
-  \draw[popA,line width=1pt] (6.5,0.35) rectangle (10,0.75);
-  \fill[popA] (6.5,0.55) circle (2.6pt);
-  \draw[{Latex[length=3pt]}-{Latex[length=3pt]}] (2.5,0.0) -- (6.0,0.0) node[midway,below=-1pt] {$L$};
-  \draw[{Latex[length=3pt]}-{Latex[length=3pt]}] (6.5,0.0) -- (10,0.0) node[midway,below=-1pt] {$L$};
-  \node[anchor=west,align=left] at (10.1,0.4) {start points every 5 min (ticks);\\a window takes the label of its start\\and runs $L$ whatever happens};
-  % ---------------- (b) map view: two pilots, the group ends where one bends away
-  \begin{scope}[yshift=-3.2cm]
-  \node[anchor=east,font=\small\bfseries] at (-1.2,3.0) {(b)};
+  % G window: past [t-D,t] in contact, then L whatever happens
+  \fill[popG!30] (1.8,0.35) rectangle (3.0,0.75);
+  \draw[popG,line width=1pt] (3.0,0.35) rectangle (6.0,0.75);
+  \fill[popG] (3.0,0.55) circle (2.6pt);
+  % A window: no contact over the past
+  \fill[popA!30] (5.8,0.35) rectangle (7.0,0.75);
+  \draw[popA,line width=1pt] (7.0,0.35) rectangle (10,0.75);
+  \fill[popA] (7.0,0.55) circle (2.6pt);
+  \draw[{Latex[length=3pt]}-{Latex[length=3pt]}] (1.8,0.0) -- (3.0,0.0) node[midway,below=-1pt] {$D$};
+  \draw[{Latex[length=3pt]}-{Latex[length=3pt]}] (3.0,0.0) -- (6.0,0.0) node[midway,below=-1pt] {$L$};
+  \draw[{Latex[length=3pt]}-{Latex[length=3pt]}] (5.8,-0.7) -- (7.0,-0.7) node[midway,below=-1pt] {$D$};
+  \draw[{Latex[length=3pt]}-{Latex[length=3pt]}] (7.0,0.0) -- (10,0.0) node[midway,below=-1pt] {$L$};
+  \node[anchor=west,align=left] at (10.1,-0.5) {clean design: the label at $t$ (dot) reads\\only the past $[t-D,t]$ (light);
+    the window\\runs $L$ whatever happens; weights use\\only the state at $t$};
+  % ---------------- (b) design 1: map view, the group ends where one route bends away
+  \begin{scope}[yshift=-3.4cm]
+  \node[anchor=east,font=\small\bfseries] at (-1.2,4.9) {(b)};
+  \node[anchor=west,font=\small] at (-1.0,4.9) {Design 1: keep a window only while it stays inside $\G$};
   \fill[popG!10,rounded corners=4pt] (0.2,-0.9) rectangle (5.6,1.1);
   \node[anchor=south west,text=popG,align=left] at (0.25,1.1) {group: on each other's path,\\headings within $45^\circ$};
   \draw[black!45,line width=0.9pt] (0,-0.25) -- (5.2,-0.25) .. controls (6.4,-0.25) and (8.0,-0.6) .. (10,-0.9);
@@ -136,266 +169,322 @@ small loss over an hour in high mountains\\
   \draw[black,line width=0.9pt] (0,0.2) -- (5.2,0.2) .. controls (6.3,0.2) and (7.3,1.0) .. (7.9,2.2) -- (8.4,3.6);
   \node[anchor=west] at (8.45,3.6) {followed pilot};
   \draw[dotted,line width=0.8pt] (5.6,-1.4) -- (5.6,2.6) node[above,align=center] {group ends:\\one route bends away};
-  % contained window: inside G only, straight by construction
   \draw[popG,line width=2.2pt,opacity=0.55] (2.0,-1.45) -- (5.0,-1.45);
   \node[anchor=north,align=center] at (3.5,-1.6) {window kept only while inside $\G$:\\straight by construction};
-  % ITT window: label G at the start, follow L
   \draw[popG,line width=3.2pt,opacity=0.35] (3.4,0.2) -- (5.2,0.2) .. controls (6.3,0.2) and (7.3,1.0) .. (7.9,2.2) -- (8.4,3.6);
   \fill[popG] (3.4,0.2) circle (2.6pt);
   \node[anchor=south,text=popG] at (3.4,0.35) {start in $\G$};
-  \node[anchor=west,align=left,text=popG] at (8.7,1.3) {ITT window: label at the start,\\follow $L$ whatever happens;\\the turn stays in the window};
+  \node[anchor=west,align=left,text=popG] at (8.7,1.3) {followed $L$ whatever happens:\\the turn stays in the window};
+  \end{scope}
+  % ---------------- (c) design 2: the duration rule of the label
+  \begin{scope}[yshift=-7.6cm]
+  \node[anchor=east,font=\small\bfseries] at (-1.2,3.9) {(c)};
+  \node[anchor=west,font=\small] at (-1.0,3.9) {Design 2: a contact counts if it lasts $\tau^*$};
+  \fill[popG] (0.3,2.1) rectangle (6.3,2.3);
+  \node[anchor=west,text=popG] at (6.35,2.2) {$\to$ $\G$};
+  \fill[black!35] (0.3,1.1) rectangle (2.7,1.3);
+  \node[anchor=west] at (2.75,1.2) {stops before $\tau^*$ $\to$ $\A$};
+  \draw[decorate,decoration={brace,amplitude=3pt}] (0.3,2.5) -- (4.6,2.5) node[midway,above=2pt] {$\tau^*$};
+  \draw[dashed] (1.8,0.5) -- (1.8,2.7);
+  \node[anchor=north] at (1.8,0.5) {$t$};
+  \fill[black!20] (0.9,0.6) rectangle (1.8,0.85);
+  \node[anchor=east] at (0.9,0.72) {past $D$};
+  \node[anchor=north west,align=left] at (0.0,-0.3) {the two rows share the same past at $t$;\\the duration rule splits them by what comes after $t$};
+  \end{scope}
+  % ---------------- (d) design 3: weights on the landing-normalised position
+  \begin{scope}[yshift=-7.6cm,xshift=7.2cm]
+  \node[anchor=east,font=\small\bfseries] at (-0.3,3.9) {(d)};
+  \node[anchor=west,font=\small] at (-0.1,3.9) {Design 3: weights on position in the flight};
+  \fill[popA] (0,2.1) rectangle (3.6,2.3);
+  \fill[popA] (0,1.1) rectangle (7.2,1.3);
+  \draw[black,line width=0.8pt] (3.6,1.9) -- (3.6,2.5) node[above] {landing $b$};
+  \draw[black,line width=0.8pt] (7.2,0.9) -- (7.2,1.5) node[above] {landing $b$};
+  \draw[dashed,black!60] (0,0.5) -- (0,2.7);
+  \node[anchor=north] at (0,0.5) {$a$};
+  \draw[dashed] (1.8,0.5) -- (1.8,2.7);
+  \node[anchor=north] at (1.8,0.5) {$t$};
+  \node[anchor=north west,inner sep=1pt] at (1.85,2.05) {position 0.5};
+  \node[anchor=north west,inner sep=1pt] at (1.85,1.05) {position 0.25};
+  \node[anchor=north west,align=left] at (-0.1,-0.3) {same state at $t$, different position: the position\\reads the landing; the clean design uses $t-a$};
   \end{scope}
 \end{tikzpicture}}
 \par\smallskip
-$\Delta(\tau)=\alpha^*_{\G}(\tau)-\alpha^*_{\A,w}(\tau)$, \quad $\A$ windows weighted ($w$) to the position and hour of the $\G$ windows
-\caption{\textbf{Box 1.} (a) From departure on (Box~1 of~\cite{motion}), a solo flight is all $\Sl$. A flight with
-group time splits into stretches alone ($\A$) and in a group ($\G$). Start points every 5~min, each window labelled
-by the state at its start and followed for $L$ whatever happens. (b) Map view of why: two pilots fly together until
-the route of one bends away, and there the group ends. A window kept only while it stays inside $\G$ cannot contain
-that bend. An ITT window that starts in $\G$ keeps it.}\label{f:box}
+$\Delta(\tau)=\alpha^*_{\G}(\tau)-\alpha^*_{\A,w}(\tau)$, \quad $\A$ windows weighted ($w$) to the state of the $\G$ windows at their start $t$
+\caption{\textbf{Box 1. Group time, and the three ways a comparison can read the future.} (a) From departure on
+(Box~1 of~\cite{motion}), a solo flight is all $\Sl$; a flight with group time splits into stretches alone ($\A$)
+and in a group ($\G$). Clean design: a window starts at $t$, takes the label $\G$ if one contact covers the past
+$[t-D,t]$ and $\A$ if no contact touches it, and runs a fixed $L$ whatever happens. (b) Design 1: two pilots fly
+together until the route of one bends away, and there the group ends. A window kept only while it stays inside
+$\G$ never holds that bend. (c) Design 2: the identification counts a contact only if it lasts $\tau^*$. At $t$ a
+contact that will last and one that will stop look the same, so the label waits for up to $\tau^*$ of future.
+(d) Design 3: the position $(t-a)/(b-a)$ of a window divides by the flight's span to the landing $b$, so two
+windows in the same state at $t$ get different weights by how the flight ends.}\label{f:box}
 \end{figure*}
 
 % =====================================================================================
-\section{Who flies together, and where}\label{s:pops}
-\Q{Which flights spend time in a group, how much, and on which part of the flight?}
+\section{Who flies together, where and when}\label{s:pops}
+\Q{Which flights spend time in a group, how much of it, and on which part of the flight?}
 \Tools{} Pair contact along the path, calibrated against chance meetings (\ref{m:groups}); the cut of each flight
 into $\Sl$, $\A$, $\G$ stretches (\ref{m:sag}). A \emph{stretch} is a run of consecutive glides and breaks in one
 state. Terrain classes, departure and opening $\rho$ as in~\cite{motion}.
 \Steps
 \begin{itemize}
   \item \textbf{Contact.} Two pilots are in contact when one is on the other's path within 2~min, 500~m
-        horizontally and 300~m vertically, for at least $\tau^*=38.1$~min, the duration at which chance meetings
-        make at most 10\% of the contacts ($q=0.1$). \done
-  \item \textbf{How many.} Flights with group time: \LL{} \num{\GrpNFlightsGLL} of \num{\GrpNFlightsDepartureLL},
-        \LM{} \num{\GrpNFlightsGLM} of \num{\GrpNFlightsDepartureLM}, \HM{} \num{\GrpNFlightsGHM} of
-        \num{\GrpNFlightsDepartureHM}. A few dozen flights fewer than the \num{\NFlightsAll}
-        of~\cite{motion}: flights without a group-membership row drop out (\ref{m:sag}). \done
+        horizontally and 300~m vertically, headings within $45^\circ$ in glide. A contact makes a group when it
+        lasts at least $\tau^*=\TauStarMin$~min, the duration at which chance meetings make a tenth of the
+        contacts (\ref{m:groups}). \done
+  \item \textbf{How many.} Flights with group time: \LL{} \num{\GrpNFlightsGLL} of \num{\GrpNFlightsDepartureLL}
+        (\ShareFl{LL}\%), \LM{} \num{\GrpNFlightsGLM} of \num{\GrpNFlightsDepartureLM} (\ShareFl{LM}\%), \HM{}
+        \num{\GrpNFlightsGHM} of \num{\GrpNFlightsDepartureHM} (\ShareFl{HM}\%). The total is
+        \calc{0}{\NFlightsAll-\GrpNFlightsDepartureLL-\GrpNFlightsDepartureLM-\GrpNFlightsDepartureHM} flights
+        below the \num{\NFlightsAll} of~\cite{motion}: flights without a group-membership row drop out
+        (\ref{m:sag}). \done
   \item \textbf{How much.} Group time is \gv{ShareHoursGLL}\%, \gv{ShareHoursGLM}\%, \gv{ShareHoursGHM}\% of all
         flight hours (\LL, \LM, \HM): \num{\GrpHoursGLL}, \num{\GrpHoursGLM}, \num{\GrpHoursGHM}~h. Most group
-        hours are in high mountains. A group stretch lasts \gv{MedianMinGHM}~min at the median in \HM, an
-        alone stretch \gv{MedianMinAHM}~min. \done
-  \item \textbf{No launch gaggle.} Contacts are searched after departure, so only
-        \gv{ShareBeforeDepartureGHM}--\gv{ShareBeforeDepartureGLM}\% of group time lies before it. Soaring
-        together near take-off is not measured here. \done
+        hours are in high mountains. A group stretch lasts \gv{MedianMinGHM}~min at the median in \HM, an alone
+        stretch \gv{MedianMinAHM}~min. \done
   \item \textbf{Which flights.} Share of group, alone and solo hours on open flights: \LM{}
-        \gvb{CompOpenGLM}\%, \gvb{CompOpenALM}\%, \gvb{CompOpenSLM}\%; \HM{} \gv{CompOpenGHM}\%,
-        \gv{CompOpenAHM}\%, \gv{CompOpenSHM}\%. In low mountains group time sits more on open flights, which
-        are straighter~\cite{motion}. Over the lowland nearly all flights are open (\gv{CompOpenGLL}\%). \done
-  \item \textbf{Where in the flight.} Group time comes early: windows that start in a group lie
+        \gvb{CompOpenGLM}\%, \gvb{CompOpenALM}\%, \gvb{CompOpenSLM}\%; \HM{} \gvb{CompOpenGHM}\%,
+        \gvb{CompOpenAHM}\%, \gvb{CompOpenSHM}\%. Group time sits more on open flights, which are
+        straighter~\cite{motion}: $\G-\A$ $+$\gvb{CompOpenGminusALM} points in \LM, $+$\gvb{CompOpenGminusAHM} in
+        \HM. Over the lowland nearly all flights are open (\gv{CompOpenGLL}\%). \done
+  \item \textbf{Where in the flight.} Group time comes nearer take-off: windows that start in a group lie
         \gv{ClsDistKmGTwoZeroZeroZeroHM}~km from take-off at the median in \HM, alone windows
         \gv{ClsDistKmATwoZeroZeroZeroHM}~km (\LL{} \gv{ClsDistKmGTwoZeroZeroZeroLL} against
-        \gv{ClsDistKmATwoZeroZeroZeroLL}~km; \LM{} no difference). Late time includes the way home, which lowers
-        $\alpha^*$~\cite{motion}. So alone time must be moved to the place of group time before any comparison
-        (\ref{m:rew}). \done
+        \gv{ClsDistKmATwoZeroZeroZeroLL}~km; \LM{} $\G-\A$ \gvb{ClsDistKmGminusATwoZeroZeroZeroLM}~km). Late time
+        includes the way home, which lowers $\alpha^*$~\cite{motion}. \done
+  \item \textbf{Near take-off.} Contacts are searched after departure, so soaring together before the 3~km exit
+        is not measured here. \done
   \item \textbf{Club outings.} A proxy team flight (same date, take-off and club as another flight) holds
-        \gv{TeamShareHoursGLL}\%, \gv{TeamShareHoursGLM}\%, \gv{TeamShareHoursGHM}\% of group hours. \done
+        \gv{TeamShareHoursGLL}\%, \gv{TeamShareHoursGLM}\%, \gv{TeamShareHoursGHM}\% of group hours, against
+        \gv{TeamShareHoursALL}--\gv{TeamShareHoursALM}\% of alone and \gv{TeamShareHoursSHM}--\gv{TeamShareHoursSLL}\%
+        of solo hours; the proxy flags \gv{TeamShareFlightsLM}--\gv{TeamShareFlightsLL}\% of all flights, so it is
+        weak (\ref{s:team}). \done
 \end{itemize}
-\Take{A quarter of high-mountain flights and a sixth of the others fly part of the time in a group, early in
-the flight. In low mountains group time sits more on open flights.}
-\Next{Group time and alone time differ in place and in kind of flight. How do we compare them fairly?}
+\Take{Group time sits on a quarter of high-mountain flights and on fewer of the others. It comes nearer take-off
+and more on open flights than alone time. A fair comparison must hold these differences fixed.}
+\Next{What would a group effect change, and how large would it have to be to matter?}
 
 % =====================================================================================
-\section{A group lasts while its route runs straight}\label{s:bias}
-\Q{Why does keeping only the time spent inside a group flatter the group?}
-\Tools{} Two designs on the same flights (\ref{m:itt}). \emph{Contained}: windows of length $L$ cut from inside a
-$\G$ or $\A$ stretch (one per stretch with $T\ge L$, version 3 of this outline). \emph{Intent to treat (ITT)}:
-windows that start every 5~min, take the state at their start and run $L$ whatever happens (Fig.~\ref{f:box}).
-Both compare \emph{paired flights}, those with both $\G$ and $\A$ windows, with $\A$ reweighted to the position and
-hour of $\G$ (\ref{m:rew}). The gap is read at $\tau=0.8L$.
+\section{What a group effect would change}\label{s:question}
+\Q{Does flying together change how routes spread, on each terrain?}
+\Tools{} The three route measures of~\cite{motion}: persistence $\alpha^*$ of the flight, turn-backs per 100~km of
+route, heading memory $C(u)$ along the route (\ref{m:route}). Each is compared between windows that start in a
+group and windows that start alone, on the same flights (\ref{m:itt}).
 \Steps
 \begin{itemize}
-  \item \textbf{The contained design shows a gain.} In high mountains $\G-\A$ is
-        $+$\gvb{EqGapPosTwoZeroZeroZeroHM} at \gv{ItKeyLagTwoZeroZeroZeroHM}~s ($L=2000$~s). Richer weights
-        (position $\times$ parent length $\times$ hour) leave it at $+$\gv{OldGapWPosLenHourTwoZeroZeroZeroHM}:
-        the gain is no weighting problem. \done
-  \item \textbf{The group's end selects straight time.} The contact rule asks the two pilots to stay on each
-        other's path, headings within $45^\circ$. When the route of one bends away, the group ends
-        (Fig.~\ref{f:box}b). A window kept only while it stays inside $\G$ therefore never holds that bend.
-        The condition is on the future of the window. \done
-  \item \textbf{How often a group window leaves the group.} Of the ITT windows that start in a group, the share
-        still in it after $L$: \gv{ItShareContainedGOneZeroZeroZeroHM}\%, \gv{ItShareContainedGTwoZeroZeroZeroHM}\%,
-        \gv{ItShareContainedGFourZeroZeroZeroHM}\% in \HM{} ($L=1000$, 2000, 4000~s). For alone windows:
+  \item \textbf{What is compared.} $\G$ windows and $\A$ windows of the \emph{paired flights}, those with both.
+        The windows of all paired flights are pooled, and the $\A$ windows are weighted to the state of the $\G$
+        windows at their start (\ref{m:rew}). So the comparison is between moments of flight that share their state
+        at $t$, pooled over flights. \done
+  \item \textbf{The estimand}, in words: what being in a group at time $t$ does to the next $L$ seconds of
+        flight. Gap $\Delta(\tau)=\alpha^*_\G-\alpha^*_{\A,w}$ at $\tau=0.8L$, $L=1000$, 2000, 4000~s, read at
+        \gv{ItKeyLagOneZeroZeroZeroHM}, \gv{ItKeyLagTwoZeroZeroZeroHM}, \gv{ItKeyLagFourZeroZeroZeroHM}~s (12, 25,
+        46~min). The three $L$ span about \calc{0}{1000/(60*\CycleMinHM)}, \calc{0}{2000/(60*\CycleMinHM)} and
+        \calc{0}{4000/(60*\CycleMinHM)} clock cycles (\CycleMinHM~min each~\cite{motion}). \done
+  \item \textbf{The scale.} At 1000~s the motion paper finds $\alpha^*=$~\AlphaFlightOneZeroZeroZeroLL,
+        \AlphaFlightOneZeroZeroZeroLM, \AlphaFlightOneZeroZeroZeroHM{} (\LL, \LM, \HM). The relief contrast
+        \LL$-$\HM{} is \ReliefC. A group effect that matters for the spread would be a sizeable fraction of it.
+        Open routes turn back \RateTbOpenLL, \RateTbOpenLM, \RateTbOpenHM{} times per 100~km~\cite{motion}: a
+        group that shows the way would lower these. \done
+  \item \textbf{The rule.} Everything that decides the label and the weights must be known at $t$. A
+        condition on what happens after $t$ selects windows by their outcome. \done
+\end{itemize}
+\Take{The question is a gap in $\alpha^*$, turn-backs and heading memory between moments in a group and moments
+alone, held against a relief contrast of \ReliefC{} in $\alpha^*$. Label and weights may use only the past.}
+\Next{Three natural designs break the rule. What does each one find?}
+
+% =====================================================================================
+\section{Three designs find an effect by reading the future}\label{s:bias}
+\Q{Where does the future enter each design, and how large is the effect it creates?}
+\Tools{} The same flights and windows under three designs (Fig.~\ref{f:box}b--d, \ref{m:itt}); bridges that change one
+ingredient at a time; Fig.~\ref{f:designs}.
+\Steps
+\begin{itemize}
+  \item \textbf{Design 1: windows kept inside $\G$.} One window of length $L$ from every $\G$ or $\A$ stretch with
+        $T\ge L$. High mountains: $+$\gvb{EqGapPosTwoZeroZeroZeroHM} at $L=2000$~s, $\A$ weighted on position.
+        Richer weights (position $\times$ parent length $\times$ hour) do not remove it
+        ($+$\gv{OldGapWPosLenHourTwoZeroZeroZeroHM}). \done
+  \item \textbf{Its future: the group must last.} The contact rule asks both pilots to stay on each other's path
+        with headings within $45^\circ$. When one route bends away, the group ends (Fig.~\ref{f:box}b). A
+        window kept only while inside $\G$ never holds that bend. Group windows leave their state sooner: after
+        $L=1000$, 2000, 4000~s, \gv{ItShareContainedGOneZeroZeroZeroHM}\%, \gv{ItShareContainedGTwoZeroZeroZeroHM}\%,
+        \gv{ItShareContainedGFourZeroZeroZeroHM}\% are still in a group (\HM), against
         \gv{ItShareContainedAOneZeroZeroZeroHM}\%, \gv{ItShareContainedATwoZeroZeroZeroHM}\%,
-        \gv{ItShareContainedAFourZeroZeroZeroHM}\%. Group time ends sooner, so conditioning on lasting removes
-        more of it. \done
-  \item \textbf{The selection carries the gain.} The same ITT windows, kept only when they stay inside their
-        state, give \HM{} $+$\gvb{ItContainedGapWTwoZeroZeroZeroHM}. All ITT windows give
-        \gvb{ItGapWTwoZeroZeroZeroHM}. The gain of the contained design is the condition that the group lasts.
-        \done
-  \item \textbf{So} the estimand of this paper is the ITT gap: what being in a group at time $t$ does to the
-        next $L$ seconds of flight. It conditions on nothing that happens after $t$. \done
-\end{itemize}
-\Take{A group ends where one member's route bends away, so time kept inside a group is straight by
-construction. Windows labelled at their start and followed whatever happens remove this bias.}
-\Next{With the ITT design, how large is the group effect on each terrain and at each time scale?}
-
-% =====================================================================================
-\section{The group effect by terrain and window length}\label{s:itt}
-\Q{How much does being in a group change $\alpha^*$ over the next $L$, on each terrain?}
-\Tools{} ITT windows, $L=1000$, 2000, 4000~s, gap $\Delta=\alpha^*_\G-\alpha^*_{\A,w}$ at $0.8L$ =
-\gv{ItKeyLagOneZeroZeroZeroHM}, \gv{ItKeyLagTwoZeroZeroZeroHM}, \gv{ItKeyLagFourZeroZeroZeroHM}~s (about 12, 25,
-46~min) and along each $L$ (Fig.~\ref{f:itt}). The \emph{position} of a window is its start as a fraction of the
-post-departure span of its flight. Effective sample size (ESS) of the reweighted $\A$ set in flights (\ref{m:ess}).
-The base weights (position $\times$ hour) are primary. Distance from take-off at the start is a state before the
-label, so adding it to the weights is the main robustness check (\ref{m:adj}). The paper states only claims that
-hold under both.
-\Steps
-\begin{itemize}
-  \item \textbf{What each $L$ measures.} One clock cycle (glide + break) lasts about \CycleMinHM~min on every
-        terrain~\cite{motion}. $L=1000$~s spans one to two cycles, and most group windows stay in the group
-        (\gv{ItShareContainedGOneZeroZeroZeroHM}\% in \HM): it measures group time itself. $L=4000$~s spans about
-        six cycles, and most group windows have left the group by the end
-        (\gv{ItShareLeaveGFourZeroZeroZeroHM}\%): it measures what joining means for the next hour. All three
-        stay below the spacing of turn-backs on open routes (\SpacingHHM~h in \HM,
-        \SpacingHLM~h in \LM~\cite{motion}). \done
-  \item \textbf{Sample.} Paired flights \num{\GrpItNFlightsTwoZeroZeroZeroLL}, \num{\GrpItNFlightsTwoZeroZeroZeroLM},
-        \num{\GrpItNFlightsTwoZeroZeroZeroHM} at $L=2000$~s (\LL, \LM, \HM); ESS of the reweighted alone set
-        \num{\GrpItEssFlightsTwoZeroZeroZeroLL}, \num{\GrpItEssFlightsTwoZeroZeroZeroLM},
-        \num{\GrpItEssFlightsTwoZeroZeroZeroHM} flights. \done
-  \item \textbf{Lowland: zero at every $L$}: \gvb{ItGapWOneZeroZeroZeroLL}, \gvb{ItGapWTwoZeroZeroZeroLL},
-        \gvb{ItGapWFourZeroZeroZeroLL}. The null is tight in absolute $\alpha^*$. Relative to the room left
-        ($1-\alpha^*_\A$ is small over the lowland) the upper end is \gv{ItContrastWTwoZeroZeroZeroLowlandRoomUpper}
-        at $L=2000$~s, above the low-mountain \gv{ItRoomWTwoZeroZeroZeroLM}: a relative gain of that size is not
-        excluded (\ref{s:equiv}). \done
-  \item \textbf{Low mountains: a small gain}: $+$\gvb{ItGapWOneZeroZeroZeroLM},
-        $+$\gvb{ItGapWTwoZeroZeroZeroLM}, $+$\gvb{ItGapWFourZeroZeroZeroLM}. It grows along each $L$ from about
-        5~min on (Fig.~\ref{f:itt}). With distance weights $+$\gvb{ClsGapDistTwoZeroZeroZeroLM} at $L=2000$~s. \done
-  \item \textbf{High mountains: a small loss at long $L$}: $+$\gvb{ItGapWOneZeroZeroZeroHM},
-        \gvb{ItGapWTwoZeroZeroZeroHM}, \gvb{ItGapWFourZeroZeroZeroHM}. Along $L=4000$~s the gap stays near zero for a few
-        minutes and then falls steadily to 46~min. With distance weights \gvb{ClsGapDistFourZeroZeroZeroHM} at
-        $L=4000$~s. \done
-  \item \textbf{Terrains compared on the same draws.} \LM$-$\LL{} $+$\gvb{ItContrastWTwoZeroZeroZeroGapLMminusLL}
-        at $L=2000$~s; \HM$-$\LL{} \gvb{ItContrastWFourZeroZeroZeroGapHMminusLL} at $L=4000$~s. \done
-  \item \textbf{How small.} The alone level in \HM{} is $\alpha^*_\A=$~\gv{ItAlphaAWFourZeroZeroZeroHM} at
-        \gv{ItKeyLagFourZeroZeroZeroHM}~s, in \LL{} \gv{ItAlphaAWFourZeroZeroZeroLL}. The relief contrast at
-        1000~s is \AlphaFlightOneZeroZeroZeroLL{} against \AlphaFlightOneZeroZeroZeroHM~\cite{motion}, ten times any
-        group gap. As a share of the room left, $\Delta/(1-\alpha^*_\A)$: \LM{} $+$\gv{ItRoomWTwoZeroZeroZeroLM} at
-        $L=2000$~s, \HM{} \gv{ItRoomWFourZeroZeroZeroHM} at $L=4000$~s. \done
-  \item \textbf{Weights matter little under ITT.} Raw gaps: \LM{} $+$\gv{ItGapRawTwoZeroZeroZeroLM}, \HM{}
-        \gv{ItGapRawFourZeroZeroZeroHM} (dashed in Fig.~\ref{f:itt}). Contact thresholds $q=0.05$ and 0.2 give the
-        same signs (\ref{s:q}). \done
+        \gv{ItShareContainedAFourZeroZeroZeroHM}\% of alone windows still alone. \done
+  \item \textbf{Bridge.} Windows that start every 5~min and run $L$ whatever happens, labelled by the stretch:
+        kept only when they stay in their state, $+$\gvb{ItContainedGapWTwoZeroZeroZeroHM}; all of them,
+        \gvb{ItGapWTwoZeroZeroZeroHM} (\HM, $L=2000$~s). The gain is the condition that the group lasts. \done
+  \item \textbf{Design 2: follow every window, label from the stretch.} This is intent to treat: the label is
+        fixed at the start and the window runs $L$ whatever happens. High mountains: $+$\gvb{ItGapWOneZeroZeroZeroHM},
+        \gvb{ItGapWTwoZeroZeroZeroHM}, \gvb{ItGapWFourZeroZeroZeroHM} ($L=1000$, 2000, 4000~s): a loss over the
+        hour, growing along the lag (Fig.~\ref{f:designs}, top). Low mountains gain $+$\gvb{ItGapWTwoZeroZeroZeroLM}
+        and turn back less ($\G/\A=$~\gvb{TbRatioWTwoZeroZeroZeroLM}). \done
+  \item \textbf{Its future: the duration rule.} A stretch is $\G$ only if its contact lasts $\tau^*=\TauStarMin$~min.
+        A window that starts in the first $\tau^*$ of a contact is $\G$ because the contact goes on, and a window
+        whose contact will stop early is $\A$ (Fig.~\ref{f:box}c). The label looks up to $\tau^*$ ahead. \done
+  \item \textbf{Bridge.} Label the same windows from the past (contact over $[t-\TauStarMin~\text{min},t]$) and
+        keep the landing-scaled position in the weights: \HM{} $L=4000$~s goes from \gv{ItGapWFourZeroZeroZeroHM}
+        to $+$\gvb{PastGapPosThreeEightFourZeroZeroZeroHM}. Every past-labelled $\G$ window is also $\G$ for the
+        stretch label (\gv{PastAgreeOldGThreeEightFourZeroZeroZeroHM}\%); the past label drops those whose group
+        was still to come. The weights also gain distance and past straightness (\ref{m:rew}), so the step is not
+        the label alone. \done
+  \item \textbf{Design 3: weights on the position in the flight.} The position $(t-a)/(b-a)$ divides by the span
+        to the landing $b$ (Fig.~\ref{f:box}d). It sorts windows by how the flight ends, which is part of the
+        outcome. With the past label, replacing it by the elapsed time $t-a$ moves \HM{} from
+        $+$\gv{PastGapPosThreeEightFourZeroZeroZeroHM} to $+$\gv{PastGapFullThreeEightFourZeroZeroZeroHM}
+        ($L=4000$~s, $D=\TauStarMin$~min) and from $+$\gv{PastGapPosOneZeroFourZeroZeroZeroHM} to
+        $+$\gv{PastGapFullOneZeroFourZeroZeroZeroHM} ($D=10$~min). \done
+  \item \textbf{So} each design conditions on the future: on the group lasting, on the contact lasting, on the
+        landing. The effects they create, $+$\gv{EqGapPosTwoZeroZeroZeroHM}, \gv{ItGapWFourZeroZeroZeroHM} and
+        about $-$\calc{3}{\GrpPastGapFullOneZeroFourZeroZeroZeroHM-\GrpPastGapPosOneZeroFourZeroZeroZeroHM} in \HM,
+        are as large as any gap a group could plausibly make. \done
 \end{itemize}
 \begin{figure}[t]\centering
 \IncFig{0.98\linewidth}{itt_windows}
-\caption{$\alpha^*_\G-\alpha^*_\A$ of the flight along the lag, per terrain, $L=1000$, 2000, 4000~s. Top: ITT
-windows, $\A$ reweighted on position $\times$ hour (solid) and raw (dashed). Bottom: the contained design of
-Sec.~\ref{s:bias}, shown for comparison. 95\% bands.}\label{f:itt}
+\caption{Two biased designs, $\alpha^*_\G-\alpha^*_\A$ of the flight along the lag, per terrain, $L=1000$, 2000,
+4000~s. Top: design 2 (label from the stretch, which needs the contact to last $\tau^*$; windows followed $L$
+whatever happens), $\A$ weighted on landing-scaled position $\times$ hour (solid) and raw (dashed). Bottom (panel
+label ``current design''): design 1, windows kept inside their stretch, weighted on position $\times$ parent length
+$\times$ hour (solid) and on position only (dashed); no $L=4000$~s. 95\% bands.}\label{f:designs}
 \end{figure}
-\Take{Being in a group changes persistence by at most about $\pm0.01$: nothing over the lowland, a small gain in
-low mountains, a small loss over an hour in high mountains. The relief contrast is ten times larger.}
-\Next{The low-mountain gain: what does a group route do there, and which flights carry it?}
+\Take{Keeping windows inside a group, labelling by a contact that must last, and weighting by a position scaled to
+the landing each read the future. Each creates a gap of the size one would call a group effect.}
+\Next{With label and weights taken from the past only, what is left?}
 
 % =====================================================================================
-\section{Low mountains: fewer turn-backs}\label{s:lm}
-\Q{Where does the low-mountain gain sit on the route, and how much of it comes from the kind of flight?}
-\Tools{} Turn-backs per 100~km of route where the detector can see one (3~km from each window end) and heading
-memory $C(u)$ at 1, 3, 10~km, in the same ITT windows (\ref{m:route}); the base weights, distance from take-off
-added to them (the main robustness) and the opening class $\rho$ added to them (\ref{m:adj}).
+\section{A label from the past finds no detectable effect}\label{s:clean}
+\Q{With a label and weights known at $t$, does being in a group change $\alpha^*$, turn-backs or heading memory
+over the next $L$, on each terrain?}
+\Tools{} Past-only label (\ref{m:past}): $\G$ at $t$ when one contact has covered $[t-D,t]$, $\A$ when no contact
+touches it. $D=\TauStarMin$~min, the contact length that defines a group, is primary; $D=10$ and 20~min keep more
+flights and are checks. Windows run $L$ whatever happens. $\A$ weighted on elapsed time since departure $\times$
+hour $\times$ distance from take-off $\times$ straightness over $[t-D,t]$, all fixed at $t$ (\ref{m:rew}). Placebo:
+the same pipeline on contacts with time-shifted partners, where the true effect is zero (\ref{m:placebo}).
+Fig.~\ref{f:past}, Table~\ref{t:past}.
 \Steps
 \begin{itemize}
-  \item \textbf{Group routes turn back less} (Fig.~\ref{f:route}, bottom). $\G/\A$ = \gvb{TbRatioWOneZeroZeroZeroLM},
-        \gvb{TbRatioWTwoZeroZeroZeroLM}, \gvb{TbRatioWFourZeroZeroZeroLM} ($L=1000$, 2000, 4000~s): an eighth to a
-        third fewer. Rates at $L=2000$~s: \gv{TbRateGTwoZeroZeroZeroLM} against \gv{TbRateATwoZeroZeroZeroLM} per
-        100~km. \done
-  \item \textbf{The drop holds with composition removed.} Distance from take-off in the weights:
-        \gvb{ClsTbRatioDistOneZeroZeroZeroLM}, \gvb{ClsTbRatioDistTwoZeroZeroZeroLM} ($L=1000$, 2000~s). Opening
-        class in the weights: \gvb{ClsTbRatioClassOneZeroZeroZeroLM}, \gvb{ClsTbRatioClassTwoZeroZeroZeroLM}. At
-        $L=4000$~s both bands reach 1 (\gvb{ClsTbRatioDistFourZeroZeroZeroLM}). So over windows of 17--33~min group
-        routes turn back a fifth less often, under the base weights and the robustness check. \done
-  \item \textbf{The heading lasts a little longer.} $C_\G-C_\A$ at 3~km $+$\gvb{MemGapWThreeKmTwoZeroZeroZeroLM}, at
-        10~km $+$\gvb{MemGapWTenKmTwoZeroZeroZeroLM} ($L=2000$~s), on $C_\A(10~\text{km})=$~\gv{MemCATenKmTwoZeroZeroZeroLM}.
-        \done
-  \item \textbf{Half of the $\alpha^*$ gain is composition.} Group windows sit more on open flights
-        (\gv{ClsShareGOpenTwoZeroZeroZeroLM}\% against \gv{ClsShareAOpenTwoZeroZeroZeroLM}\%, difference
-        $+$\gvb{ClsShareGminusAOpenTwoZeroZeroZeroLM} points). With the class added to the weights the gap falls
-        to $+$\gvb{ClsGapClassOneZeroZeroZeroLM}, $+$\gvb{ClsGapClassTwoZeroZeroZeroLM},
-        \gvb{ClsGapClassFourZeroZeroZeroLM}. The class is fixed by the landing, so it may also be a path through
-        which the group acts (a mediator); this is a sensitivity bound. \done
-  \item \textbf{Within class the gain lives in ``between'' flights}: $+$\gvb{ClsGapBtwOneZeroZeroZeroLM} at
-        $L=1000$~s; open $+$\gv{ClsGapOpenOneZeroZeroZeroLM}, returned $+$\gv{ClsGapRetOneZeroZeroZeroLM}
-        (Fig.~\ref{f:class}). \done
-  \item Inside each class alone the ratios lie below 1 in all nine class $\times$ $L$ cells
-        (\gv{ClsTbRatioRetOneZeroZeroZeroLM}--\gv{ClsTbRatioRetFourZeroZeroZeroLM}), with bands too wide to resolve
-        one by one (\ref{s:adj}). \done
-  \item \textbf{Distance from take-off changes nothing.} Group and alone windows start at the same distance in
-        \LM{} (\gvb{ClsDistKmGminusAWTwoZeroZeroZeroLM}~km). With distance added to the weights:
-        $+$\gvb{ClsGapDistTwoZeroZeroZeroLM}. \done
+  \item \textbf{Sample.} Paired flights at $L=2000$~s and $D=\TauStarMin$~min: \num{\GrpPastNFlightsThreeEightTwoZeroZeroZeroLL},
+        \num{\GrpPastNFlightsThreeEightTwoZeroZeroZeroLM}, \num{\GrpPastNFlightsThreeEightTwoZeroZeroZeroHM}
+        (\LL, \LM, \HM); effective sample of the weighted alone set \num{\GrpPastEssFlightsThreeEightTwoZeroZeroZeroLL},
+        \num{\GrpPastEssFlightsThreeEightTwoZeroZeroZeroLM}, \num{\GrpPastEssFlightsThreeEightTwoZeroZeroZeroHM}
+        flights. At $D=10$~min: \num{\GrpPastNFlightsOneZeroTwoZeroZeroZeroLL}, \num{\GrpPastNFlightsOneZeroTwoZeroZeroZeroLM},
+        \num{\GrpPastNFlightsOneZeroTwoZeroZeroZeroHM} flights. \done
+  \item \textbf{Lowland: zero within a narrow band} at every $L$ and $D$ (Table~\ref{t:past}). The largest band end
+        is \gv{PastGapFullThreeEightTwoZeroZeroZeroLLHi}, \BoundPct{ThreeEightTwoZeroZeroZeroLLHi}{LL}\% of
+        $\alpha^*$. \done
+  \item \textbf{Low mountains: zero within a wider band}: \PG{ThreeEight}{One}{LM}, \PG{ThreeEight}{Two}{LM},
+        \PG{ThreeEight}{Four}{LM}. The largest band end, \gv{PastGapFullThreeEightFourZeroZeroZeroLMHi}, is
+        \BoundPct{ThreeEightFourZeroZeroZeroLMHi}{LM}\% of $\alpha^*$; at $D=10$~min
+        \BoundPct{OneZeroFourZeroZeroZeroLMLo}{LM}\%. The design-2 gain of $+$\gv{ItGapWTwoZeroZeroZeroLM} is gone. \done
+  \item \textbf{High mountains: zero, or a small gain}: \PG{ThreeEight}{One}{HM}, \PG{ThreeEight}{Two}{HM},
+        \PG{ThreeEight}{Four}{HM}. The design-2 loss of \gv{ItGapWFourZeroZeroZeroHM} is gone. At $D=10$ and
+        20~min the point estimates are the same and the bands exclude 0 (\PG{OneZero}{Four}{HM} at
+        $L=4000$~s). The largest band end is \BoundPct{ThreeEightFourZeroZeroZeroHMHi}{HM}\% of $\alpha^*$
+        ($D=\TauStarMin$~min), \BoundPct{OneZeroFourZeroZeroZeroHMHi}{HM}\% at $D=10$~min. \done
+  \item \textbf{Against the relief.} The largest band ends are a fraction 1/\calc{0}{(\AlphaFlightOneZeroZeroZeroLL-\AlphaFlightOneZeroZeroZeroHM)/\GrpPastGapFullThreeEightFourZeroZeroZeroHMHi}
+        (\HM), 1/\calc{0}{(\AlphaFlightOneZeroZeroZeroLL-\AlphaFlightOneZeroZeroZeroHM)/\GrpPastGapFullThreeEightFourZeroZeroZeroLMHi}
+        (\LM), 1/\calc{0}{(\AlphaFlightOneZeroZeroZeroLL-\AlphaFlightOneZeroZeroZeroHM)/\GrpPastGapFullThreeEightTwoZeroZeroZeroLLHi}
+        (\LL) of the relief contrast \ReliefC. Through Eq.~\eqref{e:rms}, even the \HM{} upper end held from 1~min to
+        46~min would change the rms displacement by at most \calc{0}{100*((\GrpItKeyLagFourZeroZeroZeroHM/60)^(\GrpPastGapFullThreeEightFourZeroZeroZeroHMHi)-1)}\%;
+        the point estimate by \calc{0}{100*((\GrpItKeyLagFourZeroZeroZeroHM/60)^(\GrpPastGapFullThreeEightFourZeroZeroZeroHM)-1)}\%. \done
+  \item \textbf{Turn-backs: ratios compatible with 1.} $\G/\A$ at $D=\TauStarMin$~min: \LM{} \PT{ThreeEight}{One}{LM},
+        \PT{ThreeEight}{Two}{LM}, \PT{ThreeEight}{Four}{LM}; \HM{} \PT{ThreeEight}{One}{HM}, \PT{ThreeEight}{Two}{HM},
+        \PT{ThreeEight}{Four}{HM}. Over the lowland open routes turn back too rarely for a ratio (bands wider than a
+        factor of ten, \ref{s:past}). \done
+  \item \textbf{Heading memory.} $C_\G-C_\A$ at 3~km, $L=2000$~s: \HM{} \PC{Three}{ThreeEight}{Two}{HM}, \LM{}
+        \PC{Three}{ThreeEight}{Two}{LM}, \LL{} \PC{Three}{ThreeEight}{Two}{LL}, on $C_\A(3~\text{km})\approx$
+        \gv{MemCAThreeKmTwoZeroZeroZeroHM}, \gv{MemCAThreeKmTwoZeroZeroZeroLM}, \gv{MemCAThreeKmTwoZeroZeroZeroLL}.
+        In \HM{} group windows keep their heading slightly longer over 1--3~km, at every $D$
+        (\calc{0}{100*\GrpPastMemGapFullThreeKmThreeEightTwoZeroZeroZeroHM/\GrpMemCAThreeKmTwoZeroZeroZeroHM}\% of $C_\A$ at
+        3~km). The placebo gives \gvb{PastPlMemGapFullThreeKmOneZeroTwoZeroZeroZeroHM} ($D=10$~min), so part of it
+        may be the shared corridor. At 10~km and in $\alpha^*$ it stays within the bounds above. \done
+  \item \textbf{The placebo has little support.} A time-shifted partner rarely stays on one's path for long:
+        placebo pairs reach $D=10$~min on \num{\GrpPastPlNFlightsOneZeroTwoZeroZeroZeroHM} paired flights in \HM,
+        \num{\GrpPastPlNFlightsOneZeroTwoZeroZeroZeroLM} in \LM{} and \num{\GrpPastPlNFlightsOneZeroTwoZeroZeroZeroLL}
+        in \LL; $D=\TauStarMin$~min on \num{\GrpPastPlNFlightsThreeEightTwoZeroZeroZeroHM} (\HM) and none
+        elsewhere. Only \HM{} at $D=10$~min can be read: \PL{OneZero}{One}{HM}, \PL{OneZero}{Two}{HM},
+        \PL{OneZero}{Four}{HM}. It wanders by about as much as the real gap, with a band
+        \calc{0}{(\GrpPastPlGapFullOneZeroTwoZeroZeroZeroHMHi-\GrpPastPlGapFullOneZeroTwoZeroZeroZeroHMLo)/(\GrpPastGapFullOneZeroTwoZeroZeroZeroHMHi-\GrpPastGapFullOneZeroTwoZeroZeroZeroHMLo)}
+        times wider at $L=2000$~s (dashed in Fig.~\ref{f:past}). So the placebo shows no design offset larger than its band, and it cannot
+        test an offset of the size of the real gap. \done
+  \item \textbf{Not established: a small gain in high mountains.} The three measures lean the same way at $D=10$
+        and 20~min in \HM: $\alpha^*$ $+$\gv{PastGapFullTwoZeroOneZeroZeroZeroHM} to $+$\gv{PastGapFullTwoZeroFourZeroZeroZeroHM},
+        heading at 3~km \PC{Three}{OneZero}{Two}{HM}, turn-backs at $L=4000$~s \PT{OneZero}{Four}{HM}; each band leaves out 0
+        (1 for the ratio). At $D=\TauStarMin$~min the same points have bands that reach 0 or 1. The placebo cannot
+        tell a gain of this size from a design offset. \open
+  \item \textbf{Not established: fewer turn-backs in low mountains.} All nine \LM{} ratios ($D\times L$) lie
+        below 1, from \gv{PastTbRatioFullThreeEightOneZeroZeroZeroLM} to \gv{PastTbRatioFullThreeEightFourZeroZeroZeroLM};
+        every band includes 1 (\PT{OneZero}{Two}{LM} at $D=10$~min, $L=2000$~s). The nine cells are nested windows
+        of the same flights, so they are not nine tests. \open
+  \item \textbf{How many cells.} Three terrains $\times$ three $L$ $\times$ three $D$ give 27 gaps per measure.
+        The primary set is $D=\TauStarMin$~min, the identification's contact length; the other $D$,
+        the weighting variants (\ref{s:weights}) and the class splits of design 2 (\ref{s:d2}) are checks, and no
+        claim rests on one cell. \done
 \end{itemize}
-\begin{figure}[t]\centering
-\IncFig{0.98\linewidth}{memory_itt}
-\caption{The route in ITT windows, per terrain. Top: $C_\G(u)-C_\A(u)$ at $u=1$, 3, 10~km, $\A$ reweighted,
-$L=1000$, 2000, 4000~s. Bottom: turn-backs per 100~km of detectable route, $\G$ and $\A$ reweighted (base weights).
-95\% bands. At $u=10$~km few $L=1000$~s windows reach the arc length, and their band is clipped at the axis
-(triangle).}\label{f:route}
-\end{figure}
-\Take{In low mountains group time turns back a fifth less often, with composition removed or kept. About half of
-its $\alpha^*$ gain comes from the open flights on which group time sits.}
-\Next{High mountains show no gain. What does a group change there?}
-
-% =====================================================================================
-\section{High mountains: the same turn-backs, a small loss over an hour}\label{s:hm}
-\Q{In high mountains the gap is zero at short $L$ and negative over an hour. What carries it, and
-inside which kind of flight?}
-\Tools{} The route measures of Sec.~\ref{s:lm}; glides and climbs per hour and mean glide in the same windows
-(\ref{m:clock}); the gap within each opening class, with class weights and with distance from take-off
-(\ref{m:adj}).
-\Steps
-\begin{itemize}
-  \item \textbf{The same turn-backs.} $\G/\A$ = \gvb{TbRatioWOneZeroZeroZeroHM}, \gvb{TbRatioWTwoZeroZeroZeroHM},
-        \gvb{TbRatioWFourZeroZeroZeroHM} (Fig.~\ref{f:route}). The few percent more at $L=4000$~s come from group
-        windows starting nearer take-off (median \gv{ClsDistKmGFourZeroZeroZeroHM} against
-        \gv{ClsDistKmAFourZeroZeroZeroHM}~km): with distance weights \gvb{ClsTbRatioDistFourZeroZeroZeroHM}. \done
-  \item \textbf{The heading fades a little faster at 10~km.} $C_\G-C_\A$ at 10~km \gvb{MemGapWTenKmTwoZeroZeroZeroHM}
-        ($L=2000$~s) and \gvb{MemGapWTenKmFourZeroZeroZeroHM} ($L=4000$~s), on $C_\A=$~\gv{MemCATenKmFourZeroZeroZeroHM}.
-        At 1~km the group keeps it slightly longer ($+$\gv{MemGapWOneKmOneZeroZeroZeroHM}, $L=1000$~s). \done
-  \item \textbf{A slightly faster clock.} Per hour, glides $\times$\gvb{ClockIttRatioWGlideTwoZeroZeroZeroHM}, climbs
-        $\times$\gvb{ClockIttRatioWClimbTwoZeroZeroZeroHM}; mean glide $\times$\gv{ClockIttRatioWMeanGlideTwoZeroZeroZeroHM}
-        ($L=2000$~s). Over the lowland and low mountains the ratios are 1 within their bands. The faster clock
-        acts at the scale of a cycle, about \CycleMinHM~min. \done
-  \item \textbf{The loss is in every class} (Fig.~\ref{f:class}). At $L=4000$~s: open \gvb{ClsGapOpenFourZeroZeroZeroHM},
-        between \gvb{ClsGapBtwFourZeroZeroZeroHM}, returned \gvb{ClsGapRetFourZeroZeroZeroHM}. Composition does
-        not make it: high-mountain group time sits on open flights about as often as alone time
-        (\gv{ClsShareGOpenFourZeroZeroZeroHM}\% against \gv{ClsShareAOpenFourZeroZeroZeroHM}\%). \done
-  \item \textbf{Both adjustments keep it.} Class weights \gvb{ClsGapClassFourZeroZeroZeroHM}; distance from take-off
-        \gvb{ClsGapDistFourZeroZeroZeroHM}. Group windows start nearer take-off than
-        reweighted alone windows ($\G-\A$ \gv{ClsDistKmGminusAWFourZeroZeroZeroHM}~km). \done
-  \item \textbf{How small.} \gv{ItGapWFourZeroZeroZeroHM} is \gv{ItRoomWFourZeroZeroZeroHM} of the room left, and
-        against $\alpha^*_\A=$~\gv{ItAlphaAWFourZeroZeroZeroHM} it moves the rms displacement over 46~min by about
-        2\% per decade of lag. \done
-  \item \textbf{Reading.} The loss grows with the lag, and at 46~min it sits on the route (heading at 10~km),
-        beyond the reach of the clock, with the turn-back rate unchanged. Most of these windows have left the group by
-        their end. Why joining a group lowers persistence over the next hour: \open
-\end{itemize}
-\begin{figure}[t]\centering
-\IncFig{0.98\linewidth}{itt_by_class}
-\caption{ITT gap $\alpha^*_\G-\alpha^*_\A$ of the flight within each opening class (open $\rho>0.8$, between,
-returned $\rho<0.2$) and for all flights, per terrain, $L=1000$, 2000, 4000~s; $\A$ reweighted on position
-$\times$ hour inside the class. 95\% bands. Lowland ``between'' and ``returned'' have too few flights.}\label{f:class}
-\end{figure}
-\Take{In high mountains group routes turn back as often as alone routes and the clock runs 2\% faster. Over an
-hour persistence is \gv{ItGapWFourZeroZeroZeroHM} lower, inside every kind of flight.}
+\begin{table*}[t]
+\caption{Gap $\alpha^*_\G-\alpha^*_\A$ of the flight at $0.8L$ under the clean design (past-only label, windows
+followed $L$, all weights fixed at $t$), 95\% bands. Placebo: time-shifted partners, \HM{} only (support).}\label{t:past}
+\begin{ruledtabular}
+\begin{tabular}{llccc}
+terrain & past $D$ & $L=1000$~s (12~min) & $L=2000$~s (25~min) & $L=4000$~s (46~min)\\
+\hline
+\LL & \TauStarMin~min & \PG{ThreeEight}{One}{LL} & \PG{ThreeEight}{Two}{LL} & \PG{ThreeEight}{Four}{LL}\\
+    & 10~min          & \PG{OneZero}{One}{LL}    & \PG{OneZero}{Two}{LL}    & \PG{OneZero}{Four}{LL}\\
+\LM & \TauStarMin~min & \PG{ThreeEight}{One}{LM} & \PG{ThreeEight}{Two}{LM} & \PG{ThreeEight}{Four}{LM}\\
+    & 10~min          & \PG{OneZero}{One}{LM}    & \PG{OneZero}{Two}{LM}    & \PG{OneZero}{Four}{LM}\\
+\HM & \TauStarMin~min & \PG{ThreeEight}{One}{HM} & \PG{ThreeEight}{Two}{HM} & \PG{ThreeEight}{Four}{HM}\\
+    & 10~min          & \PG{OneZero}{One}{HM}    & \PG{OneZero}{Two}{HM}    & \PG{OneZero}{Four}{HM}\\
+\HM{} placebo & 10~min & \PL{OneZero}{One}{HM}  & \PL{OneZero}{Two}{HM}    & \PL{OneZero}{Four}{HM}\\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+\begin{figure*}[t]\centering
+\IncFig{0.72\textwidth}{itt_past}
+\caption{Clean design: $\alpha^*_\G-\alpha^*_\A$ of the flight along the lag, per terrain (rows) and past contact
+$D$ (columns), $L=1000$, 2000, 4000~s (darker for longer). $\A$ weighted on elapsed time $\times$ hour $\times$
+distance from take-off $\times$ past straightness. Dashed: placebo with time-shifted partners, with its band; the
+number of placebo flights at $L=4000$~s is printed in each panel. 95\% bands.}\label{f:past}
+\end{figure*}
+\Take{With label and weights from the past, no group effect on $\alpha^*$ or turn-backs is detected. The bands
+bound it to \BoundPct{OneZeroTwoZeroZeroZeroLLHi}{LL}--\BoundPct{OneZeroFourZeroZeroZeroLMLo}{LM}\% of $\alpha^*$ at
+$D=10$~min and \BoundPct{ThreeEightTwoZeroZeroZeroLLHi}{LL}--\BoundPct{ThreeEightFourZeroZeroZeroLMHi}{LM}\% at
+$D=\TauStarMin$~min, at most a third of the relief contrast. A small gain in high mountains (heading at 1--3~km,
+$\alpha^*$ at short $D$) and fewer turn-backs in low mountains remain possible and are not established.}
 
 % =====================================================================================
 \section{Discussion}
 \begin{itemize}
-  \item The map: company changes the spread of a flight by at most about $\pm0.01$ in $\alpha^*$, a tenth of the
-        relief contrast. Over the lowland it changes nothing. In low mountains group routes turn back less. In
-        high mountains they turn back as often and lose a little persistence over an hour.
-  \item Tie to motion~\cite{motion}: the terrain sets where routes turn. High-mountain routes run along chains
-        and return in a corridor of 1--3~km; lowland routes are straight and mostly drift with the wind. Low
-        mountains sit between: open routes turn back \RateTbOpenLM{} times per 100~km, against \RateTbOpenLL{}
-        and \RateTbOpenHM. \hyptext{Companions change turn-backs only where the relief leaves a choice of
-        route: in low mountains a companion shows which way works, in high mountains the chain decides and over the
-        lowland there is nothing to decide.} \hyp
-  \item For the model paper: no group term in the minimal model. At most a turn-back rate factor
-        $\G/\A\approx$~\gv{TbRatioWTwoZeroZeroZeroLM} (\gv{ClsTbRatioDistTwoZeroZeroZeroLM} with distance weights)
-        for low mountains.
-  \item Lesson for movement data: a state that ends when the motion changes (a group, a leg, a hunt) selects its
-        own straight time. Label at the start and follow a fixed time.
-  \item Limits: no experiment, so ITT measures what comes with being in a group, choices of pilots included; group
-        time depends on the contact thresholds (\ref{s:q}); the opening class is an outcome of the flight, so class
-        weights may remove part of a real effect; the team proxy is coarse; the high-mountain loss is unexplained.
-  \item Outlook: size of the group, who leads and who follows, birds.
+  \item The map: once label and weights use only the past, company changes the spread of a flight by less than the
+        bands can resolve: at most \BoundPct{ThreeEightFourZeroZeroZeroHMHi}{HM}\% of $\alpha^*$ in \HM,
+        \BoundPct{ThreeEightTwoZeroZeroZeroLLHi}{LL}\% over the lowland, \BoundPct{ThreeEightFourZeroZeroZeroLMHi}{LM}\%
+        in \LM{} at the longest $L$, where the sample is smallest.
+  \item Tie to motion~\cite{motion}: the terrain sets where routes turn. High-mountain routes run along chains and
+        turn back about twice as often as lowland routes in the air frame (\WindAirRatioHM{} at the high-mountain
+        winds); over the ground the lowland wind adds straightness. Pilots in a group fly the same terrain on the
+        same day, so they meet the same turns. Companions ride along without changing where the route goes, at
+        lags up to 46~min. \hyptext{Companions may still change where a climb is found, which this paper does not
+        test.} \hyp
+  \item What a larger effect would have looked like: a gap that grows along the lag at every $D$, with the
+        placebo flat at zero, and a turn-back ratio away from 1 where turn-backs are common (\HM, about
+        \RateTbAllHM{} per 100~km). Design 1 drew the first picture ($+$\gv{EqGapPosTwoZeroZeroZeroHM} and
+        growing); its source was the selection.
+  \item Lesson for any study of animal or human groups from tracks: group labels are usually built from duration
+        thresholds and from heading agreement, and both look ahead. A state that ends when the motion changes
+        selects its own straight time; a duration rule labels by the future; scaling by the end of the track sorts
+        by the outcome. Label from the past, follow a fixed time, weight on the state at the start, and run a
+        placebo with shifted partners.
+  \item For the model paper: no group term in the minimal model. The bounds are at most a third of the relief contrast
+        that the model's terrain ingredients produce.
+  \item Limits: no experiment, so the comparison measures what comes with being in a group, choices of pilots
+        included. The contact rule still looks 2~min ahead (a pilot is on the path of another within 2~min). A
+        window exists only if the flight lasts to $t+L$, for both labels. The routes are over the ground: over the
+        lowland the air-frame route turns back \WindAirMinLL--\WindAirMaxLL{} times per 100~km~\cite{motion},
+        so lowland pilots do choose routes, and a group effect on those choices could hide under the wind drift.
+        The placebo has support in \HM{} only. At $D=\TauStarMin$~min the lowland and low-mountain samples are
+        small (effective \num{\GrpPastEssFlightsThreeEightTwoZeroZeroZeroLL} and
+        \num{\GrpPastEssFlightsThreeEightTwoZeroZeroZeroLM} flights). The team proxy is weak.
+  \item Outlook: group size, who leads and who follows, where climbs are found; birds.
 \end{itemize}
 
 % =====================================================================================
@@ -412,127 +501,148 @@ here in short.
   \item \label{m:phases}\textbf{Phases, route, clock}~\cite{motion}. HMM of Vilpellet et al.~\cite{vilpellet}
         refitted at 5~s: glide, search, climb; a break is everything between two glides. Route: glides joined by
         the chord of every break. Clock: the sequence of glides and breaks in time.
-  \item \label{m:groups}\textbf{Group identification} (owned; full note in \texttt{methods/group-identification}).
-        Pilot $j$ is on the path of $i$ at time $t$ when a fix of $j$ within $\delta=120$~s of $t$ lies within 500~m
-        horizontally and 300~m vertically of $i$, headings within $45^\circ$ in glide. Why a path rule: pilots in
-        a group follow each other at a delay. A pair interval counts when it lasts at least $\tau^*$; a time-shift
-        null (tracks of the same dates shifted by more than $2\delta$) sets $\tau^*=38.1$~min, where chance
-        explains a share $q=0.1$ of the counted contacts; $q=0.05$ and 0.2 as checks. A group is a set of pilots
-        linked by contacts with fixed members over a maximal interval.
+  \item \label{m:groups}\textbf{Contact table and group identification} (owned; full note in
+        \texttt{methods/group-identification}). Pilot $j$ is on the path of $i$ at time $t$ when a fix of $j$
+        within $\delta=120$~s of $t$ lies within 500~m horizontally and 300~m vertically of $i$, headings within
+        $45^\circ$ in glide. Why a path rule: pilots in a group follow each other at a delay. Pair intervals of
+        this rule, gaps under 120~s joined, restricted to the time both fly between departure and landing, make
+        the \emph{contact table} (\texttt{intervals\_raw.parquet} of the run; \num{\GrpNFlightsTable} flights). The
+        identification keeps an interval when it lasts at least $\tau^*$; a time-shift null (tracks of the same
+        date shifted by more than $2\delta$) sets $\tau^*=\TauStarMin$~min, where chance explains a tenth of the
+        kept contacts ($q=0.1$; $q=0.05$ and 0.2 as checks). A group is a set of pilots linked by kept contacts,
+        with fixed members over a maximal interval.
   \item \label{m:sag}\textbf{$\Sl$/$\A$/$\G$ cut} (owned). Each glide or break takes the state of its first
         second, whole; consecutive phases of one state make a stretch; a stretch needs at least one glide. $\G$:
         stretches in a group; $\A$: stretches alone of flights that have a group; $\Sl$: flights with none. Why
         whole phases: a route needs whole glides and chords. Flights with no group-membership row in the run are
         dropped (\texttt{run\_group.py}); they explain the small difference from the flight counts
         of~\cite{motion}.
-  \item \label{m:itt}\textbf{ITT windows} (owned). Start points every 300~s from departure in every flight with
-        group time. A window $[t,t+L]$, $L=1000$, 2000, 4000~s, lies inside one piece of the flight, and the flight
-        must last to $t+L$. Its label is the state at $t$ ($\G$ or $\A$); what follows does not change it. Lags up
-        to $0.8L$; the gap is read at \gv{ItKeyLagOneZeroZeroZeroHM}, \gv{ItKeyLagTwoZeroZeroZeroHM},
-        \gv{ItKeyLagFourZeroZeroZeroHM}~s. Paired flights have both labels. Windows of one flight overlap; the
-        bootstrap draws pilots and days, so the windows of a flight stay together. Why: the label uses only the past, so the
-        end of a group cannot select the window. The \emph{contained} windows of Sec.~\ref{s:bias}: one window
-        of exactly $L$ at a random start inside every stretch with $T\ge L$; ITT windows kept only when they stay
-        inside their state give the bridge.
-  \item \label{m:rew}\textbf{Reweighting} (owned). $\A$ windows weighted so that their joint bins of position
-        decile $\times$ UTC-hour tercile (edges at the $\G$ windows) match the $\G$ windows. Weights recomputed
-        inside each bootstrap draw; bins empty on either side are dropped from both (common support). Why: group
-        time is early in the flight and in the day, and late time includes the way home.
-  \item \label{m:ess}\textbf{Effective sample size} (owned). Kish $\mathrm{ESS}=(\sum u)^2/\sum u^2$ of the
-        weights $u$ of the reweighted $\A$ set, in windows and in flights. Why: weights concentrate on few alone
-        windows when the two sets barely overlap.
+  \item \label{m:itt}\textbf{Windows} (owned). Start points every 300~s from departure in every flight with group
+        time. A window $[t,t+L]$, $L=1000$, 2000, 4000~s, lies inside one piece of the flight, and the flight must
+        last to $t+L$. Its label is fixed at $t$; what follows does not change it (intent to treat). Lags up to
+        $0.8L$. Paired flights have both labels. Windows of one flight overlap; the bootstrap draws pilots and
+        days, so the windows of a flight stay together. Design 1 instead cuts one window of exactly $L$ at a
+        random start inside every stretch with $T\ge L$; design 2 labels by the stretch at $t$.
+  \item \label{m:past}\textbf{Past-only label} (owned; \texttt{v6\_past.py}). $\G_D$ at $t$: one pair interval of
+        the contact table covers the whole of $[t-D,t]$ (the same partner all the time). $\A_D$ at $t$: no
+        interval of the pilot overlaps $[t-D,t]$, and the stretch label at $t$ is not $\G$. Windows start at
+        least $D$ after departure, so the whole past is observed. $D=10$, 20 and $\TauStarMin$~min. At
+        $D=\TauStarMin$~min every $\G_D$ window is $\G$ for the stretch label; at $D=10$~min
+        \gv{PastAgreeOldGOneZeroTwoZeroZeroZeroHM}\% are (\HM), the rest are contacts that later stop. Variant
+        \emph{union}: the intervals of all partners merged per pilot, so a chain of partners covers the past.
+        Why: the label then depends on nothing after $t$ but the 2~min of the path rule.
+  \item \label{m:rew}\textbf{Weights} (owned). $\A$ windows weighted so that their joint bins match the $\G$
+        windows: elapsed time since departure (deciles) $\times$ UTC hour (terciles) $\times$ distance from take-off
+        at $t$ (quintiles) $\times$ straightness of the route over $[t-D,t]$ (net displacement over path length,
+        quintiles; windows with less than 100~m of past route are left out). Bin edges at the $\G$ windows; bins
+        empty on either side dropped from both; weights recomputed inside each bootstrap draw. Variants:
+        \emph{nostr} (without straightness), \emph{pos} (landing-scaled position deciles in place of elapsed
+        time; it uses the landing, shown for design 3 only). Designs 1 and 2 used position $\times$ hour.
+        Effective sample size $(\sum u)^2/\sum u^2$ of the weights $u$, in flights. Why: group time is nearer
+        take-off and earlier in the flight, and late time includes the way home.
+  \item \label{m:placebo}\textbf{Placebo} (owned; \texttt{placebo\_contacts.py}). The null pairs of the
+        identification, rebuilt with their times: for each date, flight $j$ copied and shifted in time by $r$
+        (the pair's take-off delay minus one drawn from the delays of the date's pairs, $|r|$ more than $2\delta$),
+        for pairs with take-offs within 10~km, up to 2000 pairs per date; the real contact rule applied to
+        $(i, j\text{ shifted})$. A placebo contact shares the place and the route corridor, not the time. $\G$
+        placebo: a placebo interval covers $[t-D,t]$ and no real contact overlaps it; $\A$ placebo: neither
+        overlaps it. Same windows, weights and bootstrap. Why: any gap it shows comes from the design and the
+        shared corridor, since the partner was not there.
   \item \label{m:alpha}\textbf{Persistence $\alpha^*$}~\cite{motion}. Chained MSD over all pairs of fixes $\tau$
         apart within windows; a window's weight scales its sums; $\alpha^*$ is the local slope on a log-lag grid.
   \item \label{m:route}\textbf{Route in windows}~\cite{motion}. Heading memory $C(u)=\langle\cos\Delta\theta\rangle$
         on the route in arc length, at $u=1$, 3, 10~km. Turn-backs by the detector of~\cite{motion} (route at
         500~m, 3~km chords, $\ge120^\circ$, merged within 3~km), per 100~km of detectable route: the window's
         route minus 3~km at each end, where no chord fits.
-  \item \label{m:clock}\textbf{Clock in windows} (owned). Glides and climbs per hour and mean glide duration of the
-        phases that start in the window; $\G/\A$ with the same draws.
-  \item \label{m:adj}\textbf{Class and distance} (owned). Gap within each opening class, $\A$ reweighted inside
-        the class. Two pooled variants: weights $\times$ distance-from-take-off quintile at the start (a state
-        before the label, the candidate adjustment); weights $\times$ class (a sensitivity: the class is fixed by
-        the landing and may be a mediator).
-  \item \label{m:boot}\textbf{Uncertainties}~\cite{motion}. Pigeonhole bootstrap over pilots and calendar days
-        (each draw gives every pilot and every day a count, a flight weighs their product), 1000 draws, 95\%
-        percentile bands. $\G$ and $\A$ of a flight are drawn together, so $\G-\A$ and every terrain contrast have
-        their own bands.
+  \item \label{m:boot}\textbf{Uncertainties}~\cite{motion}. Pigeonhole bootstrap: each draw gives every pilot and
+        every calendar day a random count, and a flight weighs their product. 1000 draws, 95\% percentile bands.
+        $\G$ and $\A$ of a flight are drawn together, so $\G-\A$ has its own band.
   \item \label{m:team}\textbf{Team-flight proxy} (owned). Another catalogue flight on the same date from the same
         take-off for the same club. Why: club outings fly a common course by design.
-  \item \label{m:carry}\textbf{Carry-over} (owned). Alone windows that end where a group stretch starts (before)
-        or start where it ends (after), and alone windows at least 1~h from every group stretch (far), from the
-        contained design, reweighted as above.
 \end{enumerate}
 
 \section*{Code and data availability}
 The flights are the public archive of the Coupe F\'ed\'erale de Distance of the FFVL. The code is in the
-authors' repositories (analyses under \texttt{analyses/motion/group/}: \texttt{itt\_windows.py}, \texttt{v4.py},
-\texttt{v5\_class.py}). Every number of the paper is a macro written from the frozen outputs.
+authors' repositories (analyses under \texttt{analyses/motion/group/}: \texttt{v6\_past.py},
+\texttt{placebo\_contacts.py}, \texttt{itt\_windows.py}, \texttt{v4.py}, \texttt{v5\_class.py},
+\texttt{equal\_windows.py}). Every number of the paper is a macro written from the frozen outputs.
 
 \section*{Supplementary}
 \begin{enumerate}[label=S\arabic*]
-  \item \label{s:old}\textbf{The contained design and the bridge} (Fig.~\ref{f:old}). Contained windows, paired
-        flights, \HM: raw $+$\gv{EqGapRawOneZeroZeroZeroHM}, $+$\gv{EqGapRawTwoZeroZeroZeroHM},
-        $+$\gv{EqGapRawFourZeroZeroZeroHM}; position-weighted $+$\gv{EqGapPosOneZeroZeroZeroHM},
-        $+$\gv{EqGapPosTwoZeroZeroZeroHM}, $+$\gvb{EqGapPosFourZeroZeroZeroHM}. Bridge at $L=2000$~s, \HM:
-        contained $+$\gv{EqGapPosTwoZeroZeroZeroHM} $\to$ ITT kept inside the state
-        $+$\gv{ItContainedGapWTwoZeroZeroZeroHM} $\to$ all ITT \gv{ItGapWTwoZeroZeroZeroHM}. \LM{}:
-        $+$\gv{EqGapPosTwoZeroZeroZeroLM} $\to$ $+$\gv{ItContainedGapWTwoZeroZeroZeroLM} $\to$
-        $+$\gv{ItGapWTwoZeroZeroZeroLM}. The lowland peak of the contained design at $L=4000$~s appears at one
-        $L$ only, a fluctuation. $\A-\Sl$ under the contained cut grows with the lag in \HM{}
-        ($+$\gv{EqGapASOneZeroZeroZeroHM} to $+$\gv{EqGapASFourZeroZeroZeroHM}): alone windows lie late and on
-        returned flights.
-  \item \label{s:weights}\textbf{Richer weights on the contained design.} Position $\times$ parent length
-        $\times$ hour: \HM{} $+$\gvb{OldGapWPosLenHourOneZeroZeroZeroHM}, $+$\gvb{OldGapWPosLenHourTwoZeroZeroZeroHM};
-        \LM{} $+$\gv{OldGapWPosLenHourTwoZeroZeroZeroLM}. ESS \num{\GrpOldEssFlightsPosLenHourTwoZeroZeroZeroHM}
-        flights (\HM, $L=2000$~s).
-  \item \label{s:adj}\textbf{Class and distance in full.} Per terrain and $L$: shares of $\G$, $\A$ and
-        reweighted $\A$ windows per class; median distance from take-off; gap within each class; pooled gap with
-        class and with distance weights; turn-back ratios per class and pooled with class and with distance weights; ESS (\LM{} class weights
-        \num{\GrpClsEssFlightsClassTwoZeroZeroZeroLM} flights). Over the lowland, group windows start nearer take-off
-        ($\G-\A$ \gv{ClsDistKmGminusAWTwoZeroZeroZeroLL}~km), and with distance weights the gap is
-        $+$\gvb{ClsGapDistTwoZeroZeroZeroLL}.
-  \item \label{s:q}\textbf{Contact thresholds.} ITT gap at $q=0.05$ and 0.2: \HM{} $L=4000$~s
-        \gvb{ItqZeroZeroFiveGapWFourZeroZeroZeroHM} and \gvb{ItqZeroTwoGapWFourZeroZeroZeroHM}; \LM{} $L=2000$~s
-        $+$\gvb{ItqZeroZeroFiveGapWTwoZeroZeroZeroLM} and $+$\gvb{ItqZeroTwoGapWTwoZeroZeroZeroLM}; \LL{} at most
-        $+$\gv{ItqZeroTwoGapWTwoZeroZeroZeroLLHi}.
-  \item \label{s:carry}\textbf{Carry-over.} Before minus after joining, reweighted, \HM{}
-        \gvb{CarryBeforeAfterWOneZeroZeroZeroHM}, \gvb{CarryBeforeAfterWTwoZeroZeroZeroHM} (ESS
-        \num{\GrpCarryBeforeAfterEssFlightsOneZeroZeroZeroHM}, \num{\GrpCarryBeforeAfterEssFlightsTwoZeroZeroZeroHM}
-        flights; \LL{} and \LM{} under 350). Only $\G-\A_\text{far}$ holds: $+$\gvb{CarryGFarWTwoZeroZeroZeroHM}.
-        Risk: far alone windows lie late in the flight, where the way home sits, so this gap may be position left
-        over by the weights. Not used in the text.
-  \item \label{s:team}\textbf{Team proxy.} Shares of $\Sl$, $\A$, $\G$ hours in proxy team flights per terrain
-        (\num{\GrpNTeamFlightsCatalogue} proxy team flights in the catalogue). ITT windows without them keep the point
-        estimates with wider bands (about half the flights): \HM{} \gvb{TeamIttGapWithoutFourZeroZeroZeroHM} at $L=4000$~s, \LM{}
-        $+$\gvb{TeamIttGapWithoutTwoZeroZeroZeroLM} at $L=2000$~s (\num{\GrpTeamIttNFlightsWithoutTwoZeroZeroZeroLM} flights).
-  \item \label{s:equiv}\textbf{Lowland equivalence bound.} Upper 95\% end of the lowland ITT gap:
-        \gv{ItContrastWOneZeroZeroZeroLowlandGapUpper}, \gv{ItContrastWTwoZeroZeroZeroLowlandGapUpper},
-        \gv{ItContrastWFourZeroZeroZeroLowlandGapUpper} ($L=1000$, 2000, 4000~s). On the room-left scale
-        $\Delta/(1-\alpha^*_\A)$, with lowland $\alpha^*_\A$ \gv{ItAlphaAWOneZeroZeroZeroLL}--\gv{ItAlphaAWFourZeroZeroZeroLL},
-        the upper ends are \gv{ItContrastWOneZeroZeroZeroLowlandRoomUpper}, \gv{ItContrastWTwoZeroZeroZeroLowlandRoomUpper},
-        \gv{ItContrastWFourZeroZeroZeroLowlandRoomUpper}: the lowland null is tight in absolute terms, while a
-        relative gain like the low-mountain one ($+$\gv{ItRoomWTwoZeroZeroZeroLM}) is not excluded
-        (\LM$-$\LL{} on the room-left scale $+$\gvb{ItContrastWTwoZeroZeroZeroRoomLMminusLL}).
-  \item \label{s:clock}\textbf{Clock: whole stretches against ITT.} Whole stretches give climbs per hour $\G/\A$
-        \gvb{ClockWholeRatioGAClimbHM} in \HM; ITT windows \gvb{ClockIttRatioWClimbTwoZeroZeroZeroHM}. Most of the
-        old clock gap came from comparing stretches of different length and place. Per terrain and $L$: rates and
-        mean glides of $\G$ and $\A$.
-  \item Route in ITT windows in full: $C_\G$, $C_\A$ and gaps at 1, 3, 10~km; turn-back counts and rates, raw and
-        reweighted; ESS.
+  \item \label{s:d1}\textbf{Design 1 in full} (Fig.~\ref{f:old}). Windows kept inside their stretch, paired
+        flights. \HM: raw $+$\gv{EqGapRawOneZeroZeroZeroHM}, $+$\gv{EqGapRawTwoZeroZeroZeroHM},
+        $+$\gv{EqGapRawFourZeroZeroZeroHM}; position-weighted $+$\gvb{EqGapPosOneZeroZeroZeroHM},
+        $+$\gvb{EqGapPosTwoZeroZeroZeroHM}, $+$\gvb{EqGapPosFourZeroZeroZeroHM}. \LM{} position-weighted
+        $+$\gvb{EqGapPosTwoZeroZeroZeroLM}; \LL{} \gvb{EqGapPosTwoZeroZeroZeroLL} ($L=2000$~s). Position $\times$
+        parent length $\times$ hour: \HM{} $+$\gvb{OldGapWPosLenHourOneZeroZeroZeroHM},
+        $+$\gvb{OldGapWPosLenHourTwoZeroZeroZeroHM}; \LM{} $+$\gv{OldGapWPosLenHourTwoZeroZeroZeroLM}; effective
+        sample \num{\GrpOldEssFlightsPosLenHourTwoZeroZeroZeroHM} flights (\HM, $L=2000$~s). Bridge, \LM{}
+        $L=2000$~s: $+$\gv{EqGapPosTwoZeroZeroZeroLM} $\to$ kept inside $+$\gv{ItContainedGapWTwoZeroZeroZeroLM} $\to$
+        all $+$\gv{ItGapWTwoZeroZeroZeroLM}. The lowland peak at $L=4000$~s appears at one $L$ only. $\A-\Sl$
+        grows with the lag in \HM{} ($+$\gv{EqGapASOneZeroZeroZeroHM} to $+$\gv{EqGapASFourZeroZeroZeroHM}); with
+        solo windows matched in position most of it goes (\texttt{relief80\_groups\_matched.json}): it is where
+        the windows sit, and no group effect.
+  \item \label{s:d2}\textbf{Design 2 in full} (label from the stretch, windows followed $L$). Gap per terrain:
+        \LL{} \gvb{ItGapWOneZeroZeroZeroLL}, \gvb{ItGapWTwoZeroZeroZeroLL}, \gvb{ItGapWFourZeroZeroZeroLL}; \LM{}
+        $+$\gvb{ItGapWOneZeroZeroZeroLM}, $+$\gvb{ItGapWTwoZeroZeroZeroLM}, \gvb{ItGapWFourZeroZeroZeroLM}; \HM{}
+        $+$\gvb{ItGapWOneZeroZeroZeroHM}, \gvb{ItGapWTwoZeroZeroZeroHM}, \gvb{ItGapWFourZeroZeroZeroHM}.
+        Distance in the weights: \HM{} \gvb{ClsGapDistFourZeroZeroZeroHM}, \LM{} $+$\gvb{ClsGapDistTwoZeroZeroZeroLM}.
+        Turn-backs $\G/\A$: \LM{} \gvb{TbRatioWOneZeroZeroZeroLM}, \gvb{TbRatioWTwoZeroZeroZeroLM},
+        \gvb{TbRatioWFourZeroZeroZeroLM}, with distance weights \gvb{ClsTbRatioDistTwoZeroZeroZeroLM}; \HM{}
+        \gvb{TbRatioWFourZeroZeroZeroHM}, with distance weights \gvb{ClsTbRatioDistFourZeroZeroZeroHM}. Clock in
+        \HM{} ($L=2000$~s): glides per hour $\times$\gvb{ClockIttRatioWGlideTwoZeroZeroZeroHM}, climbs
+        $\times$\gvb{ClockIttRatioWClimbTwoZeroZeroZeroHM}. Contact thresholds: \HM{} $L=4000$~s
+        \gvb{ItqZeroZeroFiveGapWFourZeroZeroZeroHM} ($q=0.05$), \gvb{ItqZeroTwoGapWFourZeroZeroZeroHM} ($q=0.2$).
+        All of these carry the duration rule of Sec.~\ref{s:bias} and are not results of the paper.
+  \item \label{s:class}\textbf{Class splits, design 2} (Fig.~\ref{f:class}). Opening class in the weights: \LM{}
+        $+$\gvb{ClsGapClassTwoZeroZeroZeroLM}, \HM{} \gvb{ClsGapClassFourZeroZeroZeroHM}. Within class, \HM{}
+        $L=4000$~s: open \gvb{ClsGapOpenFourZeroZeroZeroHM}, between \gvb{ClsGapBtwFourZeroZeroZeroHM}, returned
+        \gvb{ClsGapRetFourZeroZeroZeroHM}; \LM{} $L=1000$~s: between $+$\gvb{ClsGapBtwOneZeroZeroZeroLM}, one cell
+        of nine with a band above 0. Group windows on open flights, $\G-\A$: \LM{}
+        $+$\gvb{ClsShareGminusAOpenTwoZeroZeroZeroLM}, \HM{} $+$\gvb{ClsShareGminusAOpenFourZeroZeroZeroHM} points.
+        The class is fixed by the landing, so class weights condition on the outcome; they are a sensitivity only.
+  \item \label{s:past}\textbf{Clean design in full.} $D=20$~min: \LL{} \PG{TwoZero}{One}{LL}, \PG{TwoZero}{Two}{LL},
+        \PG{TwoZero}{Four}{LL}; \LM{} \PG{TwoZero}{One}{LM}, \PG{TwoZero}{Two}{LM}, \PG{TwoZero}{Four}{LM}; \HM{}
+        \PG{TwoZero}{One}{HM}, \PG{TwoZero}{Two}{HM}, \PG{TwoZero}{Four}{HM}. Turn-backs at $D=10$~min: \LM{}
+        \PT{OneZero}{One}{LM}, \PT{OneZero}{Two}{LM}, \PT{OneZero}{Four}{LM}; \HM{} \PT{OneZero}{One}{HM},
+        \PT{OneZero}{Two}{HM}, \PT{OneZero}{Four}{HM}; at $D=20$~min \HM{} $L=4000$~s \PT{TwoZero}{Four}{HM}.
+        Lowland ratios: \PT{ThreeEight}{Two}{LL} ($D=\TauStarMin$~min), \PT{OneZero}{Two}{LL} ($D=10$~min).
+        Heading memory at 1 and 10~km, $L=2000$~s: \HM{} \PC{One}{ThreeEight}{Two}{HM}, \PC{Ten}{ThreeEight}{Two}{HM};
+        \LM{} \PC{One}{ThreeEight}{Two}{LM}, \PC{Ten}{ThreeEight}{Two}{LM}. Windows $\G$/$\A$ at $L=2000$~s,
+        $D=\TauStarMin$~min, \HM: \num{\GrpPastNGThreeEightTwoZeroZeroZeroHM} / \num{\GrpPastNAThreeEightTwoZeroZeroZeroHM}.
+  \item \label{s:weights}\textbf{Weighting variants of the clean design}, \HM, $L=4000$~s. Without straightness:
+        \gvb{PastGapNoStrThreeEightFourZeroZeroZeroHM} ($D=\TauStarMin$~min), \gvb{PastGapNoStrOneZeroFourZeroZeroZeroHM}
+        ($D=10$~min). Landing-scaled position (design 3): \gvb{PastGapPosThreeEightFourZeroZeroZeroHM},
+        \gvb{PastGapPosOneZeroFourZeroZeroZeroHM}. Chained partners (union): \gvb{PastUnionGapFullThreeEightFourZeroZeroZeroHM},
+        \gvb{PastUnionGapFullOneZeroFourZeroZeroZeroHM}. \LM{} $L=2000$~s without straightness
+        \gvb{PastGapNoStrThreeEightTwoZeroZeroZeroLM}, union \gvb{PastUnionGapFullThreeEightTwoZeroZeroZeroLM}.
+  \item \label{s:placebo}\textbf{Placebo in full.} \HM{} $D=20$~min: \PL{TwoZero}{One}{HM}, \PL{TwoZero}{Two}{HM},
+        \PL{TwoZero}{Four}{HM} (\num{\GrpPastPlNFlightsTwoZeroTwoZeroZeroZeroHM} flights at $L=2000$~s). Turn-backs
+        at $D=10$~min: \gvb{PastPlTbRatioFullOneZeroOneZeroZeroZeroHM}, \gvb{PastPlTbRatioFullOneZeroTwoZeroZeroZeroHM},
+        \gvb{PastPlTbRatioFullOneZeroFourZeroZeroZeroHM}. Heading at 3~km, $L=2000$~s: \gvb{PastPlMemGapFullThreeKmOneZeroTwoZeroZeroZeroHM}.
+  \item \label{s:team}\textbf{Team proxy.} Share of flights flagged: \gv{TeamShareFlightsLL}\%, \gv{TeamShareFlightsLM}\%,
+        \gv{TeamShareFlightsHM}\% (\num{\GrpNTeamFlightsCatalogue} in the catalogue). Design 2 without them keeps its
+        point estimates with wider bands: \HM{} \gvb{TeamIttGapWithoutFourZeroZeroZeroHM} at $L=4000$~s, \LM{}
+        $+$\gvb{TeamIttGapWithoutTwoZeroZeroZeroLM} at $L=2000$~s (\num{\GrpTeamIttNFlightsWithoutTwoZeroZeroZeroLM}
+        flights); \LM{} turn-backs \gvb{TeamIttTbRatioWithoutTwoZeroZeroZeroLM}. Not run on the clean design.
   \item \label{s:later}\textbf{Later, only if needed.} Each item only if a referee or a later step asks for it.
   \begin{itemize}
-    \item ITT in the route frame (route at uniform speed), to split the high-mountain loss between route and clock.
-    \item Group size: ITT windows by the size of the group at the start.
-    \item Why joining a group in high mountains lowers persistence over the next hour (where these flights go
-          after the group ends).
-    \item Leader and follower: who finds the climb first.
+    \item Turn-backs and $C$ of $\G$ and $\A$ in the air frame (lowland choices hidden by the drift).
+    \item Real minus placebo per bootstrap draw in \HM{} at $D=10$~min, to test the small \HM{} gain.
+    \item Team proxy and class splits on the clean design.
+    \item Group size; leader and follower; where climbs are found.
   \end{itemize}
 \end{enumerate}
 \begin{figure}[h]\centering
 \IncFig{0.6\linewidth}{equal_windows}
-\caption{Contained design (version 3): top, $\alpha^*_\G-\alpha^*_\A$ of paired flights, $\A$ not reweighted;
-bottom, $\alpha^*_\A-\alpha^*_\Sl$. Per terrain, $L=1000$, 2000, 4000~s, 95\% bands.}\label{f:old}
+\caption{Design 1 (windows kept inside their stretch): top, $\alpha^*_\G-\alpha^*_\A$ of paired flights, $\A$ not
+weighted; bottom, $\alpha^*_\A-\alpha^*_\Sl$. Per terrain, $L=1000$, 2000, 4000~s, 95\% bands.}\label{f:old}
+\end{figure}
+\begin{figure}[h]\centering
+\IncFig{0.6\linewidth}{itt_by_class}
+\caption{Design 2 within each opening class (open $\rho>0.8$, between, returned $\rho<0.2$) and for all flights,
+per terrain, $L=1000$, 2000, 4000~s; $\A$ weighted on position $\times$ hour inside the class. 95\% bands. The
+label needs the contact to last $\tau^*$ (Sec.~\ref{s:bias}).}\label{f:class}
 \end{figure}
 
 \twocolumngrid
