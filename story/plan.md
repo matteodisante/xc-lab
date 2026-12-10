@@ -578,3 +578,34 @@ Rule: every result in the paper is shown (figure, table, or number with its 95% 
    - M:boot: two-way draws are over all pilots and days of the relief80 table, not per subset.
    - Crests from relief80dep_crests.json (58.2% vs 37.6% at 250 m) once verified; slides gallery → turnback_gallery_v2.
    - Titles proposed to Matteo: motion "Mountains bend and fold the routes of soaring flights"; groups "Flying in company leaves the routes of soaring flights unchanged"; model "One kinetic model for soaring flight over plains and mountains".
+
+## Paper procedure (2026-12-10, learned on motion; the same for groups and model)
+
+A step starts only when the one before is closed. Commit at the end of each step; logbook at the end of the day.
+
+1. **Freeze.** Every number comes from a frozen run: 95% pigeonhole bands over pilot x day, 1000 draws, params
+   {level, n_boot, population, departure} written into each JSON by the code. Same flights as motion (relief80,
+   departure population with both cuts, rho classes). Macros generated from the JSON (never typed), one test per
+   quoted number, a test that flight counts agree across all JSONs and with motion.
+2. **Outline (bullets).** One path of questions; each step answers the question the previous one opened. Every
+   result is shown: one figure per result section, or a table, or a number with its band; otherwise dropped. The
+   title states the message in one sentence that holds on every terrain the paper covers. Methods in full in the
+   owning paper, short versions plus a pointer for methods owned by another paper.
+3. **Provenance audit** (two agents, opposed): every figure and macro traced to its script, JSON and run parameters;
+   Methods checked against the code; cross-product wording; spot recomputations. Fix everything before step 4.
+4. **Judges' panel on the outline** (independent, then round 2 where they disagree): Nobel-level critic, storytelling
+   judge (asked: the message in one sentence; does the title say it?), "what did we drop" judge with the full
+   inventory, skeptical reader (every "why this way?"/"are you sure?"), cold reader (thread, order, pleasure).
+   Open points: deciding test (Sonnet) for facts, fresh arbiter (Opus) for judgement, else weakened to a hypothesis.
+   Only taste or scope goes to Matteo.
+5. **Derived products** from the same macros and figures: minimal prose, full paper (every method explained),
+   slides (body with the key messages, appendix with methods and details). Layout check on each
+   (common/check_layout.sh + rendered pages: no overflow, no overlap, figures readable). Last: a cross-product
+   consistency check (same claims, same numbers, same method wording).
+
+Groups specifics: near-miss placebo closes the two open points; check that the groups code uses the motion flights
+(279 without a coarse departure dropped), rerun the freeze if not; then steps 2-5.
+Model specifics: targets are motion's frozen numbers (S "Ingredients and targets for models"), recomputed once motion
+is final; the model ladder (one minimal kinetic model, ablations, no fitting that hides a missing ingredient) must hit
+each target within its band or say which ingredient misses it; no group term (groups paper); then steps 1-5, with
+the simulations frozen like the data (seeds, params in the JSON).
