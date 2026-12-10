@@ -4,7 +4,7 @@ few flights rebuilt with the same code.
   (a) a map of 56 x 48 km of the Alps where most HM routes pass, on the shaded relief of the 25 m DEM, with the main crest lines (the network of against/network.py) and six routes
       drawn at random among those of 40-120 km that stay at least 70% inside the window (seed SEED; not chosen for how well they follow the crests);
   (b) the share of route length within d of a crest line, d = 100-1000 m, real routes against the rotated and moved null, 95% bands;
-  (c) C(u) of the routes and of the crest paths, linear u, 95% bands; the dots mark the scales quoted in the text (1, 3, 10 km).
+  (c) C(u) of all routes, of the open routes (rho > 0.8, dashed) and of the crest paths, linear u, 95% bands; the dots mark the scales quoted in the text (1, 3, 10 km).
 
     XC_FREEZE=1 common/memguard.sh 2.5 uv run python -m analyses.motion.paper.relief80dep_crests_figure
 """
@@ -44,6 +44,7 @@ ROUTE_KM = (40.0, 120.0)
 INSIDE = 0.7  # least share of a drawn route inside the window
 C_ROUTE = palette.TERRAIN["high"]
 C_NULL = "#8c8c8c"
+C_OPEN = "#c08a4e"  # open flights (rho > 0.8): a lighter shade of the HM brown, dashed
 C_CREST = fs.KIND_COLOR["geo"]
 BOX = dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.75)
 ROUTE_COLORS = ["#7a2e0e", "#b5521b", "#e08a1e", "#8a5a2b", "#a3431f", "#c97a3a"]
@@ -151,20 +152,25 @@ def panel_share(ax, sh):
     ax.legend(frameon=False, loc="lower right", fontsize=7, handlelength=1.6)
 
 
-def panel_memory(ax, mem):
+def panel_memory(ax, mem, mem_open):
     u = np.array(mem["u_m"]) / 1e3
     curve(ax, u, mem["paths"], C_CREST, "crest paths")
-    curve(ax, u, mem["route"], C_ROUTE, "flight routes")
+    curve(ax, u, mem["route"], C_ROUTE, "all routes")
+    curve(ax, u, mem_open["route"], C_OPEN, "open routes", ls="--")
+    offsets = {  # (dx, dy) in points of the value labels at 3 and 10 km: paths, open, all
+        3.0: {"paths": (3, 6), "open": (7, -1), "all": (4, -12)},
+        10.0: {"paths": (5, -11), "open": (3, 6), "all": (4, -12)}}
     for key, a in mem["at"].items():
         x = float(key) / 1e3
-        ax.plot([x], [a["route"]["value"]], "o", color=C_ROUTE, ms=3.2, zorder=3)
-        ax.plot([x], [a["paths"]["value"]], "o", color=C_CREST, ms=3.2, zorder=3)
-        if x >= 3:
-            ax.annotate(f"{a['paths']['value']:.2f}", (x, a["paths"]["value"]), xytext=(3, 6), textcoords="offset points", fontsize=7, color=C_CREST, bbox=BOX)
-            ax.annotate(f"{a['route']['value']:.2f}", (x, a["route"]["value"]), xytext=(4, -12), textcoords="offset points", fontsize=7, color=C_ROUTE, bbox=BOX)
+        o = mem_open["at"][key]["route"]["value"]
+        pts = {"paths": (a["paths"]["value"], C_CREST), "open": (o, C_OPEN), "all": (a["route"]["value"], C_ROUTE)}
+        for name, (v, col) in pts.items():
+            ax.plot([x], [v], "o", color=col, ms=3.2, zorder=3)
+            if x in offsets:
+                ax.annotate(f"{v:.2f}", (x, v), xytext=offsets[x][name], textcoords="offset points", fontsize=7, color=col, bbox=BOX)
     ax.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
     ax.set(xlabel="distance along the line u (km)", ylabel="C(u)", xlim=(0, u[-1]), ylim=(-0.05, 1.0))
-    ax.legend(frameon=False, loc="upper right", fontsize=7)
+    ax.legend(frameon=False, loc="upper right", fontsize=7, handlelength=1.8)
 
 
 def main():
@@ -179,7 +185,7 @@ def main():
     panel_map(a, win, routes, J["share"]["all"])
     b, c = fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, 1])
     panel_share(b, J["share"]["all"])
-    panel_memory(c, J["memory"]["all"])
+    panel_memory(c, J["memory"]["all"], J["memory"]["open"])
     for ax, s in ((a, "a"), (b, "b"), (c, "c")):
         fs.letter(ax, s, x=-0.02 if s == "a" else -0.2, y=1.02)
     for ext in ("pdf", "png"):
