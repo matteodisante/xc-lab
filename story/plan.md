@@ -745,6 +745,12 @@ each is checked):
   section, with visible labels: *Question* — *Tool* (which and why this one, one line) — *What it shows* (1-2
   labelled numbers, figure) — *Deduction* — *Answer* — *Also found* (only if there is something). Adding text is
   not the goal: the reader must see the chain question → tool → result → deduction → answer.
+  **The layout carries the skeleton (Matteo, same night).** Question in a coloured box at the head of each section;
+  the labels (Tool, What it shows, Deduction) as a left column of a description list in bold; the Answer in a framed
+  box (same colour in every section); "Also found" set apart (lighter box or marker); the figure right after the item
+  that cites it, full width; the opening page as four labelled boxes (question, why, answer, also found); a small
+  progress marker (box n of the thread diagram) next to each section title; generous vertical space between items,
+  no dense paragraphs. Same macros and colours (story/palette.tex) in the three outlines.
 - Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
 - Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
 - Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
