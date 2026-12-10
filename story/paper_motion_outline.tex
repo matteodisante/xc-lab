@@ -10,6 +10,11 @@
 \input{outline_macros}
 \input{palette}
 \input{motion_numbers}
+% TODO-FREEZE: fallbacks for the wind-scale calibration k* (deciding_wind_calibration.json:cells/A_open_40-80km/<tt>/all/k_star)
+% until the freeze rerun writes \AirCalK<tt> into motion_numbers.tex; \providecommand leaves the frozen macros untouched.
+\providecommand{\AirCalKLL}{1.099}\providecommand{\AirCalKLLLo}{1.079}\providecommand{\AirCalKLLHi}{1.119}
+\providecommand{\AirCalKLM}{1.057}\providecommand{\AirCalKLMLo}{1.029}\providecommand{\AirCalKLMHi}{1.083}
+\providecommand{\AirCalKHM}{0.899}\providecommand{\AirCalKHMLo}{0.868}\providecommand{\AirCalKHMHi}{0.929}
 \usepackage{tikz}
 \usetikzlibrary{calc,shapes.geometric,arrows.meta,decorations.pathreplacing}
 \setcounter{secnumdepth}{2}
@@ -33,10 +38,11 @@
 \begin{document}
 \sloppy\raggedbottom
 
-\title{Over mountains, soaring flights turn back more often\\
+\title{How the motion of soaring flight changes with relief\\
 {\normalfont\small [bullet-point paper, version 11, PRX Life framing, 2026-12-10]}}
-% Title chosen after the deciding tests (story/judges_motion_v7/decisions.md, "Deciding tests"): it holds over the
-% ground, on calm days and in the air at the nominal wind estimate. Other candidates:
+% Title since 2026-12-10 (Matteo): a terrain-resolved study of which parts of the motion change with relief. Previous
+% title: "Over mountains, soaring flights turn back more often", chosen after the deciding tests (story/judges_motion_v7/decisions.md, "Deciding tests"): it holds over the
+% ground and on calm days; the air frame is a sensitivity range (decisions.md, "Wind calibration"). Other candidates:
 %  1. Over mountains, soaring flights turn back more often, in any wind (dropped: the air ratio depends on the wind
 %     estimate, wind_scale T1).
 %  2. Over mountains, more soaring flights turn back, and more of them come home (a population statement; the second
@@ -49,8 +55,8 @@
 
 \begin{abstract}
 \begin{itemize}
-  \item \textbf{Question and data.} How a landscape changes the spread of an intermittent mover is hard to measure in
-        animals: tracks are few, and one study rarely spans contrasted landscapes. We follow \num{\NFlightsAll} paraglider
+  \item \textbf{Question and data.} Which parts of an intermittent mover's motion change with the landscape, and at
+        which time scales, is hard to measure in animals: tracks are few, and one study rarely spans contrasted landscapes. We follow \num{\NFlightsAll} paraglider
         flights over France from their departure, the first exit 3~km from take-off, over lowland, low mountains and high
         mountains: one kind of mover, a large observational sample, three reliefs.
   \item \textbf{Measures.} Persistence $\alpha^*(\tau)$, the local exponent of the mean squared displacement (1 ballistic,
@@ -59,10 +65,11 @@
         flights near it.
   \item \textbf{Turn-backs.} Over the ground open high-mountain routes turn back \vb{RateTbOpenHM} times per 100~km,
         open lowland routes \vb{RateTbOpenLL}; the gap mixes relief with wind, because the windy lowland is straightened
-        by the drift. On calm days the ground ratio is \vb{WindRatioCalmHM}. Through the air, with the wind read from the
-        pilots' own climbs, it is \vb{WindAirRatioHM} at the winds of high mountains; that air ratio holds only if the
-        wind estimate is right to about a tenth (pooled \WindScaleRatioDownHM, \WindScaleRatioNomHM{} and
-        \WindScaleRatioUpHM{} with the wind scaled by 0.8, 1 and 1.2).
+        by the drift. On calm days, when the drift is small, the ground ratio is still \vb{WindRatioCalmHM}. With the
+        wind read from the pilots' own climbs removed, the air ratio lies between about 0.9 and 1.8 depending on how the
+        wind estimate is calibrated: a sensitivity range.
+        % 1.8 = \WindScaleRatioNomHM (nominal); 0.9 interpolated at k* per terrain + 0.1 (decisions.md, "Wind calibration").
+        % TODO-FREEZE: quote \AirCalRatioHM once the freeze writes it.
         \ShareWithTbOpenLL, \ShareWithTbOpenLM{} and \ShareWithTbOpenHM\% of open flights turn back at least once. Pilots
         who fly both terrains give a ratio the bands cannot tell apart from that of all pilots.
   \item \textbf{Route and clock.} The glide rhythm is nearly the same on every terrain (\GlidesPerHourLL, \GlidesPerHourLM,
@@ -78,8 +85,9 @@
         are mixed in it, and its causes are open.
   \item \textbf{Crests.} Open high-mountain routes run within 250~m of a main crest line for \CrestMatchReal\% of their
         length, against \CrestMatchNullRot\% for the same routes turned in place.
-  \item \textbf{What travels.} Split tracks by their outcome only with the way out measured; count reversals in the
-        frame of the medium; separate the route from the clock. The tools are known; what is new is their use on one
+  \item \textbf{What changes, and what travels.} Across the three reliefs the clock changes little while the route and the
+        share of flights that come home change. Split tracks by their outcome only with the way out measured; count
+        reversals in the frame of the medium; separate the route from the clock. The tools are known; what is new is their use on one
         large data set across landscapes.
 \end{itemize}
 \end{abstract}
@@ -128,19 +136,30 @@ turn-backs. \emph{Opening} $\rho=d_{\mathrm{land}}/d_{\max}$; open $\rho>0.8$, r
 kept, 0 forgotten, negative reversed. \LL, \LM, \HM: lowland, low mountains, high mountains.}\label{f:box1}
 \end{figure}
 \begin{itemize}
-  \item \textbf{Here.} (1) Open mountain routes turn back more often than lowland ones: over the ground on calm days,
-        and through the air at the nominal wind estimate, where the ratio is about two. (2) The glide rhythm is nearly the same everywhere, and the route
-        term carries the terrain contrast of open flights. (3) At long lags the pooled gap follows the share of flights
-        that come home, which fall below $\frac12$ on the way back.
+  \item \textbf{Here.} Some parts of the motion change with relief and others do not. (1) The glide rhythm is nearly the
+        same everywhere, and the route term carries the terrain contrast of open flights. (2) Mountain routes turn back
+        more often over the ground, also on calm days, when the wind's drift is small, and lie along crest lines; through
+        the air the size of the turn-back contrast depends on the wind calibration. (3) At long lags the pooled gap follows
+        the share of flights that come home, whose way back retraces the way out.
   \item \textbf{Gap.} Paraglider climbs probe convection over elevation classes with the same names as ours, defined
         differently~\cite{hernandez2026}. Stork transport has been split into its sources~\cite{vilk2022}; free-ranging
         birds show strong anomalous diffusion~\cite{vilk2025}. To our knowledge, how the terrain changes the way a
         soaring flight spreads, through which part and at which scale, has not been measured, a question Vilpellet et al.
         left open~\cite{vilpellet2026}.
-  \item \textbf{Path.} How flights spread (\ref{s:pheno}) $\to$ which flights fall below $\frac12$ (\ref{s:home}) $\to$
-        route or clock (\ref{s:split}) $\to$ how routes turn back, over the ground and through the air (\ref{s:turns})
-        $\to$ regimes within a flight and beyond it (\ref{s:asym}).
+  \item \textbf{Path} (Fig.~\ref{f:path}). Across three reliefs, which parts of the motion change, which do not, and at which
+        time scales? (1) How do flights spread over three reliefs (\ref{s:pheno})? At 2.6~h
+        high-mountain flights as a whole spread more slowly than diffusion; open flights keep the relief order with a
+        smaller gap. (2) Which flights fall below $\frac12$ (\ref{s:home})? Those that come home, because the way back retraces the way out.
+        (3) Open flights stay ordered by relief: route or clock (\ref{s:split})? The route. (4) What does a mountain route
+        do that a lowland one does not (\ref{s:turns})? It turns back more often, over the ground and on calm days.
+        (5) Which regimes does a flight reach within its duration, and beyond it (\ref{s:asym})? None settles at
+        $\frac12$ within a flight; beyond it, an extrapolation.
 \end{itemize}
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\input{tikz/motion_path}}
+\caption{The path of the paper. Each box is one section of the body, Secs.~\ref{s:pheno}--\ref{s:asym}: its question
+(purple) and its answer in a few words (green). Each answer opens the question of the next box.}\label{f:path}
+\end{figure}
 
 % =====================================================================================
 \section{Flights over three reliefs}\label{s:pheno}
@@ -196,8 +215,8 @@ lowland flights stay near ballistic, and open flights keep the same order with a
 \Next{Next: which flights carry the long-time gap.}
 
 % =====================================================================================
-\section{Flights that come home fall below one half on the way back}\label{s:home}
-\Q{High-mountain flights fall below $\frac12$ at 2.6~h: which of them, and when?}
+\section{Flights that come home retrace their way out and fall below one half}\label{s:home}
+\Q{High-mountain flights fall below $\frac12$ at 2.6~h: which of them, when, and why?}
 \Tools{} $\alpha^*$ by opening class, same pieces and bootstrap. The classes are chosen by the landing, so the split
 describes the pooled value and does not explain it.
 \Steps
@@ -215,6 +234,17 @@ describes the pooled value and does not explain it.
         \vb{AlphaOutwardRetTwoSevenSixZeroLL}, \vb{AlphaOutwardRetTwoSevenSixZeroLM},
         \vb{AlphaOutwardRetTwoSevenSixZeroHM} at 2760~s. Only returned and between flights have the negative lobe of $C$
         (Fig.~\ref{f:opening}c). \done
+  \item \textbf{Why below $\frac12$: the way back retraces the way out} (Fig.~\ref{f:comeback}). A retraced way back has headings
+        opposite to the way out a distance $u$ earlier, so $C(u)<0$; by $d\MSD/ds=2I(s)$ the integral $I(s)$ then falls
+        below its mean over $[0,s]$, the MSD grows more slowly than $s$, and $\alpha^*<\frac12$. After a returning
+        turn-back the heading reverses on every terrain more than in the detector null (legs collinear, retracing by
+        construction). Share of the 20~km of way back within 1~km of the way out, excess over that null: Alps
+        $+$\vb{RetraceOneDiffAllAlps}, \LM{} $+$\vb{RetraceOneDiffAllLM}, Pyrenees $+$\vb{RetraceOneDiffAllPyr}; lowland none
+        (\RetraceOneDataAllLL{} against \RetraceOneNullAllLL, few returning turn-backs). A corridor without a mirror: at
+        most about \MirrorFractionmirror\% of Alpine returns follow the way out point by point (\ref{s:comeback}). Return
+        climbs lie near own outward climbs as often as near other pilots' climbs that day (difference
+        \vb{ThermalOwnMinusSameDayAlps} points); with no corridor-keeping null, thermal reuse stays a description
+        (\ref{s:thermals}). \done
   \item \textbf{The gap follows the share that come home.} The pooled \HM{} value is carried by the \ShareComeHomeHM\% of
         flights that come back fully or part way; returned flights are \ShareRetLL, \ShareRetLM{} and \ShareRetHM\%. Why
         is open: closed-course scoring, retrieval, landing fields and the relief are mixed. \done
@@ -222,11 +252,6 @@ describes the pooled value and does not explain it.
         $\rho$ in the same way reach \AlphaWalkOpenNineThreeFiveZeroLL, \AlphaWalkOpenNineThreeFiveZeroLM,
         \AlphaWalkOpenNineThreeFiveZeroHM{} at 9350~s; open flights lasting $\ge3$~h stay within the bands
         (\ref{s:selection}). \done
-  \item \textbf{How a route comes back} (\ref{s:comeback}). In the Alps the share of the way back within 1~km of the way
-        out exceeds the detector null by \vb{RetraceOneDiffAllAlps}; low mountains $+$\vb{RetraceOneDiffAllLM}, lowland
-        none. At most about \MirrorFractionmirror\% of Alpine returns mirror the way out point by point. Return climbs lie
-        near the pilot's own outward climbs as often as near other pilots' climbs that day (difference
-        \vb{ThermalOwnMinusSameDayAlps} points). \done
   \item \textbf{How far they get} (\ref{s:range}). At 50~km from take-off: open \vb{ReachShareFiveZeroKmOpenLL},
         \vb{ReachShareFiveZeroKmOpenLM}, \vb{ReachShareFiveZeroKmOpenHM}; returned \HM{} \vb{ReachShareFiveZeroKmRetHM}:
         they go far and come back. \done
@@ -238,12 +263,20 @@ describes the pooled value and does not explain it.
 against open flights lasting $\ge3$~h (squares) and memory walks filtered by $\rho>0.8$ (circles). 95\%
 bands.}\label{f:half}
 \end{figure}
-\Take{Flights that come home fall below $\frac12$ on the way back; their way out stays persistent. Open flights stay
+\begin{figure}[H]\centering
+\IncFig{0.75\textwidth}{comeback}
+\caption{In the mountains the way back of a returning turn-back retraces the way out. (a) Share of the 20~km after a
+returning turn-back within 1~km of the 20~km before, per terrain, range and class: data (circles) and detector null,
+whose legs retrace by construction (squares). (b) Reversal of the heading $-C(x,x)$, data (solid) and null (dashed),
+log scale. 95\% bands.}\label{f:comeback}
+\end{figure}
+\Take{Flights that come home fall below $\frac12$ on the way back, which retraces the way out and so makes $C<0$; their
+way out stays persistent. Open flights stay
 high, lower the higher the relief. The pooled long-time gap follows the share of flights that come home.}
 \Next{Next: open flights are still ordered by relief; which part of a flight carries that order?}
 
 % =====================================================================================
-\section{Route or clock}\label{s:split}
+\section{The glide rhythm changes little with relief; the route carries the change}\label{s:split}
 \Q{How much of the loss of persistence comes from the clock, and how much from the route?}
 \Tools{} Route $R(s)$ (glides joined by break chords) and clock $S(t)$ (arc length reached at time $t$);
 $x(t)\approx R(S(t))$ (Fig.~\ref{f:routeclock}, \ref{m:route}). The loss of persistence splits as
@@ -278,8 +311,9 @@ $(2\alpha^*_\text{route}-1)(-\ln\alpha^*_\text{clock})$ (\ref{m:clock}), so the 
   \item \textbf{Over the ground the leg tail is not decided} (\ref{s:durations}). The exponential misses the fit criterion
         in every \HM{} class; the power law fits the ground data better in open \HM{} (exponent \LegBetaPowerOpenHM, kept
         in \LegPowerShareOpenHM\% of draws) and in returned \LL{} (\LegBetaPowerRetLL, \LegPowerShareRetLL\%); most open
-        \LL{} ground legs reach the landing (survival \LegSEndOpenLL{} at the end of the window). Through the air the
-        exponential wins on every terrain at the nominal wind estimate (\ref{s:turns}, \ref{s:endless}). \done
+        \LL{} ground legs reach the landing (survival \LegSEndOpenLL{} at the end of the window). In the air at the
+        nominal wind the legs are close to exponential on every terrain, a reading that moves with the wind calibration
+        (\ref{s:turns}, \ref{s:endless}). \done
 \end{itemize}
 \begin{figure}[H]\centering
 \IncFig{0.88\textwidth}{split_terrain_dep_v3}
@@ -293,8 +327,8 @@ with the lag. In open flights the route term grows with relief while the clock t
 \Next{Next: what a mountain route does that a lowland route does not.}
 
 % =====================================================================================
-\section{Open mountain routes turn back more often, over the ground on calm days and through the air}\label{s:turns}
-\Q{How does a route lose its direction on each terrain, once the wind is accounted for?}
+\section{Open mountain routes turn back more often and run along crest lines}\label{s:turns}
+\Q{What does a mountain route do that a lowland route does not, once the wind is accounted for?}
 \Tools{} Turn-backs, reversals $\ge120^\circ$ between 3~km chords (Fig.~\ref{f:detector}, \ref{m:turns}). The pairs of
 points $u$ apart split by the number $n$ of turn-backs between them, $C=\sum_np_nC_n$: $p_0$ is the share of pairs with
 no turn-back between them and $C_0$ their memory, $C_1$ the memory across one turn-back (Fig.~\ref{f:pairs}). The
@@ -324,20 +358,15 @@ vanishes only if the air course does not depend on the wind direction, which we 
   \item \textbf{Wind} (Fig.~\ref{f:wind}), open flights of 40--80~km. The lowland is the windy terrain. Over the ground
         the \HM{} rate exceeds the \LL{} rate in every wind class; on calm days the ratio is \vb{WindRatioCalmHM}
         (\LM{} \WindRatioCalmLM, band reaching 1). The ground \LL{} rate falls \WindGroundFallLL-fold from calm to windy
-        days. \done
-  \item \textbf{Air frame}, at the nominal wind estimate. Open rates show no trend with the wind: \WindAirMinLL--\WindAirMaxLL,
-        \WindAirMinLM--\WindAirMaxLM, \WindAirMinHM--\WindAirMaxHM{} per 100~km; open \HM{} about twice open \LL{} in
-        every wind class, ratio \vb{WindAirRatioHM} at the winds of \HM. Controls: with the wind in a random direction the
-        \LL{} rate still falls \WindRandomFallLL-fold; a 1~m/s noise raises the \LL{} air rate by
-        \WindNoiseRiseMinLL--\WindNoiseRiseMaxLL\%. \done
-  \item \textbf{The air ratio depends on the wind estimate} (Table~\ref{t:windscale}). With every wind scaled by 0.8, 1
-        and 1.2 the \LL{} air rate is \WindScaleRateDownLL, \WindScaleRateNomLL{} and \WindScaleRateUpLL{} per 100~km
-        and the pooled \HM/\LL{} ratio \vb{WindScaleRatioDownHM}, \vb{WindScaleRatioNomHM} and \vb{WindScaleRatioUpHM}.
-        At the winds of \HM{} the ratio stays above 1 (\WindScaleRatioStdDownHM, \WindScaleRatioStdNomHM,
-        \WindScaleRatioStdUpHM), but ``about twice through the air'' holds only if the wind estimate is right to about a
-        tenth. The evidence
-        free of the wind estimate is the ground ratio, and on calm days \WindRatioCalmHM. Every air-frame number below
-        (legs, their correlation, the endless flight) carries the same dependence. \done
+        days. The evidence that relief adds turn-backs beyond the wind's drift is the ground ratio of open routes and, on
+        calm days, \WindRatioCalmHM. \done
+  \item \textbf{Air frame: a sensitivity range} (\ref{s:air}, Table~\ref{t:windscale}). At the nominal wind estimate the
+        air rates show no trend with the wind, ratio \WindAirRatioHM{} at the winds of \HM. The scale that makes the
+        glide airspeed independent of heading is \AirCalKLL, \AirCalKLM, \AirCalKHM{} times the nominal wind
+        (\LL, \LM, \HM; \ref{m:wind}); with the wind scaled per terrain the air ratio is about 1.2, about 0.9 if
+        speed-to-fly biases the calibration by 0.1. Air ratio between about 0.9 and \WindScaleRatioNomHM; every
+        air-frame number below (legs, their correlation, the endless flight) carries this range. \done
+        % TODO-FREEZE: "about 1.2" / "about 0.9" interpolated (deciding_wind_calibration.json); replace by \vb{AirCalRatioHM}.
   \item \textbf{Memory} (Fig.~\ref{f:opening}b; \ref{s:memsplit}). Open $C(10~\text{km})$ \vb{CAllOpenTenKmLL},
         \vb{CAllOpenTenKmLM}, \vb{CAllOpenTenKmHM}. At 10~km no turn-back lies between \PZeroOpenTenKmLL,
         \PZeroOpenTenKmLM, \PZeroOpenTenKmHM\% of open pairs, and those pairs keep $C_0$ \vb{CZeroOpenTenKmLL},
@@ -348,9 +377,10 @@ vanishes only if the air course does not depend on the wind direction, which we 
         \vb{CrestShareReal}\% of \HM{} route length against \vb{CrestShareNull}\% for the same routes turned and moved at
         random in the range. A null that turns each open route in place, so that it stays where pilots fly, gives
         \vb{CrestMatchNullRot}\% against \vb{CrestMatchReal}\% for the real open routes: routes lie along crest lines more
-        than chance, by \vb{CrestMatchExcessRot} percentage points. Open $C$ and crest-path $C$ take similar values at
-        3~km (\vb{CrestCOpenThreeKm} and \vb{CrestCPathsThreeKm}) and 10~km (\vb{CrestCOpenTenKm} and
-        \vb{CrestCPathsTenKm}). The crest paths of the Alps and the Pyrenees have the same $C$ at 3~km (difference
+        than chance, by \vb{CrestMatchExcessRot} percentage points. On open routes $C$ takes values similar to those of
+        the crest paths at 3~km (\vb{CrestCOpenThreeKm} and \vb{CrestCPathsThreeKm}) and 10~km (\vb{CrestCOpenTenKm} and
+        \vb{CrestCPathsTenKm}); all routes fall below (\vb{CrestCRouteThreeKm}, \vb{CrestCRouteTenKm}) because of the
+        returns. The crest paths of the Alps and the Pyrenees have the same $C$ at 3~km (difference
         \vb{CrestMatchPathsDiffThreeKm}), so a match between each range's routes and its own crests cannot be tested;
         at 3~km Pyrenean routes have a lower $C$ than their crest paths (difference \vb{CrestMatchRouteDiffPyrThreeKm}).
         Crests and thermal
@@ -361,20 +391,20 @@ vanishes only if the air course does not depend on the wind direction, which we 
 \end{itemize}
 \begin{figure}[H]\centering
 \IncFig{0.85\textwidth}{wind_terrain}
-\caption{Over the ground the wind straightens open routes, most in the lowland; through the air the turn-back rate shows
-no trend with the wind and high mountains stay about twice the lowland. Flights of 40--80~km by the day's wind:
-turn-backs per 100~km of (a) open and (b) returned flights over the ground and (c) open flights in the air;
+\caption{Over the ground the wind straightens open routes, most in the lowland, and on calm days high mountains still turn
+back more often. Flights of 40--80~km by the day's wind: turn-backs per 100~km of (a) open and (b) returned flights over
+the ground and (c) open flights in the air at the nominal wind, whose terrain ratio moves with the wind calibration;
 $C(10~\text{km})$ over the ground of (d) open and (e) returned flights. 95\% bands.}\label{f:wind}
 \end{figure}
 \begin{figure}[H]\centering
 \includegraphics[width=0.85\textwidth]{../analyses/motion/paper/out/freeze/crests_main}
 \caption{High-mountain routes lie near crest lines more often than the same routes moved at random in the range. (a)
 Main crest lines and random routes in one Alpine area. (b) Share of route length within $d$ of a main crest, real
-against turned and moved routes. (c) $C(u)$ of crest paths, all routes and open routes. 95\% bands.}\label{f:crests}
+against turned and moved routes. (c) $C(u)$ of crest paths, all routes and open routes: open routes take values similar to
+those of the crest paths, all routes fall below because of the returns. 95\% bands.}\label{f:crests}
 \end{figure}
-\Take{Open high-mountain routes turn back \WindRatioCalmHM{} times as often as open lowland ones over the ground on calm
-days, and about twice as often through the air at the nominal wind estimate, a ratio that holds only if that estimate is
-right to about a tenth. Their legs also bend more, and they lie near crest lines more often than the same routes turned
+\Take{Open high-mountain routes turn back more often than open lowland ones over the ground, \WindRatioCalmHM{} times as
+often on calm days; in the air the ratio lies between about 0.9 and 1.8 depending on the wind calibration. Their legs also bend more, and they lie near crest lines more often than the same routes turned
 in place.}
 \Next{Next: which regimes a flight reaches on each terrain, and what can be said beyond the flight.}
 
@@ -387,23 +417,23 @@ shape (the set of flights shrinks with $u$).
 \begin{itemize}
   \item \textbf{Scales} (Fig.~\ref{f:regime}). Breaks lead below about 60~s; one cycle lasts about \CycleMinHM~min; legs
         bend on a scale of \EllExpHM~km in \HM. The turn-back spacing of open routes over the ground is
-        \SpacingKmHM~km (\SpacingHHM~h) in \HM{} and \SpacingHLL~h in \LL, beyond any flight; through the air open
-        lowland routes turn back every \AirSpacingMinKmLL--\AirSpacingMaxKmLL~km. The mean flight lasts
+        \SpacingKmHM~km (\SpacingHHM~h) in \HM{} and \SpacingHLL~h in \LL, beyond any flight; in the air at the nominal
+        wind open lowland routes turn back every \AirSpacingMinKmLL--\AirSpacingMaxKmLL~km. The mean flight lasts
         \FlightHLL--\FlightHHM~h. \done
   \item \textbf{Ranks.} Beyond the first minute the terms rank as: homing and the route first; the clock second, except in
         \LL{} between \ClockAboveRouteFromLL{} and \ClockAboveRouteToLL~s; breaks and error third, close to the clock in
         \HM{} at 1000~s. No small parameter sets these ranks. \done
   \item \textbf{Beyond the flight} (\ref{s:endless}). Class curves of $C$ and $I$ are selected by the landing and give no
-        asymptote; the legs of open flights, which do not use the landing, do. Through the air open routes turn back
-        \vb{AirLegRateAirLL}, \vb{AirLegRateAirLM}, \vb{AirLegRateAirHM} times per 100~km; the exponential tail beats the
-        power law in all but \AirLegPowerShareAirLL, \AirLegPowerShareAirLM{} and \AirLegPowerShareAirHM\% of draws; and
+        asymptote; the legs of open flights, which do not use the landing, do. In the air at the nominal wind open routes turn back
+        \vb{AirLegRateAirLL}, \vb{AirLegRateAirLM}, \vb{AirLegRateAirHM} times per 100~km; the legs are close to exponential
+        (Fig.~\ref{f:legsair}), the exponential beating the power law in all but \AirLegPowerShareAirLL, \AirLegPowerShareAirLM{} and \AirLegPowerShareAirHM\% of draws; and
         successive legs are anti-correlated (lag-one rank correlation \vb{AirLegSpearmanAirLL},
         \vb{AirLegSpearmanAirLM}, \vb{AirLegSpearmanAirHM}), which lowers the long-time spread without bounding it. So
         through the air an endless flight would plausibly diffuse on every terrain, if the dynamics stay stationary and
-        nothing tethers it to take-off and the wind estimate is right to about a tenth: still an extrapolation \hyp.
+        nothing tethers it to take-off; the air legs carry the wind-calibration range: still an extrapolation \hyp.
         Over the ground a steady wind adds a drift
         $\mathbf Wt$ and the motion turns ballistic at long times, most in the windy lowland; the undecided ground leg
-        tail (power law in \AirLegPowerShareGroundLL\% of draws in \LL) came from the wind straightening lowland legs.
+        tail (power law in \AirLegPowerShareGroundLL\% of draws in \LL) is consistent with the wind straightening lowland legs.
         \done
 \end{itemize}
 \begin{figure}[H]\centering
@@ -413,12 +443,18 @@ ends. Regime map: $\alpha^*(\tau)$ of open and returned flights per terrain; mar
 flight.}\label{f:regime}
 \end{figure}
 \Take{Within a flight no class settles at $\alpha^*=\frac12$: open flights stay ballistic or superdiffusive on every
-terrain, ordered by relief, and the flights that come home fall below $\frac12$. Beyond the flight, through the air, the
-measured legs point to diffusion on every terrain; over the ground the wind's drift makes the motion ballistic.}
+terrain, ordered by relief, and the flights that come home fall below $\frac12$. Beyond the flight, in the air at the nominal wind, the
+measured legs point to diffusion on every terrain, a hypothesis within the wind-calibration range; over the ground the wind's drift makes the motion ballistic.}
+\Next{Next: what carries over to other movers.}
 
 % =====================================================================================
 \section{Discussion}\label{s:disc}
 \begin{itemize}
+  \item \textbf{What changes with relief.} The clock (glide rhythm) changes little. The route changes: open mountain routes
+        turn back more often over the ground, also on calm days, and in high mountains run along crest lines, with a
+        heading memory on open routes similar to that of the crest paths. The share of flights that come home changes,
+        and through a way back that retraces the way out it carries the long-time gap. Within a flight no class settles at
+        diffusion; the air frame bounds the role of the wind without fixing it.
   \item \textbf{What travels to other movers} (foragers, migrating birds, active particles among obstacles). The tools are
         known; what is new is their measurement on one large data set across landscapes.
         \begin{itemize}
@@ -428,8 +464,11 @@ measured legs point to diffusion on every terrain; over the ground the wind's dr
                 \AlphaOutwardRetTwoSevenSixZeroLL--\AlphaOutwardRetTwoSevenSixZeroHM{} at 2760~s (\ref{s:home}).
                 $\alpha^*<\frac12$ can be homing, a bounded motion~\cite{fleming2014}.
           \item \emph{Reversals in the frame of the medium.} Movement in flows is read in the frame of the
-                medium~\cite{chapman2011,safi2013,treep2016}. Test: estimate the drift from the mover's own slow phases,
-                count reversals in that frame, and repeat with the drift turned to a random direction (\ref{s:turns}).
+                medium~\cite{chapman2011,safi2013,treep2016}. Here that frame was the weak step: 10--20\% on
+                the scale of the wind moved the air ratio between about 0.9 and 1.8 (\ref{s:turns}). Test: estimate the
+                drift from the mover's own slow phases, calibrate its scale so that the speed through the medium does not
+                depend on heading, count reversals in that frame and with the drift turned to a random direction, and let
+                a drift-free measure (here calm days) carry the claim when the result moves with the scale.
           \item \emph{Route and clock.} A route run by a clock is a subordinated walk~\cite{bochner1949,fogedby1994}; a
                 clock with light-tailed phases drops out as $1/\tau$~\cite{cox1962}. Test: compute $\alpha^*$ of the route
                 at uniform speed and of the clock on a line; their $-\ln$ sum to most of $-\ln\alpha^*$, and the remainder
@@ -439,21 +478,24 @@ measured legs point to diffusion on every terrain; over the ground the wind's dr
         \end{itemize}
   \item \textbf{Null models and single exponents.} A flight is an intermittent persistent walk: a route whose memory
         differs with the relief, run by a renewal clock with light tails. No Lévy tail in the clock, as Vilpellet et al.
-        found for the transition times~\cite{vilpellet2026}, nor in the legs measured through the air; over the ground
-        the wind blurs the leg tail. A pooled exponent mixes
+        found for the transition times~\cite{vilpellet2026}, nor in the legs measured through the air at the nominal wind
+        (within the wind-calibration range); over the ground the leg tail is not decided. A pooled exponent mixes
         terrains and kinds of flight, so it depends on where the flights were made.
   \item \textbf{Corridor.} Thermal sources are largely predicted by fixed features of the ground~\cite{scacco2019};
         valley and slope winds can line them up along a corridor~\cite{whiteman2000}; the data do not test this. No sign
         of a memory of the own way out.
   \item \textbf{Limits.} Declared flights, one country; the score shapes the course. Wind and relief co-vary; the wind is
-        read from the climbs, and the air-frame results hold only if its speed is right to about a tenth (\ref{s:air}).
+        read from the climbs and calibrated per terrain only up to the speed-to-fly bias; in \HM{} the climb drift may differ
+        from the flow along slopes. The air ratio spans about 0.9--1.8; the turn-back result rests on the ground and
+        calm-day ratios (\ref{s:air}).
         The phase model counts its windows
         in fixes, so for loggers slower than 1~Hz they are longer in time, and the logger mix by terrain is not
         controlled. $\rho$ has no scale, and the between/returned rate order depends on the class rule (\ref{s:between}).
         Group and solo flights are pooled; the companion paper bounds the effect of company. The regime beyond the
         flight is an extrapolation from the air-frame legs.
   \item \textbf{For a model} (\ref{s:targets}). These measured ingredients and targets define a test for a model: whether
-        they alone reproduce the facts above, and which of them carries each.
+        they alone reproduce the facts above, and which of them carries each. Air-frame inputs carry the wind-calibration
+        range.
 \end{itemize}
 
 % =====================================================================================
@@ -566,7 +608,10 @@ turn-back.}\label{f:detector}
 \begin{enumerate}[label=M\arabic*,resume]
   \item \label{m:wind}\textbf{Wind and air frame} (Fig.~\ref{f:winddrift}). Climb drift over whole turns, in the spirit
         of~\cite{weinzierl2016,treep2016}; 60~min windows; $x_\text{air}=x-\int\mathbf W\,dt$; random-direction, noise
-        and speed-scale ($\times0.8$, $\times1.2$) controls.
+        and speed-scale ($\times0.8$, $\times1.2$) controls. Calibration: $k^*$, the wind scale at which the glide
+        airspeed does not depend on the heading relative to the wind, \vb{AirCalKLL}, \vb{AirCalKLM}, \vb{AirCalKHM}
+        (\LL, \LM, \HM); speed-to-fly biases it down by $f\approx0$--0.3, and in \HM{} the climb drift may differ from
+        the flow along slopes, so the air frame is read as a sensitivity range.
 \end{enumerate}
 \begin{figure}[H]\centering
 \resizebox{0.6\textwidth}{!}{\input{tikz/wind_drift}}
@@ -747,7 +792,10 @@ by the relief under the route. 95\% bands.}\label{f:rates}
         estimate scaled by 0.8, 1 and 1.2 (Table~\ref{t:windscale}): the pooled air ratio goes from
         \WindScaleRatioDownHM{} to \WindScaleRatioUpHM; at the winds of \HM{} it stays above 1 (\vb{WindScaleRatioStdUpHM}
         at 1.2). The legs, their correlations and the
-        endless-flight reading were measured at the nominal wind only.
+        endless-flight reading were measured at the nominal wind only. Calibrated per terrain ($k^*$ \AirCalKLL, \AirCalKLM,
+        \AirCalKHM) the pooled ratio is about 1.2, about 0.9 with $k^*+0.1$ (interpolated between the scalings): the air
+        ratio is bounded between about 0.9 and 1.8, and the turn-back result rests on the ground ratios.
+        % TODO-FREEZE: replace "about 1.2" by \vb{AirCalRatioHM} (relief80_wind_air.json:calibrated).
         % TODO-FREEZE: air legs (tail share, lag-one Spearman, spacing) at wind x0.8 / x1.2 if the freeze adds them to air_legs.json.
 \end{enumerate}
 \begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
@@ -773,8 +821,6 @@ $\times1.2$ & \vb{WindScaleRateUpLL} & \vb{WindScaleRateUpLM} & \vb{WindScaleRat
 (a) Alpine data, (b) detector null; (c) retrace excess over the detector null by distance after the turn-back. 95\%
 bands.}\label{f:back}
 \end{figure}
-\begin{figure}[H]\centering\IncFig{0.85\textwidth}{comeback}
-\caption{(a) Retrace share at 1~km per class, data and detector null; (b) $-C(x,x)$, data and null.}\label{f:comeback}\end{figure}
 \begin{enumerate}[label=S\arabic*,resume]
   \item \label{s:thermals}\textbf{Thermal reuse} per region (Fig.~\ref{f:thermal}); \LM{} own below same day
         (\vb{ThermalOwnMinusSameDayLM} points), one cell of four.
@@ -784,8 +830,8 @@ bands.}\label{f:back}
 \begin{enumerate}[label=S\arabic*,resume]
   \item \label{s:legcorr}\textbf{Legs on either side of a turn-back}: lag-one, lag-two, way-out correlations, mean
         cosine, $I_\infty$ per class and terrain. Over the ground lag-one open correlations include 0 (the \LL{} band,
-        from \NLegCorrPairsOpenLL{} pairs, is wide); through the air they are negative on every terrain
-        (\ref{s:endless}). The mean cosine (\LegRevMeanCosOpenLL{} to \LegRevMeanCosOpenHM, open) is
+        from \NLegCorrPairsOpenLL{} pairs, is wide); in the air at the nominal wind they are negative on every
+        terrain (\ref{s:endless}). The mean cosine (\LegRevMeanCosOpenLL{} to \LegRevMeanCosOpenHM, open) is
         taken over angles $\ge120^\circ$; a uniform angle on $120$--$180^\circ$ already gives $-0.83$. Returned: the way
         back grows with the way out (rank correlation \LegCorrOutBackRetHM{} to \LegCorrOutBackRetLM).
   \item \label{s:targets}\textbf{Ingredients and targets for models.}
@@ -794,7 +840,7 @@ bands.}\label{f:back}
         power law kept on the data in open \HM{} ($\beta=\LegBetaPowerOpenHM$, deviation \LegRmsPowerOpenHM{} against
         \LegRmsExpOpenHM) and returned \LL{} ($\beta=\LegBetaPowerRetLL$); open legs: power law wins in
         \LegPowerShareOpenLL, \LegPowerShareOpenLM, \LegPowerShareOpenHM\% of draws. Over the ground the tail form is not
-        decided; through the air the exponential wins (\ref{s:endless}).
+        decided; in the air at the nominal wind the legs are close to exponential (\ref{s:endless}; wind-calibration range in \ref{s:air}).
 \end{enumerate}
 \begin{figure}[H]\centering
 \IncFig{0.88\textwidth}{clock_main}
@@ -883,12 +929,13 @@ air & 3, $120^\circ$ & \DetSensRateAirWThreeZeroZeroZeroTOneTwoZeroLL & \DetSens
         the landing. Landing-free ingredients come from the legs of open flights measured through the air
         ($\mathbf x_\text{air}$, \ref{m:wind}). (i) Open routes turn back \vb{AirLegRateAirLL}, \vb{AirLegRateAirLM},
         \vb{AirLegRateAirHM} times per 100~km of air track, against \vb{AirLegRateGroundLL}, \vb{AirLegRateGroundLM},
-        \vb{AirLegRateGroundHM} over the ground. (ii) The exponential tail beats the power law in all but
+        \vb{AirLegRateGroundHM} over the ground. (ii) The air legs are close to exponential (Fig.~\ref{f:legsair}): the exponential beats the
+        power law in all but
         \AirLegPowerShareAirLL, \AirLegPowerShareAirLM{} and \AirLegPowerShareAirHM\% of draws through the air, against
         \AirLegPowerShareGroundLL, \AirLegPowerShareGroundLM{} and \AirLegPowerShareGroundHM\% over the ground. Leg
         survival at the end of the window is \vb{AirLegSEndAirLL}, \vb{AirLegSEndAirLM}, \vb{AirLegSEndAirHM} in the air
-        and \vb{AirLegSEndGroundLL}, \vb{AirLegSEndGroundLM}, \vb{AirLegSEndGroundHM} over the ground: the long ground
-        legs of the lowland are legs straightened by the wind. Power-law legs of infinite variance would have made a
+        and \vb{AirLegSEndGroundLL}, \vb{AirLegSEndGroundLM}, \vb{AirLegSEndGroundHM} over the ground, consistent with long lowland
+        ground legs straightened by the wind. Power-law legs of infinite variance would have made a
         Lévy walk~\cite{zaburdaev2015}. (iii) Successive air legs are anti-correlated, lag-one rank correlation
         \vb{AirLegSpearmanAirLL}, \vb{AirLegSpearmanAirLM}, \vb{AirLegSpearmanAirHM}; over the ground the bands include
         0 (\vb{AirLegSpearmanGroundLL}, \vb{AirLegSpearmanGroundLM}, \vb{AirLegSpearmanGroundHM}). A long leg followed
@@ -898,8 +945,8 @@ air & 3, $120^\circ$ & \DetSensRateAirWThreeZeroZeroZeroTOneTwoZeroLL & \DetSens
         air on every terrain, if the dynamics stay stationary and nothing tethers the flight to take-off; this
         extrapolates beyond the measured flights. The air legs come from the nominal wind estimate, and a wind 20\% off
         moves the lowland air rate from \WindScaleRateNomLL{} to \WindScaleRateDownLL{} or \WindScaleRateUpLL{} per
-        100~km (Table~\ref{t:windscale}), so this air-frame reading holds
-        only as far as the wind estimate does. Over the ground a steady wind adds the drift $\mathbf Wt$, whose square
+        100~km (Table~\ref{t:windscale}), and the scale calibrated per terrain differs from 1 by about a tenth, so this
+        reading is a hypothesis within the wind-calibration range. Over the ground a steady wind adds the drift $\mathbf Wt$, whose square
         grows as $t^2$: the motion turns ballistic at long times, most in the windy lowland.
 \end{enumerate}
 \begin{figure}[H]\centering
@@ -911,6 +958,14 @@ air & 3, $120^\circ$ & \DetSensRateAirWThreeZeroZeroZeroTOneTwoZeroLL & \DetSens
 \caption{Returned routes bring $I(u)$ back through zero, open routes keep it growing; at long $u$ the class curves are
 selected by the landing. $I(u)$ of open, returned and all flights (grey) per terrain, symmetric log scale; bars: $u^*$
 where $I$ crosses 0; shading: fewer than half of the open flights still contribute.}\label{f:endless}
+\end{figure}
+\begin{figure}[H]\centering
+\IncFig{0.7\textwidth}{legs_air_ground}
+\caption{Through the air the legs of open flights are close to exponential; over the ground lowland legs stay long.
+Survival of the leg length (distance between successive turn-backs; legs that reach the landing censored), air
+(solid) and ground (dashed), 95\% bands (pilot $\times$ day); thin line: exponential fit of the air curve. In \HM{}
+steeper over the first 30~km; over the ground lowland $S=\AirLegSEndGroundLL$ at \AirLegXEndKmGroundLL~km, as the wind
+carries the glider. Air-frame values depend on the wind estimate (\ref{s:air}).}\label{f:legsair}
 \end{figure}
 \begin{enumerate}[label=S\arabic*,resume]
   \item \label{s:plains}\textbf{Plains alone, purity, gallery} (Fig.~\ref{f:gallery}).
