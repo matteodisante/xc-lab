@@ -481,3 +481,4 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Turn-backs per 100 km after departure: all 0.44 / 2.71 / 3.10; open 0.12 / 0.96 / 2.25; returned 6.2 / 3.7 / 2.7.
 - Open-class lobe minimum rises (LL 0.80, LM 0.53, HM 0.18).
 - regions/open_closed/robust_p90 not aggregated with the cut: run them only if the outline needs Alps vs Pyrenees with the cut.
+- Regions and extras with the cut (`relief80dep_summary.json` regions, `relief80dep_extra.json`): Alps alpha* 0.929 / 0.815 / 0.336 (60 / 1000 / 9350 s), Pyrenees 0.916 / 0.734 / 0.311; C(10 km) 0.186 / 0.021. Legs at 10 km (cut): C_0 0.78 / 0.53 / 0.47, C_1 −0.26 / −0.44 / −0.49, p_0 0.93 / 0.70 / 0.60. Rate per 100 km flown by Hammond class: plains 0.39, hills 0.48, low mountains 2.62, high mountains 3.12. Legs C_all and autocorr C(10 km) are two estimators: name each.

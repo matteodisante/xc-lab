@@ -185,3 +185,102 @@ def test_cut_summary_has_the_keys_of_the_uncut_one_and_sane_values():
             assert len(s["value"]) == len(a["lags"]) and all(lo <= v <= hi for v, lo, hi in zip(s["value"], *s["band"]) if v is not None and lo is not None)
         assert a["lags"][-1] <= U["terrains"][t]["alpha"]["lags"][-1]  # the cut flights are shorter: the lag grid does not reach further
         assert 0.2 < C["terrains"][t]["clock"]["quantities"]["share_glide"]["value"] < 0.8
+
+
+# ------------------------------------------------------------------------------------------------ relief80dep_extra.py (decomposition, cohorts, flown rate on the cut routes)
+from analyses.motion.paper import relief80dep_extra as rx  # noqa: E402
+
+EXTRA = OUT / "relief80dep_extra.json"
+
+
+def test_flown_rows_cut_the_route_and_count_km_and_turnbacks_by_class(monkeypatch):
+    cs = np.arange(0.0, 6001, 1000)  # a straight route of 6 km east, class 1 for x < 3000 m, class 4 beyond
+    cx, cy = cs.copy(), np.zeros(7)
+    monkeypatch.setattr(rx.pop, "cell_class", lambda terrain, x, y: np.where(np.asarray(x) < 3000, 1, 4))
+    tb = np.array([500.0, 2500.0, 4500.0])
+    km, n = rx.flown_rows(cs, cx, cy, tb, 0.0, None)
+    assert np.allclose(km[[1, 4]], [3.0, 3.0]) and km.sum() == pytest.approx(6.0) and n[1] == 2 and n[4] == 1  # whole route (steps are classed by their midpoint)
+    km, n = rx.flown_rows(cs, cx, cy, tb, 2000.0, None)  # from 2 km on: 1 km in class 1, 3 km in class 4, the first turn-back is dropped
+    assert np.allclose(km[[1, 4]], [1.0, 3.0]) and n[1] == 1 and n[4] == 1
+    km, n = rx.flown_rows(cs, cx, cy, tb, 6000.0, None)
+    assert km.sum() == 0 and n.sum() == 0  # nothing left after the departure
+
+
+@pytest.mark.skipif(not EXTRA.exists(), reason="relief80dep_extra.json not built")
+def test_extra_legs_are_the_cut_opening_legs_and_compare_with_the_uncut_ones():
+    E = json.loads(EXTRA.read_text())
+    G = json.loads((OUT / "relief80dep_opening_legs.json").read_text())["groups"]
+    U = json.loads((OUT / "relief80_opening_legs.json").read_text())["groups"]
+    T = json.loads((OUT / "relief80_turns.json").read_text())["legs_and_decomposition"]
+    for g, v in E["legs_and_decomposition"].items():
+        d = G[g]["decomp_flight"]
+        assert v["n_flights"] == G[g]["n_flights"] <= U[g]["n_flights"]
+        for k in rx.AT_KM:
+            assert v["at_km_flight_weighted"][k]["10"] == d["at_km"][k]["10"]["value"]
+        c = E["vs_uncut"]["legs"][g]
+        assert c["C_all_10km"]["cut"] == d["at_km"]["C_all"]["10"]["value"] and c["C_all_10km"]["uncut"] == U[g]["decomp_flight"]["at_km"]["C_all"]["10"]["value"]
+        assert c["C_all_10km"]["shift"] == pytest.approx(c["C_all_10km"]["cut"] - c["C_all_10km"]["uncut"])
+        assert c["lobe_min_C_all"]["cut"] == d["min_C_all"]["C"]["value"]
+        # sum_n p_n C_n of the pairs: the weights p_n sum to one, so C_sum lies between the extreme class means
+        p = [v["at_km_flight_weighted"][k]["10"] for k in ("p_0", "p_1")]
+        assert 0 < p[0] < 1 and 0 <= p[1] <= 1 - p[0] + 1e-9
+        assert abs(v["at_km_flight_weighted"]["C_sum"]["10"] - v["at_km_flight_weighted"]["C_all"]["10"]) < 0.05  # the weighting of pairs against flights moves C by < 0.05
+        for k, r in v["route_cohorts"].items():
+            assert r["n"] > 0 and r["lobe_min"]["value"] is not None  # (routes are shorter after the cut: flights move to a lower length class, so the counts are not ordered)
+    for t in ("lowland", "low mountains", "high mountains"):  # whole-flight uncut legs of the opening file are those of relief80_turns.json (same estimator, same flights)
+        assert E["legs_and_decomposition_uncut"][f"{t}/all"]["at_km_flight_weighted"]["C_all"]["10"] == pytest.approx(T[t]["at_km_flight_weighted"]["C_all"]["10"], abs=1e-6)
+        assert E["legs_and_decomposition_uncut"][f"{t}/all"]["n_flights"] == T[t]["n_flights"]
+
+
+@pytest.mark.skipif(not EXTRA.exists(), reason="relief80dep_extra.json not built")
+def test_extra_flown_uncut_is_the_published_rate_and_cut_is_close_to_the_opening_rates():
+    E = json.loads(EXTRA.read_text())["flown"]
+    T = json.loads((OUT / "relief80_turns.json").read_text())["flown"]["by_profile_80"]
+    R = json.loads((OUT / "relief80dep_opening_rates.json").read_text())
+    names = {"lowland": "lowland", "low mountains": "low mountains", "high mountains": "high mountains"}
+    for t, key in names.items():
+        assert E["uncut"]["by_profile_80"][t]["per_100km"] == pytest.approx(T[t]["per_100km"], rel=1e-9)  # the same flights and routes as the uncut study
+        c = E["cut"]["by_profile_80"][t]
+        assert c["band90"][0] <= c["per_100km"] <= c["band90"][1] and c["n_flights"] < E["uncut"]["by_profile_80"][t]["n_flights"]
+        assert c["per_100km"] == pytest.approx(R[f"{key}/all"]["per_100km"], rel=0.05)  # turn-backs by position (here) and by time (opening rates) after the departure
+        assert c["n_turnbacks"] == pytest.approx(R[f"{key}/all"]["n_turnbacks"], rel=0.05)
+    for blk in ("uncut", "cut"):
+        a = E[blk]["by_class_flown"]["all"]
+        tot_km = sum(v["length_km"] for v in a.values())
+        tot_prof = sum(E[blk]["by_profile_80"][t]["length_km"] for t in names)
+        assert 0.99 * tot_prof < tot_km <= tot_prof * (1 + 1e-9)  # km over the four Hammond classes: all of the route but the steps outside the map
+        for v in a.values():
+            assert v["band90"][0] <= v["per_100km"] <= v["band90"][1]
+    for name, v in E["cut"]["by_class_flown"].items():
+        assert all(c in v for c in ("plains", "hills", "low mountains", "high mountains"))
+
+
+@pytest.mark.skipif(not HAVE["summary"] or not json.loads((OUT / "relief80dep_summary.json").read_text())["regions"], reason="regions not aggregated with the cut")
+def test_cut_regions_are_parts_of_high_mountains():
+    C = json.loads((OUT / "relief80dep_summary.json").read_text())
+    U = json.loads((OUT / "relief80_summary.json").read_text())
+    assert set(C["regions"]) == set(U["regions"]) == {"high/alps", "high/pyrenees"}
+    high = C["terrains"]["high"]["counts"]["flights"]
+    assert sum(r["counts"]["flights"] for r in C["regions"].values()) <= high  # a flight is in one region at most (the others are in neither)
+    for k, r in C["regions"].items():
+        assert r["counts"]["flights"] <= U["regions"][k]["counts"]["flights"]  # the cut leaves flights out
+        lags = r["alpha"]["lags"]
+        for lag in (60, 1000, 9350):
+            q = r["alpha"]["at"]["flight"][str(lag)]
+            assert q["band"][0] <= q["value"] <= q["band"][1] and q["value"] == r["alpha"]["series"]["flight"]["value"][lags.index(lag)]
+        c = r["memory"]["at"]["10"]
+        assert c["band"][0] <= c["value"] <= c["band"][1] and abs(c["u_m"] - 10e3) < 1e3
+
+
+@pytest.mark.skipif(not EXTRA.exists(), reason="relief80dep_extra.json not built")
+def test_extra_region_terms_match_the_decomposition_json_and_add_up():
+    E = json.loads(EXTRA.read_text())["regions_terms"]
+    for reg, d in E.items():
+        raw = json.loads((rx.HERE.parent / "decomposition" / "out" / "relief80dep3km" / reg.replace("/", "_") / "decomposition.json").read_text())
+        i = raw["chain"]["lags"].index(1000)
+        assert d["cut"]["terms"]["topology"]["1000"]["value"] == raw["terms"]["topology"]["value"][i]
+        for mode in ("cut", "uncut"):
+            for lag in ("1000", "9350"):
+                t = {k: d[mode]["terms"][k][lag]["value"] for k in ("topology", "dynamics", "breaks", "composition", "flight")}
+                assert sum(t[k] for k in ("topology", "dynamics", "breaks", "composition")) == pytest.approx(t["flight"], abs=5e-3)  # -ln alpha* = sum of the terms
+        assert d["cut"]["flights"] <= d["uncut"]["flights"]
