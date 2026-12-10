@@ -507,3 +507,10 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - One method for the three papers: pigeonhole bootstrap, pilot x calendar day (weights a_pilot * b_day), percentile band. Freeze: 1000 draws, 95% (2.5-97.5). Lab: 200, 90%.
 - Audit: it is the widest reasonable scheme (CGM 0.62-0.80 of it; one-way 0.42-0.59; pilot x site-day within 5%). Three-way with sites double counts (2-4x wider), not used.
 - At the freeze the CGM users (decomposition/aggregate alpha*, terms, clock, all of analyses/motion/group) switch to the pigeonhole helper (relief80_common.TwoWay); bands widen 1.1-1.5x. G-A peak HM still excludes 0.
+
+## Groups: equal-length windows decide (2026-12-10, `analyses/motion/group/out/relief80_groups_equal.json`)
+
+- Symmetric cut (one window of length L from every stretch with T >= L, L = 1000/2000/4000 s), paired flights: G−A at 0.8 L, HM +0.021 / +0.033 / +0.032 (bands ±0.003-0.007); LM +0.007 / +0.028 / +0.009; LL +0.004 / +0.008 / +0.001. The matched-A* result (+0.010) was the A* bias.
+- Position: G windows sit early in the flight (HM median 0.32-0.38 of the span), A late (0.57-0.68). Reweighting A to G's position: HM +0.014 / +0.022 / +0.019, still excluding 0. So the group effect in HM is about +0.02, a third of the raw gap is position.
+- A−S under the symmetric cut still grows (HM +0.10 at L=4000, returned +0.11, open +0.02); with S* matched in position it is 0.013. So A−S is position in the flight (A late), plus flight type; it is no group effect and is not quoted as one.
+- Groups paper headline: within-flight, equal-length, position-reweighted G−A; terrain-resolved; lowland ≈ 0.
