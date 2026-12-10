@@ -156,9 +156,9 @@ def retrace():
 
 
 def thermals():
-    """Return climbs within 500 m of a climb of a set (relief80dep_thermals.json, set matched), 95% bands. a: own outward climbs, the same shifted along the track (corridor null), return climbs
+    """Return climbs within 500 m of a climb of a set (relief80dep_thermals.json, exclusion/2000, set matched: climbs within 2 km of the turn-back point ignored, as in the text), 95% bands. a: own outward climbs, the same shifted along the track (corridor null), return climbs
     rotated (rotation null). b: other pilots of the same day, the same shifted, other days."""
-    d = load("relief80dep_thermals.json")["cells"]
+    d = load("relief80dep_thermals.json")["exclusion"]["2000"]["cells"]
     places = [("low mountains", T["low"], "low mtn."), ("high mountains/alps", T["high"], "Alps"), ("high mountains/pyrenees", T["high"], "Pyr.")]
     panels = [("own way out", [("own500", "o", "data", "data"), ("shift_own500", "s", "corridor null", "null"), ("null500", "^", "rotation null", "rot")]),
               ("other pilots", [("same_day500", "o", "same day", "data"), ("shift_same_day500", "s", "same day, shifted", "null"), ("other_day500", "D", "other days", "data")])]
@@ -178,6 +178,7 @@ def thermals():
                   [lb for _, _, lb, _ in kinds], frameon=False, loc="upper left", fontsize=SIZE - 1.5, handletextpad=0.2)
     axes[0].set_ylabel("return climbs near\na climb of the set (%)")
     axes[0].set_ylim(0, 32)
+    fig.text(0.5, -0.07, "climbs within 2 km of the turn-back point (along the track) ignored", ha="center", va="top", fontsize=SIZE - 2.5, color="0.3")
     fig.savefig(HERE / "thermals_slide.pdf")
     plt.close(fig)
 

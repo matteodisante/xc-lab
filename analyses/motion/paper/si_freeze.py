@@ -9,7 +9,7 @@ Figure (file)            source JSON (out/freeze/)
   clock_terrain          relief80dep_summary.json  terrains/*/clock
   selection              relief80dep_selection.json (a), relief80dep_opening_legs.json route_cohorts + relief80dep_referee_null.json test2b (b)
   departure_radius       relief80_departure_radius.json
-  thermal_reuse          relief80dep_thermals.json (set `matched`)
+  thermal_reuse          relief80dep_thermals.json exclusion/2000 (set `matched`; climbs within 2 km of the turn-back point ignored)
   same_pilots            relief80dep_same_pilots_rho.json (rho > 0.8 flights, turn-backs after departure; the end-to-start / path panel of the older figure is not in the frozen file)
   legs_terrain           relief80dep_opening_legs.json groups/<terrain>/all
   memory_axial           relief80dep_opening_legs.json groups/<terrain>/<open|returned>
@@ -297,11 +297,12 @@ def departure_radius():
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- thermal reuse, same pilots
-def thermal_reuse(sname="matched"):
-    """Share of the return climbs within 500 m of a climb of a set, per terrain and range (relief80dep_thermals.json, set `matched`), 95% bands. Panel a: the pilot's own outward climbs, the same
+def thermal_reuse(sname="matched", zone="2000"):
+    """Share of the return climbs within 500 m of a climb of a set, per terrain and range (relief80dep_thermals.json, exclusion/<zone>/cells, set `matched`: the climbs within `zone` m of the
+    turn-back point along the track are ignored on both sides, 2 km as in the text, macros ...ExTwo), 95% bands. Panel a: the pilot's own outward climbs, the same
     climbs shifted along the track (corridor-keeping null) and the return climbs rotated about the turn-back (rotation null). Panel b: other pilots' climbs of the same day in the corridor,
     the same shifted along the track, and the climbs of other days."""
-    res = load("relief80dep_thermals.json")
+    res = load("relief80dep_thermals.json")["exclusion"][zone]
     cells = ("lowland", "low mountains", "high mountains/alps", "high mountains/pyrenees")
     tc = {"lowland": COLOR["lowland"], "low mountains": COLOR["low"], "high mountains/alps": COLOR["high"], "high mountains/pyrenees": COLOR["high"]}
     lab = {"lowland": "lowland", "low mountains": "low mtn.", "high mountains/alps": "Alps", "high mountains/pyrenees": "Pyr."}
@@ -329,6 +330,7 @@ def thermal_reuse(sname="matched"):
                   frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0), fontsize=6.5, handletextpad=0.2, borderaxespad=0.1, labelspacing=0.25)
     axes[0].set_ylabel("return climbs within 500 m\nof a climb of the set (%)")
     axes[0].set_ylim(0, 36)
+    fig.text(0.5, -0.07, f"climbs within {int(zone) // 1000} km of the turn-back point (along the track) ignored, on both sides", ha="center", va="top", fontsize=6.5, color="0.3")
     save(fig, "thermal_reuse")
     return out
 

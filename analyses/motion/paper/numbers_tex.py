@@ -1097,6 +1097,10 @@ def air_calibrated():
             r = C["ratios"][tag][f"{tt}/LL"]
             putq(name("AirCalRatio", tt, "F", w), r["covered"], 2, f"{f}/ratios/{tag}/{tt}/LL/covered")
             putq(name("AirCalRatioStd", tt, "F", w), r["at_HM_wind"], 2, f"{f}/ratios/{tag}/{tt}/LL/at_HM_wind")
+    # the speed-to-fly bias f itself (deciding_wind_calibration.json:speed_to_fly_climb_sensitivity): the extra airspeed of the MacCready optimum per m/s of headwind (mean over headwinds of 2-4 m/s,
+    # quadratic EN-B polar) at a mean climb of 0.5, 1, 1.5, 2 m/s in the next thermal: SpeedToFlyFAtZeroFive, ...One, ...OneFive, ...Two; a model value, no band
+    for k, K in (("0.5", "ZeroFive"), ("1", "One"), ("1.5", "OneFive"), ("2", "Two")):
+        put(name("SpeedToFlyFAt", K), J("deciding_wind_calibration.json")["speed_to_fly_climb_sensitivity"][f"climb_{k}"], 2, f"deciding_wind_calibration.json:speed_to_fly_climb_sensitivity/climb_{k}")
 
 
 def words_zone(z):

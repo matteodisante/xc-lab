@@ -497,3 +497,14 @@ def test_thermal_exclusion_macros_equal_the_json(built):
             e, e0 = T["exclusion"][z]["terrain"][tt]["all"], T["terrain"][tt]["all"]
             assert e["n_turnbacks"] <= e0["n_turnbacks"] and e["n_return_climbs"] <= e0["n_return_climbs"] and e["n_own_outward_climbs"] <= e0["n_own_outward_climbs"]
     assert T["exclusion"]["5000"]["terrain"]["HM"]["all"]["n_turnbacks"] <= T["exclusion"]["2000"]["terrain"]["HM"]["all"]["n_turnbacks"]
+
+
+@pytest.mark.skipif(not (nt.SRC / "deciding_wind_calibration.json").exists() or "speed_to_fly_climb_sensitivity" not in json.loads((nt.SRC / "deciding_wind_calibration.json").read_text()),
+                    reason="no speed_to_fly_climb_sensitivity in out/freeze/deciding_wind_calibration.json")
+def test_speed_to_fly_f_macros_equal_the_json(built):
+    D = nt.J("deciding_wind_calibration.json")
+    S = D["speed_to_fly_climb_sensitivity"]
+    for k, K in (("0.5", "ZeroFive"), ("1", "One"), ("1.5", "OneFive"), ("2", "Two")):
+        assert built[f"SpeedToFlyFAt{K}"]["value"] == pytest.approx(S[f"climb_{k}"]) and built[f"SpeedToFlyFAt{K}"]["dec"] == 2
+    assert built["SpeedToFlyFAtOne"]["value"] == pytest.approx(D["speed_to_fly"]["f"])  # the 1 m/s case is the f of the calibration
+    assert [round(built[f"SpeedToFlyFAt{K}"]["value"], 2) for K in ("ZeroFive", "One", "OneFive", "Two")] == [0.47, 0.52, 0.39, 0.05]

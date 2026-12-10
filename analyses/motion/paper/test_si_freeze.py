@@ -85,8 +85,9 @@ def test_departure_radius_numbers_are_those_of_the_radius_json():
 
 @needs("si_freeze.json", "relief80dep_thermals.json", "relief80dep_same_pilots_rho.json")
 def test_thermal_and_same_pilots_numbers_are_those_of_their_jsons():
-    T, P, N = J("relief80dep_thermals.json")["cells"], J("relief80dep_same_pilots_rho.json")["pairs"], J("si_freeze.json")
+    T, P, N = J("relief80dep_thermals.json")["exclusion"]["2000"]["cells"], J("relief80dep_same_pilots_rho.json")["pairs"], J("si_freeze.json")  # the figure is drawn at the 2 km exclusion zone of the text
     for c, d in N["thermal_reuse"].items():
+        assert list(N["thermal_reuse"]) == list(T)  # the four cells of the figure
         assert d["own500"] == [T[c]["matched"]["own500"][0], T[c]["matched"]["own500"][1]] and d["n_turnbacks"] == T[c]["matched"]["n_turnbacks"]
     for pr, d in N["same_pilots"].items():
         s = P[pr]["stats"]
