@@ -19,9 +19,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
+
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80"
-SUMMARY = HERE / "out" / "relief80_groups_summary.json"
+OUT = HERE / "out" / ("freeze" if fz.FREEZE else "") / "relief80"  # the number freeze (XC_FREEZE=1) has its own folder: out/freeze/
+SUMMARY = HERE / "out" / ("freeze" if fz.FREEZE else "") / "relief80_groups_summary.json"
 TERRAINS = ("lowland", "low", "high")
 CLASSES = ("returned", "open")
 REGIONS = ("high_alps", "high_pyrenees")
@@ -160,7 +162,10 @@ def composition_and_departure():
                      "share_before_departure": {pop.NAMES[p]: float(dep[t][p, 0] / max(dep[t][p].sum(), 1)) for p in range(3)},
                      "hours_before_departure": {pop.NAMES[p]: float(dep[t][p, 0] / 3600) for p in range(3)},
                      "hours_after_departure": {pop.NAMES[p]: float(dep[t][p, 1] / 3600) for p in range(3)}} for t in TERRAINS}
-    return {"composition": comp, "departure": departure, "run": run_group.totals(fl[0].parent)}
+    counts = {t: {pop.NAMES[p]: {"stretches": int(m.sum()), "flights": int(np.unique(meta["flight_id"][m]).size), "pilots": int(np.unique(meta["pilot"][m]).size),
+                                 "hours": float(meta["T"][m].sum() / 3600), "median_s": float(np.median(meta["T"][m])), "over_one_hour": int((meta["T"][m] >= 3600).sum())}
+                  for p in range(3) for m in [(meta["population"] == p) & (terrain == t)]} for t in TERRAINS}
+    return {"composition": comp, "departure": departure, "counts": counts, "run": run_group.totals(fl[0].parent)}
 
 
 def main():
@@ -173,6 +178,7 @@ def main():
     if f.exists():
         res["team_proxy"] = json.loads(f.read_text())
     res.update(composition_and_departure())
+    SUMMARY.parent.mkdir(parents=True, exist_ok=True)
     SUMMARY.write_text(json.dumps(res))
     print({n: sorted(v) for n, v in res["subsets"].items()})
 

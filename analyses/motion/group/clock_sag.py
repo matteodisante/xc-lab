@@ -17,6 +17,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import twoway
 from analyses.motion.durations import fit
 from analyses.motion.group import load
@@ -62,7 +63,12 @@ def main():
     nb = int(t["block"].max()) + 1
     cells, cell = np.unique(t["pilot"].to_numpy(np.int64) * nb + t["block"].to_numpy(), return_inverse=True)
     t = t.assign(cell=cell.ravel())
-    counts = twoway.counts(cells // nb, cells % nb, np.random.default_rng(twoway.SEED), load.N_BOOT)
+    pilot, day = cells // nb, None
+    if fz.FREEZE:  # pigeonhole pilot x calendar day, over the pilots and days present (dense codes)
+        pilot = np.unique(pilot, return_inverse=True)[1].ravel()
+        d = twoway.day_codes(load.flight_dates().reindex(t["flight_id"]).to_numpy(), t["flight_id"].to_numpy())
+        day = twoway.cell_first(t["cell"].to_numpy(), d)
+    counts = twoway.counts(pilot, cells % nb, np.random.default_rng(twoway.SEED), load.N_BOOT, day=day)
     w = np.vstack([np.ones((1, len(cells))), counts.astype(float)])
     q, res = {}, {"counts": {}, "population": {}, "diff": {}, "ratio": {}}
     for i, name in enumerate(pop.NAMES):

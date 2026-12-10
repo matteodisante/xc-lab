@@ -70,7 +70,7 @@ def read_stretches(files=None):
     opening class (returned, between, open, unknown) of the flight, with the span (a, b) of the flight in the cache."""
     files = files or load.files()
     meta = load.read_meta(files)
-    m = {k: meta[k] for k in ("flight_id", "pilot", "block", "piece", "T", "population")}
+    m = {k: meta[k] for k in ("flight_id", "pilot", "date", "block", "piece", "T", "population")}
     m["t0"] = np.concatenate([np.load(f)["t0"] for f in files]).astype(float)
     ranges = selection.piece_ranges(load.STEP1 / load.STEP1_NAME)
     label = pd.Series(ranges["range"].to_numpy(), index=ranges["flight_id"].to_numpy(np.int64) * load.PIECE_KEY + ranges["piece"].to_numpy(np.int64))

@@ -18,10 +18,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from analyses.motion import figstyle as fs
+from analyses.motion import freeze as fz
 from analyses.motion.group import summary_sag as ss
 from common import palette
 
-FIGURES = ss.HERE / "figures"
+FIGURES = (ss.HERE / "out" / "freeze" / "figures") if fz.FREEZE else ss.HERE / "figures"  # the number freeze does not overwrite the figures of the lab
 LABEL = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
 SHADE = 0.2
 KM_MAX = 40
@@ -32,7 +33,7 @@ def load_summary():
 
 
 def save(fig, name):
-    FIGURES.mkdir(exist_ok=True)
+    FIGURES.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIGURES / f"{name}.pdf")
     fig.savefig(FIGURES / f"{name}.png", dpi=200)
     plt.close(fig)

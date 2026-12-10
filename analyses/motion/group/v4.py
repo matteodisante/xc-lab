@@ -35,6 +35,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 from scipy.sparse import csr_matrix
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import aggregate, selection, sums
 from analyses.motion.group import equal_windows as ew
 from analyses.motion.group import itt_windows as itt
@@ -45,11 +46,14 @@ from analyses.motion.model import corr
 from analyses.motion.unified import relief80_common as rc
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80_groups_v4.json"
-N_BOOT = 200
-PCT = (5, 95)  # 90% percentile band
-LS = itt.LS  # 1000, 2000 s
-LAG_KEY = {1000: 710, 2000: 1500}  # s, the lag of the gap the outline quotes (the last lag of the window, 0.8 L)
+OUT = HERE / "out" / ("freeze" if fz.FREEZE else "") / "relief80_groups_v4.json"  # the number freeze (XC_FREEZE=1) writes to out/freeze/
+N_BOOT = fz.nboot(200)  # lab 200 draws, freeze 1000
+PCT = fz.PCT  # lab 90% percentile band (5-95), freeze 95% (2.5-97.5)
+LS = (1000, 2000)  # s, window lengths of the v3 (equal windows) cache and of the ITT cache itt.cache_for((1000, 2000))
+EXTRA_LS = (4000,) if os.environ.get("XC_ITT4000") == "1" else ()  # the number freeze adds an ITT cache of L = 4000 s only (itt_windows.py, ITT_LS=4000); the v3 cache has no such L
+LS_ITT = LS + EXTRA_LS  # the lengths of the ITT tests (1, 5 itt, 6)
+ITT_OF = {L: itt.cache_for(LS if L in LS else (L,)) for L in LS + (4000,)}
+LAG_KEY = {1000: 710, 2000: 1500, 4000: 2760}  # s, the lag of the gap the outline quotes (the last lag of the window, 0.8 L)
 TERRAINS = ew.TERRAINS  # lowland, low, high
 OBJ_NAMES = ew.OBJ_NAMES  # route_clock, flight, route
 O = len(OBJ_NAMES)
@@ -199,9 +203,10 @@ def read_itt(ft, terr, L):
     Windows of flights outside the flight table are dropped (`dropped` of the Universe)."""
     keep = ("flight_id", "piece", "start", "label", "dir_num", "dir_cnt", "route_L", "n_tb", "coarse_len")
     K = int((sums.LAGS <= 0.8 * L).sum())
+    folder = ITT_OF[L]
     parts = {k: [] for k in keep + ("sum2",)}
     span_id, span_a, span_b = [], [], []
-    for f in sorted(itt.ITT.glob("chunk_*.npz")):
+    for f in sorted(folder.glob("chunk_*.npz")):
         z = np.load(f)
         s = z["L"] == L
         for k in keep:
@@ -380,12 +385,12 @@ def contrasts(draws_by_terrain):
                 if hg > 0 and hr > 0:
                     r["lowland_upper95_over_high_gap"] = r["lowland_gap_upper95"] / hg
                     r["lowland_room_left_upper95_over_high"] = r["lowland_room_left_upper95"] / hr
-                    tail = f"the lowland gap is at most {100 * r['lowland_upper95_over_high_gap']:.0f}% of the high-mountain gap, with 95% confidence"
+                    tail = f"the lowland gap is at most {100 * r['lowland_upper95_over_high_gap']:.0f}% of the high-mountain gap, with {PCT[1]:g}% confidence"
                 else:
                     r["lowland_upper95_over_high_gap"] = r["lowland_room_left_upper95_over_high"] = None
                     tail = "the high-mountain gap is not positive, so there is no ratio to bound"
-                r["statement"] = (f"lowland gap {d['lowland']['gap'][0]:.4f} (upper 95% {r['lowland_gap_upper95']:.4f}) against high mountains {hg:.4f}; room-left ratio "
-                                  f"{d['lowland']['room_left'][0]:.3f} (upper 95% {r['lowland_room_left_upper95']:.3f}) against {hr:.3f}: {tail}")
+                r["statement"] = (f"lowland gap {d['lowland']['gap'][0]:.4f} (upper {PCT[1]:g}% {r['lowland_gap_upper95']:.4f}) against high mountains {hg:.4f}; room-left ratio "
+                                  f"{d['lowland']['room_left'][0]:.3f} (upper {PCT[1]:g}% {r['lowland_room_left_upper95']:.3f}) against {hr:.3f}: {tail}")
             out[obj][design] = r
     return out
 
@@ -413,7 +418,7 @@ def test1(ft, D, terr, m, runs=itt.RUN_ORDER):
     design could have drawn, the bridge between the two designs)."""
     res, draws = {}, {}
     spec = [("pos", DECILES), ("hour", HOUR_BINS)]
-    for L in LS:
+    for L in LS_ITT:
         U = read_itt(ft, terr, L)
         print("ITT", L, U.n, "windows", flush=True)
         ok = ~np.isnan(U.hour)
@@ -543,7 +548,7 @@ def compare_clock(U, X_of, ref_idx, oth_idx, D, spec):
 def test5(ft, D, terr, m, plan, phases):
     res = {"itt": {}, "equal": {}}
     spec_h = [("pos", DECILES), ("hour", HOUR_BINS)]
-    for L in LS:
+    for L in LS_ITT:
         U = read_itt(ft, terr, L)
         X = clock_features(U, ft, phases)
         ok = ~np.isnan(U.hour)
@@ -554,6 +559,8 @@ def test5(ft, D, terr, m, plan, phases):
             res["itt"].setdefault(str(L), {})[t] = compare_clock(U, X, ri, oi, D, spec_h)
             print("clock itt", L, t, res["itt"][str(L)][t]["counts"], flush=True)
         del U
+        if L not in LS:
+            continue
         V = read_v3(ft, m, plan, L, kinds=(0,))
         X = clock_features(V, ft, phases)
         ok = ~np.isnan(V.hour)
@@ -638,7 +645,7 @@ def compare_turnbacks(U, ref_idx, oth_idx, D, spec):
 def test6(ft, D, terr):
     res = {"memory": {}, "turnbacks": {}}
     spec = [("pos", DECILES), ("hour", HOUR_BINS)]
-    for L in LS:
+    for L in LS_ITT:
         U = read_itt(ft, terr, L)
         ok = ~np.isnan(U.hour)
         g, a = itt_masks(U, "q0.1")
@@ -659,7 +666,7 @@ def merge(res):
     """Write `res` into the JSON, keeping the keys of earlier runs that it does not hold."""
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
     old.update(res)
-    OUT.parent.mkdir(exist_ok=True)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(old))
 
 
@@ -671,9 +678,9 @@ def main():
     ft = flight_table()
     D = draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())
     terr = piece_terrain()
-    params = {"n_boot": N_BOOT, "band": "90% percentile band (5-95) of the pigeonhole bootstrap of relief80_common.TwoWay on the flights of the ITT cache", "seed": rc.SEED,
-              "flights_in_table": len(ft), "Ls": list(LS), "lag_key": LAG_KEY, "deciles": DECILES, "hour_bins": HOUR_BINS, "length_bins": LEN_BINS, "itt_step_s": itt.T_START_S,
-              "runs": list(itt.RUN_ORDER), "hour": "UTC hour of the middle of the window", "itt_cache": str(itt.ITT), "v3_cache": str(vw.V3),
+    params = {"n_boot": N_BOOT, "band": f"{fz.LEVEL}% percentile band {PCT} of the pigeonhole bootstrap of relief80_common.TwoWay on the flights of the ITT cache", "freeze": fz.FREEZE, "seed": rc.SEED,
+              "flights_in_table": len(ft), "Ls": list(LS_ITT), "Ls_equal_windows": list(LS), "lag_key": LAG_KEY, "deciles": DECILES, "hour_bins": HOUR_BINS, "length_bins": LEN_BINS, "itt_step_s": itt.T_START_S,
+              "runs": list(itt.RUN_ORDER), "hour": "UTC hour of the middle of the window", "itt_cache": {str(L): str(ITT_OF[L]) for L in LS_ITT}, "v3_cache": str(vw.V3),
               "reweighting": "bins at the point estimate (edges at the G windows), weights recomputed inside each draw, common support per draw, A set reweighted to G"}
     merge({"params": params})
     need_v3 = tests & {2, 3, 4, 5}
@@ -689,8 +696,9 @@ def main():
         merge({"test2_current": r2})
     if 4 in tests:
         out = {"itt_q0.1": {}, "current": {}}
-        for L in LS:
+        for L in LS_ITT:
             out["itt_q0.1"][str(L)] = contrasts({t: d1[str(L)][t] for t in TERRAINS})
+        for L in LS:
             cur = {}
             for t in TERRAINS:
                 dp, dr = d2[str(L)][t]["position_only"], d2[str(L)][t]["position_length_hour"]

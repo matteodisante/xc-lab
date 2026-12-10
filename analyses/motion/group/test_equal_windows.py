@@ -81,7 +81,8 @@ def toy_windows(n=400, seed=0):
     nn = np.where(sums.LAGS <= L, L + 1 - sums.LAGS, 0).astype(np.int32)[None].repeat(n, 0)
     sum2 = np.repeat((msd * nn)[:, None, :], 3, 1) * np.array([1.0, 1.2, 1.5])[None, :, None] * reach
     d = {"flight_id": np.arange(n) // 2, "n": nn, "T": np.full(n, float(L)), "sum2": sum2, "ok": np.ones(n, bool)}
-    meta = {"pilot": rng.integers(0, 30, n), "block": rng.integers(0, 20, n)}
+    block = rng.integers(0, 20, n)
+    meta = {"pilot": rng.integers(0, 30, n), "block": block, "flight_id": d["flight_id"], "date": np.array([f"2020-01-{b + 1:02d}" for b in block])}  # blocks nest in days (the freeze draws days)
     return d, meta
 
 

@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import aggregate, selection, sums, twoway
 from analyses.motion.group import load, matched, run_group, summary_sag
 from analyses.motion.group import populations as pop
@@ -44,7 +45,7 @@ LS = (1000, 2000, 4000)  # s, window lengths
 NAME = run_group.NAME
 EQUAL = run_group.CACHE / f"equal_{NAME}_seed{SEED}_L{'-'.join(map(str, LS))}"
 PLAN = EQUAL / "plan.npz"
-OUT = HERE / "out" / "relief80_groups_equal.json"
+OUT = HERE / "out" / ("freeze" if fz.FREEZE else "") / "relief80_groups_equal.json"  # the number freeze (XC_FREEZE=1) writes to out/freeze/
 CHUNK = matched.CHUNK
 TERRAINS = matched.TERRAINS
 OBJECTS = matched.OBJECTS
@@ -188,7 +189,7 @@ def alphas(d, meta, groups, weights=None):
     those of the union of the groups, the same draws for all of them. Returns {name: (alpha or None, stretches, flights at each lag)}."""
     inside = np.any(list(groups.values()), axis=0)
     cell, pilot, block = aggregate.cells_inside(meta, meta["block"], inside)
-    counts = twoway.counts(pilot, block, np.random.default_rng(twoway.SEED), load.N_BOOT)
+    counts = twoway.counts(pilot, block, np.random.default_rng(twoway.SEED), load.N_BOOT, day=aggregate.cell_days(meta, cell) if fz.FREEZE else None)
     out = {}
     for name, mask in groups.items():
         data = d
@@ -241,7 +242,7 @@ def run_subset(L, name, inside, d, m, pos, pl):
     """All designs of one L and one subset. `d`, `pl`, `pos`: the windows of L (sums, plan rows, position); `inside`: mask of the windows in the subset."""
     ok = d["ok"] & inside
     P = m["population"][pl["row"]]
-    meta = {"pilot": m["pilot"][pl["row"]], "block": m["block"][pl["row"]]}
+    meta = {"pilot": m["pilot"][pl["row"]], "block": m["block"][pl["row"]], "date": m["date"][pl["row"]], "flight_id": m["flight_id"][pl["row"]]}
     fl = pl["flight"]
     g, a, s = ok & (P == 2), ok & (P == 1), ok & (P == 0)
     pair = paired_flights(fl, g, a)
@@ -293,6 +294,7 @@ def stage_analyze():
             res["results"][str(L)][name] = r
             g = r["gap"].get("paired G-A")
             print(L, name, r["counts"]["paired"], g["flight"]["peak"] if g else None, f"{time.time() - t0:.0f} s", flush=True)
+        OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(json.dumps(res))
 
 

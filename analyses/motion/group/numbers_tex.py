@@ -1,0 +1,345 @@
+"""story/groups_numbers.tex: every number the groups paper may quote from the freeze outputs, as one LaTeX macro each.
+
+Reads analyses/motion/group/out/freeze/*.json (run_freeze.sh: XC_FREEZE=1, pigeonhole bootstrap pilot x calendar day, 1000 draws, 95% percentile bands) and writes one
+\\newcommand per number: the value (\\GrpItGapWTwoZeroZeroZeroHM) and, where the paper quotes a band, its ends (...Lo, ...Hi). The texts take numbers only from these macros.
+Same style as paper/numbers_tex.py: names are CamelCase words (LaTeX macro names have no digits: L = 2000 s is TwoZeroZeroZero), every name starts with Grp so that the file can be
+loaded with story/motion_numbers.tex; terrains LL, LM, HM (lowland, low mountains, high mountains); populations S (solo flights), A (alone time of flights with a group), G (group time).
+A comment on each macro gives the JSON file and key. A percent is written without the sign; a negative number is \\ensuremath{-0.28}. A name used twice is an error.
+
+Estimand: intent-to-treat (ITT) windows [t, t + L] labelled G or A at t whatever happens afterwards, paired flights, A reweighted to G on position decile x hour tercile
+("w"; "raw" is without the reweighting), alpha* of the flight at the lag 0.8 L (710, 1500, 2760 s for L = 1000, 2000, 4000 s). q = 0.1 is the grouping run of the paper; 0.05 and 0.2 are
+robustness. ESS (`Ess`) is the Kish effective sample size of the reweighted A set at the point estimate (flights, or windows); it has no band, because the draws of the bootstrap weigh the
+flights unequally themselves. "Contained": the ITT windows that stay inside their G or A stretch for L s (the bridge to the old design). "Old design" (`Old`, `Eq`): windows cut from inside the stretches.
+
+    common/memguard.sh 1 uv run python -m analyses.motion.group.numbers_tex          # writes story/groups_numbers.tex
+    NUMBERS_SRC=<folder> ...                                                          # another folder of JSONs (development against the lab outputs)
+"""
+
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).parent
+SRC = Path(os.environ.get("NUMBERS_SRC", HERE / "out" / "freeze"))
+OUT_TEX = HERE.parents[2] / "story" / "groups_numbers.tex"
+TERR = {"lowland": "LL", "low": "LM", "high": "HM"}
+POP = ("S", "A", "G")
+CLS = {"open": "Open", "returned": "Ret", "between": "Btw", "unknown": "Unk"}
+UKM = {"1000": "One", "2930": "Three", "10000": "Ten"}  # memory lags (m) -> km words
+DIG = "Zero One Two Three Four Five Six Seven Eight Nine".split()
+MACROS = {}  # name -> {"value": float, "dec": int, "key": str}
+V4_FILE, EQ_FILE, SUM_FILE = "relief80_groups_v4.json", "relief80_groups_equal.json", "relief80_groups_summary.json"
+RUN_WORD = {"q0.1": "q", "q0.05": "qZeroZeroFive", "q0.2": "qZeroTwo"}  # the primary run has no tag in the names; the contact checks do
+
+
+def words(x):
+    """CamelCase of a name part: digits spelled out (60 -> SixZero), letters kept, anything else dropped."""
+    s = ""
+    for ch in str(x):
+        s += DIG[int(ch)] if ch.isdigit() else ch if ch.isalpha() else ""
+    return s
+
+
+def name(*parts):
+    return "Grp" + "".join(words(p) for p in parts)
+
+
+_CACHE = {}
+
+
+def J(file):
+    if file not in _CACHE:
+        _CACHE[file] = json.loads((SRC / file).read_text())
+    return _CACHE[file]
+
+
+def fmt(v, dec):
+    s = f"{abs(v):.{dec}f}"
+    return f"\\ensuremath{{-{s}}}" if v < 0 and float(s) != 0 else s
+
+
+def put(nm, v, dec, key, band=None, scale=1.0):
+    """One macro for the value (times `scale`, 100 for a percent) and, with `band`=[lo, hi], two more (Lo, Hi). None and NaN are skipped; a name used twice is an error."""
+    if v is None or (isinstance(v, float) and not np.isfinite(v)):
+        return
+    for n in (nm, nm + "Lo", nm + "Hi"):
+        assert n not in MACROS, f"macro {n} defined twice"
+    MACROS[nm] = {"value": float(v) * scale, "dec": dec, "key": key}
+    if band is not None and band[0] is not None and band[1] is not None:
+        MACROS[nm + "Lo"] = {"value": float(band[0]) * scale, "dec": dec, "key": key + " [band lo]"}
+        MACROS[nm + "Hi"] = {"value": float(band[1]) * scale, "dec": dec, "key": key + " [band hi]"}
+
+
+def putq(nm, q, dec, key, band=True, scale=1.0):
+    """put() of a quote {"value", "band": [lo, hi]} (None is skipped)."""
+    if q is None:
+        return
+    put(nm, q["value"], dec, key, q["band"] if band else None, scale)
+
+
+# --------------------------------------------------------------------------------------------------------------- the populations S, A, G
+def populations():
+    S = J(SUM_FILE)
+    f = f"{SUM_FILE}:counts"
+    for t, tt in TERR.items():
+        c = S["counts"][t]
+        tot = sum(c[p]["hours"] for p in POP)
+        for p in POP:
+            put(name("N", "Stretches", p, tt), c[p]["stretches"], 0, f"{f}/{t}/{p}/stretches")
+            put(name("N", "Flights", p, tt), c[p]["flights"], 0, f"{f}/{t}/{p}/flights")
+            put(name("N", "Pilots", p, tt), c[p]["pilots"], 0, f"{f}/{t}/{p}/pilots")
+            put(name("Hours", p, tt), c[p]["hours"], 0, f"{f}/{t}/{p}/hours")
+            put(name("ShareHours", p, tt), c[p]["hours"] / tot, 1, f"{f}/{t}/{p}/hours / sum of S, A, G hours", scale=100)
+            put(name("MedianMin", p, tt), c[p]["median_s"] / 60, 0, f"{f}/{t}/{p}/median_s / 60")
+            put(name("ShareOverHour", p, tt), c[p]["over_one_hour"] / c[p]["stretches"], 0, f"{f}/{t}/{p}/over_one_hour / stretches", scale=100)
+        d = S["departure"][t]
+        put(name("NFlightsDeparture", tt), d["flights"], 0, f"{SUM_FILE}:departure/{t}/flights")
+        for p in POP:
+            put(name("ShareBeforeDeparture", p, tt), d["share_before_departure"][p], 2, f"{SUM_FILE}:departure/{t}/share_before_departure/{p}", scale=100)
+    for t, tt in TERR.items():
+        for c, cc in CLS.items():
+            q = S["composition"][t][c]
+            for p in POP:
+                putq(name("Comp", cc, p, tt), q[p], 0, f"{SUM_FILE}:composition/{t}/{c}/{p}", scale=100)
+            putq(name("Comp", cc, "GminusA", tt), q["G-A"], 0, f"{SUM_FILE}:composition/{t}/{c}/G-A", scale=100)
+    tp = S["team_proxy"]
+    put("GrpNTeamFlightsCatalogue", tp["n_team_flights_catalogue"], 0, f"{SUM_FILE}:team_proxy/n_team_flights_catalogue")
+    for t, tt in TERR.items():
+        e = tp["terrain"][t]
+        put(name("TeamShareFlights", tt), e["team_flight_share"], 1, f"{SUM_FILE}:team_proxy/terrain/{t}/team_flight_share", scale=100)
+        for p in POP:
+            put(name("TeamShareHours", p, tt), e["hours_share_in_team"][p], 1, f"{SUM_FILE}:team_proxy/terrain/{t}/hours_share_in_team/{p}", scale=100)
+
+
+def clock_whole():
+    """The clock of the whole stretches (clock_sag.py through summary_sag.py), G / A and A / S ratios."""
+    S = J(SUM_FILE)
+    for t, tt in TERR.items():
+        c = S["subsets"][t]["clock"]
+        f = f"{SUM_FILE}:subsets/{t}/clock"
+        for q, qq in (("rate_glide", "Glide"), ("rate_climb", "Climb"), ("mean_glide", "MeanGlide"), ("share_climb", "ShareClimb"), ("share_search", "ShareSearch")):
+            putq(name("ClockWhole", "Ratio", "GA", qq, tt), c["ratio"]["G/A"][q], 3, f"{f}/ratio/G/A/{q}")
+            putq(name("ClockWhole", "Ratio", "AS", qq, tt), c["ratio"]["A/S"][q], 3, f"{f}/ratio/A/S/{q}")
+        for p in POP:
+            put(name("ClockWhole", "GlidesPerHour", p, tt), c["population"][p]["rate_glide"], 2, f"{f}/population/{p}/rate_glide", c["population_band"][p]["rate_glide"])
+            put(name("ClockWhole", "ClimbsPerHour", p, tt), c["population"][p]["rate_climb"], 2, f"{f}/population/{p}/rate_climb", c["population_band"][p]["rate_climb"])
+
+
+# --------------------------------------------------------------------------------------------------------------- the ITT gaps
+def Ls(d):
+    """The window lengths (strings) of a {L: ...} dict, in order."""
+    return sorted(d, key=int)
+
+
+def itt():
+    V = J(V4_FILE)
+    put("GrpNFlightsTable", V["params"]["flights_in_table"], 0, f"{V4_FILE}:params/flights_in_table")
+    t1 = V["test1_itt"]
+    for run, rw in RUN_WORD.items():
+        for L in Ls(t1[run]):
+            for t, tt in TERR.items():
+                r = t1[run][L][t]
+                f = f"{V4_FILE}:test1_itt/{run}/{L}/{t}"
+                if r:
+                    _put_itt("It" if run == "q0.1" else "It" + rw, L, tt, r, f, primary=run == "q0.1")
+    for L in Ls(t1["q0.1_contained"]):
+        for t, tt in TERR.items():
+            r = t1["q0.1_contained"][L][t]
+            f = f"{V4_FILE}:test1_itt/q0.1_contained/{L}/{t}"
+            if r:
+                k = r["key"]["flight"]
+                for design, dd in (("raw", "Raw"), ("w", "W")):
+                    putq(name("ItContained", "Gap", dd, L, tt), k[design]["gap"], 3, f"{f}/key/flight/{design}/gap")
+                put(name("ItContained", "NFlights", L, tt), r["counts"]["flights"], 0, f"{f}/counts/flights")
+                e = r["ess_A_reweighted"]["flights"]
+                put(name("ItContained", "EssFlights", L, tt), e["point"], 0, f"{f}/ess_A_reweighted/flights/point")
+            sc = t1["share_contained"][L][t]
+            for p in ("G", "A"):
+                put(name("ItShareContained", p, L, tt), sc[p], 0, f"{V4_FILE}:test1_itt/share_contained/{L}/{t}/{p}", scale=100)
+            put(name("ItShareLeave", "G", L, tt), 1 - sc["G"], 0, f"{V4_FILE}:test1_itt/share_contained/{L}/{t}/G (1 - share staying in G for L s)", scale=100)
+
+
+def _put_itt(pre, L, tt, r, f, primary):
+    """Macros of one ITT comparison (q, L, terrain): the key-lag numbers and, for the primary run, the counts and the ESS."""
+    k = r["key"]["flight"]
+    for design, dd in (("raw", "Raw"), ("w", "W")):
+        e = k[design]
+        putq(name(pre, "Gap", dd, L, tt), e["gap"], 3, f"{f}/key/flight/{design}/gap")
+        if primary:
+            putq(name(pre, "AlphaG", dd, L, tt), e["alpha_G"], 3, f"{f}/key/flight/{design}/alpha_G")
+            putq(name(pre, "AlphaA", dd, L, tt), e["alpha_A"], 3, f"{f}/key/flight/{design}/alpha_A")
+            putq(name(pre, "Room", dd, L, tt), e["room_left"], 3, f"{f}/key/flight/{design}/room_left")
+            put(name(pre, "SharePos", dd, L, tt), e["share_draws_gap_positive"], 0, f"{f}/key/flight/{design}/share_draws_gap_positive", scale=100)
+    if primary:
+        put(name(pre, "KeyLag", L, tt), r["key"]["lag"], 0, f"{f}/key/lag")
+        c = r["counts"]
+        put(name(pre, "NFlights", L, tt), c["flights"], 0, f"{f}/counts/flights")
+        put(name(pre, "NWindowsG", L, tt), c["G_windows"], 0, f"{f}/counts/G_windows")
+        put(name(pre, "NWindowsA", L, tt), c["A_windows"], 0, f"{f}/counts/A_windows")
+        e = r["ess_A_reweighted"]
+        put(name(pre, "EssFlights", L, tt), e["flights"]["point"], 0, f"{f}/ess_A_reweighted/flights/point")
+        put(name(pre, "EssWindows", L, tt), e["windows"]["point"], 0, f"{f}/ess_A_reweighted/windows/point")
+
+
+def terrain_contrasts():
+    """High - lowland, low - lowland, high - low differences of the ITT gap and of the room-left ratio, with the lowland upper band (the equivalence bound), ITT and old design."""
+    T = J(V4_FILE)["test4_terrain"]
+    for L in Ls(T["itt_q0.1"]):
+        c = T["itt_q0.1"][L]["flight"]
+        for design, dd in (("raw", "Raw"), ("w", "W")):
+            _contrast(name("ItContrast", dd, L), c[design], f"{V4_FILE}:test4_terrain/itt_q0.1/{L}/flight/{design}")
+    for L in Ls(T["current"]):
+        c = T["current"][L]["flight"]
+        for design, dd in (("raw", "Raw"), ("position_only", "Pos"), ("position_length_hour", "PosLenHour")):
+            _contrast(name("OldContrast", dd, L), c[design], f"{V4_FILE}:test4_terrain/current/{L}/flight/{design}")
+
+
+def _contrast(base, c, f):
+    pairs = {"high-lowland": "HMminusLL", "low-lowland": "LMminusLL", "high-low": "HMminusLM"}
+    for k, kk in pairs.items():
+        putq(base + words("Gap") + words(kk), c.get(f"{k}_gap"), 3, f"{f}/{k}_gap")
+        putq(base + words("Room") + words(kk), c.get(f"{k}_room_left"), 3, f"{f}/{k}_room_left")
+    put(base + words("LowlandGapUpper"), c.get("lowland_gap_upper95"), 3, f"{f}/lowland_gap_upper95")
+    put(base + words("LowlandRoomUpper"), c.get("lowland_room_left_upper95"), 3, f"{f}/lowland_room_left_upper95")
+    put(base + words("HighGap"), c.get("high_gap"), 3, f"{f}/high_gap")
+    put(base + words("HighRoom"), c.get("high_room_left"), 3, f"{f}/high_room_left")
+    put(base + words("LowlandUpperOverHigh"), c.get("lowland_upper95_over_high_gap"), 2, f"{f}/lowland_upper95_over_high_gap")
+    put(base + words("LowlandRoomUpperOverHigh"), c.get("lowland_room_left_upper95_over_high"), 2, f"{f}/lowland_room_left_upper95_over_high")
+
+
+def old_design():
+    """The old design: windows cut inside the stretches (v4.py test2) and the equal-window paired design (equal_windows.py), gaps at the key lag / at 0.8 L."""
+    V = J(V4_FILE)["test2_current"]
+    for L in Ls(V):
+        for t, tt in TERR.items():
+            for design, dd in (("position_only", "Pos"), ("position_length_hour", "PosLenHour")):
+                r = V[L][t][design]
+                if not r:
+                    continue
+                f = f"{V4_FILE}:test2_current/{L}/{t}/{design}"
+                k = r["key"]["flight"]
+                putq(name("Old", "Gap", "Raw", dd, L, tt), k["raw"]["gap"], 3, f"{f}/key/flight/raw/gap")
+                putq(name("Old", "Gap", "W", dd, L, tt), k["w"]["gap"], 3, f"{f}/key/flight/w/gap")
+                putq(name("Old", "Room", "W", dd, L, tt), k["w"]["room_left"], 3, f"{f}/key/flight/w/room_left")
+                e = r["ess_A_reweighted"]["flights"]
+                put(name("Old", "EssFlights", dd, L, tt), e["point"], 0, f"{f}/ess_A_reweighted/flights/point")
+    E = J(EQ_FILE)["results"]
+    for L in Ls(E):
+        for t, tt in TERR.items():
+            r = E[L][t]
+            f = f"{EQ_FILE}:results/{L}/{t}"
+            for gname, nn in (("paired G-A", "Raw"), ("paired_w G-A", "Pos")):
+                g = r["gap"].get(gname)
+                if g:
+                    at = g["flight"]["at_0.8_L"]
+                    if at:
+                        put(name("Eq", "Gap", nn, L, tt), at["value"], 3, f"{f}/gap/{gname}/flight/at_0.8_L", at["band"])
+            c = r["counts"]["paired"]
+            put(name("Eq", "NFlightsPaired", L, tt), c["flights"], 0, f"{f}/counts/paired/flights")
+            pm = r["position_median"]["paired"]
+            put(name("Eq", "PositionMedian", "G", L, tt), pm["G"], 2, f"{f}/position_median/paired/G")
+            put(name("Eq", "PositionMedian", "A", L, tt), pm["A"], 2, f"{f}/position_median/paired/A")
+            g = r["gap"].get("all A-S")
+            if g and g["flight"]["at_0.8_L"]:
+                at = g["flight"]["at_0.8_L"]
+                put(name("Eq", "GapAS", L, tt), at["value"], 3, f"{f}/gap/all A-S/flight/at_0.8_L", at["band"])
+
+
+def carryover():
+    C = J(V4_FILE)["test3_carryover"]
+    for L in Ls(C):
+        for t, tt in TERR.items():
+            for part, pp in (("before_minus_after", "BeforeAfter"), ("G_minus_A_far", "GFar")):
+                r = C[L][t][part]
+                if not r:
+                    continue
+                f = f"{V4_FILE}:test3_carryover/{L}/{t}/{part}"
+                k = r["key"]["flight"]
+                putq(name("Carry", pp, "Raw", L, tt), k["raw"]["gap"], 3, f"{f}/key/flight/raw/gap")
+                putq(name("Carry", pp, "W", L, tt), k["w"]["gap"], 3, f"{f}/key/flight/w/gap")
+                e = r["ess_A_reweighted"]["flights"]
+                put(name("Carry", pp, "EssFlights", L, tt), e["point"], 0, f"{f}/ess_A_reweighted/flights/point")
+                put(name("Carry", pp, "NFlights", L, tt), r["counts"]["flights"], 0, f"{f}/counts/flights")
+
+
+def clock():
+    K = J(V4_FILE)["test5_clock"]
+    qs = {"rate_glide": "Glide", "rate_climb": "Climb", "mean_glide": "MeanGlide"}
+    for L in Ls(K["itt"]):
+        for t, tt in TERR.items():
+            r = K["itt"][L][t]
+            f = f"{V4_FILE}:test5_clock/itt/{L}/{t}"
+            for design, dd in (("raw", "Raw"), ("w", "W")):
+                for q, qq in qs.items():
+                    putq(name("ClockItt", "Ratio", dd, qq, L, tt), r[design][q]["ratio_G_over_A"], 3, f"{f}/{design}/{q}/ratio_G_over_A")
+            for q, qq in qs.items():
+                putq(name("ClockItt", "G", qq, L, tt), r["w"][q]["G"], 2, f"{f}/w/{q}/G")
+                putq(name("ClockItt", "A", qq, L, tt), r["w"][q]["A"], 2, f"{f}/w/{q}/A")
+    for L in Ls(K["equal"]):
+        for t, tt in TERR.items():
+            r = K["equal"][L][t]["position_hour"]
+            if not r:
+                continue
+            f = f"{V4_FILE}:test5_clock/equal/{L}/{t}/position_hour"
+            for q, qq in qs.items():
+                putq(name("ClockOld", "Ratio", qq, L, tt), r["w"][q]["ratio_G_over_A"], 3, f"{f}/w/{q}/ratio_G_over_A")
+
+
+def memory_and_turnbacks():
+    M = J(V4_FILE)["test6_memory"]
+    for L in Ls(M["memory"]):
+        for t, tt in TERR.items():
+            r = M["memory"][L][t]
+            if not r:
+                continue
+            f = f"{V4_FILE}:test6_memory/memory/{L}/{t}"
+            for u, uu in UKM.items():
+                e = r.get(u)
+                if not e:
+                    continue
+                putq(name("Mem", "Gap", "W", uu, "Km", L, tt), e["gap_w"], 3, f"{f}/{u}/gap_w")
+                putq(name("Mem", "Gap", "Raw", uu, "Km", L, tt), e["gap_raw"], 3, f"{f}/{u}/gap_raw")
+                putq(name("Mem", "CG", uu, "Km", L, tt), e["C_G"], 3, f"{f}/{u}/C_G")
+                putq(name("Mem", "CA", uu, "Km", L, tt), e["C_A_w"], 3, f"{f}/{u}/C_A_w")
+            e = r["ess_A_reweighted"]["flights"]
+            put(name("Mem", "EssFlights", L, tt), e["point"], 0, f"{f}/ess_A_reweighted/flights/point")
+            b = M["turnbacks"][L][t]
+            if not b:
+                continue
+            f = f"{V4_FILE}:test6_memory/turnbacks/{L}/{t}"
+            for design, dd in (("raw", "Raw"), ("w", "W")):
+                putq(name("Tb", "Ratio", dd, L, tt), b[design]["ratio_G_over_A"], 3, f"{f}/{design}/ratio_G_over_A")
+                putq(name("Tb", "Diff", dd, L, tt), b[design]["difference"], 3, f"{f}/{design}/difference")
+            for p in ("G", "A"):
+                putq(name("Tb", "Rate", p, L, tt), b["w"]["rate_per_100km_detectable"][p], 2, f"{f}/w/rate_per_100km_detectable/{p}")
+            put(name("Tb", "N", "G", L, tt), b["counts"]["turnbacks_G"], 0, f"{f}/counts/turnbacks_G")
+            put(name("Tb", "N", "A", L, tt), b["counts"]["turnbacks_A"], 0, f"{f}/counts/turnbacks_A")
+
+
+def build():
+    MACROS.clear()
+    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks):
+        f()
+    return MACROS
+
+
+def render():
+    lines = ["% story/groups_numbers.tex: generated by analyses/motion/group/numbers_tex.py from analyses/motion/group/out/freeze/*.json. Do not edit by hand.",
+             "% Source JSONs: relief80_groups_v4.json (ITT tests 1-6), relief80_groups_equal.json (equal windows), relief80_groups_summary.json (S/A/G description, clock of the whole stretches).",
+             "% Freeze (XC_FREEZE=1, analyses/motion/freeze.py, run_freeze.sh): pigeonhole bootstrap pilot x calendar day, 1000 draws, 95% percentile bands. One macro per number; ...Lo / ...Hi are the band ends.",
+             "% ITT = intent-to-treat windows; Gap = alpha*_G - alpha*_A of the flight at 0.8 L; W = A reweighted to G (position x hour), Raw = not reweighted. Percents carry no sign.", ""]
+    for nm, m in sorted(MACROS.items()):
+        lines.append(f"\\newcommand{{\\{nm}}}{{{fmt(m['value'], m['dec'])}}} % {m['key']}")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    build()
+    OUT_TEX.write_text(render())
+    print(f"{len(MACROS)} macros -> {OUT_TEX}")
+
+
+if __name__ == "__main__":
+    main()

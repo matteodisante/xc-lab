@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import aggregate, selection, twoway
 from analyses.motion.decomposition.run_objects import CACHE as STEP1
 from analyses.motion.decomposition.run_objects import NAME as STEP1_NAME
@@ -45,6 +46,8 @@ TEAM = option("team")  # without, only or None
 assert TEAM in (None, "without", "only"), "--team is without or only"
 _TAG = "/".join([x for x in (OPENING, {"without": "noteam", "only": "team"}.get(TEAM)) if x])
 OUT = selection.out_dir(Path(__file__).parent / "out", f"{SUBSET or 'all'}/{_TAG}" if _TAG else SUBSET, SAMPLE)
+if fz.FREEZE:  # the number freeze (XC_FREEZE=1): out/freeze/relief80/<subset>, not out/relief80_freeze/<subset>
+    OUT = Path(__file__).parent / "out" / "freeze" / "relief80" / OUT.name
 
 
 def opening_flights(cls=None):
@@ -52,8 +55,8 @@ def opening_flights(cls=None):
     d = pd.read_parquet(OPENING_TABLE, columns=["flight_id", "opening_class"])
     return d.loc[d["opening_class"] == (cls or OPENING), "flight_id"].to_numpy(np.int64)
 SUPPORT, MIN_FLIGHTS = aggregate.SUPPORT, aggregate.MIN_FLIGHTS  # as step 1: a stretch enters the lag tau when T >= tau / 0.8; a lag keeps 100 flights
-N_BOOT = 200  # draws of each one-way bootstrap (600 in all); why: as the model and durations steps
-META = ("flight_id", "pilot", "block", "population", "piece", "T", "L", "v", "n_glides", "n_breaks")
+N_BOOT = fz.nboot(200)  # draws of each one-way bootstrap (600 in all); why: as the model and durations steps. Under XC_FREEZE: 1000 pigeonhole draws (pilot x calendar day)
+META = ("flight_id", "pilot", "date", "block", "population", "piece", "T", "L", "v", "n_glides", "n_breaks")
 PIECE_KEY = 100_000  # as durations/phases.py
 
 
@@ -87,8 +90,15 @@ def read_meta(files):
 def cells(meta):
     """(cell of every stretch, pilot and block code of every cell, the draws of twoway.counts on them)."""
     cell, pilot, block = aggregate.cells_inside(meta, meta["block"], meta["inside"])
-    counts = twoway.counts(pilot, block, np.random.default_rng(twoway.SEED), N_BOOT)
+    day = aggregate.cell_days(meta, cell) if fz.FREEZE else None  # the pigeonhole draws pilots and calendar days
+    counts = twoway.counts(pilot, block, np.random.default_rng(twoway.SEED), N_BOOT, day=day)
     return cell, pilot, block, counts
+
+
+def flight_dates():
+    """Series by flight_id of the calendar date of the flights of the cache chunks."""
+    parts = [pd.DataFrame({"flight_id": z["flight_id"], "date": z["date"]}) for z in map(np.load, files())]
+    return pd.concat(parts).drop_duplicates("flight_id").set_index("flight_id")["date"]
 
 
 def only(meta, cell, population):

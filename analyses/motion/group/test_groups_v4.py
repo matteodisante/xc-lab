@@ -162,7 +162,7 @@ def test_alpha_engine_equals_the_chain_of_the_other_path_and_weights_scale_the_s
 def test_quote_is_the_percentile_band_of_the_draws():
     x = np.r_[5.0, np.arange(100, dtype=float)]
     q = v4.q1(x)
-    assert q["value"] == 5.0 and q["band"] == pytest.approx([4.95, 94.05])
+    assert q["value"] == 5.0 and q["band"] == pytest.approx(np.percentile(x[1:], v4.PCT).tolist())
 
 
 def test_clock_counts_phases_that_start_in_the_window():
@@ -189,8 +189,8 @@ def test_contrast_is_the_difference_of_the_draws_and_the_statement_uses_the_lowl
     d = {t: {"flight": {"w": mk(m)}} for t, m in (("lowland", 0.002), ("low", 0.01), ("high", 0.02))}
     c = v4.contrasts(d)["flight"]["w"]
     assert c["high-lowland_gap"]["value"] == pytest.approx(0.018)
-    assert c["lowland_gap_upper95"] == pytest.approx(np.percentile(d["lowland"]["flight"]["w"]["gap"][1:], 95))
-    assert "upper 95%" in c["statement"]
+    assert c["lowland_gap_upper95"] == pytest.approx(np.percentile(d["lowland"]["flight"]["w"]["gap"][1:], v4.PCT[1]))
+    assert f"upper {v4.PCT[1]:g}%" in c["statement"]
 
 
 # --- the numbers of the JSON, recomputed ---------------------------------------------------------------------------------------------------
@@ -216,9 +216,11 @@ def direct_alpha(U, idx, w_window, D, L):
 
 
 @needs_json
-def test_itt_headline_numbers_recomputed(world):
+@pytest.mark.parametrize("L", [2000, 4000])
+def test_itt_headline_numbers_recomputed(world, L):
     ft, D, res = world["ft"], world["D"], world["res"]
-    L = 2000
+    if str(L) not in res["test1_itt"]["q0.1"]:
+        pytest.skip(f"no L = {L} s in the JSON (the extra length is part of the freeze: XC_ITT4000=1)")
     U = v4.read_itt(ft, world["terr"], L)
     ok = ~np.isnan(U.hour)
     g, a = v4.itt_masks(U, "q0.1")
@@ -465,3 +467,14 @@ def test_contained_itt_windows_recomputed(world):
         lo, hi = np.searchsorted(fl, U.flight[i], "left"), np.searchsorted(fl, U.flight[i], "right")
         k = np.flatnonzero((t0[lo:hi] <= U.start[i]) & (U.start[i] + L <= t0[lo:hi] + T[lo:hi]))
         assert len(k) == 1 and P[lo:hi][k[0]] == 2
+
+
+@needs_json
+def test_a_freeze_json_has_1000_draws_95_percent_bands_and_the_extra_length(world):
+    """Only for the freeze outputs (XC_FREEZE=1): params and the shape of the bands; the lab JSON is skipped."""
+    if not v4.fz.FREEZE:
+        pytest.skip("not a freeze run (XC_FREEZE=1)")
+    p = world["res"]["params"]
+    assert p["n_boot"] == 1000 and p["freeze"] is True and tuple(v4.PCT) == (2.5, 97.5) and "95%" in p["band"]
+    assert world["D"].shape[0] == 1001 and set(world["res"]["test1_itt"]["q0.1"]) >= {"1000", "2000"}
+    assert world["res"]["test6_memory"]["turnbacks"]["2000"]["high"]["w"]["ratio_G_over_A"]["band"][0] <= world["res"]["test6_memory"]["turnbacks"]["2000"]["high"]["w"]["ratio_G_over_A"]["value"]

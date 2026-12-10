@@ -57,7 +57,8 @@ def main():
                              "team_flight_share": float(np.unique(meta["flight_id"][m & team]).size / max(np.unique(meta["flight_id"][m]).size, 1)),
                              "hours_share_in_team": {k: float(meta["T"][m & team & (meta["population"] == i)].sum() / max(meta["T"][m & (meta["population"] == i)].sum(), 1))
                                                      for i, k in enumerate(pop.NAMES)}}
-    out = Path(__file__).parent / "out" / "relief80"
+    from analyses.motion import freeze as fz
+    out = Path(__file__).parent / "out" / ("freeze" if fz.FREEZE else "") / "relief80"
     out.mkdir(parents=True, exist_ok=True)
     (out / "team_proxy.json").write_text(json.dumps(res))
     print(json.dumps(res, indent=1))

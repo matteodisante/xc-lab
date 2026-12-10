@@ -15,6 +15,7 @@ of the longest L; a window of L s has n = L + 1 - lag pairs), dir_num / dir_cnt 
 (v3_windows.window_v3). A window with no route or no glide is absent. Per flight: fl_id, fl_shift, fl_a, fl_b, fl_t_dep (file clock).
 
     common/memguard.sh 4 uv run python -m analyses.motion.group.itt_windows --stage windows --workers 3
+    ITT_LS=4000 common/memguard.sh 4 uv run python -m analyses.motion.group.itt_windows --stage windows --workers 3     (L = 4000 s only, own cache)
 """
 
 import os
@@ -41,13 +42,20 @@ from analyses.motion.model import corr
 from analyses.motion.paper import departure as dp
 
 T_START_S = 300  # s, between two start points of a flight
-LS = (1000, 2000)  # s, window lengths
+LS = tuple(int(x) for x in os.environ.get("ITT_LS", "1000,2000").split(","))  # s, window lengths; ITT_LS=4000 builds the extra-length cache of the number freeze (its own folder)
 RUNS = {"q0.1": selection.RUN, "q0.05": selection.RUN.parent / "d120_eh500_ez300_th45_g120_q0.05", "q0.2": selection.RUN.parent / "d120_eh500_ez300_th45_g120_q0.2"}
 RUN_ORDER = tuple(RUNS)  # label column of the windows
 U_TARGET_M = (1000, 3000, 10000)  # m, lags of the heading memory kept
 K_LAGS = int((sums.LAGS <= 0.8 * max(LS)).sum())  # lags kept of the sums (up to 0.8 L of the longest window)
 SUPPORT = load.SUPPORT
-ITT = run_group.CACHE / f"itt_{run_group.NAME}_step{T_START_S}_L{'-'.join(map(str, LS))}"
+
+
+def cache_for(Ls):
+    """The ITT cache folder of the window lengths `Ls`."""
+    return run_group.CACHE / f"itt_{run_group.NAME}_step{T_START_S}_L{'-'.join(map(str, Ls))}"
+
+
+ITT = cache_for(LS)
 CHUNK = matched.CHUNK
 
 
