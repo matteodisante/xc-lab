@@ -489,3 +489,9 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Open 40-80 km after departure, HM/LL turn-back ratio per wind class: 2.5 [1.8, 3.8] at 0-2 m/s, 5.9 at 2-3, 7.7 at 3-4. Raw 15.6, weighted to HM winds 3.0 [2.2, 4.3]. Returned: 4-5 per 100 km everywhere, no terrain contrast.
 - Air frame (glides minus window wind): LL C(10 km) −0.27; windy LL 0.71 → 0.42 at 10 km; calm air C(10 km) LL 0.44, HM 0.31. Lowland plateau is mostly wind drift.
 - For the model: drift (wind) is an ingredient: ground-frame route = air-frame walk + drift. The open-class plateau needs no special memory law. To bring into the model chat with the other corrections.
+
+## Groups: matched-stretch control (2026-12-10, `analyses/motion/group/out/relief80_groups_matched.json`)
+
+- A−S is the cut: with S* windows matched in length and position, A−S* at 3000 s is 0.011 (LM), 0.013 (HM) against 0.051 and 0.123. Drop the A−S "surprise".
+- G−A* (A windows matched to G): peak +0.001 LL, +0.004 LM (band spans 0), +0.010 [0.008, 0.012] HM at 580 s; negative at long lags. But A* windows come from longer A stretches (A*−A = +0.03): the control is biased against G. Truth between +0.010 and +0.027 in HM.
+- Deciding test launched: equal-length windows for both G and A (and A, S), cut from natural stretches >= L, same flights first; L = 1000, 2000, 4000 s.
