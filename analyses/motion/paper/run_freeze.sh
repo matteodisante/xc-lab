@@ -4,7 +4,7 @@
 # the per-subset aggregators go to decomposition/out/relief80dep3km_freeze/ and model/out/relief80dep3km_freeze/. Caches that carry no bootstrap are reused
 # (route chunks, climbs, come-back rows); caches of weighted sums get a `_freeze` name. Then numbers_tex.py writes story/motion_numbers.tex.
 #
-#   analyses/motion/paper/run_freeze.sh [step ...]       steps: agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee    (default: all, in this order; regime needs summary and opening; referee needs summary, opening and the figures' sources)
+#   analyses/motion/paper/run_freeze.sh [step ...]       steps: agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee si    (default: all, in this order; regime needs summary and opening; referee needs summary, opening and the figures' sources; si needs the others: it draws the Supplementary figures)
 #
 # One job at a time, each within 2.8 GB (memguard).
 set -e
@@ -15,7 +15,7 @@ mkdir -p $LOG
 M="uv run python -m"
 G=common/memguard.sh
 SUBS=lowland,low,high,high/alps,high/pyrenees
-steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee)
+steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee si)
 for s in "${steps[@]}"; do
   echo "== $s $(date +%H:%M:%S)"
   case $s in
@@ -53,6 +53,11 @@ for s in "${steps[@]}"; do
               $G 2.5 $M analyses.motion.paper.referee_tails > $LOG/referee_tails.log 2>&1
               $G 1.5 $M analyses.motion.paper.referee_misc > $LOG/referee_misc.log 2>&1
               $G 1.5 $M analyses.motion.paper.referee_figures >> $LOG/figures.log 2>&1 ;;
+    si)       $G 3 $M analyses.motion.paper.si_compute --stage range --workers 2 > $LOG/si_range.log 2>&1
+              $G 3 $M analyses.motion.paper.si_compute --stage null > $LOG/si_null.log 2>&1
+              $G 3 $M analyses.motion.paper.si_compute --stage outcome > $LOG/si_outcome.log 2>&1
+              $G 3 $M analyses.motion.paper.pooled_vs_chained > $LOG/pooled_vs_chained.log 2>&1
+              $G 3 $M analyses.motion.paper.si_freeze > $LOG/si_freeze.log 2>&1 ;;
     *) echo "unknown step $s"; exit 1 ;;
   esac
 done
