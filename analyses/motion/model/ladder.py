@@ -131,18 +131,51 @@ def work(job):
     return acc
 
 
-def run(rung, idx, key="point", workers=4, comeback=True, log=None):
-    """Acc of the flights `idx` under the rung and the inputs set `key`."""
+ACC_KEYS = ("V", "M", "F", "cnt", "rate", "wind", "reach", "back")
+
+
+def work_j(args):
+    j, job = args
+    return j, work(job)
+
+
+def run(rung, idx, key="point", workers=4, comeback=True, log=None, ckpt=None):
+    """Acc of the flights `idx` under the rung and the inputs set `key`. With `ckpt` (a name) the sums and the list of finished batches are saved every 10 batches in OUT/partial/<ckpt>.npz and a
+    rerun with the same arguments continues from them (batches are fixed by idx and BATCH)."""
     G["comeback"] = comeback
     jobs = [(rung, idx[a:a + BATCH], key) for a in range(0, len(idx), BATCH)]
     acc = es.Acc()
+    done, prior = set(), 0.0
+    part = OUT / "partial" / f"{ckpt}.npz" if ckpt else None
+    if part is not None and part.exists():
+        z = np.load(part)
+        if int(z["n_jobs"]) == len(jobs):
+            for k in ACC_KEYS:
+                getattr(acc, k)[...] = z[k]
+            done, prior = set(z["done"].tolist()), float(z["wall"])
+            print(f"  {ckpt}: resuming, {len(done)}/{len(jobs)} batches done", file=log or sys.stdout, flush=True)
     t0 = time.time()
+    todo = [(j, jb) for j, jb in enumerate(jobs) if j not in done]
+
+    def save():
+        if part is None:
+            return
+        part.parent.mkdir(parents=True, exist_ok=True)
+        tmp = part.with_name(part.stem + "_tmp.npz")
+        np.savez(tmp, n_jobs=len(jobs), done=np.array(sorted(done)), wall=prior + time.time() - t0, **{k: getattr(acc, k) for k in ACC_KEYS})
+        tmp.rename(part)
+
     with get_context("fork").Pool(workers) as pool:
-        for n, a in enumerate(pool.imap_unordered(work, jobs), 1):
+        for n, (j, a) in enumerate(pool.imap_unordered(work_j, todo), 1):
             acc.merge(a)
-            if log and (n % 20 == 0 or n == len(jobs)):
-                print(f"  {rung}/{key}: {n}/{len(jobs)} batches {(time.time() - t0) / 60:.1f} min", file=log, flush=True)
-    acc.wall_s = time.time() - t0
+            done.add(j)
+            if n % 10 == 0:
+                save()
+            if log and (n % 20 == 0 or n == len(todo)):
+                print(f"  {rung}/{key}: {len(done)}/{len(jobs)} batches {(prior + time.time() - t0) / 60:.1f} min", file=log, flush=True)
+    acc.wall_s = prior + time.time() - t0
+    if part is not None and part.exists():
+        part.unlink()
     return acc
 
 
@@ -305,15 +338,27 @@ def main():
     name = a.name or f"{a.rung}_f{a.frac:g}"
     tail = RUNGS[a.rung][2]
     if a.cmd == "run":
-        acc = run(a.rung, idx, tail, a.workers, log=sys.stdout)
+        if (OUT / f"{name}.json").exists():
+            print(name, "already done, skipped", flush=True)
+            return
+        acc = run(a.rung, idx, tail, a.workers, log=sys.stdout, ckpt=name)
         res = write_run(name, a.rung, acc, {"flights": int(len(idx)), "frac": a.frac})
         print(name, "done", f"{acc.wall_s / 60:.1f} min", sum(v["pass"] for v in res["targets"].values()), "/", len(res["targets"]), "pass", flush=True)
     else:
+        if (OUT / f"{name}_draws.json").exists():
+            print(name, "draws already done, skipped", flush=True)
+            return
         sub = subsample(pop, a.frac, seed=SEED0 + 1)
         vals = {}
         for b in list(range(1, 1000, 1000 // a.ndraws))[:a.ndraws]:
-            acc = run(a.rung, sub, f"{tail}@{b}", a.workers, comeback=True, log=sys.stdout)
+            f = OUT / "partial" / f"{name}_draw{b}.json"
+            if f.exists():
+                vals[b] = json.loads(f.read_text())
+                continue
+            acc = run(a.rung, sub, f"{tail}@{b}", a.workers, comeback=True, log=sys.stdout, ckpt=f"{name}_draw{b}")
             vals[b] = metrics(acc)
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps(vals[b], default=float))
         res = {"rung": a.rung, "draws": {str(b): v for b, v in vals.items()}, "flights": int(len(sub)), "frac": a.frac}
         res["params"] = {"n_boot": a.ndraws, "level": None}
         fz.stamp(res, "relief80, flights with a departure, 30 input draws on one stratified subsample, common random numbers", n_boot=a.ndraws,
