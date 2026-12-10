@@ -248,3 +248,21 @@ def test_terrain_context_is_the_regime_map(res):
     for t in en.TERRAINS:
         assert res["terrains"][t]["turnback_spacing_km"] == reg[t]["spacing_km"]
         assert res["terrains"][t]["speed_ms"] == reg[t]["speed_ms"]
+
+
+@needs_data
+def test_selection_zone_start_is_the_first_lag_below_half_of_the_flights_at_1_km(res, legs):
+    for key, r in res["rows"].items():
+        d = legs[key]["decomp_flight"]
+        fl, u = np.array(d["flights"], float), np.array(d["u_m"]) / 1e3
+        assert r["flights_at_first_lag"] == fl[0]
+        k = np.flatnonzero(fl < 0.5 * fl[0])
+        assert r["selection_start_km"] == (u[k[0]] if len(k) else None)
+        if r["selection_start_km"] is not None:
+            assert fl[u < r["selection_start_km"]].min() >= 0.5 * fl[0]
+
+
+@needs_data
+def test_lambda_is_the_turn_back_spacing_of_open_flights(res):
+    for t in en.TERRAINS:
+        assert res["terrains"][t]["lambda_km"] == res["terrains"][t]["turnback_spacing_km"] > 0

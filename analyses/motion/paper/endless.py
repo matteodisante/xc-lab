@@ -336,7 +336,7 @@ def terrain_context(summary, regime):
         s = summary["terrains"][SHORT[t]]["memory"]["regime"]
         x = regime["crossovers"][t]
         ctx[t] = {"paper_summary_all": {"ell_km": s["ell_m"] / 1e3, "beta": s["beta"], "better": s["better"], "window_km": [s["first_lag_m"] / 1e3, s["break_lag_m"] / 1e3]},
-                  "speed_ms": x["speed_ms"], "turnback_spacing_km": x["spacing_km"]}
+                  "speed_ms": x["speed_ms"], "turnback_spacing_km": x["spacing_km"], "lambda_km": x["spacing_km"]}
     return ctx
 
 
@@ -354,6 +354,10 @@ def run():
             u = np.array(g["decomp_flight"]["u_m"], float) / 1e3
             a = analyse(u, cur["value"], cur["band"][0], cur["band"][1])
             a["n_flights"] = g["n_flights"]
+            fl = np.array(g["decomp_flight"]["flights"], float)
+            a["flights_at_first_lag"] = int(fl[0])
+            below = np.flatnonzero(fl < SELECTION_SHARE * fl[0])
+            a["selection_start_km"] = float(u[below[0]]) if len(below) else None  # first lag where fewer than half of the flights of the class (n at 1 km) still contribute
             v = ctx[t]["speed_ms"]
             for pr in a.get("predictions", {}).values():
                 pr["D_time_m2_s"] = None if pr["D_route_km"] is None else float(pr["D_route_km"] * 1e3 * v)
@@ -384,7 +388,8 @@ def clean(o):
 # ------------------------------------------------------------------------------------------------------------------ figures
 LS = {"open": "-", "between": "-.", "returned": "--", "all": "-"}
 X_C = 250.0  # km, right edge of the C panels
-X_I = (1.0, 1000.0)  # km, I panels
+X_I = (1.0, 300.0)  # km, I panels
+SELECTION_SHARE = 0.5
 LINTHRESH = 10.0  # km, linear part of the symlog axis of I
 
 
@@ -401,7 +406,7 @@ def endless_figure(curves, res):
     fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.9), gridspec_kw={"hspace": 0.42, "wspace": 0.42})
     for k, t in enumerate(TERRAINS):
         axc, axi = axs[0, k], axs[1, k]
-        axc.set_title(t, fontsize=8, pad=14 if False else 4)
+        axc.set_title(t, fontsize=8, pad=4)
         for cl in CLASSES:
             a = curves[(t, cl)]
             cv = a["curves"]
@@ -411,17 +416,20 @@ def endless_figure(curves, res):
             axc.plot(u[m], C[m], color=col, ls=LS[cl], lw=lw(cl), label=cl)
             axi.plot(u, I, color=col, ls=LS[cl], lw=lw(cl))
             axi.fill_between(u, cv["I_lo"], cv["I_hi"], color=col, alpha=0.2, lw=0)
-            if "predictions" in a:
-                for fname in [a["verdict"]]:
-                    ex = a["_extrapolation"][fname]
-                    s = ex["i_start"] - 1
-                    st = ":"
-                    me = ex["u"][s:] <= X_C
-                    axc.plot(ex["u"][s:][me], ex["C"][s:][me], color=col, ls=st, lw=fs.LW if cl != "all" else 0.8)
-                    axi.plot(ex["u"][s:], ex["I"][s:], color=col, ls=st, lw=fs.LW if cl != "all" else 0.8)
-                    pr = a["predictions"][fname]
-                    if pr["I_inf_km"] is not None:
-                        axi.axhline(pr["I_inf_km"], color=col, lw=0.5, ls=(0, (6, 3)), alpha=0.8)
+            ss = a["selection_start_km"]
+            if ss is not None:
+                axc.axvspan(ss, X_C, color="0.5", alpha=0.035, lw=0)
+                axi.axvspan(ss, X_I[1], color="0.5", alpha=0.035, lw=0)
+            if a["lobe"] and a["lobe_block"]["u_I_crosses_0_km"] is not None:
+                axi.plot([a["lobe_block"]["u_I_crosses_0_km"]], [0], marker="|", ms=7, mew=1.2, color=col, ls="none", zorder=5)
+        lam = res["terrains"][t]["lambda_km"]
+        for ax, xmax in ((axc, X_C), (axi, X_I[1])):
+            if lam <= xmax:
+                ax.axvline(lam, color="0.2", lw=0.5)
+        if lam <= X_C:
+            axc.text(lam + 4, 0.93, f"$\\lambda$ = {lam:.0f} km", fontsize=6.5, va="top")
+        else:
+            axc.text(0.97, 0.06, f"$\\lambda$ = {lam:.0f} km (off axis)", fontsize=6.5, va="bottom", ha="right", transform=axc.transAxes)
         axc.axhline(0, color=fs.GUIDE, lw=0.5)
         axc.set_xlim(0, X_C)
         axc.set_ylim(-0.45, 1.0)
@@ -430,8 +438,8 @@ def endless_figure(curves, res):
         axi.set_xscale("log")
         axi.set_yscale("symlog", linthresh=LINTHRESH, linscale=0.6)
         axi.set_xlim(*X_I)
-        axi.set_ylim(-120, 1500)
-        axi.set_yticks([-100, -10, 0, 10, 100, 1000])
+        axi.set_ylim(-120, 300)
+        axi.set_yticks([-100, -10, 0, 10, 100])
         axi.set_xlabel("u (km)")
         if k == 0:
             axc.set_ylabel("C(u)")
@@ -440,8 +448,9 @@ def endless_figure(curves, res):
             fs.letter(ax, s)
     handles = [plt.Line2D([], [], color="0.35", ls=LS[c], lw=lw(c) if c != "all" else 0.8, label=c + (" (grey)" if c == "all" else "")) for c in ("open", "between", "returned")]
     handles.append(plt.Line2D([], [], color="0.35", lw=0.8, label="all flights (grey)"))
-    handles += [plt.Line2D([], [], color="0.35", ls=":", lw=fs.LW, label="extrapolation (verdict form)"), plt.Line2D([], [], color="0.35", ls=(0, (6, 3)), lw=0.5, label="I$_\\infty$ (diffusive fits)")]
+    handles += [plt.Line2D([], [], color="0.2", lw=0.5, label="$\\lambda$ = turn-back spacing"), plt.Line2D([], [], color="0.35", marker="|", ms=7, mew=1.2, ls="none", label="u*: I crosses 0")]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=6.5, bbox_to_anchor=(0.5, -0.07))
+    fig.text(0.5, -0.115, "Grey shading: lags where fewer than half of a class's flights (n at 1 km) still contribute (selection zone).", ha="center", fontsize=6.5)
     for f in ("pdf", "png"):
         fig.savefig(FIGURES / f"endless_flight.{f}", dpi=200)
     plt.close(fig)
