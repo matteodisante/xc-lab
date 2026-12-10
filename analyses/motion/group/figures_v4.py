@@ -62,7 +62,7 @@ def itt_windows():
                 ax.set_xlabel("lag (s)")
     handles = [Line2D([], [], color=tint(palette.GAP["G-A"], SHADE_OF_L[L]), lw=1.6, label=f"L = {L} s") for L in v4.LS_ITT]
     axes[0, 0].legend(handles=handles + [Line2D([], [], color="k", lw=1.6, label="A reweighted"),
-                                         Line2D([], [], color="k", lw=0.7, ls="--", label="dashed: raw / position only")], frameon=False, loc="upper left", fontsize=6.5)
+                                         Line2D([], [], color="k", lw=0.7, ls="--", label="dashed: raw / pos. only")], frameon=False, loc="upper left", fontsize=6.5)
     fg.save(fig, "itt_windows")
 
 
