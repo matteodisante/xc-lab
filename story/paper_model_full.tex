@@ -1,0 +1,800 @@
+% Full paper of the model study (target: Physical Review Research; fallbacks New J. Phys., Phys. Rev. E; framing in
+% story/plan.md, "Journals and framing"). Same chain of questions as paper_model_outline.tex (Fig. 1, tikz/model_path).
+% Written 2026-12-10 before the phase-B simulations: everything that needs a simulated number or a pass/fail prints as
+% \todo{SIM: ...}; the numbers will come as macros of story/model_numbers.tex (read if present). Motion numbers are
+% frozen macros of motion_numbers.tex (95% bands, pigeonhole bootstrap, 1000 draws).
+% For submission: journal option prresearch (not in this revtex4-2 install; pre used to compile).
+\documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib,floatfix]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\sisetup{group-separator={\,}}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta}
+\input{palette}
+\input{motion_numbers}
+\InputIfFileExists{model_numbers}{}{}
+\setcounter{secnumdepth}{2}
+\graphicspath{{../analyses/motion/unified/report/figures/}}
+\newcommand{\LL}{\textsc{ll}}   % lowland
+\newcommand{\LM}{\textsc{lm}}   % low mountains
+\newcommand{\HM}{\textsc{hm}}   % high mountains
+\newcommand{\MSD}{\mathrm{MSD}}
+\newcommand{\e}{\mathbf e}
+\newcommand{\w}{\mathbf w}
+\newcommand{\dd}{\mathrm d}
+% Frozen numbers: \bd{Name} prints the 95% band [NameLo, NameHi]; \vb{Name} the value and its band.
+\newcommand{\nm}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\errmessage{Undefined number: #1}\fi}
+\newcommand{\bd}[1]{[\nm{#1Lo},\,\nm{#1Hi}]}
+\newcommand{\vb}[1]{\nm{#1}~\bd{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\Slot}[2]{\fbox{\parbox{#1}{\centering\footnotesize [Figure to draw: #2]}}}
+
+\begin{document}
+
+\title{Random reversals never make a walk subdiffusive}
+% One-sentence message: a walk spreads more slowly than diffusion only if its heading memory turns negative, which
+% reversals at random places never do and a rhythm or a goal can; a minimal kinetic model of soaring flight with every
+% input measured tests which ingredients (route, wind, clock, goal) reproduce how flights spread over each relief.
+% Alternative titles:
+%  1. Subdiffusion needs a rhythm or a goal (sharper; "needs" holds for stationary walks with the examples of
+%     Sec. II, other sources of negative memory, e.g. walls, are not excluded: keep only if the referee accepts it).
+%  2. A goal-directed intermittent walker: what it takes to spread like a soaring flight.
+%  3. Turning back at random keeps a walk spreading; coming home bounds it.
+\author{Authors}
+\affiliation{[affiliation]}
+
+\begin{abstract}
+The exponent of the mean squared displacement is the usual summary of how animals, cells and vehicles spread, and a
+value below one half is often read as confinement. We show that for any walk with stationary increments the local
+exponent can fall below one half only where the heading memory has become negative at a shorter lag. Reversals at
+independent random places never make the memory negative, however sharp the reversal; legs of a preferred length
+(a rhythm) or a reversal placed relative to the start (a goal) do. The rule carries from arc length to time through any
+clock independent of the route, and a wind independent of the course cannot break it. Soaring flights over high
+mountains spread more slowly than diffusion within two hours, and only flights that come home carry negative memory.
+We build the smallest model of soaring flight with the ingredients the rule singles out: outward legs that bend and
+reverse, measured over the ground, a glide--climb clock, and, for a share of flights set by the terrain, a stage that
+steers home with a measured timing and aim. Its kinetic equation reduces lag by lag to a telegraph equation and to a
+drift--diffusion, with closed forms for each crossover. Every input is measured on \num{\NFlightsAll} paraglider flights
+over lowland, low and high mountains. Simulated copies of the real flights, analysed with the same estimators, are
+compared with observables the inputs do not fix, and each ingredient is removed in turn. \todo{SIM: one sentence: share
+of the high-mountain gap in the exponent of all flights that the way home accounts for, with band; the surrogate test on
+real tracks.}
+\end{abstract}
+% Phase B (air-frame variant, worktree commit 0909051, to be superseded by phase C): exponent of all flights at 9350 s in
+% the high mountains 0.79 without homing, 0.48 with it, data 0.335: the way home closed about two thirds of the gap.
+\maketitle
+
+% =====================================================================================
+\section{Introduction}\label{s:intro}
+How fast a moving agent spreads is often summarised by one number, the exponent $\alpha$ in
+$\MSD(\tau)\propto\tau^{2\alpha}$. Persistent walks spread ballistically ($\alpha=1$) below their memory time and
+diffusively ($\alpha=\frac12$) above it~\cite{furth1920,taylor1922}; Lévy walks stay in
+between~\cite{zaburdaev2015}. An exponent below one half is read as confinement, a home range or anomalous
+subdiffusion~\cite{metzler2000,metzler2014,fleming2014}. These readings matter outside physics: random-walk analyses of animal tracks are used to infer how
+animals search~\cite{bartumeus2005,codling2008}, anomalous diffusion of migrating storks has been split into its sources~\cite{vilk2022}, and in
+search theory the mix of fast relocation and slow scanning sets the cost of finding a target~\cite{benichou2011}.
+
+What a walker must do to spread more slowly than diffusion has a short answer, which we prove in Sec.~\ref{s:rule}.
+For a walk with stationary increments, $\MSD''=2C$ in arc length, with $C$ the heading memory. A convex function that
+starts at zero cannot grow more slowly than linearly, so the local exponent can drop below $\frac12$ only after $C$
+has turned negative. This is the local, model-free form of a familiar fact about fractional Brownian
+motion, whose increments are anti-correlated exactly when it is subdiffusive~\cite{mandelbrot1968}. The consequence
+for models is sharp. Turning at random, the basic ingredient of run-and-tumble bacteria, active particles and
+correlated random walks~\cite{schnitzer1993,tailleur2008,romanczuk2012,codling2008}, only shortens the memory, even
+when every turn is a full reversal. Negative memory needs a reversal placed relative to something: to the previous
+one, through legs of a preferred length, or to a fixed point, through a goal. Returning to a fixed point is also what
+makes stochastic resetting bound a walk~\cite{evans2011,evans2020,pal2019}.
+
+Soaring flight is a natural test. A cross-country paraglider alternates straight glides with slow climbs in
+thermals, flies through air that moves, turns back in the mountains, and often comes home. Pooled over their phases, soaring flights are superdiffusive~\cite{vilpellet2026}. The companion
+paper~\cite{motion} measured \num{\NFlightsAll} flights over lowland, low and high mountains. Pooled flights fall below
+$\frac12$ in the high mountains (\vb{AlphaFlightNineThreeFiveZeroHM} at 2.6~h), while open flights, which land far
+from take-off, stay superdiffusive on every relief (\vb{AlphaOpenNineThreeFiveZeroHM} in the high mountains). Flights
+that come home have a negative heading memory, down to \CMinRetHM{} in the high mountains, and they cross one half after
+\HalfCrossMinRetLL--\HalfCrossMinRetHM~min. This split agrees with the rule, but it proves little. A flight counts as
+returned because it ends near take-off, which forces a way back and hence negative memory, whatever the cause. And a
+flight is neither stationary nor endless, which the rule assumes.
+
+The question is therefore whether the way home is what slows the spreading of all flights, a population that no
+selection on the landing defines. We answer it twice. First with the smallest model that contains a route, a clock and a
+goal, every input measured. The route is the outward part of the flights over the ground: legs that bend, separated by
+near-full reversals. It runs on a clock of glides and climbs and, for a share of flights set by the terrain, ends with a
+stage that steers to take-off, from a measured time and with a measured aim. We derive its kinetic equation and the chain
+of reductions that hold at increasing lags, with closed forms for each crossover (Sec.~\ref{s:theory}); the wind
+appears there as a drift term. We then fly every real flight in the model, from its own departure and for its own
+duration, pass the simulated tracks through the motion paper's estimators (Sec.~\ref{s:sim}), and remove each
+ingredient in turn to see which observable it moves (Sec.~\ref{s:ablation}). Second, without a model: on the real
+tracks we replace each way home by outward legs of the same terrain and ask whether the fall below one half survives
+(Sec.~\ref{s:home}).
+
+The paper follows one chain of questions (Fig.~\ref{f:path}). Sec.~\ref{s:rule} asks what can push the local exponent
+below one half and finds negative memory, which random reversals never give. Sec.~\ref{s:model} writes the smallest walk
+with a route, a clock and a goal. Sec.~\ref{s:theory} asks which equation holds at which time scale.
+Sec.~\ref{s:ablation} asks which ingredient moves which observable of all flights, and Sec.~\ref{s:home} whether the
+way home is needed on the real tracks. Sec.~\ref{s:disc} discusses what transfers beyond soaring.
+
+\begin{figure*}[t]\centering
+\resizebox{\textwidth}{!}{\input{tikz/model_path}}
+\caption{The path of the paper. Each box is one step of the body, Secs.~\ref{s:rule}--\ref{s:home}: its question
+(purple) and its answer in a few words (green). Boxes 4 and 5 show the expected answers (brown) until the simulations
+and the surrogate test are frozen.}\label{f:path}
+\end{figure*}
+
+% =====================================================================================
+\section{A rule for one half}\label{s:rule}
+\subsection{Displacement from heading memory}
+Let $\mathbf r(s)$ be a route in the plane, parametrised by its arc length $s$, with unit tangent $\mathbf t(s)$. Its
+heading memory is $C(u)=\langle\mathbf t(s)\cdot\mathbf t(s+u)\rangle$, assumed independent of $s$ (stationary
+increments). Writing $\mathbf r(s)-\mathbf r(0)=\int_0^s\mathbf t$ and averaging the square gives Taylor's
+formula~\cite{taylor1922}
+\begin{equation}\label{eq:MR}
+M_R(s)=2\!\int_0^s\!(s-u)\,C(u)\,\dd u,\qquad \frac{\dd M_R}{\dd s}=2I(s),
+\end{equation}
+with $M_R$ the MSD over arc length $s$ and $I(s)=\int_0^sC(u)\,\dd u$ the running integral of the memory. The local exponent is
+\begin{equation}\label{eq:alpha}
+\alpha^*_R(s)=\frac12\,\frac{\dd\ln M_R}{\dd\ln s}=\frac{s\,I(s)}{M_R(s)} .
+\end{equation}
+The running integral $I$ sets the regime at long lags: if $I\to I_\infty\in(0,\infty)$ the walk diffuses with
+$M_R\simeq2I_\infty s$; if $I$ grows the walk is superdiffusive; if $I\to0$ fast enough the spread stops growing
+(Sec.~\ref{s:regimes}).
+
+\subsection{The rule}
+Differentiating twice, $M_R''=2C$. If $C\ge0$ on $[0,s]$, $M_R$ is convex there, and since $M_R(0)=0$ the chord from
+the origin lies above the graph: $M_R(s)\le sM_R'(s)$, that is $\alpha^*_R(s)\ge\frac12$. Hence:
+\begin{quote}
+\emph{For a walk with stationary increments, $\alpha^*_R(s)<\frac12$ implies $C(u)<0$ for some $u<s$.}
+\end{quote}
+The condition is necessary and not sufficient: a shallow negative lobe can leave $\alpha^*_R$ above $\frac12$. It
+needs stationary increments. From a fixed origin, a straight leg followed by a $90^\circ$ turn has every pair cosine
+non-negative, yet its local exponent drops towards zero just after the turn (App.~\ref{a:rule}); a mover that slows
+down falls below $\frac12$ for the same reason. Data restore stationarity by averaging over window starts within a
+flight, which is exact only away from departure and landing (App.~\ref{a:rule}).
+
+\subsection{Reversals at random places, legs with a rhythm, a goal}\label{s:rev}
+Let the heading of a route change at reversal points by angles $\psi_k$, independent and symmetric
+($\langle\sin\psi\rangle=0$, $f=\langle\cos\psi\rangle$), and let it bend between reversals with a memory
+$C_0(u)\ge0$, independent of the reversals. Each reversal crossed multiplies the memory by $f$, so
+(App.~\ref{a:mem})
+\begin{equation}\label{eq:CG}
+C(u)=C_0(u)\,G(u),\qquad G(u)=\big\langle f^{N(u)}\big\rangle ,
+\end{equation}
+with $N(u)$ the number of reversals in a window of length $u$. The sign of $C$ is the sign of the turn factor $G$.
+
+\emph{Random places.} If reversals are a Poisson process of mean spacing $\lambda$,
+\begin{equation}\label{eq:poisson}
+G(u)=e^{-(1-f)u/\lambda}>0
+\end{equation}
+for every $f\in[-1,1]$: even exact reversals only shorten the memory, to the length $\lambda/(1-f)$. A mixture of
+Poisson spacings across flights is a mixture of positive exponentials and stays positive. Reversals at random places
+therefore keep $\alpha^*\ge\frac12$ at every lag.
+
+\emph{A rhythm.} For a stationary renewal process with leg density $p$ (Laplace transform $\hat p$, mean $\langle
+L\rangle$), the first leg drawn from the equilibrium law, the turn factor has the closed Laplace transform
+(App.~\ref{a:mem})
+\begin{equation}\label{eq:Ghat}
+\hat G(z)=\frac1z-\frac{(1-f)\,[1-\hat p(z)]}{\langle L\rangle z^2\,[1-f\hat p(z)]} .
+\end{equation}
+Exponential legs give back Eq.~(\ref{eq:poisson}). Regular legs of length $\ell$ give $G=1-(1-f)u/\ell$ for $u<\ell$,
+negative beyond $\ell/(1-f)$. Between the two, legs with a preferred length (a gamma law of shape 2, a narrow
+log-normal) give $G<0$ near one mean leg, while legs with a hazard that falls along the leg (mixtures of exponentials,
+wide log-normals, power-law tails) gave $G>0$ at every lag we checked, for $f=-1$ and $f=-0.85$. \todo{SIM: freeze this
+check as a unit test with its grid of laws and lags.} For straight legs, $z\to0$ in Eq.~(\ref{eq:Ghat}) gives the
+long-lag integral
+\begin{equation}\label{eq:Iinf}
+I_\infty=\frac{\langle L^2\rangle}{2\langle L\rangle}+\frac{f\langle L\rangle}{1-f},
+\end{equation}
+which for exact reversals ($f=-1$) is $\mathrm{Var}\,L/(2\langle L\rangle)$: regular back-and-forth legs do not spread at
+all.
+
+\emph{A goal.} A reversal placed relative to the start gives negative memory with no rhythm at all. For an
+out-and-back route of length $L$ that turns at its middle, the share of pairs at lag $u\le L/2$ that straddle the turn
+is $u/(L-u)$, so
+\begin{equation}\label{eq:oab}
+G(u)=\begin{cases}1-(1-f)\,\dfrac{u}{L-u}, & u\le L/2,\\ f, & u\ge L/2,\end{cases}
+\end{equation}
+negative beyond $u=L/(2-f)$, a third of the route for $f=-1$. A walker that steers to a fixed point over many legs does
+more: its spread stops growing (Sec.~\ref{s:regimes}).
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{toy_theory}
+\caption{Where negative memory comes from. (a) Turn factor $G(u)$: Poisson places, Eq.~(\ref{eq:poisson}), stay
+positive; regular legs and one reversal tied to the start go negative beyond a length. (b) Local exponent of the
+route: exponential memory goes from 1 to $\frac12$, Poisson reversals stay at or above $\frac12$, regular legs dip below
+it with period $2\ell$. Illustration with $f=-0.91$; the one-reversal curve uses the stationary idealisation
+$1-(1-f)u/L$ of Eq.~(\ref{eq:oab}). \todo{SIM: redraw from the frozen unit test, gamma(2) legs added.}}\label{f:toy}
+\end{figure}
+
+\subsection{From arc length to time, with wind}\label{s:frames}
+Flights are observed in time, through a wind, and with a windowed estimator. The rule survives each step
+(App.~\ref{a:rule}).
+
+\emph{Clock.} Let the arc length $S(t)$ advance at a speed $v(t)>0$ set by a stationary clock independent of the
+route. The displacement over a lag $\tau$ is a route increment over the random arc length $\Delta S_\tau$, so the MSD
+in time is the route MSD subordinated to the clock~\cite{fogedby1994},
+\begin{equation}\label{eq:sub}
+\MSD_a(\tau)=\big\langle M_R(\Delta S_\tau)\big\rangle .
+\end{equation}
+Its second derivative is the velocity memory $\langle v(t)v(0)\,C(S_t-S_0)\rangle$, non-negative when $C\ge0$ at every
+lag: the rule carries to time.
+
+\emph{Wind.} Over the ground the velocity gains the wind $\w$. If the air course is independent of the wind's
+direction, the cross term vanishes and
+\begin{equation}\label{eq:wind}
+\MSD_g(\tau)=\MSD_a(\tau)+\langle|\w|^2\rangle\tau^2 .
+\end{equation}
+The wind adds a non-negative constant to the velocity memory; it cannot create a negative lobe.
+
+\emph{Estimator.} The motion paper's $\alpha^*$ is half the least-squares slope of $\ln\MSD$ over half a decade of
+lags, on a chain of ratios over the same pieces of track~\cite{motion}. A least-squares slope is an average of local
+slopes with non-negative weights, and a ratio of sums of functions with $\MSD/\tau$ non-decreasing keeps that
+property, so the bound passes to the estimator when pieces are many.
+
+\subsection{What the data say, and what they cannot}\label{s:datarule}
+Open legs over the ground are independent at lag one (\vb{LegCorrLagOneOpenHM} in the high mountains) and their hazard
+falls along a leg~\cite{motion}: random places in the sense of the rule. Their memory stays positive, with a minimum of
+\vb{CMinOpenHM} in the high mountains. Returned flights reach \vb{CMinRetHM} and cross one half.
+
+Two limits keep this from being a test. The returned class is defined by a landing near take-off (opening ratio
+$\rho<0.2$), and a route that ends near its start must point back for part of its length: negative memory and a late
+fall of $\alpha^*$ follow from the selection, whatever the mechanism. These observables are therefore consistency
+checks of the model, not tests of homing. And a flight is not a stationary walk: it starts at departure, may turn home
+at a time tied to the flight, and ends. App.~\ref{a:rule} shows that without stationarity the local exponent can fall to
+zero with every pair cosine non-negative. The rule tells what to look for; the test needs an observable free of the
+selection, the exponent of all flights, and a model or a surrogate that changes one ingredient at a time
+(Secs.~\ref{s:ablation}, \ref{s:home}).
+
+% =====================================================================================
+\section{The model}\label{s:model}
+The model keeps the three ingredients that the rule and the motion paper single out, a route, a clock and a goal, each
+in its simplest form (Fig.~\ref{f:cartoon}).
+
+\begin{figure}[t]
+\Slot{0.95\linewidth}{(a) an outward route over the ground: heading $\theta=\varphi+\delta$ wobbling around the course,
+legs of age $a$ ending in a reversal $\psi$, glide at $v_f$ and break chord at $v_s$; (b) the clock strip, glides and
+breaks with rates $k_f$, $k_s$; (c) the homing stage from $t_h$: heading pulled towards the bearing of take-off with
+the measured aim.}
+\caption{Model sketch. (a) The outward route. (b) The clock. (c) The way home.}\label{f:cartoon}
+\end{figure}
+
+\emph{Frame.} The route is measured where the targets are measured, over the ground, on the outward part of every
+flight (departure to farthest point from take-off). The ground route already contains the wind's drift, so the main
+model has no separate wind; the wind stays in the theory as a drift term, Eq.~(\ref{eq:drdt}) with $\w\ne0$. A variant
+that measures the route in the air and adds each flight's wind fails, because the two double-count the bending
+(App.~\ref{a:air}).
+
+\emph{Clock.} The pilot is either gliding or in a break (searching and climbing), $\sigma(t)\in\{f,s\}$, an
+alternating renewal process with exponential durations of means $T_f$ and $T_s$, as measured~\cite{motion}. The pilot
+moves at $v_f$ in a glide and at the chord speed $v_s$ in a break:
+\begin{equation}\label{eq:drdt}
+\dot{\mathbf r}=v_\sigma\,\e(\theta)+\w,\quad \e=(\cos\theta,\sin\theta),\quad \dd s=v_\sigma\,\dd t ,
+\end{equation}
+with $s$ the arc length of the route and $\w=0$ in the main model. The glide share is $f_m=T_f/(T_f+T_s)$ and the mean
+speed $\bar v=f_mv_f+(1-f_m)v_s$.
+
+\emph{Heading.} The heading is a course plus a detour, $\theta=\varphi+\delta$, both driven per metre of route, since a
+pilot circling in a thermal hardly changes course:
+\begin{align}
+\dd\delta&=-\frac{\sin\delta}{\ell_d}\,\dd s+\sqrt{\frac{2}{\kappa\ell_d}}\,\dd W ,\label{eq:delta}\\
+\dd\varphi&=\sqrt{\frac{2}{\ell_\varphi}}\,\dd W_\varphi+\sum_k\psi_k\,\delta(s-s_k)\,\dd s .\label{eq:phi}
+\end{align}
+The detour relaxes over $\ell_d$ to a von Mises law of concentration $\kappa$, so a share
+$A=\langle\cos\delta\rangle=I_1(\kappa)/I_0(\kappa)$ of the speed goes along the course. The course wanders over a
+length $\ell_\varphi$ within a leg, which bends it, and jumps by $\psi_k$ at the reversal points $s_k$.
+
+\emph{Legs.} The reversal points form a renewal process in arc length, with leg survival $S(\ell)$, hazard
+$h(a)=-\dd\ln S/\dd a$ at age $a$, and mean $\lambda$. Angles are independent and symmetric with
+$f=\langle\cos\psi\rangle$. A wobbling route also triggers the turn-back detector now and then, so the true hazard is
+set such that the \emph{detected} legs of the simulated routes have the measured survival; the angle law is set the same
+way from the measured histogram of angles. The data do not decide the tail of $S$ (App.~\ref{a:inputs}), so the model
+carries two forms: (E) the measured Kaplan--Meier survival continued by an exponential tail, and (P) continued by a power
+law $S\sim\ell^{-\mu}$.
+
+\emph{Homing.} With probability $q_T=1-$(share of open flights) a flight turns home at a time $t_h$ drawn from the
+measured times of the farthest point of non-open flights of its terrain. From then on there are no reversals, and the
+heading is pulled towards the bearing of take-off $\beta(\mathbf r)$ by the detour law of Eq.~(\ref{eq:delta}), with a
+concentration $\kappa_h$ set by the measured aim $A_h=\langle\cos(\theta-\beta)\rangle$ of real ways home,
+$I_1(\kappa_h)/I_0(\kappa_h)=A_h$. The clock is unchanged.
+
+\emph{Inputs.} Each input is measured with the motion paper's pipeline (Table~\ref{t:inputs}, App.~\ref{a:inputs}). The
+outward inputs come from all flights, not only open ones: open flights are selected for having no late reversal, so
+inputs taken from them alone would understate reversals. The two sets are compared. The share of flights that come home
+is an input; how the non-open flights split into returned and in-between is not, and serves as a test. The model has no
+map (no crests, valleys or thermal sources) and no group term.
+
+\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Inputs per terrain, lowland / low mountains / high mountains. Motion numbers are frozen macros~\cite{motion};
+the route and homing inputs come from the model's own measurement on the same flights (App.~\ref{a:inputs}).}\label{t:inputs}
+\begin{tabular}{@{}lll@{}}\toprule
+symbol & quantity & \LL{} / \LM{} / \HM\\\midrule
+$S(\ell)$, $h$ & leg survival over the ground, outward parts of all flights (hazard via the detector) & \todo{SIM: macro}\\
+$g(\psi)$, $f$ & reversal angle law, through the detector & \todo{SIM: macro}\\
+$C_0(u)\to\ell_d,\kappa,\ell_\varphi$ & leg memory at short lags ($u\le2$~km), pairs with no reversal between & \todo{SIM: macro}\\
+$T_f$, $T_s$ & glide, break duration scales (s), exponential & \DurEllExpGlideLL, \DurEllExpBreakLL{} / \DurEllExpGlideLM, \DurEllExpBreakLM{} / \DurEllExpGlideHM, \DurEllExpBreakHM\\
+$f_m$ & time share gliding (\%) & \ShareGlideLL{} / \ShareGlideLM{} / \ShareGlideHM\\
+$v_f$, $v_s$ & glide and break-chord speeds over the ground & \todo{SIM: macro}\\
+$q_T$ & $1-$ share of open flights (open, \%) & \ShareOpenLL{} / \ShareOpenLM{} / \ShareOpenHM\\
+$t_h$ & time of the farthest point, non-open flights & \todo{SIM: macro}\\
+$A_h\to\kappa_h$ & aim: mean cosine of heading and bearing to take-off, way home & \todo{SIM: macro}\\\bottomrule
+\end{tabular}
+\end{table*}
+
+% =====================================================================================
+\section{From the kinetic equation to regimes}\label{s:theory}
+\subsection{Kinetic equation}\label{s:kinetic}
+The outward state is $(\mathbf r,\delta,\varphi,a,\sigma)$, with $a$ the arc length since the last reversal. Its
+density $P_\sigma$ obeys (App.~\ref{a:kin})
+\begin{multline}\label{eq:kinetic}
+\partial_tP_\sigma+\big(v_\sigma\e(\varphi+\delta)+\w\big)\cdot\nabla P_\sigma+v_\sigma\partial_aP_\sigma\\
+=v_\sigma\Big[\tfrac{1}{\ell_d}\partial_\delta(\sin\delta\,P_\sigma)+\tfrac{1}{\kappa\ell_d}\partial_\delta^2P_\sigma
++\tfrac{1}{\ell_\varphi}\partial_\varphi^2P_\sigma-h(a)P_\sigma\Big]\\
+-k_\sigma P_\sigma+k_{\sigma'}P_{\sigma'},
+\end{multline}
+with $k_\sigma=1/T_\sigma$ and the renewal condition
+\begin{equation}\label{eq:renew}
+P_\sigma(a{=}0,\varphi)=\!\int_0^\infty\!\!\dd a\,h(a)\!\int\!\dd\psi\,g(\psi)\,P_\sigma(a,\varphi-\psi).
+\end{equation}
+This is the kinetic equation of a Lévy walk~\cite{zaburdaev2015} with a clock, detours, course diffusion and wind
+added. For exponential legs, $h=1/\lambda$, integrating over the age leaves a turning operator
+$\frac{v_\sigma}{\lambda}\big(\int g(\psi)P_\sigma(\varphi-\psi)\,\dd\psi-P_\sigma\big)$ and the outward state is
+Markov. Two checks fix the signs: zero angular flux gives $P\propto e^{\kappa\cos\delta}$, and the stationary age law
+is $S(a)/\lambda$. The homing stage has a drift that depends on position, $v_\sigma\e(\beta(\mathbf r)+\delta)$, and
+an entry tied to the flight's own clock, so it has no stationary state within a flight (App.~\ref{a:kin}).
+
+\subsection{The clock: telegraph, then drift--diffusion in arc length}\label{s:clock}
+Integrated over the heading, the clock alone is a random telegraph process for the arc length. With
+$\tau_V=(k_f+k_s)^{-1}$ (App.~\ref{a:clock}),
+\begin{multline}\label{eq:tel1}
+\partial_t^2P+(v_f+v_s)\partial_t\partial_SP+v_fv_s\partial_S^2P\\
++\tau_V^{-1}(\partial_tP+\bar v\partial_SP)=0 ,
+\end{multline}
+a damped wave equation: below $\tau_V$ the pilot moves at one definite speed, above it the arc length drifts at
+$\bar v$ and spreads with
+\begin{equation}\label{eq:DS}
+D_S=\frac{(v_f-v_s)^2\,(T_s^2\,\mathrm{Var}\,T_f+T_f^2\,\mathrm{Var}\,T_s)}{2(T_f+T_s)^3},
+\end{equation}
+valid for any clock with finite duration variances; exponential durations give $D_S=f_m(1-f_m)(v_f-v_s)^2\tau_V$.
+Expanding the subordination (\ref{eq:sub}) around the mean arc length,
+\begin{equation}\label{eq:subexp}
+\MSD_a(\tau)\simeq M_R(\bar v\tau)+C(\bar v\tau)\,\mathrm{Var}\,\Delta S_\tau ,
+\end{equation}
+since $M_R''=2C$. With $\mathrm{Var}\,\Delta S_\tau\simeq2D_S\tau$, the clock's relative correction on a straight route
+is $2D_S/(\bar v^2\tau)$ and fades as $1/\tau$; on a route that has forgotten its heading it vanishes with $C$. The clock
+is therefore a second-order term at every lag beyond $\tau_V$, which the motion paper measured as a small, fading toll
+on $\alpha^*$~\cite{motion}.
+
+\subsection{The route: telegraph and drift--diffusion with the wind}\label{s:route}
+With exponential legs, one speed and no detours ($\kappa\to\infty$), the first two angular moments of
+Eq.~(\ref{eq:kinetic}) close into the two-dimensional telegraph equation (App.~\ref{a:tel2})
+\begin{equation}\label{eq:tel2}
+\partial_t^2n+\rho^{-1}\partial_tn=\tfrac{v^2}{2}\nabla^2n,\qquad \rho=\ell_{\rm eff}/v ,
+\end{equation}
+where the course memory combines course diffusion and reversals,
+\begin{equation}\label{eq:elleff}
+\ell_{\rm eff}^{-1}=\ell_\varphi^{-1}+(1-f)\,\lambda^{-1} .
+\end{equation}
+Reversals at random places enter only through this length~\cite{goldstein1951,kac1974,weiss2002}. Beyond the detour
+and clock times the density is a Gaussian that drifts along the course and with the wind (App.~\ref{a:fp}),
+\begin{equation}\label{eq:FP}
+\partial_tn+(A\bar v\,\hat{\boldsymbol\varphi}+\w)\cdot\nabla n=D_\parallel\partial_\parallel^2n+D_\perp\partial_\perp^2n ,
+\end{equation}
+widened along the course mostly by the clock, $D_\parallel\simeq A^2D_S$, and across it by the detours,
+$D_\perp\simeq\bar v\ell_d/\kappa$. Over lags longer than $\rho_{\rm eff}=\ell_{\rm eff}/\bar v$ the course itself
+turns, and
+\begin{multline}\label{eq:dd}
+\MSD_g=2(A\bar v)^2\rho_{\rm eff}^2\Big(\tfrac{\tau}{\rho_{\rm eff}}-1+e^{-\tau/\rho_{\rm eff}}\Big)\\
++2(D_\parallel+D_\perp)\tau+\langle|\w|^2\rangle\tau^2 .
+\end{multline}
+
+\subsection{Regimes and crossovers}\label{s:regimes}
+Eq.~(\ref{eq:dd}) orders the outward motion by time scale (Fig.~\ref{f:regimes}). Below the clock time $\tau_V$ and the
+detour time $\rho_d=\ell_d/\bar v$ the pilot flies straight at one speed. Up to the course time $\rho_{\rm eff}$ the
+route is ballistic at $A\bar v$, slightly slowed by the clock. Beyond $\rho_{\rm eff}$ the air walk diffuses with
+$D_a=(A\bar v)^2\rho_{\rm eff}/2+(D_\parallel+D_\perp)/2$, approaching $\frac12$ only as $\frac12+\rho_{\rm eff}/2\tau$
+(the Ornstein--Fürth form, App.~\ref{a:rule}). Beyond
+\begin{equation}\label{eq:tauw}
+\tau_w=\frac{4D_a}{\langle|\w|^2\rangle}
+\end{equation}
+the wind's drift wins and the ground track turns ballistic again. Which of these crossovers falls inside a flight
+decides what a measured exponent means; the values per terrain follow from the inputs. \todo{SIM: $\rho_d$, $\tau_V$,
+$\rho_{\rm eff}$, $\tau_w$ per terrain (Table~\ref{t:scales}), against flight durations.}
+
+The long-lag regime of an endless outward flight is set by $I(u)$, Eq.~(\ref{eq:MR}), and has three cases
+(App.~\ref{a:levy}). With exponential legs, or any finite $\ell_\varphi$, $I$ levels off and the air walk diffuses. With
+straight legs whose survival falls as $\ell^{-\mu}$, $1<\mu<2$, the chance of no reversal over $u$ falls as
+$u^{1-\mu}$, $C\propto u^{1-\mu}$, and $\alpha^*\to(3-\mu)/2$: a Lévy walk. With a goal that holds over many legs, $I\to0$
+and the spread is bounded. A mean wind makes any of the three ballistic over the ground, Eq.~(\ref{eq:wind}).
+
+The homing stage has its own scale, the flight. With an inward drift $A_h\bar v$ and diffusivity $D$, and no wind, the
+stationary density around take-off is $n\propto e^{-r/a}$ with $a=D/A_h\bar v$, so $\langle r^2\rangle=6a^2$ and
+$\alpha^*\to0$ (App.~\ref{a:home}). Over a whole out-and-back flight the long windows straddle the turn,
+Eq.~(\ref{eq:oab}), and the windowed exponent can go negative.
+
+The ingredients are thus expected to rank by order: the mean speed sets the zeroth-order ballistic motion; the
+route's memory (bending and reversals), a wind's drift (in moving air) and the way home act at first order on the exponent; the clock
+at second order, Eq.~(\ref{eq:subexp}); the detours, below a minute, at third. The ablation in Sec.~\ref{s:ablation}
+tests this ranking.
+
+\begin{figure}[t]
+\Slot{0.95\linewidth}{$\alpha^*(\tau)$ sketch on log time: 1 below $\tau_V,\rho_d$; ballistic plateau to
+$\rho_{\rm eff}$; descent to $\frac12$ as $\frac12+\rho_{\rm eff}/2\tau$; rise to 1 beyond $\tau_w$ (wind); homing branch
+falling below $\frac12$ at the flight scale; the Lévy branch at $(3-\mu)/2$ dashed. Crossover times marked.}
+\caption{Regimes of the model in time and their crossovers (sketch). The homing branch acts on the scale of the flight
+and has no stationary limit.}\label{f:regimes}
+\end{figure}
+
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{2pt}
+\caption{Time scales per terrain from the inputs, Eqs.~(\ref{eq:DS})--(\ref{eq:tauw}) (values from the inputs and the open
+walk simulation).}\label{t:scales}
+\begin{tabular}{@{}lllll@{}}\toprule
+ & $\rho_d$ & $\tau_V$ & $\rho_{\rm eff}$ & $\tau_w$\\\midrule
+\LL & \todo{SIM} & \todo{SIM} & \todo{SIM} & \todo{SIM}\\
+\LM & \todo{SIM} & \todo{SIM} & \todo{SIM} & \todo{SIM}\\
+\HM & \todo{SIM} & \todo{SIM} & \todo{SIM} & \todo{SIM}\\\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================================
+\section{Simulating the real flights}\label{s:sim}
+\subsection{Why the density is not compared with the data}
+The kinetic equation gives the propagator of one pilot. The data's MSD averages over window starts within flights and
+over flights. The two agree only if space is homogeneous, the state at the window start is stationary, long lags do
+not select flights, and flights are alike. None holds: the model has no map but a valley is a place; departure and the
+way home are tied to the flight; only long flights reach long lags, and the landing defines the opening class; open and
+homing flights are pooled. So the model meets the data only through the same estimators on the same flights, and the
+closed forms describe the open walk where it is stationary.
+
+\subsection{Design}
+Each of the \num{\NFlightsAll} real flights with a departure (the first exit from 3~km of take-off) is simulated once
+from its departure, with its own duration and terrain; take-off to departure is a straight 3~km stub in a random
+direction, so that the opening ratio $\rho$ (chord over farthest distance) and first passage are measured from take-off
+as in the data~\cite{motion}. The simulated tracks are written in the format of the motion pipeline at 1~s resolution
+with glide flags, and every observable is computed by the motion paper's own code: chained MSD and $\alpha^*$, heading
+memory and its decomposition, the turn-back detector ($W=3$~km, $\ge120^\circ$), the opening classes, first passage
+(Fig.~\ref{f:sim}). The model never sees $\rho$.
+
+\emph{Three groups of observables}, declared before the run (Table~\ref{t:targets}). \emph{Inputs} are reproduced by
+construction and check the simulation: leg survival, short-lag memory, the open turn-back rate, the share of pairs
+without a reversal, the share of open flights, the homing time and aim. \emph{Consistency} observables follow from the
+inputs through renewal, factorisation, the detector or the selection by landing: memory and exponent of open flights,
+the negative memory of returned flights and the existence of their half crossing. \emph{Tests} are what the inputs do
+not fix: the exponent of all flights at 9350~s and its whole curve $\alpha^*(\tau)$, the split of non-open flights into
+returned and in-between, the turn-back rate of returned flights and the lag of their half crossing (a timing, partly set
+by the input $t_h$), the retrace excess, the share of open flights reaching 50~km, and the change of each from lowland
+to high mountains.
+
+\emph{Ablation.} Each of bending, reversals, homing and clock is removed from the full model in turn; the model is also
+built up one ingredient at a time (straight line, bending, reversals, homing, clock). The result is a map from
+ingredient to observable: which observable moves, by how much, when an ingredient goes.
+
+\emph{Scoring and uncertainty.} No pass count: with bands from \num{\NFlightsAll} flights no few-parameter model sits
+inside every band, and a count hides what it gets right. Each test observable gets a forest plot of model against data,
+as a difference for exponents, memories and shares and as a log-ratio for rates, and the same for the change from
+lowland to high mountains. The data band is the motion paper's pigeonhole bootstrap over pilots and days; the model band
+comes from 30 draws of that bootstrap for the inputs, each run on a 10\% subsample. Seeds are fixed per run and
+flight.
+
+\emph{Unit tests.} The open walk is checked against $\langle M_R(\Delta S)\rangle$, Eq.~(\ref{eq:sub}); a constant wind
+against Eq.~(\ref{eq:wind}); renewal reversals against Eq.~(\ref{eq:Ghat}); the homing width against $6a^2$.
+\todo{SIM: unit tests frozen, with their tolerances.}
+
+\begin{figure}[t]
+\Slot{0.95\linewidth}{pipeline sketch: real flight (departure, duration, terrain) $\to$ inputs measured on the outward
+parts and the ways home $\to$ kinetic Monte Carlo (clock, route, homing) $\to$ simulated track in the motion cache format
+$\to$ the motion estimators (chained MSD, $C(u)$, detector, $\rho$ classes, first passage) $\to$ observables in three
+groups, compared with the same estimators on the data.}
+\caption{How model and data meet: the same flights and the same estimators on both sides.}\label{f:sim}
+\end{figure}
+
+\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Observables per terrain, lowland / low mountains / high mountains, from the frozen motion numbers (95\% bands
+in \cite{motion}), in the three groups of Sec.~\ref{s:sim}, and the full model's values.}\label{t:targets}
+\begin{tabular}{@{}llll@{}}\toprule
+group & observable & data \LL{} / \LM{} / \HM & model (E / P)\\\midrule
+input & share of pairs with no reversal at 10~km, open (\%) & \PZeroOpenTenKmLL{} / \PZeroOpenTenKmLM{} / \PZeroOpenTenKmHM & \todo{SIM}\\
+input & ground turn-backs per 100~km, open & \RateTbOpenLL{} / \RateTbOpenLM{} / \RateTbOpenHM & \todo{SIM}\\
+consistency & $\alpha^*$ at 9350~s, open & \AlphaOpenNineThreeFiveZeroLL{} / \AlphaOpenNineThreeFiveZeroLM{} / \AlphaOpenNineThreeFiveZeroHM & \todo{SIM}\\
+consistency & $C$ at 10~km, open & \CAllOpenTenKmLL{} / \CAllOpenTenKmLM{} / \CAllOpenTenKmHM & \todo{SIM}\\
+consistency & minimum of $C$, open / returned & \CMinOpenLL, \CMinRetLL{} / \CMinOpenLM, \CMinRetLM{} / \CMinOpenHM, \CMinRetHM & \todo{SIM}\\
+consistency & memory across a reversal $C(10,10)$, returned (\LL, \LM, Alps) & \CrossTenDataRetLL{} / \CrossTenDataRetLM{} / \CrossTenDataRetAlps & \todo{SIM}\\
+consistency & returned: radius where the MSD stops growing (km) & \EndlessRStarKmRetLL{} / \EndlessRStarKmRetLM{} / \EndlessRStarKmRetHM & \todo{SIM}\\
+test & $\alpha^*$ at 9350~s, all flights & \AlphaFlightNineThreeFiveZeroLL{} / \AlphaFlightNineThreeFiveZeroLM{} / \AlphaFlightNineThreeFiveZeroHM & \todo{SIM}\\
+test & share returned / in-between (\%) & \ShareRetLL/\ShareBtwLL{} / \ShareRetLM/\ShareBtwLM{} / \ShareRetHM/\ShareBtwHM & \todo{SIM}\\
+test & ground turn-backs per 100~km, returned & \RateTbRetLL{} / \RateTbRetLM{} / \RateTbRetHM & \todo{SIM}\\
+test & returned: lag where $\alpha^*=\frac12$ (min) & \HalfCrossMinRetLL{} / \HalfCrossMinRetLM{} / \HalfCrossMinRetHM & \todo{SIM}\\
+test & retrace excess at 1~km (\LM, Alps) & -- / \RetraceOneDiffAllLM{} / \RetraceOneDiffAllAlps & \todo{SIM}\\
+test & share of open flights reaching 50~km (\%) & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpenLM{} / \ReachShareFiveZeroKmOpenHM & \todo{SIM}\\\bottomrule
+\end{tabular}
+\end{table*}
+
+% =====================================================================================
+\section{Which ingredient moves which observable}\label{s:ablation}
+\todo{SIM: whole section; paragraphs ordered by the size of the effect once the ablation is read.}
+
+\emph{The exponent of all flights.} The test that no selection defines is $\alpha^*$ of all flights. Over the high
+mountains it falls to \vb{AlphaFlightNineThreeFiveZeroHM} at 2.6~h, against \vb{AlphaFlightNineThreeFiveZeroLL} over the
+lowland. The question is how much of that gap each ingredient carries. \todo{SIM: full model and the model without homing,
+with bands, per terrain; share of the high-mountain gap closed by homing (Fig.~\ref{f:ablation}a). In the air-frame
+variant the exponent without homing was 0.79 and with homing 0.48, about two thirds of the gap (App.~\ref{a:air}).}
+
+\emph{The ablation map} (Fig.~\ref{f:ablation}b). \todo{SIM: shift of each test observable when bending, reversals,
+homing or the clock is removed, in units of the data band.} Whether reversals at random places matter for the mountain
+route is an open question: in the air-frame variant, removing them improved the agreement (App.~\ref{a:air}). The clock
+is expected second order, Eq.~(\ref{eq:subexp}). \todo{SIM: its shift.}
+
+\emph{Forest plots} of the test observables, model against data (Fig.~\ref{f:forest}). \todo{SIM: which tests the model
+meets, which it misses and by how much; the terrain contrasts.}
+
+\begin{figure*}[t]
+\Slot{0.48\linewidth}{(a) $\alpha^*(\tau)$ of all flights, high mountains: data band, full model, model without homing
+(three curves); lowland and low mountains as small multiples.}\hfill
+\Slot{0.48\linewidth}{(b) ablation map: rows = removed ingredient (bending, reversals, homing, clock), columns = test
+observables, cell = shift in units of the data band.}
+\caption{What each ingredient does. (a) The way home and the exponent of all flights. (b) Which observable each
+ingredient moves.}\label{f:ablation}
+\end{figure*}
+
+\begin{figure}[t]
+\Slot{0.95\linewidth}{forest plot: one row per test observable and terrain, model minus data (difference, or log-ratio
+for rates) with the model band from 30 input draws and the data band; a second block for the lowland--high-mountain
+contrasts.}
+\caption{Model against data on the observables the inputs do not fix.}\label{f:forest}
+\end{figure}
+
+% =====================================================================================
+\section{Coming home}\label{s:home}
+The rule says that a negative memory needs a rhythm or a goal. Open legs show no rhythm over the ground, so the candidate
+in soaring is the goal. The negative memory and the late fall of returned flights cannot decide it, since the selection
+by landing forces both (Sec.~\ref{s:datarule}). The model's answer depends on its inputs; a second answer should not.
+
+\emph{Surrogate on real tracks.} For every non-open flight we cut the track at its farthest point from take-off and
+replace the way home by outward legs resampled from flights of the same terrain, played on the same clock. Open flights
+are kept. If the exponent of all flights no longer falls below one half, the way home is necessary for that fall,
+without any calibrated model. The band comes from the motion paper's bootstrap over pilots and days.
+\todo{SIM: $\alpha^*(\tau)$ of all flights, data and surrogate, per terrain, with bands (Fig.~\ref{f:surrogate}).}
+
+\emph{Two checks on the model's way home.} Steering to take-off makes the way back grow with the way out, as measured
+(rank correlation \LegCorrOutBackRetHM--\LegCorrOutBackRetLM{} in returned flights). And in the mountains the way back
+stays within a few kilometres of the way out, the retrace excess of the motion paper (\RetraceOneDiffAllLM{} over low
+mountains, \RetraceOneDiffAllAlps{} in the Alps). \todo{SIM: both under the full model. If the retrace excess is missed,
+a corridor (the way back confined near the way out) is reported as a hypothesis, not added to the model.}
+
+\begin{figure}[t]
+\Slot{0.95\linewidth}{(a) sketch of the surrogate: a real non-open track, cut at its farthest point, way home replaced
+by resampled outward legs; (b) $\alpha^*(\tau)$ of all flights, high mountains: data band and surrogate band, the line
+$\frac12$ marked; other terrains as small multiples.}
+\caption{Surrogate test on real tracks. (a) How a way home is replaced. (b) The exponent of all flights with and
+without the ways home.}\label{f:surrogate}
+\end{figure}
+
+% =====================================================================================
+\section{Discussion}\label{s:disc}
+\emph{The rule travels.} For any walk with stationary increments, an exponent below one half is a statement about
+negative memory, and reversals at independent places cannot supply it. A measured exponent below one half in an
+animal track therefore points to a rhythm of legs, to a goal, or to a boundary, and the leg statistics help tell them
+apart: legs with a preferred length and a rising hazard, against legs with a falling hazard and a return. This turns a
+fitted exponent into a question about mechanism, and it helps separate what a mover does from what its surroundings impose, the split at the core of movement ecology~\cite{nathan2008}. Two
+cautions travel with it. Tracks are not stationary, and a class of tracks selected by where they end carries the
+memory its selection imposes; the exponent of an unselected population is the observable to test.
+
+\emph{A goal-directed intermittent searcher.} The model is an intermittent search process~\cite{benichou2011} with a
+goal: fast relocation phases (glides), slow phases (breaks), a route that turns, and a return. Its reductions give the
+time scales at which each ingredient acts; its ablation says which one a terrain needs. \todo{SIM: one paragraph on the
+minimal set of ingredients per terrain.}
+
+\emph{Where the route must be measured.} A route measured in the moving air and carried by an estimated wind
+double-counts its bending and turns back far too often over the ground (App.~\ref{a:air}). Inputs must be measured in
+the frame where the observables live, or the wind estimate must be good enough that the two frames agree.
+
+\emph{What fails.} \todo{SIM: every test the full model misses, with its band, and what it would need.}
+
+\emph{What the data leave open.} The leg tail and the course memory within a leg decide the regime of an endless flight
+(diffusion or Lévy walk). Within a flight they change little up to the observed leg lengths, which is why the model
+carries both forms. \todo{SIM: full model with exponential against power-law tail on every test.} The tail would be
+decided by the leg survival over a decade beyond the detector window, or by the growth of the longest leg with route
+length: $\lambda\ln(L/\lambda)$ for exponential tails against $L^{1/\mu}$ for power tails.
+
+\emph{Limits.} Why pilots come home is an input (share, time, aim). The model has no map: no crests, valleys or thermal
+sources. Route and clock are independent, which the motion paper found to cost little. One outward walk per terrain
+cannot give returned flights a way out different from that of open ones. Groups are left out; the companion group study
+bounds their effect on $\alpha^*$ near the tolerance of these comparisons.
+
+% =====================================================================================
+\appendix
+\section{The rule and its conditions}\label{a:rule}
+\emph{Arc length.} $M_R'=2\int_0^sC$, $M_R''=2C(s)$. If $C\ge0$ on $[0,s]$, $M_R$ is convex on $[0,s]$; with $M_R(0)=0$,
+$M_R(s)=\int_0^sM_R'\le sM_R'(s)$, so $\alpha^*_R(s)\ge\frac12$. The contrapositive is the rule.
+
+\emph{Time.} For a stationary velocity $\mathbf V$, $\MSD(\tau)=2\int_0^\tau(\tau-t)C_V(t)\,\dd t$ with
+$C_V(t)=\langle\mathbf V(t)\cdot\mathbf V(0)\rangle$, and the same argument applies. With $\mathbf V=v(t)\mathbf
+t(S_t)$, $v>0$, and the clock independent of the route,
+$C_V(t)=\langle v(t)v(0)\,C(S_t-S_0)\rangle\ge0$ when $C\ge0$ at every lag. Conditioning on the clock path gives
+Eq.~(\ref{eq:sub}) directly: given $\Delta S_\tau$, the displacement is a route increment of that length.
+
+\emph{Wind.} $\langle(\mathbf V_a(t)+\w)\cdot(\mathbf V_a(0)+\w)\rangle=C_{V_a}(t)+\w\cdot\langle\mathbf V_a(t)+\mathbf
+V_a(0)\rangle+|\w|^2$; the middle term vanishes for a course independent of the wind's direction.
+
+\emph{Window slope.} On lags $x_i=\ln\tau_i$ in increasing order, the least-squares slope of $y=\ln\MSD$ is
+$\sum_iw_i\,\Delta y_i/\Delta x_i$ with $w_i=\Delta x_i\sum_{j>i}(x_j-\bar x)/\sum_j(x_j-\bar x)^2\ge0$ and $\sum_iw_i=1$
+(summation by parts). Each $\Delta y_i/\Delta x_i$ is an average of the local slope.
+
+\emph{Chain.} If each piece has $m_i(\tau)/\tau$ non-decreasing (true when its memory is non-negative, by convexity),
+then $\sum_im_i(\tau_{k+1})/\sum_im_i(\tau_k)\ge\tau_{k+1}/\tau_k$. The bound holds for the expected $m_i$, hence for the
+estimator when pieces are many.
+
+\emph{Without stationarity.} From a fixed origin, a leg of length $s_1$ followed by a $90^\circ$ turn gives
+$M=s_1^2+(s-s_1)^2$ and $\alpha^*=s(s-s_1)/M\to0$ as $s\to s_1^+$, with every pair cosine $\ge0$. Averaging over
+window starts within a route of length $L$ weights pairs near the ends less than pairs in the middle, so the identity
+$M''=2C$ holds for the window averages only up to terms of relative order $u/L$. At the lags where returned flights
+cross one half these terms are not small; there the model is tested by simulation, and the rule serves as a guide.
+
+\emph{Ornstein--Fürth.} $C=e^{-u/\ell}$, $x=s/\ell$: $M_R'=2\ell(1-e^{-x})$, $M_R=2\ell^2(x-1+e^{-x})$,
+$\alpha^*_R=x(1-e^{-x})/[2(x-1+e^{-x})]\simeq\frac12+\frac1{2x}$.
+
+\section{Heading memory and the turn factor}\label{a:mem}
+With the course and the detour independent and $\langle\sin\Delta\varphi\rangle=0$,
+$\langle\cos(\Delta\varphi+\Delta\delta)\rangle=\langle\cos\Delta\varphi\rangle\langle\cos\Delta\delta\rangle$. Course
+diffusion gives $e^{-u/\ell_\varphi}$ and the detour $C_\delta(u)$ (App.~\ref{a:modes}). Each reversal multiplies
+$\langle e^{i\Delta\varphi}\rangle$ by $\langle e^{i\psi}\rangle=f$, so $G=\langle f^{N(u)}\rangle=\sum_nP_n(u)f^n$
+and $C=C_\delta e^{-u/\ell_\varphi}G$, Eq.~(\ref{eq:CG}).
+
+\emph{Poisson.} $P_n=(u/\lambda)^ne^{-u/\lambda}/n!$ gives $G=e^{-(1-f)u/\lambda}$.
+
+\emph{Stationary renewal.} The first reversal after the window start has density $S(t)/\langle L\rangle$, with Laplace
+transform $\hat F_1=[1-\hat p(z)]/(\langle L\rangle z)$; later ones add independent legs. With
+$A_n(u)=P[N(u)\ge n]$, $\hat A_0=1/z$ and $\hat A_n=\hat F_1\hat p^{\,n-1}/z$ for $n\ge1$. Then
+$G=\sum_nf^n(A_n-A_{n+1})=A_0-(1-f)\sum_{n\ge1}f^{n-1}A_n$, and summing the geometric series gives Eq.~(\ref{eq:Ghat}).
+Exponential legs, $\hat p=1/(1+\lambda z)$, give $\hat G=1/[z+(1-f)/\lambda]$. Expanding $\hat p=1-\langle L\rangle
+z+\frac12\langle L^2\rangle z^2+\dots$ gives $\hat G(0)$, Eq.~(\ref{eq:Iinf}).
+
+\emph{Regular legs.} With $u=(m+r)\ell$, $0\le r<1$, and the window start uniform, the window holds $m$ reversals with
+probability $1-r$ and $m+1$ with probability $r$: $G=(1-r)f^m+rf^{m+1}$.
+
+\emph{Out-and-back.} Pairs at lag $u$ with both points on a route of length $L$ start uniformly in $[0,L-u]$; they
+straddle the turn at $L/2$ when the start lies in $[L/2-u,L/2]$, a share $u/(L-u)$ for $u\le L/2$, and always for
+$u\ge L/2$: Eq.~(\ref{eq:oab}).
+
+\section{Detour memory}\label{a:modes}
+The detour generator is $\mathcal L=\ell_d^{-1}(\kappa^{-1}\partial_\delta^2-\sin\delta\,\partial_\delta)$. On Fourier
+modes, $\ell_d\mathcal Le^{in\delta}=-\frac{n^2}{\kappa}e^{in\delta}-\frac n2\big(e^{i(n+1)\delta}-e^{i(n-1)\delta}\big)$, a
+tridiagonal matrix (truncated at $|n|\le40$). Then $C_\delta(u)=\sum_kw_ke^{\lambda_ku}$, with weights from the von Mises
+moments $I_m(\kappa)/I_0(\kappa)$ and zero mode $A^2$. For $\kappa\gg1$ the detour is an Ornstein--Uhlenbeck process,
+$\langle\delta_u\delta_0\rangle=\kappa^{-1}e^{-u/\ell_d}$, so
+$C_\delta\simeq\exp[-(1-e^{-u/\ell_d})/\kappa]$ and $A=1-\frac1{2\kappa}+O(\kappa^{-2})$.
+
+\section{Kinetic equation}\label{a:kin}
+At fixed $\sigma$ the state $X=(\mathbf r,\delta,\varphi)$ obeys $\dd X=\mathbf b\,\dd t+\sqrt{2\mathsf D}\,\dd W_t$
+between reversals, with $\mathbf b=(v_\sigma\e(\varphi+\delta)+\w,\,-v_\sigma\sin\delta/\ell_d,\,0)$ and
+$\mathsf D=\mathrm{diag}(0,0,v_\sigma/\kappa\ell_d,v_\sigma/\ell_\varphi)$, since arc-length noise is
+$\dd W_s\overset{d}{=}\sqrt{v_\sigma}\,\dd W_t$. $\mathsf D$ is constant, so Itô and Stratonovich agree. The age grows
+as $\dd a=v_\sigma\dd t$; a leg of age $a$ ends in $[a,a+\dd a]$ with probability $h(a)\dd a$, which gives the transport
+term $v_\sigma\partial_aP$ and the loss $v_\sigma hP$. The lost mass re-enters at $a=0$ with $\varphi\to\varphi+\psi$,
+Eq.~(\ref{eq:renew}), where the factor $v_\sigma$ cancels. Switching phase in $\dd t$ costs $k_\sigma P_\sigma\dd t$ and
+gains $k_{\sigma'}P_{\sigma'}\dd t$, keeping the age: Eq.~(\ref{eq:kinetic}). For $h=1/\lambda$,
+$\int_0^\infty v_\sigma\partial_aP\,\dd a=-v_\sigma P(0)$ combines with the loss into the turning operator. Zero angular
+flux, $\sin\delta\,P+\kappa^{-1}\partial_\delta P=0$, gives the von Mises law.
+
+In the homing stage the course is $\beta(\mathbf r)$, so the drift depends on position and the transport term stays in
+divergence form:
+\begin{multline}\label{eq:home}
+\partial_tH_\sigma+\nabla\cdot\Big[\big(v_\sigma\e(\beta(\mathbf r)+\delta)+\w\big)H_\sigma\Big]
+=v_\sigma\Big[\tfrac{1}{\ell_d}\partial_\delta(\sin\delta\,H_\sigma)\\
++\tfrac{1}{\kappa_h\ell_d}\partial_\delta^2H_\sigma\Big]-k_\sigma H_\sigma+k_{\sigma'}H_{\sigma'}+J_{\rm in}(t),
+\end{multline}
+with $J_{\rm in}$ the outward density entering at $t_h$.
+
+\section{Clock}\label{a:clock}
+With $L_\sigma=\partial_t+v_\sigma\partial_S$, the phase densities obey $(L_f+k_f)p_f=k_sp_s$ and
+$(L_s+k_s)p_s=k_fp_f$. Applying $L_s+k_s$ to the first gives $[L_sL_f+k_sL_f+k_fL_s]p_f=0$, the same for $p_s$ and for
+$P=p_f+p_s$; with $(k_sv_f+k_fv_s)/(k_f+k_s)=\bar v$ this is Eq.~(\ref{eq:tel1}). The speed $v(t)$ has autocovariance
+$\sigma_V^2e^{-t/\tau_V}$, $\sigma_V^2=f_m(1-f_m)(v_f-v_s)^2$, so exactly
+$\mathrm{Var}\,\Delta S_t=2\sigma_V^2\tau_V^2(t/\tau_V-1+e^{-t/\tau_V})\to2\sigma_V^2\tau_Vt$.
+
+For a general alternating renewal clock, a cycle of length $T_f+T_s$ carries arc length $v_fT_f+v_sT_s$; by the
+renewal--reward theorem $\mathrm{Var}\,\Delta S_t\simeq t\,\mathrm{Var}[(v_f-\bar v)T_f+(v_s-\bar v)T_s]/\langle
+T_f+T_s\rangle$. With $v_f-\bar v=(1-f_m)(v_f-v_s)$ and $v_s-\bar v=-f_m(v_f-v_s)$ this is Eq.~(\ref{eq:DS}).
+
+Eq.~(\ref{eq:subexp}) is the second-order Taylor expansion of Eq.~(\ref{eq:sub}) around $\langle\Delta
+S_\tau\rangle=\bar v\tau$ (exact for a stationary clock), with $M_R''=2C$; the next term involves $C'$ and the third
+moment of $\Delta S_\tau$, which grows as $\tau$ while the second grows as $\tau$ too, so the expansion holds when
+$C$ varies little over $\sqrt{2D_S\tau}$ of arc length.
+
+\section{Two-dimensional telegraph}\label{a:tel2}
+One speed $v$, no detours, angular diffusion $\ell_\varphi^{-1}\partial_\varphi^2$ per metre and Poisson reversals. With
+$n=\int P$, $\mathbf J=v\int\e P$ and $\mathsf Q=\int(\e\e-\frac12\mathsf I)P$: $\partial_tn+\nabla\cdot\mathbf J=0$ and
+$\partial_t\mathbf J+\frac{v^2}{2}\nabla n+v^2\nabla\cdot\mathsf Q=-\mathbf J/\rho$. Angular harmonic $m$ decays at
+$m^2/\rho$ under diffusion, so $\mathsf Q$ relaxes four times faster than $\mathbf J$; setting $\mathsf Q=0$ gives
+Eq.~(\ref{eq:tel2}). Each reversal multiplies the first harmonic by $f$, adding $(1-f)/\lambda$ to its decay rate per
+metre: Eq.~(\ref{eq:elleff}). Multiplying Eq.~(\ref{eq:tel2}) by $r^2$ and integrating, $M''+M'/\rho=2v^2$, so
+$M=2v^2\rho^2(\tau/\rho-1+e^{-\tau/\rho})$ and $D=v\ell_{\rm eff}/2$.
+
+\section{Drift--diffusion coefficients}\label{a:fp}
+The mean air velocity is $A\bar v\hat{\boldsymbol\varphi}$; the ground adds $\w$. For $\tau\gg\rho_d,\tau_V$ the central
+limit theorem gives a Gaussian of covariance $2\mathsf D\tau$, $D_{ij}=\int_0^\infty\mathrm{Cov}[V_i(t),V_j(0)]\,\dd t$:
+Eq.~(\ref{eq:FP}), with $D_\parallel=A^2D_S+\bar v\int_0^\infty\mathrm{Cov}[\cos\delta_u,\cos\delta_0]\,\dd u$ and
+$D_\perp=\bar v\int_0^\infty\langle\sin\delta_u\sin\delta_0\rangle\,\dd u$. For $\kappa\gg1$, $D_\perp\simeq\bar
+v\ell_d/\kappa$ and the detour part of $D_\parallel$ is $\simeq\bar v\ell_d/4\kappa^2$. A course that turns with Poisson
+reversals has $\langle\hat{\boldsymbol\varphi}_t\cdot\hat{\boldsymbol\varphi}_0\rangle=e^{-t/\rho_{\rm eff}}$, which gives
+Eq.~(\ref{eq:dd}) and $D_a=(A\bar v)^2\rho_{\rm eff}/2+(D_\parallel+D_\perp)/2$. The mean-field step $u=\bar vt$ is
+used only for these closed forms; the simulation uses Eq.~(\ref{eq:sub}) exactly.
+
+\section{Power-law legs}\label{a:levy}
+Straight legs ($\ell_\varphi=\infty$, bounded detours) with $S(\ell)\sim\ell^{-\mu}$, $1<\mu<2$: the chance of no
+reversal over $u$ is $\int_u^\infty S/\langle L\rangle\propto u^{1-\mu}$, and $C(u)\propto u^{1-\mu}$ at long
+$u$~\cite{zaburdaev2015}. With $C\simeq c\,u^{-\beta}$, $\beta=\mu-1\in(0,1)$, Eq.~(\ref{eq:MR}) gives
+$M_R\simeq2c\,s^{2-\beta}/[(1-\beta)(2-\beta)]$ and $\alpha^*\to1-\beta/2=(3-\mu)/2$; $\mu<1$ (infinite mean) is ballistic.
+With finite $\ell_\varphi$, $|C|\le e^{-u/\ell_\varphi}$, $I_\infty$ is finite and the walk diffuses beyond
+$\ell_\varphi$ whatever the legs. In a flight of route length $L$ the longest of $n\simeq L/\lambda$ legs grows as
+$\lambda\ln n$ for exponential tails and as $n^{1/\mu}$ for power tails.
+
+\section{Wind}\label{a:wind}
+With $\w$ constant in a flight, $\Delta\mathbf r_g(\tau)=\Delta\mathbf r_a(\tau)+\w\tau$; the cross term
+$2\tau\langle\w\cdot\Delta\mathbf r_a\rangle$ vanishes for a course independent of the wind's direction, which gives
+Eq.~(\ref{eq:wind}); with window winds, $\langle|\w|^2\rangle\tau^2$ becomes $\langle|\int\w\,\dd t|^2\rangle$. Beyond
+$\tau_w$, Eq.~(\ref{eq:tauw}), $\alpha^*\to1$. Over the ground the break chords point downwind and the ground $C(u)$ has
+no closed form. The main model measures its route over the ground, where this drift is already contained.
+
+\section{Homing}\label{a:home}
+With no wind and long lags, a pilot pulled towards take-off at the speed $A_h\bar v$ and spread with diffusivity $D$
+obeys $\partial_tn=\nabla\cdot(A_h\bar v\,\hat{\mathbf r}\,n+D\nabla n)$. Zero flux gives $n\propto e^{-r/a}$,
+$a=D/A_h\bar v$; in two dimensions the radial law is $re^{-r/a}/a^2$ and $\langle r^2\rangle=6a^2$. With a wind stronger
+than the glide airspeed (\WindAirspeedHM--\WindAirspeedLM~m/s) there is no upwind progress.
+
+\section{Inputs}\label{a:inputs}
+\emph{Outward route.} Every flight is cut at its farthest point from take-off; the part from departure to that point is
+the outward route. Turn-backs are detected on it with the motion detector; leg survival is a Kaplan--Meier estimate
+with the last leg censored. The true reversal hazard and angle law are set so that the simulated routes, passed through
+the same detector, return the measured leg survival and the measured histogram of angles (120--180$^\circ$). The leg
+memory $C_0(u)$ uses pairs with no reversal between them, at $u\le2$~km, where bending dominates. The same inputs from
+open flights only are reported beside them. \todo{SIM: macros, all-outward against open-only, with bands.}
+
+\emph{Leg tail.} Over the ground the motion paper could not decide it: the power law is preferred in
+\LegPowerShareOpenLL\%, \LegPowerShareOpenLM\% and \LegPowerShareOpenHM\% of the bootstrap draws (lowland, low and high
+mountains), and open lowland legs still survive at \LegSEndOpenLL{} at the end of the detector window~\cite{motion}.
+
+\emph{Way home.} The time of the farthest point of non-open flights gives $t_h$; the mean cosine between the heading
+and the bearing to take-off after that point gives the aim $A_h$. \todo{SIM: macros per terrain.}
+
+\section{The air-frame variant, and why it fails}\label{a:air}
+A first version measured the route in the air (ground track minus the wind's drift of each window) and added each
+flight's wind as a drift, Eq.~(\ref{eq:drdt}). It gets the order of the terrains right but makes open flights too bent
+and far too prone to turn back over the ground. \todo{SIM: macros for: on the same flights 1927 turn-backs in the air
+against 291 over the ground; open lowland turn-back rate 1.11 per 100~km in the model against 0.12 in the data; minimum
+memory of open lowland flights 0.60 against 0.80; exponent of all high-mountain flights 0.79 without homing, 0.48 with
+it, data 0.335.} The cause is that air-frame turn-backs include the noise of the wind estimate and courses that depend
+on the wind; adding the wind's drift on top counts the bending twice, and no calibration of the reversal law reaches the
+ground detections. In the same variant, removing reversals improved the agreement, which leaves their role open. The
+main model therefore measures the route over the ground.
+
+\begin{thebibliography}{99}
+\bibitem{motion} Authors, How the motion of soaring flight changes with relief, companion paper (in preparation).
+\bibitem{furth1920} R.~F\"urth, Die Brownsche Bewegung bei Ber\"ucksichtigung einer Persistenz der Bewegungsrichtung, Z.\ Phys.\ \textbf{2}, 244 (1920).
+\bibitem{taylor1922} G.~I.~Taylor, Diffusion by continuous movements, Proc.\ London Math.\ Soc.\ \textbf{s2-20}, 196 (1922).
+\bibitem{zaburdaev2015} V.~Zaburdaev, S.~Denisov, and J.~Klafter, L\'evy walks, Rev.\ Mod.\ Phys.\ \textbf{87}, 483 (2015).
+\bibitem{metzler2000} R.~Metzler and J.~Klafter, The random walk's guide to anomalous diffusion: a fractional dynamics approach, Phys.\ Rep.\ \textbf{339}, 1 (2000).
+\bibitem{metzler2014} R.~Metzler, J.-H.~Jeon, A.~G.~Cherstvy, and E.~Barkai, Anomalous diffusion models and their properties: non-stationarity, non-ergodicity, and ageing at the centenary of single particle tracking, Phys.\ Chem.\ Chem.\ Phys.\ \textbf{16}, 24128 (2014).
+\bibitem{fleming2014} C.~H.~Fleming, J.~M.~Calabrese, T.~Mueller, K.~A.~Olson, P.~Leimgruber, and W.~F.~Fagan, From fine-scale foraging to home ranges: a semivariance approach to identifying movement modes across spatiotemporal scales, Am.\ Nat.\ \textbf{183}, E154 (2014).
+\bibitem{nathan2008} R.~Nathan, W.~M.~Getz, E.~Revilla, M.~Holyoak, R.~Kadmon, D.~Saltz, and P.~E.~Smouse, A movement ecology paradigm for unifying organismal movement research, Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{105}, 19052 (2008).
+\bibitem{bartumeus2005} F.~Bartumeus, M.~G.~E.~da~Luz, G.~M.~Viswanathan, and J.~Catalan, Animal search strategies: a quantitative random-walk analysis, Ecology \textbf{86}, 3078 (2005).
+\bibitem{codling2008} E.~A.~Codling, M.~J.~Plank, and S.~Benhamou, Random walk models in biology, J.\ R.\ Soc.\ Interface \textbf{5}, 813 (2008).
+\bibitem{benichou2011} O.~B\'enichou, C.~Loverdo, M.~Moreau, and R.~Voituriez, Intermittent search strategies, Rev.\ Mod.\ Phys.\ \textbf{83}, 81 (2011).
+\bibitem{mandelbrot1968} B.~B.~Mandelbrot and J.~W.~Van~Ness, Fractional Brownian motions, fractional noises and applications, SIAM Rev.\ \textbf{10}, 422 (1968).
+\bibitem{schnitzer1993} M.~J.~Schnitzer, Theory of continuum random walks and application to chemotaxis, Phys.\ Rev.\ E \textbf{48}, 2553 (1993).
+\bibitem{tailleur2008} J.~Tailleur and M.~E.~Cates, Statistical mechanics of interacting run-and-tumble bacteria, Phys.\ Rev.\ Lett.\ \textbf{100}, 218103 (2008).
+\bibitem{romanczuk2012} P.~Romanczuk, M.~B\"ar, W.~Ebeling, B.~Lindner, and L.~Schimansky-Geier, Active Brownian particles, Eur.\ Phys.\ J.\ Spec.\ Top.\ \textbf{202}, 1 (2012).
+\bibitem{evans2011} M.~R.~Evans and S.~N.~Majumdar, Diffusion with stochastic resetting, Phys.\ Rev.\ Lett.\ \textbf{106}, 160601 (2011).
+\bibitem{evans2020} M.~R.~Evans, S.~N.~Majumdar, and G.~Schehr, Stochastic resetting and applications, J.\ Phys.\ A \textbf{53}, 193001 (2020).
+\bibitem{pal2019} A.~Pal, \L.~Ku\'smierz, and S.~Reuveni, Invariants of motion with stochastic resetting and space-time coupled returns, New J.\ Phys.\ \textbf{21}, 113024 (2019).
+\bibitem{fogedby1994} H.~C.~Fogedby, Langevin equations for continuous time L\'evy flights, Phys.\ Rev.\ E \textbf{50}, 1657 (1994).
+\bibitem{goldstein1951} S.~Goldstein, On diffusion by discontinuous movements, and on the telegraph equation, Q.\ J.\ Mech.\ Appl.\ Math.\ \textbf{4}, 129 (1951).
+\bibitem{kac1974} M.~Kac, A stochastic model related to the telegrapher's equation, Rocky Mountain J.\ Math.\ \textbf{4}, 497 (1974).
+\bibitem{weiss2002} G.~H.~Weiss, Some applications of persistent random walks and the telegrapher's equation, Physica A \textbf{311}, 381 (2002).
+\bibitem{vilpellet2026} J.~Vilpellet, A.~Darmon, and M.~Benzaquen, From random walks to thermal rides: universal anomalous transport in soaring flights, J.\ R.\ Soc.\ Interface \textbf{23}, 20260227 (2026), doi:10.1098/rsif.2026.0227; arXiv:2601.01293.
+\bibitem{vilk2022} O.~Vilk \emph{et al.}, Unravelling the origins of anomalous diffusion: from molecules to migrating storks, Phys.\ Rev.\ Research \textbf{4}, 033055 (2022).
+\end{thebibliography}
+
+\end{document}

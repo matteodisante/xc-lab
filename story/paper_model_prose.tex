@@ -1,0 +1,141 @@
+\documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib,floatfix]{revtex4-2}
+% Short prose version of the model paper (target: Physical Review Research), for Matteo to read. Same title, path,
+% figures, claims and numbers as paper_model_outline.tex and paper_model_full.tex; derivations live in the full paper.
+% Written 2026-12-10 before the phase-C simulations: \todo{SIM: ...} marks every number or verdict still to come.
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\sisetup{group-separator={\,}}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta}
+\input{palette}
+\input{motion_numbers}
+\InputIfFileExists{model_numbers}{}{}
+\graphicspath{{../analyses/motion/unified/report/figures/}}
+\newcommand{\MSD}{\mathrm{MSD}}
+\newcommand{\e}{\mathbf e}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\nm}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\errmessage{Undefined number: #1}\fi}
+\newcommand{\bd}[1]{[\nm{#1Lo},\,\nm{#1Hi}]}
+\newcommand{\vb}[1]{\nm{#1}~\bd{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\Slot}[2]{\fbox{\parbox{#1}{\centering\footnotesize [Figure to draw: #2]}}}
+
+\begin{document}
+
+\title{Random reversals never make a walk subdiffusive}
+\author{Authors}
+\affiliation{[affiliation]}
+
+\begin{abstract}
+An exponent of the mean squared displacement below one half is often read as confinement. For any walk with stationary
+increments it means something precise: the heading memory has turned negative. Turning at random never does that, even
+with full reversals; a rhythm or a goal can. Soaring flights over high mountains spread more slowly than diffusion, and
+only flights that come home carry negative memory, but that class is selected by where flights land. We build the
+smallest model of soaring flight with a route, a clock and a goal, every input measured, and ask how much of the slow
+spreading of all flights the way home accounts for. \todo{SIM: the answer, with band, and the surrogate test.}
+\end{abstract}
+\maketitle
+
+\section{The question}
+How fast a walker spreads is usually told by one number, the exponent $\alpha$ in $\MSD\propto\tau^{2\alpha}$. A
+persistent walk is ballistic ($\alpha=1$) below its memory time and diffusive ($\alpha=\frac12$) above it. Below one
+half, people speak of confinement or anomalous subdiffusion. We ask what a walker has to do to get there.
+
+Soaring flight makes the question concrete. The motion paper~\cite{motion} followed \num{\NFlightsAll} paraglider
+flights. Over high mountains all flights together reach $\alpha^*=\vb{AlphaFlightNineThreeFiveZeroHM}$ at 2.6~h, while
+over the lowland they stay near ballistic. Flights that land far from take-off keep spreading fast everywhere; flights
+that come home turn their heading memory negative and fall below one half. The paper follows five questions
+(Fig.~\ref{f:path}).
+
+\begin{figure*}[t]\centering
+\resizebox{\textwidth}{!}{\input{tikz/model_path}}
+\caption{The path of the paper: each box a question (purple) and its answer (green); boxes 4 and 5 show the expected
+answers (brown) until the simulations and the surrogate test are frozen.}\label{f:path}
+\end{figure*}
+
+\section{A rule for one half}
+Write the route as a function of its arc length $s$, with unit tangent $\mathbf t(s)$ and heading memory
+$C(u)=\langle\mathbf t(s)\cdot\mathbf t(s+u)\rangle$. If the memory does not depend on $s$, Taylor's formula gives
+\begin{equation}
+\frac{\dd M_R}{\dd s}=2I(s),\qquad I(s)=\int_0^sC(u)\,\dd u ,
+\end{equation}
+so $M_R''=2C$. Where $C\ge0$ the MSD is convex, and a convex function that starts at zero grows at least linearly: the
+local exponent stays at or above one half. It can fall below only after $C$ has turned negative.
+
+Now let the route reverse at random places, a Poisson process of spacing $\lambda$, each reversal multiplying the memory
+by $f=\langle\cos\psi\rangle$. The memory picks up the factor $e^{-(1-f)u/\lambda}$, which is positive even for
+$f=-1$. Random reversals only shorten the memory. Negative memory needs a reversal placed relative to something: to the
+previous one (legs of a preferred length, a rhythm) or to the start (a goal). An out-and-back route has negative memory
+beyond a third of its length (Fig.~\ref{f:toy}).
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{toy_theory}
+\caption{(a) The turn factor stays positive for random places and goes negative for regular legs and for a reversal tied
+to the start. (b) The local exponent: random reversals stay above $\frac12$, regular legs dip below it.}\label{f:toy}
+\end{figure}
+
+Two things keep the soaring data from testing this directly. A flight counts as returned because it ends near take-off,
+so it must point back for a while: its negative memory and late fall come with the selection. And a flight is not a
+stationary walk. It starts at departure, may turn home at a time tied to the flight, and ends; without stationarity a
+route can lose its exponent with no negative memory at all, as a straight leg followed by a right-angle turn shows. The
+observable to test is the exponent of all flights, which no landing selects.
+
+\section{The smallest model}
+The model has three ingredients (Fig.~\ref{f:cartoon}). The \emph{route} is the outward part of the flights, measured
+over the ground: legs that bend, separated by near-full reversals, with the leg lengths and the bending taken from all
+flights up to their farthest point. The \emph{clock} switches between glides and climbs with exponential durations,
+as measured. The \emph{goal}: a share of flights set by the terrain turns home at a measured time and steers towards
+take-off with the measured aim. The wind is already inside a route measured over the ground. A first version that
+measured the route in the air and added each flight's wind counted the bending twice and turned back far too often
+\todo{SIM: macro, 1927 against 291 turn-backs on the same flights}; it stays in the supplement as a variant that fails.
+
+\begin{figure}[t]
+\Slot{0.95\linewidth}{outward route with bending legs and a reversal; clock strip; homing stage towards take-off.}
+\caption{Model sketch: route, clock, way home.}\label{f:cartoon}
+\end{figure}
+
+\section{What the equations say}
+For the outward walk the equations reduce step by step. The clock alone is a telegraph process: below one switching time
+the pilot moves at a definite speed, beyond it the distance flown spreads diffusively, and its effect on the exponent
+fades as $1/\tau$. The route, with random reversals, obeys a two-dimensional telegraph equation whose memory length is
+\begin{equation}
+\ell_{\rm eff}^{-1}=\ell_\varphi^{-1}+(1-f)\lambda^{-1},
+\end{equation}
+bending and reversals added as rates. Beyond that length the walk diffuses. A wind adds $\langle|\mathbf
+w|^2\rangle\tau^2$ to the MSD and makes every walk ballistic in the end. The way home stands apart: steering to a point
+bounds the spread and drives the exponent to zero. If the legs had a power-law tail, the endless walk would become a
+Lévy walk; within a flight the two tails look alike, so the model carries both.
+
+\section{How model and data meet}
+Every real flight is flown again in the model, from its departure and for its own duration, and the simulated tracks go
+through the motion paper's own estimators. The observables fall in three groups. Some are inputs and only check the
+simulation. Some follow from the inputs or from the selection by landing, like the negative memory of returned flights;
+they check consistency. The rest are tests: the exponent of all flights and its whole curve, how flights that do not
+land far split into returned and in-between, the turn-back rate and timing of returned flights, the share of open flights
+reaching 50~km, and how each changes from lowland to mountains. Each ingredient is removed in turn, and forest plots
+compare model and data with both bands.
+
+\section{What the way home does}
+\todo{SIM: exponent of all flights with and without homing per terrain, with bands; share of the high-mountain gap
+closed by the way home. In the air-frame variant it was 0.79 without homing, 0.48 with it, against 0.335 in the data.}
+\todo{SIM: what removing bending, reversals or the clock moves; which tests the model misses.} Whether random reversals
+matter for the mountain route is open: in the air-frame variant removing them improved the agreement.
+
+A second answer needs no model. On the real tracks we cut every non-open flight at its farthest point and replace the
+way home with outward legs of the same terrain. If the exponent of all flights then stays above one half, the way home is
+what brought it down. \todo{SIM: surrogate curves with bands (figure).}
+
+\section{What travels}
+The rule applies to any walk with stationary increments: an exponent below one half in an animal track points to a
+rhythm, a goal or a wall, and the leg statistics tell which. Two cautions travel with it: tracks are not stationary, and
+a class picked by where tracks end carries the memory its selection imposes.
+
+\begin{thebibliography}{9}
+\bibitem{motion} Authors, How the motion of soaring flight changes with relief, companion paper (in preparation).
+\end{thebibliography}
+
+\end{document}
