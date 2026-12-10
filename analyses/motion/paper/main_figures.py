@@ -78,7 +78,7 @@ def save(fig, name):
 
 def vb(q):
     """[value, lo, hi] of a {"value", "band"} block, as floats (None stays None)."""
-    return [q["value"], q["band"][0], q["band"][1]]
+    return None if q is None or q["value"] is None else [q["value"], q["band"][0], q["band"][1]]
 
 
 def arr(x):
@@ -213,7 +213,80 @@ def memory_split():
     return {"memory_split": out}
 
 
-FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split}
+# ---------------------------------------------------------------------------------------------------------------------------------- 3. below one half
+WALK_GREY = "0.25"
+
+
+def below_half():
+    O = load("relief80dep_opening.json")["alpha"]
+    Sel = load("relief80dep_selection.json")["alpha"]
+    Coh = load("relief80dep_cohort_rho.json")["cohort_3h"]["cells"]
+    Wk = load("relief80dep_referee_null.json")["alpha_null"]
+    Rm = load("regime_map.json")["rows"]
+    fig, axes = plt.subplots(2, 3, figsize=(TWO, 4.6), sharex=True, sharey="row", gridspec_kw={"hspace": 0.32, "wspace": 0.08})
+    out = {}
+    for j, t in enumerate(TERRAINS):
+        L = LONG[t]
+        o = out[L] = {}
+        a, b = axes[0, j], axes[1, j]
+        for ax in (a, b):
+            ax.axhline(1, color=fs.GUIDE, lw=0.6, ls="--", zorder=0)
+            ax.axhline(0.5, color=fs.GUIDE, lw=0.6, ls="--", zorder=0)
+        for cl in ("open", "between", "returned"):
+            c = O[f"{L}/{cl}"]
+            lags, fl = np.array(c["lags"], float), np.array(c["flights_at_lag"])
+            s = c["alpha_series"]["flight"]
+            k = fl >= 100  # a curve ends at its last lag with 100 flights
+            for ax in (a, b) if cl == "open" else (a,):
+                band_curve(ax, lags[k], arr(s["value"])[k], arr(s["band"][0])[k], arr(s["band"][1])[k], COLOR[t], CLASS_LS[cl], fs.LW if cl == "open" else 1.0, alpha=0.15)
+            o[f"{cl}_9350"] = vb(c["alpha"]["flight"]["9350"])
+        # where the returned curve crosses 1/2 (the edge of the regime map)
+        h = Rm[f"{L}/returned"]["half_edge_s"]
+        a.plot([h], [0.5], marker="|", color="black", ms=9, mew=1.2, zorder=4)
+        o["returned_cross_half_s"] = h
+        # the way out of the returned flights (cut at the farthest point), at the lags of the table
+        out_q = {k: v for k, v in Sel[f"{L}/returned"]["cut"]["outward"].items() if isinstance(v, dict) and "lag" in v}
+        for k, v in out_q.items():
+            dot(a, v["lag"] * 1.0, v["value"], v["band"][0], v["band"][1], COLOR[t], "D", False, ms=3.8, vertical=True, lw=0.8)
+        o["outward_returned_2760"] = vb(out_q["3000"])
+        o["outward_returned_basis"] = Sel[f"{L}/returned"]["cut"]["basis"] if "basis" in Sel[f"{L}/returned"]["cut"] else None
+        # open flights: the >= 3 h cohort and the rho-filtered memory walk
+        co = Coh[f"{L}/open"]["alpha"]["flight"]
+        for k, v in co.items():
+            dot(b, v["lag"] * 1.08, v["value"], v["band"][0], v["band"][1], COLOR[t], "s", True, ms=3.6, vertical=True, lw=0.8)
+        o["cohort_open_9350"] = vb(co["9350"])
+        w = Wk[t]["open"]
+        for k, v in w.items():
+            dot(b, int(k) * 0.92, v["value"], v["band"][0], v["band"][1], WALK_GREY, "o", False, ms=3.8, vertical=True, lw=0.8)
+        o["walk_open_9350"] = vb(w["9350"])
+        a.set_title(L, fontsize=8, color="black")
+    for ax in axes.ravel():
+        ax.set(xscale="log", xlim=(10, 4.5e4))
+        ax.axvline(3600, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
+    axes[0, 0].set_ylim(-0.6, 1.03)
+    axes[1, 0].set_ylim(0.55, 1.02)
+    for ax in axes[1]:
+        ax.set_xlabel(r"$\tau$ (s)")
+    for ax in axes[:, 0]:
+        ax.set_ylabel(r"$\alpha^*(\tau)$")
+    for ax in axes[0, 1:]:
+        plt.setp(ax.get_yticklabels(), visible=False)
+    for ax in axes[1, 1:]:
+        plt.setp(ax.get_yticklabels(), visible=False)
+    ha = [Line2D([], [], color="0.3", ls=CLASS_LS[c], lw=fs.LW if c == "open" else 1.0, label=c) for c in CLASS_LS]
+    ha += [Line2D([], [], color="black", marker="|", ls="", ms=9, mew=1.2, label=r"returned: $\alpha^*=\frac{1}{2}$"),
+           Line2D([], [], color="0.3", marker="D", mfc="white", ls="", ms=3.8, label="returned, way out only")]
+    axes[0, 0].legend(handles=ha, frameon=False, fontsize=LEG, loc="lower left", borderaxespad=0.2)
+    hb = [Line2D([], [], color="0.3", ls="-", lw=fs.LW, label="open flights"), Line2D([], [], color="0.3", marker="s", ls="", ms=3.6, label=r"open, flights of $\geq3$ h"),
+          Line2D([], [], color=WALK_GREY, marker="o", mfc="white", ls="", ms=3.8, label=r"memory walk filtered by $\rho$")]
+    axes[1, 0].legend(handles=hb, frameon=False, fontsize=LEG, loc="lower left", borderaxespad=0.2)
+    letter(axes[0, 0], "a", x=-0.28, y=1.1)
+    letter(axes[1, 0], "b", x=-0.28, y=1.05)
+    save(fig, "below_half")
+    return {"below_half": out}
+
+
+FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split, "below_half": below_half}
 
 
 def main(names=None):

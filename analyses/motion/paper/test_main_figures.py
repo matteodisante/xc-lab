@@ -87,3 +87,31 @@ def test_memory_split_curves_are_ordered_by_terrain_and_the_mountain_null_is_as_
     # C_1 across one turn-back is negative on every terrain, and in the mountains the random-sign null is within 0.06 of the data
     for t in ("low mountains", "high mountains"):
         assert S["C1_real_10km"][t][0] < 0 and abs(S["C1_real_10km"][t][0] - S["C1_null_10km"][t][0]) < 0.06
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- below_half
+@needs
+def test_below_half_numbers_are_the_paper_macros():
+    B = M()["below_half"]
+    for terr, short in (("lowland", "LL"), ("low mountains", "LM"), ("high mountains", "HM")):
+        b = B[terr]
+        assert agree(b["open_9350"][0], macro(f"AlphaOpenNineThreeFiveZero{short}"), 3)
+        assert agree(b["cohort_open_9350"][0], macro(f"CohortAlphaOpenNineThreeFiveZero{short}"), 2)
+        assert agree(b["walk_open_9350"][0], macro(f"AlphaWalkOpenNineThreeFiveZero{short}"), 3)
+        assert agree(b["outward_returned_2760"][0], macro(f"AlphaOutwardRetTwoSevenSixZero{short}"), 2)
+        assert round(b["returned_cross_half_s"] / 60) == macro(f"HalfCrossMinRet{short}")
+        if short != "LL":  # lowland returned and between flights have no 9350 s point
+            assert agree(b["returned_9350"][0], macro(f"AlphaRetNineThreeFiveZero{short}"), 3)
+            assert agree(b["between_9350"][0], macro(f"AlphaBtwNineThreeFiveZero{short}"), 3)
+
+
+@needs
+def test_below_half_open_flights_stay_above_half_and_the_walk_falls_short():
+    B = M()["below_half"]
+    for terr in B:
+        b = B[terr]
+        assert b["open_9350"][1] > 0.5 and b["cohort_open_9350"][1] > 0.5 and b["outward_returned_2760"][1] > 0.5  # bands above 1/2
+        assert b["walk_open_9350"][2] < b["open_9350"][1]  # the filtered memory walk is below the real open flights (bands do not meet)
+    # returned flights cross 1/2 within the hour and a half of the text's range, later in rougher terrain
+    h = [B[t]["returned_cross_half_s"] for t in ("lowland", "low mountains", "high mountains")]
+    assert h[0] < h[1] < h[2] and 40 * 60 < h[0] and h[2] < 100 * 60
