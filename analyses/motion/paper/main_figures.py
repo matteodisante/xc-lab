@@ -432,7 +432,58 @@ def comeback_matrix():
     return {"comeback_matrix": out}
 
 
-FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split, "below_half": below_half, "clock_main": clock_main, "comeback_matrix": comeback_matrix}
+# ---------------------------------------------------------------------------------------------------------------------------------- 6. time to reach a distance
+def fpt_times():
+    F = load("relief80_fpt_rho.json")
+    r = np.array(F["r_km"], float)
+    fig, ax = plt.subplots(figsize=(ONE, 2.8))
+    out = {}
+    ytop = 0.0
+    for t in TERRAINS:
+        for cl, ls in (("open", "-"), ("returned", "--")):
+            c = F["cells"][f"{LONG[t]}/{cl}"]
+            m = [c["median_s"][str(k)] for k in F["r_km"]]
+            v = arr([q["value"] for q in m]) / 3600
+            lo = arr([q["band"][0] for q in m]) / 3600
+            hi = arr([q["band"][1] for q in m]) / 3600
+            ok = (np.array([c["n_reach"][str(k)] for k in F["r_km"]]) >= F["min_reach"]) & ~np.isnan(v)
+            ytop = max(ytop, hi[ok].max())
+            band_curve(ax, r[ok], v[ok], lo[ok], hi[ok], COLOR[t], ls, fs.LW, alpha=0.25)
+            ax.plot(r[ok], v[ok], color=COLOR[t], ls="none", marker="o", ms=2.3, zorder=3)
+            out.setdefault(LONG[t], {})[cl] = {str(int(k)): [float(a), float(b), float(d)] for k, a, b, d in zip(r[ok], v[ok], lo[ok], hi[ok])}
+    ax.set(xlabel="distance $r$ from take-off (km)", ylabel="median time to reach $r$ (h)", xlim=(0, 205), ylim=(0, 1.04 * ytop))
+    h = [Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS]
+    h += [Line2D([], [], color="0.3", ls="-", lw=fs.LW, label=r"open ($\rho>0.8$)"), Line2D([], [], color="0.3", ls="--", lw=fs.LW, label=r"returned ($\rho<0.2$)")]
+    ax.legend(handles=h, frameon=False, fontsize=LEG, loc="upper left")
+    save(fig, "fpt_times")
+    return {"fpt_times": out}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- 7. Alps and Pyrenees
+def alps_pyrenees():
+    S = load("relief80dep_summary.json")
+    fig, ax = plt.subplots(figsize=(ONE, 2.7))
+    out = {}
+    for reg, name, ls, color in (("high/alps", "Alps", "-", COLOR["high"]), ("high/pyrenees", "Pyrenees", "--", COLOR["high"])):
+        a = S["regions"][reg]["alpha"]
+        s = a["series"]["flight"]
+        lags = np.array(a["lags"], float)
+        fl = np.array(a["flights_at_lag"]) if "flights_at_lag" in a else np.full(len(lags), 1000)
+        k = fl >= 100
+        band_curve(ax, lags[k], arr(s["value"])[k], arr(s["band"][0])[k], arr(s["band"][1])[k], color, ls, fs.LW + 0.2, label=f"{name} ({S['populations'][reg]['flights']:,} flights)", alpha=0.25)
+        out[name] = {str(l): vb(a["at"]["flight"][str(l)]) if "at" in a else None for l in (1000, 9350)}
+    ax.axhline(1.0, color=fs.GUIDE, lw=0.6, ls="--", zorder=0)
+    ax.axhline(0.5, color=fs.GUIDE, lw=0.6, ls="--", zorder=0)
+    ax.axvline(3600, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
+    ax.set(xscale="log", xlabel=r"$\tau$ (s)", ylabel=r"$\alpha^*(\tau)$", ylim=(-0.6, 1.03), xlim=(10, 4e4))
+    ax.text(3600 * 1.08, -0.55, "1 h", color="#777777", fontsize=6.5)
+    ax.legend(frameon=False, fontsize=LEG, loc="lower left")
+    save(fig, "alps_pyrenees")
+    return {"alps_pyrenees": out}
+
+
+FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split, "below_half": below_half, "clock_main": clock_main, "comeback_matrix": comeback_matrix,
+        "fpt_times": fpt_times, "alps_pyrenees": alps_pyrenees}
 
 
 

@@ -172,3 +172,25 @@ def test_comeback_excess_is_the_retrace_difference_and_peaks_near_8_km_in_the_al
     assert max(E["lowland"]["value"]) < 0.05  # the lowland shows none
     assert 0.3 < E["low mountains"]["value"][1] / v[1] < 0.9
     assert agree(C["D"]["alps_data"][0] - C["D"]["alps_null"][0], macro("DiagMinusOffDiffAlps"), 3)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- fpt_times, alps_pyrenees
+@needs
+def test_fpt_median_times_are_the_paper_macros_and_grow_with_distance():
+    F = M()["fpt_times"]
+    for terr, short in (("lowland", "LL"), ("low mountains", "LM"), ("high mountains", "HM")):
+        assert agree(F[terr]["open"]["50"][0], macro(f"ReachMedianHFiveZeroKm" + f"Open{short}"), 1)
+        for cl in ("open", "returned"):
+            v = [F[terr][cl][k][0] for k in sorted(F[terr][cl], key=int)]
+            assert all(b > a for a, b in zip(v, v[1:]))  # a farther radius takes longer
+    # at 50 km the lowland is reached first and high mountains last, among open flights
+    assert F["lowland"]["open"]["50"][0] < F["low mountains"]["open"]["50"][0] < F["high mountains"]["open"]["50"][0]
+
+
+@needs
+def test_alps_pyrenees_alpha_is_the_paper_macro_and_the_pyrenees_spread_less_at_1000_s():
+    A = M()["alps_pyrenees"]
+    assert agree(A["Alps"]["1000"][0], macro("AlphaFlightOneZeroZeroZeroAlps"), 3) and agree(A["Pyrenees"]["1000"][0], macro("AlphaFlightOneZeroZeroZeroPyr"), 3)
+    assert agree(A["Alps"]["9350"][0], macro("AlphaFlightNineThreeFiveZeroAlps"), 3) and agree(A["Pyrenees"]["9350"][0], macro("AlphaFlightNineThreeFiveZeroPyr"), 3)
+    assert A["Pyrenees"]["1000"][2] < A["Alps"]["1000"][1]  # bands apart at 1000 s
+    assert A["Pyrenees"]["9350"][2] > A["Alps"]["9350"][1]  # bands meet at 9350 s
