@@ -84,3 +84,7 @@ One paragraph answering the question, then what is supported and what is not, th
 - For a result headed for the thesis or a paper, also the adversarial check of "Tokens, models and subagents" in `~/.claude/CLAUDE.md`. Delegate mechanical work (macros, numbers against JSON, compiling) to Sonnet or haiku agents; the narrative and deductions are written by the main model.
 - Revising an existing note: mark changes with `\add{}`/`\del{}` as in `analyses/motion/story/preamble.tex`.
 - Methods: README first line has status and dates, plus the xc-dynamics commit. `\author{Authors}`, never the real name. Report language is English.
+
+## Rules for every document
+
+Apply the section "Rules for every document" of xc-lab/CLAUDE.md (full list in story/plan.md, "Rules for every paper"): it overrides anything here that conflicts.

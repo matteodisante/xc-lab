@@ -87,3 +87,21 @@ its `tikz/` figures), which point to the folders they report. Slides are in Engl
 Flights live under `/Volumes/SSD_DATA` (paths in `../xc-dynamics/configs/download.yaml`;
 raw `.igc` files under `xc-viewer-data/<discipline>/raw/igc/`). Lab caches and runs live on
 `/Volumes/SSD_DISANTE/xc-lab/`. A test that needs a disk skips when it is not mounted.
+
+## Rules for every document
+
+They hold for every paper, report, note, deck and thesis chapter, now and later (Matteo, 2026-12-10); the full list
+with examples is in `story/plan.md`, "Rules for every paper".
+
+- Every result is shown (figure, table, or number with its band) or dropped; figures carry the messages.
+- At most 3-4 curves per panel; more go to small multiples or to the JSON. Supplementary held to the same standard.
+- Every method gets a schematic unless it is a plain count or threshold.
+- Words match the numbers: overlapping bands are "not distinguishable"; causal verbs only with a design that supports
+  them. A claim-calibration pass before a document is called finished.
+- Titles state the message and claim no cause the design cannot support.
+- Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
+- Layout: `common/check_layout.sh` after every compile, then look at the pages: nothing past margins, nothing
+  overlapping, figures readable.
+- Sketches are called sketches; a variable we compute in place of a metadata one is justified and shown.
+- Measured and extrapolated are kept apart, with the assumptions stated.
+- Every number from a frozen run; every agent's figure or number checked by me before it is quoted.

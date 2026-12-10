@@ -47,3 +47,7 @@ Compile when an edit can move the layout (figures, TikZ, longer text, new slides
 
 - `meetings/2026-12/motion_story`: two versions of the story (expanded + schematic) share preamble and macros; every change goes into both.
 - After a first draft: a cold reading and a fidelity check against the report, both by a Sonnet agent (rules in "Tokens, models and subagents" of `~/.claude/CLAUDE.md`).
+
+## Rules for every document
+
+Apply the section "Rules for every document" of xc-lab/CLAUDE.md (full list in story/plan.md, "Rules for every paper"): it overrides anything here that conflicts.
