@@ -734,6 +734,12 @@ each is checked):
 - The outline (bullet paper) is as short as possible in words while carrying every result and analysis of the full
   paper (Matteo, 2026-12-10): one fact per bullet, the number with its band, the figure reference; no prose bullets,
   no repeated context; Methods and SI as terse bullets too. Same figures and placement as the full paper.
+  **Understood first (Matteo, 2026-12-10 night: v12 "non si capisce per nulla").** Short is not cryptic. Each bullet
+  is a plain sentence a physicist outside the project understands: what was measured, what was found, what it
+  means. At most 1-2 numbers per bullet, each labelled in words ("high mountains 0.34, lowland 0.98"), never a bare
+  list of triplets; the other numbers live in the figures and tables. No internal labels in the body (M6, S1, ll/hm,
+  "route term"): plain names, symbols defined where first used. Each section opens with its question in plain words
+  and closes with its answer. A cold reader checks it before it is called done.
 - Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
 - Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
 - Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
