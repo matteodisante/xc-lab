@@ -257,14 +257,21 @@ def split():
         tm, al = S[short]["terms"], S[short]["alpha"]
         ok = np.array([v is not None and v >= 0.05 for v in al["series"]["flight"]["value"]])  # -ln alpha* undefined as alpha* -> 0
         lags = np.array(al["lags"], float)[ok]
-        base = np.zeros(len(lags))
+        # one line per term on log-y (as the paper's split_terrain_dep_v3, panel a): stacked areas on a
+        # linear axis hid every term but the high-mountain route
         for k in ("topology", "dynamics", "breaks"):
-            p = np.clip(np.nan_to_num(np.array(tm["series"][k]["value"], float)[ok]), 0, None)
-            ax.fill_between(lags, base, base + p, color=colors[k], lw=0, label=labels[k])
-            base = base + p
-        ax.plot(lags, np.array(tm["series"]["composition"]["value"], float)[ok], color="black", lw=1.2, ls="--", label="factorization error")
-        ax.axhline(0, color="#b8b8b8", lw=0.6)
-        ax.set(xscale="log", xlabel=r"$\tau$ (s)", xlim=(10, 2.5e4))
+            s = tm["series"][k]
+            p = np.array([np.nan if v is None else v for v in s["value"]], float)[ok]
+            band = s.get("band")
+            if band:  # stored as [lo_list, hi_list]
+                lo = np.array([np.nan if b is None else b for b in band[0]], float)[ok]
+                hi = np.array([np.nan if b is None else b for b in band[1]], float)[ok]
+                ax.fill_between(lags, lo, hi, color=colors[k], alpha=0.25, lw=0)
+            ax.plot(lags, p, color=colors[k], lw=2.0, label=labels[k])
+        err = np.abs(np.array([np.nan if v is None else v for v in tm["series"]["composition"]["value"]], float)[ok])
+        ax.plot(lags, err, color="black", lw=1.0, ls="--", label="|factorization error|")
+        ax.set(xscale="log", yscale="log", xlabel=r"$\tau$ (s)", xlim=(10, 2.5e4), ylim=(1e-3, 5))
+        ax.grid(True, which="major", axis="y", color="#e0e0e0", lw=0.6)
         ax.set_xticks([10, 100, 1000, 10000], ["10", "10²", "10³", "10⁴"])
         ax.set_title(lab, fontsize=SIZE)
     axes[0].set_ylabel(r"$-\ln\alpha^*$")
