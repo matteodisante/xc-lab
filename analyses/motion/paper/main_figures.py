@@ -1,0 +1,185 @@
+"""Main-text figures of the motion paper (2026-12-10), one per results section, drawn from the frozen JSONs (out/freeze/, 95% bands, pigeonhole bootstrap pilot x day)
+into out/freeze/figures/. Nothing is recomputed: every curve is read from a frozen output, and the numbers a figure shows go to out/freeze/main_figures.json.
+
+  turnback_rates   (a) turn-backs per 100 km by terrain x opening class (open, between, returned), forest plot, log-x; (b) by the relief class under the route (plains,
+                   hills, low mountains, high mountains), flights of every class and open flights.            [relief80dep_opening.json, relief80dep_extra_v2.json]
+  memory_split     per terrain: (a) p_0(u), the share of pairs of points with no turn-back between them, (b) C_0(u), their heading memory, (c) C_1(u) of the real routes
+                   against the same legs re-joined with random signs; u = 1-30 km.                              [relief80dep_opening.json, relief80dep_null_curves.json]
+  below_half       alpha*(tau) per terrain: (top) open, between and returned flights, with the way out of the returned flights (markers); (bottom) open flights against
+                   the >= 3 h cohort and the rho-filtered memory walk (markers).  [relief80dep_opening.json, _selection.json, _cohort_rho.json, _referee_null.json]
+  clock_main       (a) shares of the flight time in glides, searches and climbs (breaks = searches + climbs), (b) survival of the durations of glides and breaks with the
+                   exponential fit, (c) survival of the legs between turn-backs with the exponential beyond 3 km.   [relief80dep_summary.json, relief80dep_referee_tails.json]
+  comeback_matrix  (a-d) C(x1, x2) of the turn-backs that return in the Alps: data, detector null, mirror and corridor tests, one colour bar; (e) retrace excess
+                   (data - null) of the share of the way back that lies within 1 km of the way out, per 5 km slice after the turn-back.
+                                                                                [relief80dep_comeback.json, relief80dep_comeback_v2.json]
+  fpt_times        median time to reach a distance r from take-off, per terrain and opening class.                  [relief80_fpt_rho.json]
+  alps_pyrenees    alpha*(tau) of the high-mountain flights of the Alps and of the Pyrenees.                       [relief80dep_summary.json]
+
+    XC_FREEZE=1 common/memguard.sh 1.5 uv run python -m analyses.motion.paper.main_figures [name ...]      (default: all; the json is merged, so a figure can be redrawn alone)
+
+main_figures.json keys (value, [lo, hi] unless stated; rates per 100 km; terrains lowland, low mountains, high mountains):
+  turnback_rates.<terrain>.<class>                       rate of turn-backs after departure, class open / between / returned (relief80dep_opening.json: rate_per_100km)
+  turnback_rates.relief.<group>.<relief>                 rate by the relief under the route, group all / rho_open / rho_returned, relief plains / hills / low mountains /
+                                                         high mountains (relief80dep_extra_v2.json: flown_rho/per_100km_by_class)
+  memory_split.p0_open_10km.<terrain>, .C0_open_10km.<terrain>, .p0_all_10km, .C0_all_10km        p_0 and C_0 at u = 10 km (flights of that class, 95% band)
+  memory_split.C1_real_10km.<terrain>, .C1_null_10km.<terrain>                                    C_1 at 10 km, all flights, real and random-sign null
+  below_half.<terrain>.<open|between|returned>_9350      alpha* of the class at 9350 s
+  below_half.<terrain>.outward_returned_2760             alpha* of the way out of the returned flights at 2760 s
+  below_half.<terrain>.cohort_open_9350, .walk_open_9350 open flights of the >= 3 h cohort, and the rho-filtered memory walk, at 9350 s
+  below_half.<terrain>.returned_cross_half_s             first lag where the returned curve is below 1/2 (None if it never is), from the figure's own series
+  clock_main.share_<phase>.<terrain>                     share of the flight time, phase glide / search / climb
+  clock_main.ell_<phase>_s.<terrain>                     exponential scale of the durations (s), phase glide / break
+  clock_main.leg_ell_km.<terrain>.<class>                exponential scale of the legs beyond 3 km (km); .leg_short_over_exp.<terrain>.<class> = S(x_min)/exp-law at the first point
+  comeback_matrix.C_<x1>_<x2>.<alps_data|alps_null|mirror|corridor>   the 4 x 4 matrix, x in 4, 6, 10, 15 km;  comeback_matrix.excess_slices.<region>  the four slice values
+  fpt_times.<terrain>.<class>.<r_km>                     median time (h) to reach r among the flights that reach it
+  alps_pyrenees.<region>.<lag>                           alpha* of the flights at lag 1000 / 2760 / 9350 s
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.ticker
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.lines import Line2D
+
+from analyses.motion import figstyle as fs
+from analyses.motion import freeze as fz
+from common import palette
+
+HERE = Path(__file__).parent
+SRC = HERE / "out" / "freeze"
+FIGURES = SRC / "figures"
+OUT = SRC / "main_figures.json"
+ONE, TWO = 3.4, 7.0  # one- and two-column width (in)
+LONG = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
+TERRAINS = tuple(LONG)
+COLOR = palette.TERRAIN
+CLASS_LS = {"open": "-", "between": ":", "returned": "--"}
+CLASS_MARK = {"open": "o", "between": "s", "returned": "^"}
+BAND = 0.2
+LEG = 6.5  # legend font size
+
+
+def load(name):
+    return json.loads((SRC / name).read_text())
+
+
+def save(fig, name):
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    for ext in ("pdf", "png"):
+        fig.savefig(FIGURES / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def vb(q):
+    """[value, lo, hi] of a {"value", "band"} block, as floats (None stays None)."""
+    return [q["value"], q["band"][0], q["band"][1]]
+
+
+def arr(x):
+    return np.array([np.nan if v is None else v for v in x], float)
+
+
+def band_curve(ax, x, v, lo, hi, color, ls="-", lw=fs.LW, label=None, alpha=BAND, zorder=2):
+    x, v, lo, hi = (np.asarray(a, float) for a in (x, v, lo, hi))
+    ax.fill_between(x, lo, hi, color=color, alpha=alpha, lw=0, zorder=zorder - 1)
+    ax.plot(x, v, color=color, ls=ls, lw=lw, label=label, zorder=zorder)
+
+
+def dot(ax, y, v, lo, hi, color, marker="o", filled=True, ms=4.2, vertical=False, lw=0.9):
+    """One estimate with its band: horizontal (value on x at row y) or vertical (value on y at column y)."""
+    kw = dict(fmt=marker, ms=ms, color=color, mec="black" if filled else color, mew=0.5, mfc=color if filled else "white", capsize=1.8, lw=lw, zorder=3)
+    if vertical:
+        ax.errorbar(y, v, yerr=[[v - lo], [hi - v]], **kw)
+    else:
+        ax.errorbar(v, y, xerr=[[v - lo], [hi - v]], **kw)
+
+
+def letter(ax, s, x=-0.1, y=1.03):
+    fs.letter(ax, s, x=x, y=y)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- 1. turn-back rates
+def turnback_rates():
+    R = load("relief80dep_opening.json")["rate_per_100km"]
+    E = load("relief80dep_extra_v2.json")["flown_rho"]["per_100km_by_class"]
+    out = {}
+    fig, (a, b) = plt.subplots(1, 2, figsize=(TWO, 2.9), sharex=True, gridspec_kw={"wspace": 0.55, "width_ratios": [1, 0.9]})
+    # (a) terrain x class
+    y, ticks, labels, groups = 0, [], [], []
+    for t in TERRAINS:
+        top = y
+        out[LONG[t]] = {}
+        for cl in ("open", "between", "returned"):
+            r = R[f"{LONG[t]}/{cl}"]
+            v, lo, hi = r["per_100km"], *r["band90"]
+            dot(a, y, v, lo, hi, COLOR[t], CLASS_MARK[cl])
+            out[LONG[t]][cl] = [v, lo, hi]
+            ticks.append(y)
+            labels.append(cl)
+            y += 1
+        groups.append((LONG[t], top))
+        y += 1.1
+    a.set_yticks(ticks, labels)
+    a.set_ylim(y - 1.1 - 0.2, -1.8)
+    for name, top in groups:
+        a.text(0.0, top - 0.95, name, transform=a.get_yaxis_transform(), ha="left", va="center", fontsize=8, fontweight="bold")
+    # (b) relief class under the route
+    y, ticks, labels, groups = 0, [], [], []
+    relief_color = {"plains": COLOR["lowland"], "hills": COLOR["lowland"], "low mountains": COLOR["low"], "high mountains": COLOR["high"]}
+    out["relief"] = {}
+    for rl in ("plains", "hills", "low mountains", "high mountains"):
+        for grp, lab, mk, filled in (("rho_open", "open", "o", True), ("all", "all flights", "D", False)):
+            r = E[grp][rl]
+            v, lo, hi = r["per_100km"], *r["band90"]
+            dot(b, y, v, lo, hi, relief_color[rl], mk, filled, ms=4.2 if mk == "o" else 3.6)
+            out["relief"].setdefault(grp, {})[rl] = [v, lo, hi]
+            ticks.append(y)
+            labels.append(lab)
+            y += 1
+        groups.append((rl, y - 2))
+        y += 1.1
+    b.set_yticks(ticks, labels)
+    b.set_ylim(y - 1.1 - 0.2, -1.8)
+    for name, top in groups:
+        b.text(0.0, top - 0.95, name, transform=b.get_yaxis_transform(), ha="left", va="center", fontsize=8, fontweight="bold")
+    for ax in (a, b):
+        ax.set_xscale("log")
+        ax.set_xlim(0.06, 12)
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        ax.set_xlabel("turn-backs per 100 km")
+        ax.grid(axis="x", color=fs.GUIDE, lw=0.4, alpha=0.6, zorder=0)
+        ax.set_axisbelow(True)
+        ax.tick_params(axis="y", length=0)
+        ax.spines["left"].set_visible(False)
+    b.set_xlabel("turn-backs per 100 km")
+    a.set_title("by terrain and opening class", fontsize=8, loc="left")
+    b.set_title("by relief under the route", fontsize=8, loc="left")
+    letter(a, "a", x=-0.3, y=1.08)
+    letter(b, "b", x=-0.3, y=1.08)
+    save(fig, "turnback_rates")
+    return {"turnback_rates": out}
+
+
+FIGS = {"turnback_rates": turnback_rates}
+
+
+def main(names=None):
+    fs.apply(8)
+    names = names or list(FIGS)
+    res = json.loads(OUT.read_text()) if OUT.exists() else {}
+    res["params"] = {"level": fz.LEVEL, "n_boot": fz.N_FREEZE, "population": "relief80, route after the departure cut (dep3km) unless a source says otherwise"}
+    for n in names:
+        res.update(FIGS[n]())
+        print("drawn", n, flush=True)
+    OUT.write_text(json.dumps(res, indent=1))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
