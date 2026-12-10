@@ -63,3 +63,27 @@ def test_relief_rates_hills_do_not_exceed_plains_among_open_flights():
     p, h, lm = T["rho_open"]["plains"], T["rho_open"]["hills"], T["rho_open"]["low mountains"]
     assert h[1] <= p[2] and p[1] <= h[2]
     assert lm[1] > max(p[2], h[2])
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- memory_split
+@needs
+def test_memory_split_numbers_are_the_paper_macros():
+    S = M()["memory_split"]
+    for terr, short in (("lowland", "LL"), ("low mountains", "LM"), ("high mountains", "HM")):
+        assert agree(100 * S["p0_open_10km"][terr][0], macro(f"PZeroOpenTenKm{short}"), 0)
+        assert agree(S["C0_open_10km"][terr][0], macro(f"CZeroOpenTenKm{short}"), 2)
+        assert agree(100 * S["p0_all_10km"][terr][0], macro(f"PZeroAllTenKm{short}"), 0)
+        assert agree(S["C0_all_10km"][terr][0], macro(f"CZeroAllTenKm{short}"), 2)
+        for k, name in (("real", "COneReal"), ("null", "COneNull")):
+            if short != "LL":  # the text quotes the mountains
+                assert agree(S[f"C1_{k}_10km"][terr][0], macro(f"{name}TenKm{short}"), 2), (terr, k)
+
+
+@needs
+def test_memory_split_curves_are_ordered_by_terrain_and_the_mountain_null_is_as_negative_as_the_data():
+    S = M()["memory_split"]
+    p = [S["p0_open_10km"][t][0] for t in ("lowland", "low mountains", "high mountains")]
+    assert p[0] > p[1] > p[2]
+    # C_1 across one turn-back is negative on every terrain, and in the mountains the random-sign null is within 0.06 of the data
+    for t in ("low mountains", "high mountains"):
+        assert S["C1_real_10km"][t][0] < 0 and abs(S["C1_real_10km"][t][0] - S["C1_null_10km"][t][0]) < 0.06

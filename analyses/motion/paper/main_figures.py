@@ -167,7 +167,53 @@ def turnback_rates():
     return {"turnback_rates": out}
 
 
-FIGS = {"turnback_rates": turnback_rates}
+# ---------------------------------------------------------------------------------------------------------------------------------- 2. memory split
+def memory_split():
+    O = load("relief80dep_opening.json")["legs"]["groups"]
+    N = load("relief80dep_null_curves.json")["groups"]
+    fig, axes = plt.subplots(1, 3, figsize=(TWO, 2.6), gridspec_kw={"wspace": 0.38})
+    out = {"p0_open_10km": {}, "C0_open_10km": {}, "p0_all_10km": {}, "C0_all_10km": {}, "C1_real_10km": {}, "C1_null_10km": {}}
+    km = 1e3
+    for t in TERRAINS:
+        for cl, ls, lw in (("open", "-", fs.LW), ("all", "--", 1.0)):
+            g = O[f"{LONG[t]}/{cl}"]["decomp_flight"]
+            u = np.array(g["u_m"]) / km
+            k = u <= 40
+            for ax, key in ((axes[0], "p_0"), (axes[1], "C_0")):
+                c = g["curves"][key]
+                band_curve(ax, u[k], arr(c["value"])[k], arr(c["band"][0])[k], arr(c["band"][1])[k], COLOR[t], ls, lw, alpha=0.18 if cl == "open" else 0.0)
+            at = g["at_km"]
+            out["p0_open_10km" if cl == "open" else "p0_all_10km"][LONG[t]] = vb(at["p_0"]["10"])
+            out["C0_open_10km" if cl == "open" else "C0_all_10km"][LONG[t]] = vb(at["C_0"]["10"])
+        n = N[LONG[t]]
+        u = np.array(n["u_m"]) / km
+        k = u <= 40
+        for which, ls, lw in (("real", "-", fs.LW), ("null", ":", 1.3)):
+            c = n["curves"]["C_1"][which]
+            band_curve(axes[2], u[k], arr(c["value"])[k], arr(c["band"][0])[k], arr(c["band"][1])[k], COLOR[t], ls, lw, alpha=0.2 if which == "real" else 0.0)
+        i10 = int(np.argmin(abs(u - 10)))
+        for which, key in (("real", "C1_real_10km"), ("null", "C1_null_10km")):
+            c = n["curves"]["C_1"][which]
+            out[key][LONG[t]] = [c["value"][i10], c["band"][0][i10], c["band"][1][i10]]
+    a, b, c = axes
+    a.set(ylabel=r"$p_0(u)$", ylim=(0, 1.03))
+    b.set(ylabel=r"$C_0(u)$", ylim=(0.2, 1.0))
+    c.set(ylabel=r"$C_1(u)$", ylim=(-0.65, 0.2))
+    for ax, ttl in zip(axes, ("share of pairs with\nno turn-back between", "memory of pairs with\nno turn-back between", "memory of pairs across one\nturn-back, all flights")):
+        ax.set_title(ttl, fontsize=7.5, loc="left", linespacing=1.0)
+    c.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
+    for ax in axes:
+        ax.set(xlim=(1, 30), xlabel=r"$u$ (km)")
+    h = [Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS]
+    a.legend(handles=h + [Line2D([], [], color="0.3", ls="-", lw=fs.LW, label="open flights"), Line2D([], [], color="0.3", ls="--", lw=1.0, label="all flights")], frameon=False, fontsize=LEG, loc="lower left")
+    c.legend(handles=[Line2D([], [], color="0.3", ls="-", lw=fs.LW, label="real routes"), Line2D([], [], color="0.3", ls=":", lw=1.3, label="same legs, random signs")], frameon=False, fontsize=LEG, loc="upper right")
+    for ax, l in zip(axes, "abc"):
+        letter(ax, l, x=-0.22, y=1.2)
+    save(fig, "memory_split")
+    return {"memory_split": out}
+
+
+FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split}
 
 
 def main(names=None):
