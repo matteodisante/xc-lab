@@ -762,3 +762,34 @@ remains, alpha* +0.01 to +0.02 (about 2% of alpha*), consistent across L = 2000-
 of the bands in single cells. The groups paper states it as a bound (company changes alpha* by at most about 0.02
 in high mountains, nothing measurable elsewhere) and shows the place/company split. Title: "Company barely changes
 the routes of soaring flights" (panel to confirm).
+
+## Journals and framing (2026-12-10, decided with Matteo)
+
+Targets, in order of submission: motion PRX Life → J. R. Soc. Interface → PRE; groups Methods in Ecology and Evolution
+→ Movement Ecology → J. R. Soc. Interface; model Physical Review Research → New Journal of Physics → PRE (PRX Life only
+if motion lands there and the model says something about behaviour). To check before submitting: PRX Life's scope covers
+human-piloted movement; MEE word limit. The work does not change: the framing does (title, abstract, first and last
+paragraphs, order of the body, which figures sit in the body). Nothing is cut: what leaves the body goes to Methods/SI.
+
+- **Motion, for PRX Life** (physicists of living systems: they want a transport question in a structured medium and a
+  concept that travels to other movers). Frame: 126,000 flights as a natural experiment on how a landscape sets the
+  spread of an intermittent mover. Concepts that travel: (1) splitting the loss of persistence into route and clock
+  (-ln alpha* terms) separates geometry from timing in any intermittent walker (birds, foragers); (2) the terrain acts
+  on the route through turn-backs, measured in the air frame against the wind; (3) classes defined by the landing are
+  a selection, and coming home is what carries the long-time gap; (4) what an extrapolation beyond the flight can and
+  cannot say. Intro opens on transport by intermittent movers in structured landscapes (soaring birds, active
+  matter), closes on the gap: no large-sample measure of how relief sets the spread. Discussion ends on the transferable
+  concepts and the targets handed to the model. Body figures: the ones that carry (1)-(4); the rest to Methods/SI.
+- **Groups, for MEE** (ecologists who label groups from tracks: they want a reusable method and a warning). Frame: a
+  method paper with soaring as the worked case. Lead with the problem: a group label that uses the future (contact that
+  must last, windows kept while the group lasts, weights scaled by the landing) creates effects; it is the tracking
+  analogue of immortal-time bias (check and cite the epidemiology source). Then the clean design (past-only label, fixed
+  follow-up, weights fixed at t, placebo), then its result as bounds on the soaring effect. Close with a short checklist
+  for any study of groups from tracks, and the code. The near-miss gain stays a hint.
+- **Model, for Physical Review Research** (physicists: they want a minimal model, closed forms and a general rule). Frame:
+  one kinetic equation, inputs measured, nothing fitted. Lead with the rule that travels: alpha* < 1/2 needs C < 0, and
+  reversals at random places never give it; only a reversal tied to a goal (homing) does. Then the reduction ladder
+  (kinetic → telegraph → Fokker-Planck with wind) and the predictions checked against motion's frozen numbers.
+
+Titles: 3-4 candidates per paper from the storytelling judge, for the journal above, daring within the calibration
+rule. The framing is applied by the writer before the judges' panel, so the panel judges the framed outline.
