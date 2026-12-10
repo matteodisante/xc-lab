@@ -43,12 +43,13 @@ TERR = oa.TERR
 LONG = oa.LONG
 LAG_QUOTE = 2760  # grid lag nearest to 3000 s
 H = 3600.0
+MIN_COHORT = 30  # a cohort with fewer flights is not run; one with fewer than 100 keeps a lag while >= MIN_COHORT flights reach it (the paper keeps 100): its bands are wide and it is flagged
 DURATION_COHORTS_H = ((2, 3), (3, 4), (4, 6), (3, np.inf))
 TRETURN_EDGES_H = (0.75, 1.25, 2.0, 3.5)  # bins of t_return after departure: [0.75, 1.25), [1.25, 2), [2, 3.5)
 
 
 # ------------------------------------------------------------------------------------------------------------ the aggregator with another bootstrap
-def run_agg(files, takeoff, subset, labels, mode="pilot_day"):
+def run_agg(files, takeoff, subset, labels, mode="pilot_day", min_flights=agg.MIN_FLIGHTS):
     """decomposition.aggregate on `subset`; `labels`: Series flight_id -> range label (None: the labels of the cache); mode: pilot_day (frozen), site_day, pilot_site."""
     orig_meta, orig_days = agg.read_meta, agg.cell_days
     site = dc.sites()
@@ -71,7 +72,7 @@ def run_agg(files, takeoff, subset, labels, mode="pilot_day"):
 
     agg.read_meta, agg.cell_days = read_meta, cell_days
     try:
-        return agg.aggregate(files, takeoff, subset=subset)
+        return agg.aggregate(files, takeoff, subset=subset, min_flights=min_flights)
     finally:
         agg.read_meta, agg.cell_days = orig_meta, orig_days
 
@@ -121,12 +122,18 @@ def save_parts(p):
     PARTS.write_text(json.dumps(p))
 
 
-def do(parts, key, files, takeoff, subset, labels, mode="pilot_day", extra_lags=()):
-    if key in parts:
+def do(parts, key, files, takeoff, subset, labels, mode="pilot_day", extra_lags=(), min_flights=agg.MIN_FLIGHTS):
+    if key in parts and "alpha" in parts[key]:
         return
     t0 = time.time()
-    dec = run_agg(files, takeoff, subset, labels, mode)
-    parts[key] = quote(dec, extra_lags) | {"seconds": time.time() - t0}
+    try:
+        dec = run_agg(files, takeoff, subset, labels, mode, min_flights)
+    except Exception as e:  # a tiny cohort can fail in the structure part of the aggregator: recorded, not fatal
+        parts[key] = {"status": f"failed: {type(e).__name__}: {e}"}
+        save_parts(parts)
+        print(key, parts[key], flush=True)
+        return
+    parts[key] = quote(dec, extra_lags) | {"seconds": time.time() - t0, "min_flights": min_flights}
     save_parts(parts)
     print(key, parts[key]["counts"], f"{time.time() - t0:.0f} s", flush=True)
 
@@ -161,11 +168,11 @@ def run_duration(parts, files, takeoff):
         for t in TERR:
             n = int((lab == f"{t}/returned").sum())
             key = f"duration/{lo:g}-{hi:g}h/{t}"
-            if n < agg.MIN_FLIGHTS:
-                parts.setdefault(key, {"status": f"not run: {n} flights (< {agg.MIN_FLIGHTS})", "counts": {"flights": n}})
+            if n < MIN_COHORT:
+                parts.setdefault(key, {"status": f"not run: {n} flights (< {MIN_COHORT})", "counts": {"flights": n}})
                 save_parts(parts)
                 continue
-            do(parts, key, files, takeoff, f"{t}/returned", lab)
+            do(parts, key, files, takeoff, f"{t}/returned", lab, min_flights=agg.MIN_FLIGHTS if n >= agg.MIN_FLIGHTS else MIN_COHORT)
 
 
 def treturn_bins(d):
@@ -185,11 +192,11 @@ def run_treturn(parts, files, takeoff):
             n = int((lab == f"{t}/returned").sum())
             key = f"treturn/{lo:g}-{hi:g}h/{t}"
             med = float(d.loc[lab.index[lab == f"{t}/returned"], "t_ret"].median()) if n else None
-            if n < agg.MIN_FLIGHTS:
-                parts.setdefault(key, {"status": f"not run: {n} flights (< {agg.MIN_FLIGHTS})", "counts": {"flights": n}, "median_t_return_s": med})
+            if n < MIN_COHORT:
+                parts.setdefault(key, {"status": f"not run: {n} flights (< {MIN_COHORT})", "counts": {"flights": n}, "median_t_return_s": med})
                 save_parts(parts)
                 continue
-            do(parts, key, files, takeoff, f"{t}/returned", lab, extra_lags=(0.5 * med, med, 2 * med))
+            do(parts, key, files, takeoff, f"{t}/returned", lab, extra_lags=(0.5 * med, med, 2 * med), min_flights=agg.MIN_FLIGHTS if n >= agg.MIN_FLIGHTS else MIN_COHORT)
             parts[key]["median_t_return_s"] = med
             save_parts(parts)
 
