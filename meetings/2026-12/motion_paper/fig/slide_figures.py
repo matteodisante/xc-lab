@@ -303,17 +303,15 @@ def crests():
         fig, axes = plt.subplots(1, 2, figsize=(5.9, 2.7))
         ax = axes[0]
         d = np.array(sh["deltas_m"], float)
-        for q, col, lab, ls in ((sh["within_real"], c_route, "routes", "-"), (sh["within_null"], c_null, "null", "--")):
+        for q, col, lab, ls in ((sh["within_real"], c_route, f"routes {100 * sh['at_250']['within_real']['value']:.0f}%", "-"), (sh["within_null"], c_null, f"null {100 * sh['at_250']['within_null']['value']:.0f}%", "--")):
             ax.fill_between(d, q["band"][0], q["band"][1], color=col, alpha=0.25, lw=0)
             ax.plot(d, q["value"], color=col, lw=2.4, ls=ls, label=lab)
         a = sh["at_250"]
         ax.axvline(250, color="#999999", lw=0.8, ls=":", zorder=0)
-        ax.annotate(f"{100 * a['within_real']['value']:.0f}%", (250, a["within_real"]["value"]), xytext=(-4, 5), textcoords="offset points", ha="right", color=c_route, fontweight="bold")
-        ax.annotate(f"{100 * a['within_null']['value']:.0f}%", (250, a["within_null"]["value"]), xytext=(5, -16), textcoords="offset points", ha="left", color="#666666", fontweight="bold")
         ax.set(xlabel="distance d to a crest (m)", ylabel="share of length within d", xlim=(100, 1000), ylim=(0, 1))
         ax.set_xticks([250, 500, 1000])
         ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
-        ax.legend(frameon=False, loc="lower right", handlelength=1.4)
+        ax.legend(frameon=False, loc="lower right", handlelength=1.4, title="at 250 m", title_fontsize=14)
         ax = axes[1]
         u = np.array(mem["u_m"], float) / 1e3
         for q, col, lab in ((mem["paths"], c_crest, "crest paths"), (mem["route"], c_route, "routes")):
