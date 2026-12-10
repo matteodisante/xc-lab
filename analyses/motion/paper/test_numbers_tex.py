@@ -422,3 +422,23 @@ def test_crest_match_macros_equal_the_json(built):
     # (a) passes: excess over the in-place null >= 10 points, band above 0; (b) the two ranges' crest paths are not distinguishable at 3 km
     assert built["CrestMatchExcessRot"]["value"] >= 10 and built["CrestMatchExcessRotLo"]["value"] > 0
     assert built["CrestMatchPathsDiffThreeKmLo"]["value"] < 0 < built["CrestMatchPathsDiffThreeKmHi"]["value"]
+
+
+@pytest.mark.skipif(not (nt.SRC / "deciding_wind_calibration.json").exists() or "calibrated" not in json.loads((nt.SRC / "relief80_wind_air.json").read_text()) if (nt.SRC / "relief80_wind_air.json").exists() else True,
+                    reason="no calibrated air frame in out/freeze/")
+def test_air_calibrated_macros_equal_the_json(built):
+    C = nt.J("relief80_wind_air.json")["calibrated"]
+    K = nt.J("deciding_wind_calibration.json")["cells"]["A_open_40-80km"]
+    for tt, v in (("LL", 1.099), ("LM", 1.057), ("HM", 0.899)):
+        assert built[f"AirCalK{tt}"]["value"] == pytest.approx(K[tt]["all"]["k_star"]["value"]) == pytest.approx(v, abs=0.002)
+        assert C["k_star"][tt] == K[tt]["all"]["k_star"]["value"]  # the cache was built at the k* of the JSON that is there
+        for s, S in (("calibrated", "Cal"), ("nominal", "Nom")):
+            q = C["rate"][s][tt]["covered"]
+            assert _band(built, f"Air{S}Rate{tt}") == (q["value"], q["band"][0], q["band"][1])
+    for tt in ("LM", "HM"):
+        for s, S in (("calibrated", "Cal"), ("nominal", "Nom")):
+            r = C["ratios"][s][f"{tt}/LL"]
+            assert _band(built, f"Air{S}Ratio{tt}") == (r["covered"]["value"], r["covered"]["band"][0], r["covered"]["band"][1])
+            assert _band(built, f"Air{S}RatioStd{tt}") == (r["at_HM_wind"]["value"], r["at_HM_wind"]["band"][0], r["at_HM_wind"]["band"][1])
+            # the covered ratio is the ratio of the two covered rates
+            assert built[f"Air{S}Ratio{tt}"]["value"] == pytest.approx(built[f"Air{S}Rate{tt}"]["value"] / built[f"Air{S}RateLL"]["value"], rel=1e-9)

@@ -17,8 +17,12 @@ takeoff_cluster    alpha* at 9350 s of three headline numbers (all high-mountain
 
 import os
 
-for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km"), ("XC_FREEZE_FACTORS", "pilot,day")):  # the schemes compared here are the two-factor ones
+import sys
+
+for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km")):
     os.environ.setdefault(_k, _v)
+if "takeoff" in sys.argv:  # the schemes compared in the take-off part are the two-factor ones; the duration and t_return parts take the default three-factor freeze (pilot, day, site)
+    os.environ.setdefault("XC_FREEZE_FACTORS", "pilot,day")
 
 import argparse
 import json
@@ -111,6 +115,7 @@ def quote(dec, extra_lags=()):
            "alpha": {str(l): at(q, lags, l) for l in (1000, LAG_QUOTE, 9350)}, "below_half": crossing(q, lags), "alpha_series": {"lags": lags, **q}}
     for l in extra_lags:
         out["alpha"][f"{l:g}"] = at(q, lags, l)
+    out["factors"] = list(fz.FACTORS)
     return out
 
 
@@ -123,7 +128,7 @@ def save_parts(p):
 
 
 def do(parts, key, files, takeoff, subset, labels, mode="pilot_day", extra_lags=(), min_flights=agg.MIN_FLIGHTS):
-    if key in parts and "alpha" in parts[key]:
+    if key in parts and "alpha" in parts[key] and tuple(parts[key].get("factors", ("pilot", "day"))) == tuple(fz.FACTORS):  # a run with other factors (an older freeze) is redone
         return
     t0 = time.time()
     try:

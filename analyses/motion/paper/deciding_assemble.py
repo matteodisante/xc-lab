@@ -87,7 +87,8 @@ def main():
     parts = json.loads((F / "deciding_alpha_parts.json").read_text())
     r = fz.stamp(returned_duration(parts), "relief80, dep3km, returned flights: duration and t_return cohorts")
     (F / "deciding_returned_duration.json").write_text(json.dumps(r, indent=1))
-    t = fz.stamp(takeoff(parts), "relief80, dep3km: take-off site bootstrap of four headline numbers")
+    t = fz.stamp(takeoff(parts), "relief80, dep3km: take-off site bootstrap of four headline numbers",
+                 factors=["scheme comparison, each two-factor: pilot x day, site x day, pilot x site"])
     (F / "deciding_takeoff_cluster.json").write_text(json.dumps(t, indent=1))
     print("done")
 

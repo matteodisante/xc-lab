@@ -19,7 +19,7 @@ of C(u)). Three additions:
 
 import os
 
-for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km"), ("XC_FREEZE_FACTORS", "pilot,day")):  # the schemes compared here are the two-factor ones
+for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km")):  # factors: the default of the freeze (pilot, day, site)
     os.environ.setdefault(_k, _v)
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS"):
     os.environ[_v] = "1"
@@ -258,18 +258,22 @@ def make_json():
     nrot[in_rot] = rot["null"][idx[in_rot]]
     has_rot[in_rot] = rot["has"][idx[in_rot]]
     n_boot = fz.nboot(rc.N_BOOT)
-    tab = pd.DataFrame({"pilot": d["pilot"], "date": d["date"]})
-    site = dc.sites().reindex(d["flight_id"]).to_numpy()
-    tw2 = rc.TwoWay(tab, n_boot=n_boot)
-    tw3 = dc.Pigeon3(d["pilot"], dc.day_codes(tab), site, n_boot)
+    tab = pd.DataFrame({"pilot": d["pilot"], "date": d["date"], "flight_id": d["flight_id"]})
+    tw2 = rc.TwoWay(tab, n_boot=n_boot)  # the freeze bootstrap: pilots x days x take-off sites by default, pilots x days with XC_FREEZE_FACTORS=pilot,day
+    if "site" in fz.FACTORS:
+        schemes, sizes = (("pilot_day_site", tw2),), [int(tw2.pc.max() + 1), int(tw2.dc.max() + 1), int(tw2.sc.max() + 1)]
+    else:  # two-factor freeze: the three-factor scheme is added with the sites of deciding_common
+        site = dc.sites().reindex(d["flight_id"]).to_numpy()
+        tw3 = dc.Pigeon3(d["pilot"], dc.day_codes(tab), site, n_boot)
+        schemes, sizes = (("pilot_day", tw2), ("pilot_day_site", tw3)), list(tw3.sizes)
     out = {"definition": "open high-mountain pieces of relief80dep_crests (dep3km): crest-share excess real - null at 250 m, route and crest-path C(u) at 3 and 10 km per range, crest paths of other cuts",
-           "params": {"n_boot": n_boot, "null_rot_tries": pairing.MAX_TRIES, "n_null": rcr.N_NULL, "site_km": dc.SITE_KM, "u_at_m": list(U_AT), "factors_3way": list(tw3.sizes)},
+           "params": {"n_boot": n_boot, "null_rot_tries": pairing.MAX_TRIES, "n_null": rcr.N_NULL, "site_km": dc.SITE_KM, "u_at_m": list(U_AT), "factors_3way": sizes},
            "counts": {"open_pieces": int(is_open.sum()), "open_with_rotated_null": int(has_rot.sum()), "open_with_moved_null": int((is_open & d["has_null"]).sum()),
                       "open_with_both": int((has_rot & d["has_null"]).sum()), "sites_open": int(len(np.unique(site[is_open])))}}
     # (a)
     out["a_crest_share"] = {}
     both = has_rot & d["has_null"]
-    for bname, tw in (("pilot_day", tw2), ("pilot_day_site", tw3)):
+    for bname, tw in schemes:
         sub = rcr.tw_sub(tw, both)
         real, mv, rt = d["real"][both], d["null"][both].sum(1), nrot[both].sum(1)
         S = rcr.weighted(sub, np.hstack([real, mv, rt]))

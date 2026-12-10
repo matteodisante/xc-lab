@@ -208,3 +208,22 @@ def test_crest_json_internal_consistency():
     paper = json.loads((FREEZE / "relief80dep_crests.json").read_text())["memory"]["open"]["at"]
     assert base["3000"]["route"]["value"] == pytest.approx(paper["3000"]["route"]["value"], abs=1e-9)
     assert base["10000"]["paths"]["value"] == pytest.approx(paper["10000"]["paths"]["value"], abs=1e-9)
+
+
+def test_alpha_parts_of_other_factors_are_redone(monkeypatch):
+    """`do` skips a part that has alpha with the factors of the run (parts without `factors` are the two-factor runs of the first freeze), and runs it again otherwise."""
+    calls = []
+
+    def fake_run_agg(*a, **k):
+        calls.append(1)
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(da, "run_agg", fake_run_agg)
+    monkeypatch.setattr(da, "save_parts", lambda p: None)
+    cur = list(fz.FACTORS)
+    other = ["pilot", "day"] if cur == ["pilot", "day", "site"] else ["pilot", "day", "site"]
+    parts = {"k1": {"alpha": {}, "factors": cur}, "k2": {"alpha": {}, "factors": other}, "k3": {"alpha": {}}}
+    for key in ("k1", "k2", "k3"):
+        da.do(parts, key, None, None, "high", None)
+    assert len(calls) == (1 if cur == ["pilot", "day"] else 2)  # k2 always redone; k3 (no factors = pilot, day) redone only under three factors
+    assert parts["k1"].get("alpha") == {}

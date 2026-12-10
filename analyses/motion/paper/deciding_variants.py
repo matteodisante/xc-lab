@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-os.environ.setdefault("XC_FREEZE_FACTORS", "pilot,day")  # the schemes compared here are the two-factor ones
+# factors: the default of the freeze (pilot, day, site) unless XC_FREEZE_FACTORS says otherwise; the take-off scheme comparison (takeoff_rate) builds its own two-factor weights (deciding_common.schemes)
 
 from analyses.motion import freeze as fz
 from analyses.motion.paper import deciding_common as dc
@@ -264,7 +264,8 @@ def analysis(n_boot):
     for sch, tws in dc.schemes(t, n_boot).items():
         b, _ = analyse(df, t, tws, names, n_boot)
         out_t["schemes"][sch] = {"factors": list(tws.sizes), **{n: {"rate": b[n]["rate"], "ratio": b[n]["ratio"]} for n in names}}
-    fz.stamp(out_t, "relief80, dep3km, open flights 40-80 km with a wind estimate: take-off site bootstrap, turn-back rates")
+    fz.stamp(out_t, "relief80, dep3km, open flights 40-80 km with a wind estimate: take-off site bootstrap, turn-back rates",
+             factors=["scheme comparison, each two-factor: pilot x day, site x day, pilot x site"])
     fz.out("deciding_takeoff_rate.json").write_text(json.dumps(out_t, indent=1))
     print("done")
 

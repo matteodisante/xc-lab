@@ -1050,10 +1050,28 @@ def deciding_crest_match():
     putq("CrestMatchRouteDiffPyrThreeKm", b["per_range"]["pyrenees"]["3000"]["diff"], 2, f"{f}:b_memory/per_range/pyrenees/3000/diff")
 
 
+def air_calibrated():
+    """The air frame with the wind scaled by k* of the flight's terrain (relief80_wind_air.json:calibrated; k* from deciding_wind_calibration.json, cohort A, all wind classes): k* per terrain
+    (AirCalK<terrain>, with the band of the glide-airspeed calibration), open turn-back rate in the air per 100 km (AirCalRate<terrain>) against the nominal wind on the same flights
+    (AirNomRate<terrain>), and the ratios to lowland, covered (AirCalRatio<LM|HM>, AirNomRatio<LM|HM>) and standardised at the wind classes of HM (AirCalRatioStd<LM|HM>, AirNomRatioStd<LM|HM>)."""
+    C = J("relief80_wind_air.json")["calibrated"]
+    K = J("deciding_wind_calibration.json")["cells"]["A_open_40-80km"]
+    f = "relief80_wind_air.json:calibrated"
+    for tt in ("LL", "LM", "HM"):
+        putq(name("AirCalK", tt), K[tt]["all"]["k_star"], 3, f"deciding_wind_calibration.json:cells/A_open_40-80km/{tt}/all/k_star")
+        for s, S in (("calibrated", "Cal"), ("nominal", "Nom")):
+            putq(name("Air" + S + "Rate", tt), C["rate"][s][tt]["covered"], 2, f"{f}/rate/{s}/{tt}/covered")
+    for tt in ("LM", "HM"):
+        for s, S in (("calibrated", "Cal"), ("nominal", "Nom")):
+            r = C["ratios"][s][f"{tt}/LL"]
+            putq(name("Air" + S + "Ratio", tt), r["covered"], 2, f"{f}/ratios/{s}/{tt}/LL/covered")
+            putq(name("Air" + S + "RatioStd", tt), r["at_HM_wind"], 2, f"{f}/ratios/{s}/{tt}/LL/at_HM_wind")
+
+
 def build():
     MACROS.clear()
     for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra, regions_terms, air_legs,
-              deciding_wind_scale, deciding_detector_sens, deciding_returned_duration, deciding_takeoff_cluster, deciding_crest_match):
+              deciding_wind_scale, deciding_detector_sens, deciding_returned_duration, deciding_takeoff_cluster, deciding_crest_match, air_calibrated):
         f()
     return MACROS
 

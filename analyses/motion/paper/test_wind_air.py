@@ -286,3 +286,79 @@ def test_controls_match_a_direct_recount(J, real):
         assert c["flights"] == len(i)
         for f in ("n", "p"):
             assert c[f"{f}_rate_per_100km"]["value"] == pytest.approx(1e5 * m[f"n_after_{f}"].to_numpy()[i].sum() / m[f"L_after_{f}"].to_numpy()[i].sum())
+
+
+# ------------------------------------------------------------------------------------------------------ the calibrated air frame (k* of the terrain)
+def test_calibrated_row_scale_one_is_the_air_frame_and_scale_zero_the_ground_frame():
+    t, x, y = two_leg_flight()
+    wins, fb = {0: (0.0, 9.0), 1: (0.0, 9.0)}, (0.0, 9.0)
+    xa, ya = wa.air_positions(t, x, y, wins, fb, shift=0.0)
+    air = wa.route_numbers(t, xa, ya, 0.0)
+    one = wa.calibrated_row(t, x, y, wins, fb, 0.0, 0.0, 1.0)
+    assert one == {"n_after_c": air["n_after"], "L_after_c": air["L_after"]} and one["n_after_c"] == 1
+    zero = wa.calibrated_row(t, x, y, wins, fb, 0.0, 0.0, 0.0)
+    ground = wa.route_numbers(t, x, y, 0.0)
+    assert zero == {"n_after_c": ground["n_after"], "L_after_c": ground["L_after"]} and zero["n_after_c"] == 0
+    # route_numbers without the C(u) sums has the same turn-backs and length as with them
+    full, light = wa.route_numbers(t, xa, ya, 0.0), wa.route_numbers(t, xa, ya, 0.0, with_c=False)
+    assert light["n_after"] == full["n_after"] and light["L_after"] == full["L_after"] and "cn_2" not in light
+
+
+def test_calibrated_k_reads_the_point_values_and_names_the_cache(tmp_path):
+    cells = {"cells": {"A_open_40-80km": {tt: {"all": {"k_star": {"value": v, "band": [v - 0.1, v + 0.1]}}} for tt, v in (("LL", 1.099), ("LM", 1.057), ("HM", 0.899))}}}
+    p = tmp_path / "cal.json"
+    p.write_text(json.dumps(cells))
+    k = wa.calibrated_k(p)
+    assert k == {"LL": 1.099, "LM": 1.057, "HM": 0.899}
+    assert wa.cal_dir(k).name == "LL1.0990_LM1.0570_HM0.8990"
+
+
+def test_calibrated_json_equals_nominal_when_the_scales_are_one():
+    """A cache with n_after_c = n_after_a and L_after_c = L_after_a reproduces the nominal rates and ratios of the same flights, and the nominal rates the cells of analysis_json."""
+    t, air = synthetic_air()
+    cal = air[["flight_id"]].assign(n_after_c=air["n_after_a"], L_after_c=air["L_after_a"])
+    k = {"LL": 1.1, "LM": 1.05, "HM": 0.9}
+    out = wa.calibrated_json(t, air, cal, k, n_boot=30)
+    assert out["k_star"] == k and sum(out["flights"].values()) == len(air)
+    for tt in wa.TERRAINS:
+        assert out["rate"]["calibrated"][tt]["covered"] == out["rate"]["nominal"][tt]["covered"]
+        main = wa.analysis_json(t, air, n_boot=30, cohorts={"40-80km": wa.COHORT_KM["40-80km"]})["cells"][tt]["open"]["40-80km"]["covered"]["a_rate_per_100km"]
+        assert out["rate"]["nominal"][tt]["covered"]["value"] == pytest.approx(main["value"]) and out["rate"]["nominal"][tt]["covered"]["band"] == pytest.approx(main["band"])
+    r = out["ratios"]["calibrated"]["HM/LL"]
+    assert r["covered"]["value"] == pytest.approx(out["rate"]["calibrated"]["HM"]["covered"]["value"] / out["rate"]["calibrated"]["LL"]["covered"]["value"])
+    assert r["at_HM_wind"]["classes"] == ["0-2", "2-3", "3-4", ">4"] and r["at_HM_wind"]["band"][0] < r["at_HM_wind"]["value"] < r["at_HM_wind"]["band"][1]
+    assert out["ratios"]["calibrated"] == out["ratios"]["nominal"]
+
+
+def test_calibrated_json_moves_with_the_calibrated_counts():
+    """Doubling the calibrated turn-backs of the high-mountain flights doubles the calibrated HM rate and the HM/LL ratio, and leaves the nominal ones."""
+    t, air = synthetic_air()
+    hm = (t["profile_80"] == "high mountains").to_numpy()
+    cal = air[["flight_id"]].assign(n_after_c=air["n_after_a"] * np.where(hm, 2.0, 1.0), L_after_c=air["L_after_a"])
+    out = wa.calibrated_json(t, air, cal, {"LL": 1.0, "LM": 1.0, "HM": 1.0}, n_boot=30)
+    assert out["rate"]["calibrated"]["HM"]["covered"]["value"] == pytest.approx(2 * out["rate"]["nominal"]["HM"]["covered"]["value"])
+    assert out["ratios"]["calibrated"]["HM/LL"]["covered"]["value"] == pytest.approx(2 * out["ratios"]["nominal"]["HM/LL"]["covered"]["value"])
+    assert out["ratios"]["calibrated"]["LM/LL"]["covered"] == out["ratios"]["nominal"]["LM/LL"]["covered"]
+
+
+def test_json_calibrated_key_equals_a_direct_recount(J, real):
+    if "calibrated" not in J:
+        pytest.skip("relief80_wind_air.json has no calibrated key")
+    k = wa.calibrated_k()
+    cal = wa.read_calibrated(k)
+    t = wt.load_table(wt.flight_wind(wt.read_windows()))
+    m = real.merge(cal, on="flight_id", how="inner")
+    rows = wa.rows_in(t, m)
+    cells = wa.build_cells(t, m, rows, courses=("open",), cohorts={"40-80km": wa.COHORT_KM["40-80km"]})
+    C = J["calibrated"]
+    assert C["k_star"] == k
+    for tt in wa.TERRAINS:
+        i = cells[(tt, "open", "40-80km", "covered")]
+        assert C["flights"][tt] == len(i)
+        assert C["rate"]["calibrated"][tt]["covered"]["value"] == pytest.approx(1e5 * m["n_after_c"].to_numpy()[i].sum() / m["L_after_c"].to_numpy()[i].sum())
+        # nominal rates of the same flights are the cells of the main json
+        assert C["rate"]["nominal"][tt]["covered"]["value"] == pytest.approx(J["cells"][tt]["open"]["40-80km"]["covered"]["a_rate_per_100km"]["value"])
+        assert C["rate"]["nominal"][tt]["covered"]["band"] == pytest.approx(J["cells"][tt]["open"]["40-80km"]["covered"]["a_rate_per_100km"]["band"])
+        lo, hi = C["rate"]["calibrated"][tt]["covered"]["band"]
+        assert lo <= C["rate"]["calibrated"][tt]["covered"]["value"] <= hi
+    assert C["ratios"]["nominal"]["HM/LL"]["at_HM_wind"]["value"] == pytest.approx(J["ratios_vs_lowland"]["HM"]["open"]["40-80km"]["at_HM_wind"]["a_rate_per_100km"]["value"])

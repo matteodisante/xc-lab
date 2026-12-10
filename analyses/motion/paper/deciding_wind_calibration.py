@@ -30,6 +30,7 @@ import pandas as pd
 from analyses.motion import freeze as fz
 from analyses.motion.paper import deciding_common as dc
 from analyses.motion.paper import wind_terrain as wt
+from analyses.motion.unified import relief80_common as rc
 
 CACHE = dc.EXTRA / "deciding_windcal"
 BLOCK_S = 20  # seconds of straight glide per block
@@ -299,7 +300,7 @@ def analysis(n_boot):
     terr = {"LL": t["profile_80"].to_numpy() == "lowland", "LM": t["profile_80"].to_numpy() == "low mountains", "HM": t["profile_80"].to_numpy() == "high mountains"}
     terr["pooled"] = terr["LL"] | terr["LM"] | terr["HM"]
     wc = t["wcls"].to_numpy()
-    tw = dc.PigeonWeights(t["pilot"].to_numpy(), dc.day_codes(t), n_boot)
+    tw = rc.TwoWay(t, n_boot=n_boot)  # the freeze bootstrap: pilots x days (x take-off sites by default)
     sets = {"A_open_40-80km": inA, "B_all_with_wind": np.ones(len(t), bool)}
     res = {"definition": __doc__.split("\n")[0], "ks": KS.tolist(), "block_s": BLOCK_S, "cells": {}}
     for sname, ms in sets.items():
