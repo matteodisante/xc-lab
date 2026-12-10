@@ -501,3 +501,9 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Critic + reader (fresh Opus) and a Sonnet number check on v4. Agreed and fixed in v5 text: thermal "own memory" was own vs other-day (own = same-day: no own memory); returned rates not flat with wind; reversed heading is generic to returns (lowland −0.52 vs −0.25), mountains add closeness; split and Table t:order per rho class (open HM topology 0.154 of 0.171; open LL clock > route at 1000 s); C_n for open flights (bending legs close ~half of the HM–LL gap at 10 km, p_0 ~a third); hierarchy with coming home at first order; abstract leads with the mix and open values; fpt Take scoped to open flights; 15 number mismatches.
 - Running (deciding tests): same pilots by rho on the headline pipeline + survivorship cohorts + per-point rate for open flights + continuous regime map; come-back redraw from the cut run + synthetic mirror + thermal same-day by region; wind route/turn-backs in the air frame; bootstrap audit (one method for three papers); departure radius 3/5/10 km.
 - Not taken (scope, noted as limits): independent wind source (reanalysis); task/airspace data for why pilots come home; site as a third cluster unless the audit says >20% wider.
+
+## Uncertainty method decided (2026-12-10, `analyses/motion/paper/bootstrap_audit.md`)
+
+- One method for the three papers: pigeonhole bootstrap, pilot x calendar day (weights a_pilot * b_day), percentile band. Freeze: 1000 draws, 95% (2.5-97.5). Lab: 200, 90%.
+- Audit: it is the widest reasonable scheme (CGM 0.62-0.80 of it; one-way 0.42-0.59; pilot x site-day within 5%). Three-way with sites double counts (2-4x wider), not used.
+- At the freeze the CGM users (decomposition/aggregate alpha*, terms, clock, all of analyses/motion/group) switch to the pigeonhole helper (relief80_common.TwoWay); bands widen 1.1-1.5x. G-A peak HM still excludes 0.

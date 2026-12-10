@@ -465,13 +465,15 @@ Each item: what, how, why.
         MSD at lag $\tau$ averages all pairs of fixes $\tau$ apart within pieces, one weight per flight;
         $\alpha^*$ is the local slope on a log-lag grid. Used instead of one MSD exponent because the
         shape changes with the lag. Support: a lag is shown while $\ge100$ flights reach it.
-  \item \label{m:boot}\textbf{Uncertainties.} Two-way clustered bands over pilots and site-days (Cameron,
-        Gelbach and Miller): three bootstraps resample with replacement the pilots, the site-days and the
-        pilot $\times$ site-day cells; with $V_p,V_b,V_c$ their variances, $V=\max(V_p+V_b-V_c,V_p,V_b)$ and the
-        band is the estimate $\pm z\sqrt V$. Why: flights of one pilot share a style and flights of one site
-        and day share the weather; resampling flights alone gives bands too narrow. 95\% bands from 1000
-        draws at the freeze. The same method serves the group and model papers. \todo{} [some side analyses
-        use the product-weight variant: unify at the freeze]
+  \item \label{m:boot}\textbf{Uncertainties.} Two-way (pigeonhole) bootstrap over pilots and calendar days
+        (Owen 2007): each draw gives every pilot and every day a count drawn with replacement, and a flight
+        weighs the product of its pilot's and its day's counts; bands are percentiles of the draws, and
+        differences, ratios and curves use the same draws. Why: flights of one pilot share a style and flights
+        of one day share the weather, and resampling flights alone gives bands 2--3 times too narrow. Among
+        the schemes compared (flights, pilots, days, site-days, Cameron--Gelbach--Miller two-way) it is the
+        widest reasonable one, slightly conservative; sites add nothing beyond days (\ref{s:boot}). 95\% bands
+        from 1000 draws at the freeze (lab runs: 90\%, 200). The same method serves the group and model
+        papers.
   \item \label{m:fact}\textbf{Factorization.} Route run at uniform speed; the four terms and the
         rolled-clock test.
   \item \label{m:memory}\textbf{Heading memory.} $C(u)$ on the route in arc length, one weight per
@@ -518,6 +520,7 @@ Each item: what, how, why.
   \item \label{s:selection}\textbf{Selection checks.} Way out of returned flights ($\alpha^*$ and $C$ before
         $d_{\max}$, with the same cut applied to a memory walk as control); cohorts of fixed length with and
         without the $\rho$ filter; the filtered walk (Fig.\ selection).
+  \item \label{s:boot}Uncertainty schemes compared on four headline quantities: band widths.
   \item \label{s:uncut}Uncut against cut: every headline number with its band; departure radius 3, 5, 10~km.
   \item \label{s:range}Range against path length and time per terrain and class: against time the slopes
         exceed 1 in the lowland and low mountains by selection (long flights are fast). \textsf{(uncut)}
