@@ -311,7 +311,7 @@ def crests():
         ax.set(xlabel="distance d to a crest (m)", ylabel="share of length within d", xlim=(100, 1000), ylim=(0, 1))
         ax.set_xticks([250, 500, 1000])
         ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
-        ax.legend(frameon=False, loc="lower right", handlelength=1.4, title="at 250 m", title_fontsize=14)
+        ax.legend(frameon=False, loc="lower right", handlelength=1.4)
         ax = axes[1]
         u = np.array(mem["u_m"], float) / 1e3
         for q, col, lab in ((mem["paths"], c_crest, "crest paths"), (mem["route"], c_route, "routes")):
@@ -348,9 +348,9 @@ def legs_air_ground():
             ax.minorticks_off()
             ax.grid(True, which="major", color="#e0e0e0", lw=0.6)
         axes[0].set_ylabel("survival of the leg")
-        axes[1].plot([], [], color="0.35", lw=2.4, label="air")
-        axes[1].plot([], [], color="0.35", lw=1.8, ls="--", label="ground")
-        axes[1].legend(frameon=False, loc="upper right", handlelength=1.8)
+        axes[0].plot([], [], color="0.35", lw=2.4, label="air")
+        axes[0].plot([], [], color="0.35", lw=1.8, ls="--", label="ground")
+        axes[0].legend(frameon=False, loc="lower left", handlelength=1.8)
         fig.tight_layout(w_pad=0.8)
         fig.savefig(HERE / "legs_air_ground_slide.pdf", bbox_inches="tight")
         plt.close(fig)
