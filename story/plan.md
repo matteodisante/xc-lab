@@ -606,6 +606,13 @@ A step starts only when the one before is closed. Commit at the end of each step
    every derived product, an auditor checks every qualitative or causal word (alike, same, never, all, only, most,
    explains, sets ...) against the numbers and bands: overlapping bands are "not distinguishable", never "the same";
    causal words need a design that supports them. Every non-calibrated sentence is reworded before release.
+7. **Before release** (added 2026-12-10, holes checked against the repo): (a) small effects among many cells are
+   claimed only if they hold across all variants of the result (D, L, terrain, design), never from one cell (multiple
+   comparisons; groups above all); (b) a full rerun of run_freeze.sh from scratch, macros identical or explained;
+   (c) every citation and every novelty sentence ("has not been measured") checked against the source; (d) every figure
+   looked at by me, rendered, whatever an agent reported; (e) a threshold gets a sensitivity line only where a result
+   of the paper depends on it. Left out on purpose (already covered or perfectionism): band coverage on synthetic
+   data, independent re-implementation of the core code.
 
 Groups specifics: near-miss placebo closes the two open points; check that the groups code uses the motion flights
 (279 without a coarse departure dropped), rerun the freeze if not; then steps 2-5.
