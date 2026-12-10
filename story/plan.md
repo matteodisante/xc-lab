@@ -751,6 +751,9 @@ each is checked):
   that cites it, full width; the opening page as four labelled boxes (question, why, answer, also found); a small
   progress marker (box n of the thread diagram) next to each section title; generous vertical space between items,
   no dense paragraphs. Same macros and colours (story/palette.tex) in the three outlines.
+  **Outline and slides follow the prose and the full paper** (same sections, order, figures, numbers): they carry
+  the paper to the supervisors before they read the full version. The slides use the same skeleton per section:
+  a question slide, result slides with one large plot each, an answer slide; the rest in the appendix.
 - Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
 - Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
 - Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
