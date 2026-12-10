@@ -140,3 +140,67 @@ def test_own_share_reproduces_comeback_reuse500():
         mine = d["cells"][c]["all"]["own500"][0]
         old = o["cells"][f"{c}|all|return"]["reuse500"]["data"][0]
         assert mine == pytest.approx(old, abs=0.02)
+
+
+# --- corridor-keeping null: climbs moved along the outward track ----------------------------------------------------------------------------
+
+def shifted(own, pool=EMPTY, seed=0):
+    cs, rx, ry = route()
+    return dict(zip(tr.SH_COLS, tr.shifted_one(cs, rx, ry, L, own, pool, 0, 0, 0, np.random.default_rng(seed))))
+
+
+def test_fold_reflects_at_the_ends_and_stays_inside():
+    a = np.array([29e3, 31e3, 49e3, 55e3, 12e3, 71e3])
+    f = tr.fold(a, 30e3, 50e3)
+    assert np.allclose(f, [31e3, 31e3, 49e3, 45e3, 48e3, 31e3])
+    x = np.random.default_rng(1).uniform(-1e5, 1e5, 500)
+    y = tr.fold(x, 30e3, 50e3)
+    assert y.min() >= 30e3 and y.max() <= 50e3
+
+
+def test_exactly_reused_climbs_give_share_one_for_the_data_and_a_small_one_for_the_shifted_null():
+    n = 4
+    v = run(own_climbs(OUT_X, OUT_X), EMPTY)
+    assert v["own500"] / v["n_after"] == 1.0
+    sh = shifted(own_climbs(OUT_X, OUT_X))
+    assert sh["sh_own500"] / v["n_after"] < 0.25  # climbs 4-6 km apart: a shift of 2-10 km only rarely lands on another one
+    assert sh["sh_own1000"] >= sh["sh_own500"]
+    assert sh["sh_sd500"] == 0 and n == 4  # no same-day pool
+
+
+def test_shifted_same_day_pool_loses_the_reuse_too():
+    # same-day corridor climbs exactly at the return climbs (200 m off the track): share 1 unshifted, small once the pool is moved along the track
+    x = OUT_X
+    pool = pool_of(x, np.full(len(x), 200.0), np.full(len(x), 1), np.full(len(x), 5), np.zeros(len(x), int))
+    v = run(own_climbs(OUT_X, OUT_X), pool)
+    assert v["sd500"] / v["n_after"] == pytest.approx(1.0)
+    sh = shifted(own_climbs(OUT_X, OUT_X), pool)
+    assert sh["sh_sd500"] / v["n_after"] < 0.25
+
+
+def test_climbs_uniform_along_the_corridor_give_the_same_share_for_data_and_shifted_null():
+    # climbs scattered at random along the corridor, on both ways: where they lie carries no information, so the shift changes nothing (up to noise)
+    d, s = [], []
+    for seed in range(60):
+        r = np.random.default_rng(seed)
+        o, b = r.uniform(30e3, 50e3, 8), r.uniform(30e3, 50e3, 8)
+        v = run(own_climbs(o, b), EMPTY, seed)
+        d.append(v["own500"] / v["n_after"])
+        s.append(shifted(own_climbs(o, b), EMPTY, seed)["sh_own500"] / v["n_after"])
+    assert abs(np.mean(d) - np.mean(s)) < 0.06 and 0.2 < np.mean(d) < 0.8
+
+
+def test_shifted_climbs_stay_on_the_outward_track_and_keep_the_lateral_offset():
+    cs, rx, ry = route()
+    lo, hi = L - tr.SPAN_M, L
+    ab = np.linspace(lo, hi, 200)
+    out = tr.fold(ab + np.random.default_rng(0).uniform(*tr.SHIFT_M, 200) * np.random.default_rng(1).choice([-1, 1], 200), lo, hi)
+    assert out.min() >= lo and out.max() <= hi
+    pos = np.column_stack([np.interp(out, cs, rx), np.interp(out, cs, ry)])
+    assert np.allclose(pos[:, 1], 0.0)  # on the (straight) track; a pool climb 200 m north of it stays 200 m north (checked in the pool test above)
+
+
+def test_shifted_one_short_route_none_and_deterministic():
+    cs, rx, ry = route()
+    assert tr.shifted_one(cs, rx, ry, 10e3, own_climbs(OUT_X, OUT_X), EMPTY, 0, 0, 0, np.random.default_rng(0)) is None
+    assert shifted(own_climbs(OUT_X, OUT_X), seed=5) == shifted(own_climbs(OUT_X, OUT_X), seed=5)

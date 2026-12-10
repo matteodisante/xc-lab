@@ -14,6 +14,7 @@ corridor climbs as the own outward route has (then the density is matched exactl
 
     common/memguard.sh 3 uv run python -m analyses.motion.paper.thermal_reuse --climbs            # step 1: climbs of every flight (chunks, resumable)
     common/memguard.sh 3 uv run python -m analyses.motion.paper.thermal_reuse --rows --workers 3  # step 2: per turn-back statistics (chunks, resumable)
+    common/memguard.sh 3 uv run python -m analyses.motion.paper.thermal_reuse --shift --workers 3 # step 2b: corridor-keeping null (climbs moved along the outward track by 2-10 km)
     common/memguard.sh 3 uv run python -m analyses.motion.paper.thermal_reuse --aggregate         # step 3: bootstrap bands, JSON, figure
 Output: CACHE (climbs_*.npz, reuse_*.npz), out/relief80_thermals.json, figures/thermal_reuse.pdf/png.
 """
@@ -46,6 +47,12 @@ N_ROT = cb.N_ROT
 CELLS = ("lowland", "low mountains", "high mountains/alps", "high mountains/pyrenees")
 N_BOOT = fz.nboot(200)
 SETS = ("matched", "other_day_matched", "all")
+# corridor-keeping null (2026-12-10): every climb of the own outward route (and of the same-day pool) is moved ALONG the outward track by an arc-length offset of random sign and
+# magnitude uniform in SHIFT_M (reflected at the ends of the SPAN_M window, so it stays on the track and the lateral corridor is kept); N_SHIFT shifts per turn-back are averaged
+SHIFT_M = (2000.0, 10000.0)
+N_SHIFT = 20
+SH_COLS = ["sh_own500", "sh_own1000", "sh_sd500", "sh_sd1000"]  # mean (over the N_SHIFT shifts) number of return climbs within r of a shifted own / same-day climb
+TERRAIN = {"LL": ("lowland",), "LM": ("low mountains",), "HM": ("high mountains/alps", "high mountains/pyrenees"), "all": CELLS}  # pooled groups of the cells
 # per turn-back columns
 COLS = ["n_before", "n_after", "own500", "own1000", "rot500", "rot1000", "n_in", "own_in500", "own_in1000"]
 for _p in ("sd", "od"):  # same day, other days
@@ -171,6 +178,49 @@ def reuse_one(cs, rx, ry, s, own, pool, fl_row, pil, day, rng):
     return np.array([out[k] for k in COLS])
 
 
+def fold(a, lo, hi):
+    """Reflect the arcs a at the ends lo and hi (billiard fold: stays inside [lo, hi])."""
+    w = hi - lo
+    u = np.mod(np.asarray(a, float) - lo, 2 * w)
+    return lo + np.where(u > w, 2 * w - u, u)
+
+
+def shifted_one(cs, rx, ry, s, own, pool, fl_row, pil, day, rng):
+    """Vector SH_COLS of the turn-back at arc s: the corridor-keeping null. Own outward climbs (arc in [s - SPAN_M, s]) are moved along the outward track by a random arc offset
+    (sign random, magnitude uniform in SHIFT_M, reflected at the ends of the window); the same-day corridor climbs of other pilots (density matched: n_before drawn out of the pool) are moved the
+    same way (their arc is the one of the nearest track sample, their lateral offset to the track is kept). The shares are hits of the (unshifted) return climbs within r, averaged over N_SHIFT
+    independent shifts of every climb. None when SPAN_M of route is missing."""
+    if s < SPAN_M or s + SPAN_M > cs[-1]:
+        return None
+    arc, cx, cy = own
+    b = (arc >= s - SPAN_M) & (arc <= s)
+    a = (arc > s) & (arc <= s + SPAN_M)
+    out = np.zeros(len(SH_COLS))
+    if not b.any() or not a.any():
+        return out
+    lo, hi = s - SPAN_M, s
+    at = lambda g: np.column_stack([np.interp(g, cs, rx), np.interp(g, cs, ry)])
+    pb, pa, ab = np.column_stack([cx[b], cy[b]]), np.column_stack([cx[a], cy[a]]), arc[b]
+    d_own = pb - at(ab)  # zero up to the interpolation: the climbs lie on the route
+    samples = route_samples(cs, rx, ry, lo, hi)
+    sarc = np.arange(lo, hi + 1e-6, STEP_M)
+    same, _ = corridor(pool, samples, fl_row, pil, day)
+    n = len(pb)
+    m = min(n, len(same))
+    if m:
+        pp = pool.tree.data[same]
+        j = cKDTree(samples).query(pp)[1]
+        ap, d_pool = sarc[j], pp - samples[j]
+    for _ in range(N_SHIFT):
+        delta = rng.uniform(*SHIFT_M, n) * rng.choice([-1.0, 1.0], n)
+        out[:2] += hits(at(fold(ab + delta, lo, hi)) + d_own, pa)
+        if m:
+            k = np.arange(len(same)) if m == len(same) else rng.choice(len(same), m, replace=False)
+            delta = rng.uniform(*SHIFT_M, m) * rng.choice([-1.0, 1.0], m)
+            out[2:] += hits(at(fold(ap[k] + delta, lo, hi)) + d_pool[k], pa)
+    return out / N_SHIFT
+
+
 # state shared by the workers (fork)
 POOLS = {}
 FL = {}
@@ -274,6 +324,56 @@ def build_rows(workers, limit):
             print(f"[{n + 1}/{len(todo)}] {stem} {dt:.0f} s; elapsed {time.time() - t0:.0f} s", flush=True)
 
 
+def _work_shift(a):
+    """shift_<chunk>.npz: SH_COLS for the rows of reuse_<chunk>.npz (same order)."""
+    f, base = a
+    stem = Path(f).stem
+    out = CACHE / f"shift_{stem}.npz"
+    if out.exists():
+        return stem, 0.0
+    t0 = time.time()
+    z = np.load(f)
+    rz = np.load(CACHE / f"reuse_{stem}.npz")
+    cl = np.load(CACHE / f"climbs_{stem}.npz")
+    oc = np.r_[0, np.cumsum(z["n_coarse"])]
+    cs, lx, ly = z["cs"].astype(float), z["lx"], z["ly"]
+    cut = {g: (a_, b_) for g, a_, b_ in zip(*_runs(cl["flight"]))}
+    rows = []
+    for gi, k, s in zip(rz["flight"], rz["k"], rz["s"]):
+        r = gi - base
+        a_, b_ = oc[r], oc[r + 1]
+        c0, c1 = cut[gi]
+        own = (cl["arc"][c0:c1], cl["x"][c0:c1], cl["y"][c0:c1])
+        rng = np.random.default_rng(nm.SEED + int(gi) * 1000 + int(k) + 29)
+        v = shifted_one(cs[a_:b_], lx[a_:b_], ly[a_:b_], float(s), own, POOLS[FL["cell"][gi]], int(gi), FL["pil"][gi], FL["day"][gi], rng)
+        assert v is not None
+        rows.append(v)
+    tmp = CACHE / f"tmp_shift_{stem}.npz"
+    np.savez(tmp, X=np.array(rows).reshape(-1, len(SH_COLS)), flight=rz["flight"], k=rz["k"], s=rz["s"])
+    tmp.rename(out)
+    return stem, time.time() - t0
+
+
+def build_shift(workers, limit=None):
+    """Step 2b: the corridor-keeping null for every row of step 2 (chunks, resumable)."""
+    from analyses.motion.unified import relief80_common as rc
+
+    if not POOLS:
+        load_state()
+    chunks = rc.chunk_files()
+    base, off = [], 0
+    for f in chunks:
+        base.append(off)
+        off += len(np.load(f)["i"])
+    todo = [(f, b) for f, b in zip(chunks, base) if (CACHE / f"reuse_{Path(f).stem}.npz").exists() and not (CACHE / f"shift_{Path(f).stem}.npz").exists()]
+    todo = todo[:limit] if limit else todo
+    print(f"{len(chunks)} chunks, {len(todo)} shift chunks to do", flush=True)
+    t0 = time.time()
+    with mp.get_context("fork").Pool(workers) as pool:
+        for n, (stem, dt) in enumerate(pool.imap_unordered(_work_shift, todo)):
+            print(f"[{n + 1}/{len(todo)}] shift {stem} {dt:.0f} s; elapsed {time.time() - t0:.0f} s", flush=True)
+
+
 # --- step 3: aggregation -----------------------------------------------------------------------------------------------------------------------
 
 def band(x):
@@ -294,6 +394,13 @@ SHARES = {"own500": ("own500", "n_after"), "own1000": ("own1000", "n_after"), "n
           "other_day_in500": ("od_in500", "n_in"), "other_day_in1000": ("od_in1000", "n_in")}
 
 
+SHIFT_SHARES = {"shift_own500": ("sh_own500", "n_after"), "shift_own1000": ("sh_own1000", "n_after"), "shift_same_day500": ("sh_sd500", "n_after"), "shift_same_day1000": ("sh_sd1000", "n_after")}
+DIFFS = (("own500", "other_day500"), ("own500", "same_day500"), ("same_day500", "other_day500"), ("own1000", "other_day1000"), ("own1000", "same_day1000"),
+         ("same_day1000", "other_day1000"), ("own_in500", "other_day_in500"), ("own_in500", "same_day_in500"), ("same_day_in500", "other_day_in500"),
+         ("own_in1000", "other_day_in1000"), ("own_in1000", "same_day_in1000"), ("same_day_in1000", "other_day_in1000"), ("own500", "null500"))
+SHIFT_DIFFS = (("own500", "shift_own500"), ("own1000", "shift_own1000"), ("same_day500", "shift_same_day500"), ("own500", "shift_same_day500"))
+
+
 def aggregate(n_boot=N_BOOT):
     from analyses.motion.paper import run_comeback as rcb
     from analyses.motion.unified import relief80_common as rc
@@ -305,37 +412,54 @@ def aggregate(n_boot=N_BOOT):
     X = np.concatenate([z["X"] for z in Z])
     fr = np.concatenate([z["flight"] for z in Z])
     tw = rc.TwoWay(fl, n_boot=n_boot)
-    W = np.vstack([np.ones(len(fl))] + [tw.w(b) for b in range(n_boot)])  # (n_boot + 1, flights)
+    uf, inv = np.unique(fr, return_inverse=True)  # the weights of the flights that have a row only (memory)
+    W = np.vstack([np.ones(len(uf))] + [tw.w(b)[uf] for b in range(n_boot)])  # (n_boot + 1, flights with rows)
+    cols = list(COLS)
+    sfiles = sorted(glob.glob(str(CACHE / "shift_chunk_*.npz")))
+    shifted = len(sfiles) == len(files)
+    if shifted:  # the corridor-keeping null, row by row the same turn-backs as the reuse rows
+        S = [np.load(f) for f in sfiles]
+        assert all(np.array_equal(z["flight"], s["flight"]) and np.array_equal(z["k"], s["k"]) and np.array_equal(z["s"], s["s"]) for z, s in zip(Z, S)), "shift rows do not match the reuse rows"
+        X = np.hstack([X, np.concatenate([s["X"] for s in S])])
+        cols += SH_COLS
     M = masks(X)
-    col = lambda k: X[:, COLS.index(k)]
+    col = lambda k: X[:, cols.index(k)]
+    shares = dict(SHARES)
+    diffs = list(DIFFS)
+    if shifted:
+        shares.update(SHIFT_SHARES)
+        diffs += SHIFT_DIFFS
     res = {"params": {"span_km": SPAN_M / 1e3, "corridor_km": CORR_M / 1e3, "radii_km": [r / 1e3 for r in R_M], "n_sub": N_SUB, "n_rot": N_ROT, "n_boot": n_boot, "chunks": len(files),
+                      "corridor_null": {"shifted": shifted, "shift_km": [SHIFT_M[0] / 1e3, SHIFT_M[1] / 1e3], "n_shift": N_SHIFT,
+                                        "text": "every own outward climb (and every same-day corridor climb of the density-matched draw) is moved along the outward track by an arc offset of random sign and magnitude uniform in 2-10 km, reflected at the ends of the 20 km window (the lateral position is kept); the return climbs stay; shares averaged over N_SHIFT independent shifts per turn-back, bands from the same bootstrap draws"},
                       "bootstrap": fz.label("pilots x days (relief80_common.TwoWay), 90% band, differences on the same draw"),
                       "sets": {"matched": "turn-backs whose same-day and other-day corridor pools have at least as many climbs as the own outward route (density matched exactly)",
                                "other_day_matched": "only the other-day pool is required to have at least that many (more turn-backs; same-day column is then sparser)",
                                "all": "every returning turn-back with climbs on both sides; a pool with fewer climbs than the own route is used whole"},
                       "share": "return climbs within r of a climb of the set / return climbs; *_in: among the return climbs lying within the corridor of the outward route"},
            "cells": {}}
-    for c in CELLS:
-        fm = (cell[fr] == c)
+    def block(fm):
         r = {}
         for sname, sm in M.items():
             m = fm & sm
-            w = W[:, fr[m]]  # (n_boot + 1, rows)
+            w = W[:, inv[m]]  # (n_boot + 1, rows)
             e = {"n_turnbacks": int(m.sum()), "n_flights": int(len(np.unique(fr[m]))), "n_return_climbs": int(col("n_after")[m].sum()), "n_own_outward_climbs": int(col("n_before")[m].sum()),
                  "mean_corridor_pool_same_day": float(col("sd_pool")[m].mean()) if m.any() else None, "mean_corridor_pool_other_day": float(col("od_pool")[m].mean()) if m.any() else None}
             share = {}
-            for name, (nu, de) in SHARES.items():
+            for name, (nu, de) in shares.items():
                 num, den = w @ col(nu)[m], w @ col(de)[m]
                 share[name] = num / np.where(den > 0, den, np.nan)
             for name, v in share.items():
                 e[name] = [float(v[0]), band(v[1:])]
-            for a, b in (("own500", "other_day500"), ("own500", "same_day500"), ("same_day500", "other_day500"), ("own1000", "other_day1000"), ("own1000", "same_day1000"),
-                         ("same_day1000", "other_day1000"), ("own_in500", "other_day_in500"), ("own_in500", "same_day_in500"), ("same_day_in500", "other_day_in500"),
-                         ("own_in1000", "other_day_in1000"), ("own_in1000", "same_day_in1000"), ("same_day_in1000", "other_day_in1000"), ("own500", "null500")):
+            for a, b in diffs:
                 d = share[a] - share[b]
                 e[f"diff_{a}_minus_{b}"] = [float(d[0]), band(d[1:])]
             r[sname] = e
-        res["cells"][c] = r
+        return r
+
+    for c in CELLS:
+        res["cells"][c] = block(cell[fr] == c)
+    res["terrain"] = {t: block(np.isin(cell[fr], cs_)) for t, cs_ in TERRAIN.items()}  # LL, LM, HM (Alps + Pyrenees) and all four cells pooled
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(res, indent=1))
     return res
@@ -375,6 +499,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--climbs", action="store_true")
     ap.add_argument("--rows", action="store_true")
+    ap.add_argument("--shift", action="store_true")
     ap.add_argument("--aggregate", action="store_true")
     ap.add_argument("--figure-only", action="store_true")
     ap.add_argument("--workers", type=int, default=3)
@@ -384,5 +509,7 @@ if __name__ == "__main__":
         build_climbs()
     if a.rows:
         build_rows(a.workers, a.limit)
+    if a.shift:
+        build_shift(a.workers, a.limit)
     if a.aggregate or a.figure_only:
         figure(json.loads(OUT.read_text()) if a.figure_only else aggregate())

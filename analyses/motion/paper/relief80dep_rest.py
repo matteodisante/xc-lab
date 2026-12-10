@@ -248,6 +248,7 @@ def stage_thermal(workers, limit=None):
     use_cut()
     tr.build_climbs()
     tr.build_rows(workers, limit)
+    tr.build_shift(workers, limit)  # the corridor-keeping null (shifted climbs), same rows
     if not limit:
         tr.aggregate()
         stamp_file(THERM)

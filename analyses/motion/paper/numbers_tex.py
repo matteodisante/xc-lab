@@ -573,6 +573,20 @@ def retrace():
         for k, K in (("own_in500", "OwnIn"), ("same_day_in500", "SameDayIn"), ("diff_own_in500_minus_same_day_in500", "OwnMinusSameDayIn")):
             if k in e:
                 put(name("Thermal", K, cc), e[k][0], 1, f"{f}/{k} (percent points)", e[k][1], 100)
+    # corridor-keeping null (thermal_reuse.shifted_one): the own outward climbs (and the same-day corridor climbs) moved along the outward track by 2-10 km; the data share and the
+    # other sets on the same rows, per terrain (LL, LM, HM = Alps + Pyrenees) and pooled, and per cell; bands: the freeze bootstrap
+    TT = J("relief80dep_thermals.json")
+    groups = {**{cc: ("cells", c) for c, cc in reg.items()}, "LL": ("terrain", "LL"), "LM": ("terrain", "LM"), "HM": ("terrain", "HM"), "All": ("terrain", "all")}
+    for cc, (kind, key) in groups.items():
+        e = TT.get(kind, {}).get(key, {}).get("matched")
+        if not e or "shift_own500" not in e:
+            continue
+        f = f"relief80dep_thermals.json:{kind}/{key}/matched"
+        put(name("ThermalReuseNTb", cc), e["n_turnbacks"], 0, f"{f}/n_turnbacks")
+        for k, K in (("own500", "Data"), ("shift_own500", "CorridorNull"), ("same_day500", "SameDay"), ("shift_same_day500", "SameDayCorridorNull"), ("other_day500", "OtherDay"),
+                     ("diff_own500_minus_shift_own500", "DataMinusCorridorNull"), ("diff_same_day500_minus_shift_same_day500", "SameDayMinusCorridorNull")):
+            if k in e:
+                put(name("ThermalReuse", K, cc), e[k][0], 1, f"{f}/{k} (percent points)", e[k][1], 100)
 
 
 def wind():
