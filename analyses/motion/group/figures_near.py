@@ -29,10 +29,11 @@ OBJ = "flight"
 
 def near_miss():
     res = json.loads(vn.OUT.read_text())
-    Ds = [int(d) for d in res["params"]["D_s"]]
+    Ds = [int(d) for d in res["params"]["D_s"] if int(d) < 1500]  # D = 10 and 20 min: at tau* the near misses are too rare (the tau* column is in itt_past)
     Ls = [int(L) for L in res["params"]["Ls"]]
+    # figure size = printed size: 0.8 of the revtex text width (7.08 in)
     fs.apply(8)
-    fig, axes = plt.subplots(len(Ls), len(Ds), figsize=(fs.TEXT_WIDTH_IN, 1.9 * len(Ls)), sharex=True, sharey=True, squeeze=False, gridspec_kw=dict(hspace=0.14, wspace=0.08))
+    fig, axes = plt.subplots(len(Ls), len(Ds), figsize=(0.8 * 7.08, 1.75 * len(Ls) + 0.3), sharex=True, sharey=True, squeeze=False, gridspec_kw=dict(hspace=0.14, wspace=0.08))
     for i, L in enumerate(Ls):
         for j, D in enumerate(Ds):
             ax = axes[i, j]
@@ -49,7 +50,7 @@ def near_miss():
                 n = {k: cell[k]["counts"]["flights"] for k in ("GA", "PA", "GP")}
                 txt = [f"flights G-A {n['GA']}, P-A {n['PA']}, G-P {n['GP']}"]
             ax.set(xscale="log", xlim=(60, 3e3), ylim=(-0.04, 0.05))
-            ax.text(0.97, 0.04, "\n".join(txt), transform=ax.transAxes, ha="right", va="bottom", fontsize=5.5, color="0.35")
+            ax.text(0.97, 0.04, "\n".join(txt), transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5, color="0.35")
             if i == 0:
                 ax.set_title(f"past contact $D$ = {D / 60:.1f} min".replace(".0 min", " min"))
             if j == 0:
@@ -57,7 +58,7 @@ def near_miss():
             if i == len(Ls) - 1:
                 ax.set_xlabel("lag (s)")
     handles = [Line2D([], [], color=c, ls=ls, lw=1.5, label=lab) for _, c, ls, lab in CURVES]
-    axes[0, 0].legend(handles=handles, frameon=False, loc="upper left", fontsize=5.5)
+    axes[0, 0].legend(handles=handles, frameon=False, loc="upper left", fontsize=6.5)
     fg.save(fig, "near_miss")
 
 

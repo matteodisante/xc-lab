@@ -1,7 +1,7 @@
 """figures/itt_windows and figures/memory_itt of the round-2 referee tests (v4.py, out/relief80_groups_v4.json).
 
 itt_windows: the group gap of alpha* (flight), columns terrains. Row 1: intent-to-treat windows (start points every 5 min, labelled by the state at the start point), solid with its 90% band
-(pilot x calendar-day pigeonhole bootstrap): A reweighted to G on position decile x hour tercile; dashed: raw. Row 2: the current design (windows cut from inside the stretches), solid: A reweighted
+(pilot x calendar-day pigeonhole bootstrap): A reweighted to G on position decile x hour tercile; dashed: raw. Row 2: design 1 (windows cut from inside the stretches), solid: A reweighted
 on position x parent-stretch length x hour; dashed: position only (the v3 headline). One colour per window length L = 1000, 2000 s (darker for longer); a line stops at 0.8 L.
 
 memory_itt: ITT windows, G against A reweighted (position x hour). Row 1: the gap of the heading memory C(u) of the route at u = 1, 3, 10 km (band: bootstrap), one marker per L; row 2: turn-backs per
@@ -33,7 +33,7 @@ OBJ = "flight"
 def itt_windows():
     res = json.loads(v4.OUT.read_text())
     fs.apply(8)
-    fig, axes = plt.subplots(2, 3, figsize=(fs.TEXT_WIDTH_IN, 4.4), sharex=True, sharey=True, gridspec_kw=dict(hspace=0.14, wspace=0.08))
+    fig, axes = plt.subplots(2, 3, figsize=(0.75 * 7.08, 4.2), sharex=True, sharey=True, gridspec_kw=dict(hspace=0.14, wspace=0.08))  # printed width: 0.75 of the text width (7.08 in)
     for j, t in enumerate(ew.TERRAINS):
         for i in range(2):
             ax = axes[i, j]
@@ -57,12 +57,12 @@ def itt_windows():
             if i == 0:
                 ax.set_title(fg.LABEL[t])
             if j == 0:
-                ax.set_ylabel([r"ITT: $\alpha^*_G-\alpha^*_A$ (flight)", r"current design: $\alpha^*_G-\alpha^*_A$ (flight)"][i])
+                ax.set_ylabel(["design 2 (every window followed)\n" + r"$\alpha^*_G-\alpha^*_A$ (flight)", "design 1 (windows kept inside G)\n" + r"$\alpha^*_G-\alpha^*_A$ (flight)"][i], fontsize=7)
             if i == 1:
                 ax.set_xlabel("lag (s)")
     handles = [Line2D([], [], color=tint(palette.GAP["G-A"], SHADE_OF_L[L]), lw=1.6, label=f"L = {L} s") for L in v4.LS_ITT]
     axes[0, 0].legend(handles=handles + [Line2D([], [], color="k", lw=1.6, label="A reweighted"),
-                                         Line2D([], [], color="k", lw=0.7, ls="--", label="dashed: raw / position only")], frameon=False, loc="upper left", fontsize=5.5)
+                                         Line2D([], [], color="k", lw=0.7, ls="--", label="dashed: raw / position only")], frameon=False, loc="upper left", fontsize=6.5)
     fg.save(fig, "itt_windows")
 
 
