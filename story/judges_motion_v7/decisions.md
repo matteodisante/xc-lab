@@ -84,3 +84,9 @@ bounded sensitivity: HM/LL between about 0.9 and 1.8 depending on the wind calib
 table and the scaled ratios). Recompute the ratio at k* per terrain in the release freeze (not interpolated). The
 title "Over mountains, soaring flights turn back more often" stands (ground and calm days). The endless air-frame
 statement and the model's air inputs carry the same caveat.
+
+## Framing (Matteo, 2026-12-10 17:50)
+The paper is a terrain-resolved study of how the motion of soaring flight changes with relief: what changes (route:
+turn-backs, crest lines, crest-like memory of open routes; share coming home, with the retraced way back carrying the
+long-time gap), what barely changes (the clock), at which time scales (regimes). Turn-backs are one finding among these.
+Title: "How the motion of soaring flight changes with relief".
