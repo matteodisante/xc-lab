@@ -799,3 +799,5 @@ rule. The framing is applied by the writer before the judges' panel, so the pane
   3 outside motion's population (171 of the 279 pruned are still in the groups cache). Negligible for results; at the
   groups release gate filter the loader with dp.population() and rerun summary, v4, v5, v6, numbers (1-2 h, 4-6 GB),
   and write the flight-ID manifest with its hash (not in code yet).
+- Bootstrap for every release freeze (2026-12-10, deciding_takeoff_cluster.json): three-factor pigeonhole pilot x day x
+  take-off site (2 km clusters); bands 1.2-3.5x wider than pilot x day. Groups and model reruns at their release use it.
