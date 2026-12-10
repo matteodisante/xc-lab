@@ -311,7 +311,7 @@ def crests():
         ax.set(xlabel="distance d to a crest (m)", ylabel="share of length within d", xlim=(100, 1000), ylim=(0, 1))
         ax.set_xticks([250, 500, 1000])
         ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
-        ax.legend(frameon=False, loc="lower right", handlelength=1.4)
+        ax.legend(frameon=False, loc="lower right", handlelength=1.0, bbox_to_anchor=(1.03, 0.0))
         ax = axes[1]
         u = np.array(mem["u_m"], float) / 1e3
         for q, col, lab in ((mem["paths"], c_crest, "crest paths"), (mem["route"], c_route, "routes")):
