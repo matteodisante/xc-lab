@@ -1,0 +1,44 @@
+% s:asym: the memory C(u) and its running integral I(u) = int_0^u C, which sets the long-lag regime of MSD(s) = 2 int_0^s I(v) dv.
+% Four cases, each I curve scaled to its own panel. Palette: black = C, popS = I. Width 8.4 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,>={Stealth[length=1.5mm]}]
+  \tikzset{ax/.style={black!60,line width=0.5pt,->},
+           cc/.style={black,line width=1.1pt},
+           ii/.style={popS,line width=1.1pt}}
+  \node[anchor=north west,inner sep=2pt] at (-0.1,5.3) {$\MSD(s)=2\int_0^s I(v)\,dv$,\quad $I(u)=\int_0^u C(v)\,dv$\quad ($u$: arc length)};
+  % row C: zero line at y = 2.9 (values from -0.5 to 1); row I: baseline at y = 0.3
+  \foreach \p/\tt in {0/{exponential},1/{power law},2/{plateau},3/{negative lobe}}{
+    \begin{scope}[shift={(\p*2.1+0.1,0)}]
+      \node[font=\scriptsize\bfseries,anchor=south] at (0.85,4.25) {\tt};
+      \draw[ax] (0,2.9) -- (1.8,2.9) node[anchor=west,inner sep=2pt,black] {$u$};
+      \draw[ax] (0,2.35) -- (0,4.25) node[anchor=west,inner sep=2pt,black] {$C$};
+      \draw[ax] (0,0.3) -- (1.8,0.3) node[anchor=west,inner sep=2pt,black] {$u$};
+      \draw[ax] (0,0.3) -- (0,2.0) node[anchor=west,inner sep=2pt,black] {$I$};
+    \end{scope}}
+  % (0) exponential: C = exp(-u/0.18); I levels off
+  \begin{scope}[shift={(0.1,0)}]
+    \draw[cc,domain=0:1,samples=50,variable=\u] plot ({1.7*\u},{2.9+1.2*exp(-\u/0.18)});
+    \draw[ii,domain=0:1,samples=50,variable=\u] plot ({1.7*\u},{0.3+1.4*(1-exp(-\u/0.18))});
+    \draw[popS,dashed,line width=0.5pt] (0,1.7) -- (1.7,1.7);
+  \end{scope}
+  % (1) power law: C = (1+u/0.06)^(-0.5); I ~ u^(1/2)
+  \begin{scope}[shift={(2.2,0)}]
+    \draw[cc,domain=0:1,samples=60,variable=\u] plot ({1.7*\u},{2.9+1.2*pow(1+\u/0.06,-0.5)});
+    \draw[ii,domain=0:1,samples=60,variable=\u] plot ({1.7*\u},{0.3+1.5*(pow(1+\u/0.06,0.5)-1)/3.12});
+  \end{scope}
+  % (2) plateau: C = 0.6 + 0.4 exp(-u/0.15); I grows linearly
+  \begin{scope}[shift={(4.3,0)}]
+    \draw[cc,domain=0:1,samples=50,variable=\u] plot ({1.7*\u},{2.9+1.2*(0.6+0.4*exp(-\u/0.15))});
+    \draw[ii,domain=0:1,samples=50,variable=\u] plot ({1.7*\u},{0.3+1.5*(0.6*\u+0.06*(1-exp(-\u/0.15)))/0.66});
+  \end{scope}
+  % (3) negative lobe: C = exp(-u^2/0.09)(1-2u^2/0.09); I = u exp(-u^2/0.09) returns to 0
+  \begin{scope}[shift={(6.4,0)}]
+    \draw[cc,domain=0:1,samples=80,variable=\u] plot ({1.7*\u},{2.9+1.2*exp(-\u*\u/0.09)*(1-2*\u*\u/0.09)});
+    \draw[ii,domain=0:1,samples=80,variable=\u] plot ({1.7*\u},{0.3+1.4*\u*exp(-\u*\u/0.09)/0.18});
+  \end{scope}
+  % verdicts
+  \foreach \p/\tx in {0/{$I$ levels off: diffusive, $\alpha^*\to\frac12$},
+                      1/{$I\sim u^{1-\beta}$: superdiffusive, $\alpha^*\to1-\frac\beta2$},
+                      2/{$I\sim u$: ballistic, $\alpha^*\to1$},
+                      3/{$I$ returns to 0: confined}}{
+    \node[anchor=north,align=center,text width=1.95cm,inner sep=1pt] at (\p*2.1+0.95,0.0) {\tx};}
+\end{tikzpicture}

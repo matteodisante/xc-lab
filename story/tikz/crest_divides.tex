@@ -1,0 +1,60 @@
+% m:crest: plan view of the divide network: streams, the divides between their basins, junctions, segments, the divide distance d_d of
+% one segment (its length plus the longest way behind it), a dropped spur. Every free end of a divide is where the streams of its two
+% sides join; the main crest runs on to the east. Adapted from meetings/2026-12/motion_story/tikz/crest_divides.tex (palette.tex colours,
+% no relief image, legend below). Width 8.2 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.95,font=\scriptsize,line width=0.7pt,
+  ridge/.style={black,line width=1.6pt,line cap=round},
+  drop/.style={black!50,line width=1.3pt,dash pattern=on 2.5pt off 1.5pt,line cap=round},
+  stream/.style={popS,line width=1pt,-{Stealth[length=1.8mm]}},
+  jn/.style={circle,fill=black,inner sep=1.4pt},
+  ep/.style={circle,draw=black,fill=white,line width=0.8pt,inner sep=1.3pt},
+  lab/.style={font=\scriptsize,text=black!60,align=center}]
+\fill[black!6,rounded corners=4pt] (-1.15,-2.6) rectangle (7.5,2.9);
+%% streams: each joins its neighbour just beyond a free end; all leave past the west free end
+\draw[stream] (5.6,1.15) .. controls (5.4,1.8) and (4.9,2.25) .. (4.42,2.32);
+\draw[stream] (3.3,1.0) .. controls (3.55,1.6) and (3.95,2.1) .. (4.27,2.3);
+\draw[stream] (4.3,2.38) .. controls (2.6,2.5) and (0.5,1.4) .. (-0.28,0.14);
+\draw[stream] (7.0,0.3) .. controls (7.05,-0.5) and (6.2,-1.0) .. (5.52,-1.02);
+\draw[stream] (4.0,-0.35) .. controls (4.1,-0.8) and (4.8,-1.0) .. (5.33,-1.03);
+\draw[stream] (5.42,-1.08) .. controls (4.6,-1.6) and (3.3,-1.9) .. (2.6,-1.85);
+\draw[stream] (2.4,-1.88) .. controls (1.2,-1.9) and (0.1,-1.0) .. (-0.28,-0.14);
+\draw[stream] (1.3,-0.45) .. controls (1.5,-1.0) and (1.9,-1.5) .. (2.3,-1.8);
+\draw[stream] (-0.35,0.0) -- (-0.95,0.0);
+%% divides
+\draw[ridge] (0,0) .. controls (0.7,0.3) and (1.4,0.0) .. (2,0.2);
+\draw[ridge] (2,0.2) .. controls (2.7,0.45) and (3.4,0.1) .. (4,0.3);
+\draw[ridge] (4,0.3) .. controls (4.7,0.5) and (5.4,0.2) .. (6,0.5) .. controls (6.3,0.6) and (6.6,0.45) .. (6.9,0.55);
+\draw[black!30,line width=1.6pt,line cap=round] (6.9,0.55) .. controls (7.05,0.6) and (7.2,0.55) .. (7.35,0.58);
+\node[lab,anchor=south,inner sep=1pt] at (7.0,0.68) {runs on};
+\draw[ridge] (2,0.2) .. controls (2.35,-0.4) and (2.15,-0.9) .. (2.45,-1.4);
+\draw[ridge] (4,0.3) .. controls (4.4,0.9) and (4.1,1.4) .. (4.3,1.95);
+\draw[drop] (5.0,0.38) .. controls (5.2,0.0) and (5.1,-0.3) .. (5.35,-0.55);
+\draw[outDetour,opacity=0.3,line width=5pt,line cap=round] (0,0) .. controls (0.7,0.3) and (1.4,0.0) .. (2,0.2);
+\draw[outDetour,line width=2.6pt,line cap=round] (2,0.2) .. controls (2.7,0.45) and (3.4,0.1) .. (4,0.3);
+\node[jn] at (2,0.2) {}; \node[jn] at (4,0.3) {}; \node[jn] at (5.0,0.38) {};
+\foreach \p in {(0,0),(2.45,-1.4),(4.3,1.95),(5.35,-0.55)} \node[ep] at \p {};
+\node[lab,text=outDetour,font=\scriptsize\bfseries] at (1.0,0.55) {behind: 4~km};
+\node[lab,text=outDetour,font=\scriptsize\bfseries] at (2.95,0.75) {segment: 4~km};
+\node[lab,anchor=west,fill=black!6,inner sep=1pt] at (5.42,-0.42) {$d_d=2$~km};
+%% the direction d_d is counted: from the free ends inwards, toward the bulk of the network (east, off the drawing)
+\begin{scope}[outDetour,line width=0.9pt,-{Stealth[length=1.6mm]}]
+\draw (0.85,-0.17) -- (1.25,-0.12);
+\draw (2.5,-0.85) -- (2.44,-0.45);
+\draw (2.85,0.05) -- (3.25,0.07);
+\draw (4.45,1.35) -- (4.38,0.95);
+\draw (4.35,0.62) -- (4.75,0.68);
+\draw (5.95,0.78) -- (6.35,0.82);
+\draw (5.45,-0.2) -- (5.32,0.15);
+\end{scope}
+%% legend, two columns below the drawing
+\begin{scope}[shift={(-1.15,-3.1)}]
+\draw[ridge] (0,0) -- (0.5,0);                       \node[lab,text=black,anchor=west] at (0.6,0) {divide};
+\draw[outDetour,line width=2.6pt,line cap=round] (0,-0.5) -- (0.5,-0.5); \node[lab,text=black,anchor=west] at (0.6,-0.5) {one segment};
+\draw[outDetour,opacity=0.3,line width=5pt,line cap=round] (0,-1.0) -- (0.5,-1.0); \node[lab,text=black,anchor=west] at (0.6,-1.0) {the divide behind it};
+\draw[drop] (0,-1.5) -- (0.5,-1.5);                  \node[lab,text=black,anchor=west] at (0.6,-1.5) {a dropped segment};
+\node[jn] at (3.9,0) {};                            \node[lab,text=black,anchor=west] at (4.2,0) {junction};
+\node[ep] at (3.9,-0.5) {};                         \node[lab,text=black,anchor=west] at (4.2,-0.5) {free end: two streams join};
+\draw[stream] (3.65,-1.0) -- (4.15,-1.0);              \node[lab,text=black,anchor=west] at (4.25,-1.0) {stream};
+\draw[outDetour,line width=0.9pt,-{Stealth[length=1.6mm]}] (3.65,-1.5) -- (4.15,-1.5); \node[lab,text=black,anchor=west] at (4.25,-1.5) {$d_d$: from the low ends up};
+\end{scope}
+\end{tikzpicture}

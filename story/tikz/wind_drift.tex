@@ -1,0 +1,24 @@
+% m:wind: a climb drifts with the wind. Over whole turns the ground displacement is wind x duration; the air frame removes it.
+% Palette: popS (blue) = wind and its displacement. Width 8.4 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,>={Stealth[length=1.8mm]}]
+  % ---------- (a) ground frame ----------
+  \node[anchor=north west,font=\scriptsize\bfseries] at (-0.1,2.85) {(a) ground frame};
+  \draw[black,line width=0.9pt,domain=0:1440,samples=260,smooth,variable=\a]
+    plot ({0.55+0.65*\a/360+0.45*cos(\a-90)},{1.0+0.45*sin(\a-90)});
+  \fill[black] (0.55,0.55) circle (1.8pt);
+  \fill[black] (3.15,0.55) circle (1.8pt);
+  \node[anchor=west,inner sep=2pt] at (3.2,0.55) {$n$ turns later};
+  % wind
+  \draw[->,popS,line width=1.2pt] (0.3,2.2) -- (3.6,2.2) node[midway,above,inner sep=1.5pt] {wind $\mathbf W$};
+  % displacement over whole turns
+  \draw[black!45,line width=0.4pt] (0.55,0.5) -- (0.55,0.0);
+  \draw[black!45,line width=0.4pt] (3.15,0.5) -- (3.15,0.0);
+  \draw[<->,popS,line width=1.2pt] (0.55,0.05) -- (3.15,0.05);
+  \node[anchor=north,popS,align=center,inner sep=2pt] at (1.85,0.0) {ground displacement over whole turns\\$\Delta\mathbf x=\mathbf W\,\Delta t$};
+  % ---------- (b) air frame ----------
+  \node[anchor=north west,font=\scriptsize\bfseries] at (4.6,2.85) {(b) air frame};
+  \draw[black,line width=0.9pt] (6.4,1.0) circle (0.45cm);
+  \fill[black] (6.4,0.55) circle (1.8pt);
+  \node[anchor=north,align=center,inner sep=2pt,text width=3.3cm] at (6.4,0.0)
+    {$x_{\mathrm{air}}=x-\int\mathbf W\,dt$:\\displacement over whole turns $\approx0$};
+\end{tikzpicture}

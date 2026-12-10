@@ -1,0 +1,38 @@
+% m:alpha: chained MSD. Pieces of different duration; a piece enters a lag when T >= tau/0.8. Pooling mixes pieces,
+% the chain compares neighbouring lags on the pieces that cover both. Palette: popS = pieces that enter, outReturn = selection. Width 8.4 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,>={Stealth[length=1.6mm]}]
+  \tikzset{pin/.style={fill=popS!80,draw=none},
+           pout/.style={fill=black!12,draw=none}}
+  % ---------- (a) short lag: every piece enters ----------
+  \node[anchor=south west,font=\scriptsize\bfseries] at (-0.1,5.45) {short lag $\tau_k$: every piece enters};
+  \foreach \y/\l in {5.15/4.1,4.85/2.9,4.55/2.0,4.25/1.6,3.95/0.9}{
+    \fill[popS!80] (0,\y-0.1) rectangle (\l,\y+0.1);}
+  \draw[dashed,black!60,line width=0.5pt] (0.63,3.75) -- (0.63,5.3);
+  \draw[<->,line width=0.6pt] (0,5.38) -- (0.5,5.38) node[anchor=west,inner sep=2pt] {$\tau_k$};
+  \node[anchor=west,font=\scriptsize,text width=3.5cm,inner sep=2pt] at (4.75,4.55) {pooled mean over all five pieces};
+  % ---------- (b) long lag: only the long ones ----------
+  \node[anchor=south west,font=\scriptsize\bfseries] at (-0.1,3.2) {long lag $\tau_{k+1}$: only long pieces};
+  \foreach \y/\l/\c in {2.9/4.1/popS!80,2.6/2.9/popS!80,2.3/2.0/black!12,2.0/1.6/black!12,1.7/0.9/black!12}{
+    \fill[\c] (0,\y-0.1) rectangle (\l,\y+0.1);}
+  \draw[dashed,black!60,line width=0.5pt] (2.75,1.5) -- (2.75,3.05);
+  \node[anchor=west,inner sep=1.5pt] at (2.8,1.7) {$\tau_{k+1}/0.8$};
+  \draw[<->,line width=0.6pt] (0,3.12) -- (2.2,3.12) node[anchor=west,inner sep=2pt] {$\tau_{k+1}$};
+  \draw[decorate,decoration={brace,amplitude=2.5pt},line width=0.5pt] (4.3,3.0) -- (4.3,2.5);
+  \node[anchor=west,text width=3.3cm,inner sep=2pt,align=left] at (4.45,2.1)
+    {\textbf{pooled}: other pieces than at $\tau_k$\\[1pt]\textbf{chain}: ratio $m_i(\tau_{k+1})/m_i(\tau_k)$ on these two};
+  \draw[->,line width=0.6pt] (0,1.15) -- (4.2,1.15) node[anchor=north east,inner sep=1pt] {time in the piece};
+  % ---------- chain formula ----------
+  \node[anchor=north west,inner sep=2pt] at (0.4,0.75)
+    {$\MSD^*(\tau_{k+1})=\MSD^*(\tau_k)\,\dfrac{\sum_{P(\tau_{k+1})}m_i(\tau_{k+1})}{\sum_{P(\tau_{k+1})}m_i(\tau_k)}$};
+  % ---------- consequence ----------
+  \begin{scope}[shift={(5.3,-2.3)}]
+    \draw[->,line width=0.6pt] (0,0) -- (3.0,0) node[anchor=north east,inner sep=1pt] {lag $\tau$};
+    \draw[->,line width=0.6pt] (0,0) -- (0,1.75) node[anchor=east,inner sep=1pt] {$\alpha^*$};
+    \draw[black,line width=1.1pt] plot[smooth,tension=0.7] coordinates {(0.1,1.05) (0.8,0.9) (1.6,0.8) (2.4,0.72) (2.9,0.7)};
+    \draw[outReturn,line width=1.1pt] plot[smooth,tension=0.7] coordinates {(0.1,1.05) (0.8,0.93) (1.6,1.0) (2.4,1.3) (2.9,1.6)};
+    \node[outReturn,anchor=east,inner sep=1pt] at (2.55,1.52) {pooled};
+    \node[anchor=north,inner sep=1pt] at (2.3,0.66) {chained};
+  \end{scope}
+  \node[anchor=west,text width=4.8cm,inner sep=2pt,align=left] at (-0.1,-1.65)
+    {At long lags only long pieces are left, so the pooled $\alpha^*$ climbs by selection; the chain does not.};
+\end{tikzpicture}

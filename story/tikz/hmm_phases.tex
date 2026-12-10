@@ -1,0 +1,46 @@
+% m:hmm: the phases of a flight seen from above, and the time strip below (as in Box 1). Glide: straight; climb: tight circles
+% that rise; search: loose wandering. A break is everything between two glides (search + climb). Width 8.4 cm.
+% Palette: black = glide, termInter = climb, termTopo = search, grey = break.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,>={Stealth[length=1.6mm]}]
+  \tikzset{glide/.style={black,line width=1.1pt},
+           climb/.style={termInter,line width=0.7pt},
+           search/.style={termTopo,line width=1.1pt}}
+  % key points of the track (centres of the climbs, start and end of the search)
+  \coordinate (T)  at (0.4,0.6);
+  \coordinate (C1) at (1.7,1.5);
+  \coordinate (S0) at (3.0,2.3);
+  \coordinate (S1) at (4.6,2.1);
+  \coordinate (C2) at (5.4,1.1);
+  \coordinate (C3) at (6.9,1.45);
+  \coordinate (L)  at (8.0,2.5);
+  % glides
+  \draw[glide] (T) -- ($(C1)!0.2cm!(T)$);
+  \draw[glide] ($(C1)!0.2cm!(S0)$) -- (S0);
+  \draw[glide] (S1) -- ($(C2)!0.2cm!(S1)$);
+  \draw[glide] ($(C2)!0.2cm!(C3)$) -- ($(C3)!0.2cm!(C2)$);
+  \draw[glide] ($(C3)!0.2cm!(L)$) -- (L);
+  % climbs: tight circles with a slow drift
+  \foreach \c in {C1,C2,C3}{
+    \begin{scope}[shift={(\c)}]
+      \draw[climb,domain=0:900,samples=90,smooth,variable=\a] plot ({0.22*cos(\a)+0.0005*\a},{0.22*sin(\a)});
+    \end{scope}}
+  % search: loose wandering
+  \draw[search,smooth,tension=0.8] plot coordinates {(3.0,2.3) (3.3,2.8) (3.8,2.9) (4.1,2.45) (3.7,2.15) (3.4,2.35) (3.65,2.65) (4.2,2.75) (4.6,2.1)};
+  \node[regular polygon,regular polygon sides=3,draw=black,fill=white,inner sep=1.5pt,line width=0.7pt] at (T) {};
+  \node[rectangle,draw=black,fill=white,inner sep=2pt,line width=0.7pt] at (L) {};
+  % labels
+  \node[anchor=north,inner sep=2pt] at (1.0,0.8) {glide};
+  \node[termInter!80!black,anchor=north,inner sep=2pt] at (1.7,1.22) {climb};
+  \node[termTopo,anchor=south,inner sep=2pt] at (3.7,2.95) {search};
+  \node[termInter!80!black,anchor=north,inner sep=2pt] at (5.9,0.9) {climb};
+  % ---------- time strip ----------
+  \foreach \x/\w/\c in {0.4/0.9/black, 1.3/0.7/termInter, 2.0/0.9/black, 2.9/0.8/termTopo, 3.7/0.6/termInter, 4.3/0.9/black, 5.2/0.7/termInter, 5.9/0.9/black, 6.8/0.6/termInter, 7.4/0.6/black}{
+    \fill[\c] (\x,-0.95) rectangle (\x+\w,-0.65);}
+  \draw[->,line width=0.6pt] (0.35,-1.05) -- (8.3,-1.05) node[below left=-1pt] {$t$};
+  % breaks: search + climb, and the lone climbs
+  \foreach \a/\b in {1.3/2.0, 2.9/4.3, 5.2/5.9, 6.8/7.4}{
+    \fill[black!25] (\a,-0.5) rectangle (\b,-0.38);}
+  \node[anchor=east,inner sep=2pt] at (1.3,-0.44) {break};
+  % legend
+  \node[anchor=north west,inner sep=2pt,align=left,text width=8.2cm] at (0.3,-1.2) {\textcolor{black}{\rule{5pt}{5pt}} glide: straight\quad\textcolor{termInter}{\rule{5pt}{5pt}} climb: rises, turns one way\\\textcolor{termTopo}{\rule{5pt}{5pt}} search: neither\quad\textcolor{black!25}{\rule{5pt}{5pt}} break: everything between two glides};
+\end{tikzpicture}

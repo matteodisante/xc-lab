@@ -1,0 +1,52 @@
+% m:crest: joining the kept divide segments into paths, four panels (2 x 2) on the same tree of segments:
+% (a) the tree; (b) the trunk, its longest path; (c) each branch a new path, from a junction toward the farthest end;
+% (d) a turn above 135 deg within 500 m splits a path, a path below 2 km is dropped. Adapted from
+% meetings/2026-12/motion_story/tikz/crest_paths.tex (palette.tex colours, 2 x 2 layout with captions below). Width 8.2 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,
+  seg/.style={black!45,line width=1.3pt,line cap=round},
+  pth/.style={line width=2pt,line cap=round,preaction={draw=white,line width=4pt}},
+  drop/.style={black!50,line width=1.3pt,dash pattern=on 2.5pt off 1.5pt,line cap=round},
+  jn/.style={circle,fill=black,inner sep=1.1pt},
+  ep/.style={circle,draw=black,fill=white,line width=0.6pt,inner sep=1pt},
+  cpt/.style={font=\scriptsize,text=black,align=center,text width=3.9cm,anchor=north},
+  lt/.style={font=\scriptsize\bfseries,text=black,anchor=south west},
+  note/.style={font=\scriptsize,align=center}]
+\def\pT{(0,0) .. controls (0.8,0.3) and (1.4,-0.1) .. (2,0.1) .. controls (2.8,0.4) and (3.8,0.2) .. (4.5,0.5) .. controls (5.3,0.8) and (6.2,0.3) .. (7.2,0.6)}
+\def\pB{(2,0.1) .. controls (2.3,-0.4) and (2.4,-0.7) .. (2.6,-1.0) .. controls (2.5,-1.4) and (2.2,-1.7) .. (2.1,-2.3)}
+\def\pD{(2.6,-1.0) .. controls (2.9,-1.1) and (3.1,-1.25) .. (3.4,-1.35)}
+\def\pHa{(4.5,0.5) .. controls (4.6,1.0) and (4.85,1.5) .. (4.95,1.95)}
+\def\pHb{(4.95,1.95) .. controls (5.0,1.55) and (5.15,1.3) .. (5.3,0.95)}
+\def\pdots{\foreach \p in {(2,0.1),(4.5,0.5),(2.6,-1.0)} \node[jn] at \p {};
+  \foreach \p in {(0,0),(7.2,0.6),(2.1,-2.3),(3.4,-1.35),(5.3,0.95)} \node[ep] at \p {};}
+%% (a) the tree
+\begin{scope}[shift={(0,0)},scale=0.5]
+\draw[seg] \pT; \draw[seg] \pB; \draw[seg] \pD; \draw[seg] \pHa; \draw[seg] \pHb; \pdots
+\end{scope}
+\node[lt] at (-0.1,1.15) {(a)};
+\node[cpt] at (1.8,-1.25) {kept segments that touch form a \textbf{tree}};
+%% (b) the trunk
+\begin{scope}[shift={(4.3,0)},scale=0.5]
+\draw[seg] \pB; \draw[seg] \pD; \draw[seg] \pHa; \draw[seg] \pHb;
+\draw[pth,termInter] \pT; \pdots
+\end{scope}
+\node[lt] at (4.2,1.15) {(b)};
+\node[cpt] at (6.1,-1.25) {\textbf{\textcolor{termInter}{trunk}}: the longest path};
+%% (c) the branches
+\begin{scope}[shift={(0,-4.5)},scale=0.5]
+\draw[pth,termInter] \pT; \draw[pth,popA] \pB; \draw[pth,popS] \pD;
+\draw[pth,outDetour] \pHa; \draw[pth,outDetour] \pHb; \pdots
+\end{scope}
+\node[lt] at (-0.1,-3.35) {(c)};
+\node[note,text=popA,anchor=east] at (0.95,-5.3) {farther:\\goes on};
+\node[note,text=popS,anchor=west] at (2.0,-5.1) {shorter:\\new path};
+\node[cpt] at (1.8,-5.75) {each \textbf{branch}: a new path from a junction to the \textbf{farthest end}};
+%% (d) split and drop
+\begin{scope}[shift={(4.3,-4.5)},scale=0.5]
+\draw[pth,termInter] \pT; \draw[pth,popA] \pB; \draw[drop] \pD;
+\draw[pth,outDetour] \pHa; \draw[pth,popG] \pHb;
+\draw[outReturn,line width=1.4pt] (4.75,2.15) -- (5.15,1.8);
+\pdots
+\end{scope}
+\node[lt] at (4.2,-3.35) {(d)};
+\node[cpt] at (6.1,-5.75) {\textcolor{outReturn}{\textbf{split}} at turns $>135^\circ$ in 500~m; \textcolor{black!50}{\textbf{drop}} paths $<2$~km};
+\end{tikzpicture}

@@ -1,0 +1,31 @@
+% Clock asymptote: a renewal clock with finite mean cycle has S(t) ~ v t, and the spread grows like sqrt(t), slower than the
+% mean, so the relative spread shrinks like t^(-1/2). Palette: popS = band, black = mean line, grey = one realisation. Width 8.4 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,>={Stealth[length=1.6mm]}]
+  % band of width ~ sigma sqrt(t) around the mean line
+  \fill[popS!18] plot[domain=0:5.3,samples=40,variable=\t] (\t,{0.61*\t+0.3*sqrt(\t)})
+    -- plot[domain=5.3:0,samples=40,variable=\t] (\t,{0.61*\t-0.3*sqrt(\t)}) -- cycle;
+  \draw[popS,line width=0.5pt,domain=0:5.3,samples=40,variable=\t] plot (\t,{0.61*\t+0.3*sqrt(\t)});
+  \draw[popS,line width=0.5pt,domain=0:5.3,samples=40,variable=\t] plot (\t,{0.61*\t-0.3*sqrt(\t)});
+  % one realisation: glides steep, breaks flat
+  \draw[black!55,line width=0.9pt] (0,0) -- (0.32,0.42) -- (0.97,0.48) -- (1.33,0.95) -- (2.0,1.02) -- (2.44,1.59) -- (2.87,1.63)
+    -- (3.12,1.96) -- (3.9,2.04) -- (4.22,2.46) -- (4.73,2.52) -- (5.28,3.23);
+  % mean line
+  \draw[black,line width=1.1pt] (0,0) -- (5.3,3.23) node[pos=0.97,anchor=north west,inner sep=2pt] {$vt$};
+  % axes
+  \draw[->,line width=0.6pt] (0,0) -- (5.6,0) node[anchor=north east,inner sep=1pt] {$t$};
+  \draw[->,line width=0.6pt] (0,0) -- (0,4.2) node[anchor=east,inner sep=1pt] {$S$};
+  % labels
+  \node[popS,anchor=east,inner sep=2pt,align=right] at (3.2,3.55) {spread $\sim\sigma\sqrt t$};
+  \draw[->,popS,line width=0.5pt] (3.25,3.5) -- (4.05,3.3);
+  \node[black!55,anchor=north,inner sep=2pt] at (3.6,1.4) {one clock};
+  \node[anchor=north west,text width=5.2cm,inner sep=2pt,align=left] at (0.0,-0.3) {renewal clock with finite mean:\\$S(t)\approx v\,t$ at long times};
+  % relative spread
+  \begin{scope}[shift={(6.0,0.9)}]
+    \draw[->,line width=0.6pt] (0,0) -- (2.0,0) node[anchor=north east,inner sep=1pt] {$t$};
+    \draw[->,line width=0.6pt] (0,0) -- (0,2.2);
+    \node[anchor=south,inner sep=2pt,align=center] at (0.6,2.2) {relative spread};
+    \draw[popS,line width=1.1pt,domain=0.15:1.95,samples=40,variable=\t] plot (\t,{0.85/sqrt(\t)});
+    \node[popS,anchor=south west,inner sep=2pt] at (0.9,0.95) {$\propto t^{-1/2}$};
+  \end{scope}
+  \node[anchor=north west,text width=2.1cm,inner sep=2pt,align=center] at (5.9,0.6) {spread grows slower than the mean};
+\end{tikzpicture}

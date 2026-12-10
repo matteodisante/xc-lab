@@ -1,0 +1,34 @@
+% m:turns: the route resampled in chords of W = 3 km; the turn angle is the heading change between two chords.
+% (a) a bend below 120 deg is no turn-back, (b) a reversal of 120 deg or more is. Palette: outReturn = turn-back. Width 8.4 cm.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,line width=0.7pt,>={Stealth[length=1.6mm]}]
+  \tikzset{chord/.style={black,line width=1.1pt,rounded corners=1.5pt},
+           pt/.style={circle,draw=black,fill=white,inner sep=1.4pt,line width=0.6pt}}
+  % ---------- (a) gentle bend ----------
+  \node[anchor=north west,align=left,inner sep=1pt,text width=8.2cm] at (-0.1,3.9) {the route as a polyline of chords of $W=3$ km; $\theta$ = heading change between two consecutive chords};
+  \node[anchor=north west,font=\scriptsize\bfseries] at (-0.1,3.2) {(a) bend: not counted};
+  \coordinate (A0) at (0.2,0.35);
+  \coordinate (A1) at ($(A0)+(22:1.8)$);
+  \coordinate (A2) at ($(A1)+(82:1.7)$);
+  \draw[chord] (A0) -- (A1) -- (A2);
+  \draw[black!55,dashed,line width=0.5pt] (A1) -- ($(A1)+(22:1.1)$);
+  \draw[->,line width=0.6pt] ([shift={(22:0.7)}]A1) arc[start angle=22,end angle=82,radius=0.7];
+  \node[anchor=west,inner sep=2pt] at ($(A1)+(52:0.78)$) {$\theta=60^\circ$};
+  \node[pt] at (A0) {}; \node[pt] at (A1) {}; \node[pt] at (A2) {};
+  \draw[<->,black!70,line width=0.5pt] ($(A0)+(-0.1,0.28)$) -- ($(A1)+(-0.1,0.28)$) node[midway,sloped,above,inner sep=1pt] {$W=3$ km};
+  \node[anchor=north,align=center,inner sep=2pt] at (1.6,0.1) {$\theta<120^\circ$: the route\\bends and goes on};
+  % ---------- (b) reversal ----------
+  \begin{scope}[shift={(4.4,0)}]
+    \node[anchor=north west,font=\scriptsize\bfseries] at (-0.1,3.2) {(b) reversal: a turn-back};
+    \coordinate (B0) at (0.1,2.15);
+    \coordinate (B1) at ($(B0)+(-12:2.0)$);
+    \coordinate (B2) at ($(B1)+(-157:1.6)$);
+    \draw[chord] (B0) -- (B1) -- (B2);
+    \draw[black!55,dashed,line width=0.5pt] (B1) -- ($(B1)+(-12:1.0)$);
+    \draw[->,outReturn,line width=0.7pt] ([shift={(-12:0.6)}]B1) arc[start angle=-12,end angle=-157,radius=0.6];
+    \node[outReturn,anchor=west,inner sep=2pt] at ($(B1)+(-1:0.75)$) {$\theta=145^\circ$};
+    \node[pt] at (B0) {}; \node[pt] at (B2) {};
+    \fill[outReturn] (B1) circle (2.6pt);
+    \node[anchor=south,outReturn,inner sep=2pt] at ($(B1)+(0,0.12)$) {turn-back};
+    \node[anchor=north,align=center,inner sep=2pt] at (1.9,0.1) {$\theta\ge120^\circ$: the route\\reverses};
+  \end{scope}
+\end{tikzpicture}
