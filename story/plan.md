@@ -725,6 +725,6 @@ each is checked):
     32.4% [29.2, 35.6] LM, 30.0% [28.5, 31.6] HM; between flights are short (median d_max 4.9/5.8/6.7 km). Rule
     "returned if rho < 0.2 or d_land < 3 km": returned 8.7/35.0/55.2%, between 1.9/17.5/27.6%, open unchanged
     (89.4/47.5/17.2%). About a third: say it in Sec. 2 (between flights are mostly short local flights, a third of them
-    loops landing within the CFD closing distance) and run one sensitivity with the open-class headlines unchanged and
-    the returned/between headlines (alpha*(9350), half-crossing times, C minimum) under the absolute rule and rho cuts
-    ±0.05; SI line. To run after the fix agent (pipeline busy).
+    loops landing within the CFD closing distance) and run one variant only: the returned alpha*(tau) curve under the absolute rule, to say
+    whether the abstract's half-crossing times (46/62/92 min) move; SI line. No rho-cut sweep: the cuts sit where the
+    histogram is thin and no claim depends on their decimals. To run after the fix agent (pipeline busy).
