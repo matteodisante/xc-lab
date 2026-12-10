@@ -339,7 +339,7 @@ adds straightness, most where it blows most. In the lowland it makes most of the
 
 \subsection{Heading memory of the route}
 The heading memory shows the same order (Fig.~\ref{f:opening}b). For open flights $C$ at 10~km is \CAllOpenTenKmLL,
-\CAllOpenTenKmLM{} and \CAllOpenTenKmHM{} (\LL, \LM, \HM), and it never falls below \CMinOpenLL, \CMinOpenLM{} and
+\CAllOpenTenKmLM{} and \CAllOpenTenKmHM{} (\LL, \LM, \HM), and, pooled over all route lengths, it never falls below \CMinOpenLL, \CMinOpenLM{} and
 \CMinOpenHM{} up to the longest arc length. For returned flights $C$ falls below zero within
 \CFirstNonPositiveKmRetLL~km (\LL) to \CFirstNonPositiveKmRetHM~km (\HM) and reaches \CMinRetLL{} to \CMinRetHM{} on every
 terrain.
@@ -393,11 +393,10 @@ the terrain contrast inside the open class, and when returned flights cross $\fr
 
 Open flights never approach $\frac12$. At 9350~s their $\alpha^*$ is \vb{AlphaOpenNineThreeFiveZeroLL},
 \vb{AlphaOpenNineThreeFiveZeroLM} and \vb{AlphaOpenNineThreeFiveZeroHM} (\LL, \LM, \HM), and at the longest lag
-\AlphaOpenLagLL, \AlphaOpenLagLM{} and \AlphaOpenLagHM. The $\rho$ filter builds little of this: memory walks with each
-terrain's measured memory length and speed, filtered in the same way, gain only \AlphaWalkGainNineThreeFiveZeroLL,
-\AlphaWalkGainNineThreeFiveZeroLM{} and \AlphaWalkGainNineThreeFiveZeroHM{} at 9350~s, while in the data open flights lie
-far above all flights in the mountains (\AlphaOpenNineThreeFiveZeroLM{} against \AlphaFlightNineThreeFiveZeroLM{} in \LM,
-\AlphaOpenNineThreeFiveZeroHM{} against \AlphaFlightNineThreeFiveZeroHM{} in \HM; \ref{s:selection}). Nor is it a
+\AlphaOpenLagLL, \AlphaOpenLagLM{} and \AlphaOpenLagHM. The $\rho$ filter builds little of this. Memory walks with each
+terrain's measured memory length and speed, filtered in the same way, reach only \AlphaWalkOpenNineThreeFiveZeroLL,
+\AlphaWalkOpenNineThreeFiveZeroLM{} and \AlphaWalkOpenNineThreeFiveZeroHM{} at 9350~s, well below the open flights
+(\ref{s:selection}). Nor is it a
 survivor effect. Flights lasting at least 3~h after
 departure give the same open values at 9350~s (\CohortAlphaOpenNineThreeFiveZeroLL, \CohortAlphaOpenNineThreeFiveZeroLM{}
 and \CohortAlphaOpenNineThreeFiveZeroHM). In that cohort returned flights are straighter at 1000--2760~s (\HM{}
@@ -501,7 +500,7 @@ arrive (\ref{m:fpt}). The share falls about exponentially with $r$ (Fig.~\ref{f:
 high-mountain flight. Returned flights reach $r$ only up to their farthest point, so their curves end near
 \ReachEndKmRetLL, \ReachEndKmRetLM{} and \ReachEndKmRetHM~km. In high mountains they reach 50~km about two thirds as often
 as open flights (\ReachShareFiveZeroKmRetHM{} against \ReachShareFiveZeroKmOpenHM, ratio \ReachRetOverOpenHM): they go far
-and come back, and turning home costs them about a third of their range at 50~km. These shares are conditional on how the flight ends and describe each kind of flight. Range against
+and come back. These shares are conditional on how the flight ends and describe each kind of flight. Range against
 path length and against time is in \ref{s:range}.
 
 Put together, what motion does each terrain give at long scales?
@@ -575,7 +574,7 @@ inside breaks. Markers: one clock cycle, the spacing of turn-backs of open fligh
 flight duration.}\label{f:regime}
 \end{figure}
 
-Within a flight no class reaches diffusion. Open flights stay superdiffusive, ordered by relief, and the flights that
+Open flights stay superdiffusive, ordered by relief, and the flights that
 come home are bounded. Diffusion of the mountain walk would need lengths beyond one flight.
 
 % =====================================================================================
@@ -661,8 +660,9 @@ turn-back detector and the wind (\ref{m:turns}, \ref{m:wind}) use an earlier cle
 speeds up to 45~m/s and vertical speeds up to 10~m/s.
 \emph{Counts.} Of the \num{\NFlowCatalogue} flights of the archive, \num{\NFlowDeclared} are declared,
 \num{\NFlowPreprocessed} pass the pre-processing, \num{\NFlowLoggerFive} are logged at 5~s or faster and
-\num{\NFlowLabelled} carry phase labels (\ref{m:hmm}). \num{\NFlowProfiled} of them have a terrain profile, after dropping the labelled flights missing from the
-cleaned fixes and those with fewer than two points on the coarse route:
+\num{\NFlowLabelled} carry phase labels (\ref{m:hmm}). \num{\NFlowProfiled} of them have a terrain profile: the cleaning drops \num{27524} labelled flights
+and 56 more have fewer than two points on the coarse route (\texttt{common/populations.py},
+\texttt{run\_relief80.py}):
 \num{\NFlowProfileLL} lowland, \num{\NFlowProfileLM} low-mountain and \num{\NFlowProfileHM} high-mountain flights,
 \num{\NFlowProfileMixed} mixed flights and \num{\NFlowProfileUnknown} without enough classified points (\ref{m:pops}).
 After the departure cut (\ref{m:dep}) \num{\NFlightsAll} classified flights enter the motion measures.
@@ -737,7 +737,7 @@ best one whose states keep the meaning of the original model, and ``search'' sti
 % -------------------------------------------------------------------------------------
 \Method{m:route}{Route and clock}
 \emph{What.} Four objects built from each piece of a flight, sampled every second: the flight, the route + clock, the
-route and the clock. The main text uses the last two; the first two close the split of \ref{m:fact}.
+route and the clock. The main text uses the last two. The first two close the split of \ref{m:fact}.
 \emph{How.} Let $x(t)$ be the positions of a piece of duration $T$. The glides are the runs of glide labels. The route
 is the polyline that follows every glide as flown and crosses every break along its chord. Its arc length $S(t)$
 advances with the ground track inside glides. Across a break of duration $T_b$ and chord length $\ell_b$ it advances at
@@ -1091,10 +1091,11 @@ exponential memory of the terrain's length (\WalkEllLL, \WalkEllLM{} and \WalkEl
 flight. Over all walks $\alpha^*$ at 9350~s is \vb{AlphaWalkAllNineThreeFiveZeroLL}, \vb{AlphaWalkAllNineThreeFiveZeroLM}
 and \vb{AlphaWalkAllNineThreeFiveZeroHM}, and over the walks with $\rho>0.8$ it is \vb{AlphaWalkOpenNineThreeFiveZeroLL},
 \vb{AlphaWalkOpenNineThreeFiveZeroLM} and \vb{AlphaWalkOpenNineThreeFiveZeroHM}. The filter thus adds
-\AlphaWalkGainNineThreeFiveZeroLL, \AlphaWalkGainNineThreeFiveZeroLM{} and \AlphaWalkGainNineThreeFiveZeroHM. In the data,
-open flights lie above all flights by much more: \AlphaOpenNineThreeFiveZeroLL{} against
-\AlphaFlightNineThreeFiveZeroLL{} (\LL), \AlphaOpenNineThreeFiveZeroLM{} against \AlphaFlightNineThreeFiveZeroLM{} (\LM)
-and \AlphaOpenNineThreeFiveZeroHM{} against \AlphaFlightNineThreeFiveZeroHM{} (\HM). The open $\alpha^*$ is therefore not
+\AlphaWalkGainNineThreeFiveZeroLL, \AlphaWalkGainNineThreeFiveZeroLM{} and \AlphaWalkGainNineThreeFiveZeroHM. The filtered walks stay far below the open
+flights of the data: \AlphaWalkOpenNineThreeFiveZeroLL{} against \AlphaOpenNineThreeFiveZeroLL{} (\LL),
+\AlphaWalkOpenNineThreeFiveZeroLM{} against \AlphaOpenNineThreeFiveZeroLM{} (\LM) and
+\AlphaWalkOpenNineThreeFiveZeroHM{} against \AlphaOpenNineThreeFiveZeroHM{} (\HM). The levels are the fair comparison:
+the gap between open and all flights in the data also holds the homing of the returned flights. The open $\alpha^*$ is therefore not
 built by the filter. One caveat: the lowland memory is a power law (\ref{s:pooled}), which an exponential walk
 underestimates, so the lowland walk is a lower bound.
 \begin{figure}[h]\centering
@@ -1246,8 +1247,8 @@ duration laws are heavy.
 \emph{Legs.} A leg is the distance between successive turn-backs after departure. The last leg of a flight is
 censored at the landing, so $S(x)=P(\text{leg}>x)$ is a Kaplan--Meier estimate, fitted from \LegMinXKm~km, the detector
 window. Within each opening class the legs are exponential (Fig.~\ref{f:tails}e--g). In the mountains
-$\ell=\LegEllKmRetLM$--\LegEllKmRetHM~km for returned flights and \LegEllKmBtwLM--\LegEllKmBtwHM~km for between flights;
-in the lowland \LegEllKmRetLL{} and \LegEllKmBtwLL~km. Open legs are long. In the lowland and low mountains most of them
+$\ell=\LegEllKmRetLM$--\LegEllKmRetHM~km for returned flights and \LegEllKmBtwLM--\LegEllKmBtwHM~km for between flights.
+In the lowland they are \LegEllKmRetLL{} and \LegEllKmBtwLL~km. Open legs are long. In the lowland and low mountains most of them
 end at the landing ($S=\LegSEndOpenLL$ and \LegSEndOpenLM{} at the end of the window), and in high mountains their
 scale is \LegEllKmOpenHM~km. \NHeavyLegsClasses{} of the \NLegCells{} class laws are
 heavy. Pooled over the classes, the legs look like a power law in the lowland and low mountains
