@@ -55,7 +55,9 @@ for s in "${steps[@]}"; do
     misc)     $G 2.8 $M analyses.motion.paper.first_passage_rho > $LOG/fpt_rho.log 2>&1
               $G 2.8 $M analyses.motion.paper.same_pilots_rho > $LOG/same_pilots_rho.log 2>&1
               $G 2.8 $M analyses.motion.paper.departure --turnbacks > $LOG/departure_turnbacks.log 2>&1
-              $G 1.5 $M analyses.motion.paper.departure_json > $LOG/departure_json.log 2>&1 ;;
+              $G 1.5 $M analyses.motion.paper.departure_json > $LOG/departure_json.log 2>&1
+              $G 1.5 $M analyses.motion.paper.between_check > $LOG/between_check.log 2>&1
+              $G 2 $M analyses.motion.paper.leg_correlation > $LOG/leg_correlation.log 2>&1 ;;
     radius)   $G 2.8 $M analyses.motion.paper.departure_radius --stage alpha > $LOG/radius_alpha.log 2>&1
               $G 2.8 $M analyses.motion.paper.departure_radius --stage legs > $LOG/radius_legs.log 2>&1
               $G 1.5 $M analyses.motion.paper.departure_radius --stage json > $LOG/radius_json.log 2>&1 ;;
