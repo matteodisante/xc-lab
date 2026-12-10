@@ -692,3 +692,9 @@ Deferred, on purpose:
     landing within 3 km of take-off (the CFD closing distance), per terrain. If above about a third, say it in the text
     and give in SI the headline numbers with a rule using the absolute distance too (returned if d_land < 3 km or
     rho < 0.2). Gallery now marks landing (square) and farthest point (x).
+12. Schematics for the methods (Matteo, 2026-12-10: methods must be understood, drawings make it possible): one TikZ
+    schematic per method where it helps (story/tikz/: wind_drift, chained_msd, turnback_detector, memory_pairs,
+    hmm_phases, route_clock, pigeonhole_bootstrap, endless_regimes, clock_lln, thermal_reuse, mountain_area, crest_*),
+    placed next to the method in Methods and, for the key ones (route_clock, chained_msd, turnback_detector,
+    endless_regimes), also in the main text or the slides. Rule for all three papers: every method gets a drawing
+    unless it is a plain count or threshold.
