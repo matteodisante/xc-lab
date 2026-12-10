@@ -71,3 +71,16 @@ T5 crest_match: (a) passes (rotated-in-place excess 17.0 [15.3, 18.6] points); (
    "similar values", no causal or "keeps the memory of" wording; the crest title is out.
 Title (item 2): "Over mountains, soaring flights turn back more often" (holds over the ground, on calm days and in
    the air at the nominal wind; "in any wind" dropped by T1). Other candidates stay in the comment.
+
+## Wind calibration (2026-12-10 17:10, deciding_wind_calibration.json)
+k* (wind scale that makes glide airspeed independent of heading): LL 1.099 [1.079, 1.119], LM 1.057 [1.029, 1.083],
+HM 0.899 [0.868, 0.929]; speed-to-fly biases k* down (true scale = k* + f, f ~ 0 to 0.3). With per-terrain
+calibration the air-frame HM/LL turn-back ratio falls from 1.81 to about 1.2 (0.9 with f = 0.1): interpolated from
+deciding_wind_scale.json, not recomputed. In HM the "wind" from thermal drift may differ from the flow along slopes,
+so k* mixes estimator bias and local flow.
+Decision: the air-frame contrast is not a result of the paper. The evidence that relief adds turn-backs beyond the
+wind's drift is the calm-day ground ratio (2.7 [1.6, 5.2]) and the ground ratio; the air frame is reported as a
+bounded sensitivity: HM/LL between about 0.9 and 1.8 depending on the wind calibration (body: one sentence; SI: k*
+table and the scaled ratios). Recompute the ratio at k* per terrain in the release freeze (not interpolated). The
+title "Over mountains, soaring flights turn back more often" stands (ground and calm days). The endless air-frame
+statement and the model's air inputs carry the same caveat.
