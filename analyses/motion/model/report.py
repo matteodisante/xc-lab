@@ -1,7 +1,7 @@
 """The table of targets against the model (`out/freeze/targets.json`) and the numbers of the model paper (`story/model_numbers.tex`), from the frozen run JSONs of `ladder.py`.
 
-Runs read (names of the files in out/freeze/): ladder runs on the 1/3 subsample `<rung>_f0.333` for the rungs of LADDER; the full-population runs `M5_full` (E tail) and `M5P_full` (P tail); the input
-draws `M5_draws`, `M5P_draws`. targets.json: per run and macro the model value, the data value and band, pass; per target T1-T14 the first rung that passes, the ingredients the full model needs
+Runs read (names of the files in out/freeze/): the rungs of LADDER `<rung>_full` (all flights with a departure, M5 = exponential leg tail), `M5P_full` (power-law tail),
+the input draws `M5_draws`, `M5P_draws` (one 10% subsample). targets.json: per run and macro the model value, the data value and band, pass; per target T1-T14 the first rung that passes, the ingredients the full model needs
 (leave-one-out of M5: the target passes in M5 and fails without the ingredient) and the M2 i.i.d. against paired difference. The tex file holds one macro per number quoted, with the source in a comment.
 
     XC_FREEZE=1 common/memguard.sh 1 python -m analyses.motion.model.report
@@ -25,10 +25,10 @@ HERE = Path(__file__).parent
 OUT = HERE / "out" / ("freeze" if fz.FREEZE else "runs")
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")
 TEX = Path(__file__).resolve().parents[3] / "story" / "model_numbers.tex"
-SUB = "_f0.333"
-RUN_NAMES = {**{r: f"{r}{SUB}" for r in ld.LADDER}, "M5_full": "M5_full", "M5P_full": "M5P_full"}
+SUB = "_full"
+RUN_NAMES = {**{r: f"{r}{SUB}" for r in ld.LADDER}, "M5P": f"M5P{SUB}"}
 WORD = {"M0": "MZero", "M1": "MOne", "M2": "MTwo", "M2p": "MTwoPaired", "M3": "MThree", "M4": "MFour", "M5": "MFive", "loo_bend": "LooBend", "loo_rev": "LooRev", "loo_wind": "LooWind",
-        "loo_home": "LooHome", "M5_full": "FullE", "M5P_full": "FullP"}
+        "loo_home": "LooHome", "M5P": "MFiveP"}
 INGREDIENT = {"loo_bend": "bending", "loo_rev": "reversals", "loo_wind": "wind", "loo_home": "homing"}
 ORDER = ("M0", "M1", "M2", "M3", "M4", "M5")
 
