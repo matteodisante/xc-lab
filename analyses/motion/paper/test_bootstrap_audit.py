@@ -48,7 +48,9 @@ def test_cgm_summary_uses_twoway_variance():
     d = W @ np.random.default_rng(3).normal(size=W.shape[1])
     s = ba.summarise("g0 CGM pilot x day", 0.0, d)
     assert s["sd"] ** 2 == pytest.approx(float(twoway.variance(d[:, None])[0]))
-    assert s["normal_band"][1] == pytest.approx(twoway.Z * s["sd"])
+    assert ba.Z == pytest.approx(1.96, abs=1e-3) and s["normal_band"][1] == pytest.approx(ba.Z * s["sd"])  # the audit quotes 95% bands
+    p = ba.summarise("a flights", 0.0, np.arange(1001.0))
+    assert p["percentile_band"] == pytest.approx([25.0, 975.0])  # the 2.5th and 97.5th percentiles
 
 
 def test_pilot_only_signal_widens_the_pilot_scheme():

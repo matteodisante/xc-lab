@@ -1,6 +1,10 @@
 """Tests of the number-freeze switch (analyses/motion/freeze.py) and of the pigeonhole draws of decomposition/twoway.py under it."""
 
+import os
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import pytest
 
 from analyses.motion import freeze as fz
@@ -146,3 +150,144 @@ def test_freeze_refuses_a_dirty_code_tree_unless_allowed(monkeypatch):
     monkeypatch.setattr(fz, "git_state", lambda: ("abc1234", []))
     monkeypatch.delenv("XC_ALLOW_DIRTY")
     assert fz.stamp({}, "p")["params"]["git_dirty"] is False  # clean tree: no refusal
+
+
+# ------------------------------------------------------------------------------------------------------------ the third factor: take-off sites
+def test_factors_default_to_pilot_day_site_under_the_freeze_and_pilot_day_outside():
+    assert fz.parse_factors(None, True) == ("pilot", "day", "site")
+    assert fz.parse_factors("pilot,day", True) == ("pilot", "day")
+    assert fz.parse_factors("pilot,day,site", True) == ("pilot", "day", "site")
+    assert fz.parse_factors("pilot,day,site", False) == ("pilot", "day")  # the lab bootstraps do not draw sites
+    with pytest.raises(ValueError):
+        fz.parse_factors("pilot,site", True)
+
+
+def fake_sites(monkeypatch, site_of_flight):
+    """Three-factor freeze with the take-off site of flight id f = site_of_flight[f] (no disk)."""
+    monkeypatch.setattr(fz, "FREEZE", True)
+    monkeypatch.setattr(fz, "FACTORS", ("pilot", "day", "site"))
+    monkeypatch.setattr(fz, "site_codes", lambda fid: np.array([site_of_flight[int(f)] for f in np.asarray(fid)]))
+
+
+def units():
+    """6 cells (cell = flight): pilot, date, flight id and the site of each flight id."""
+    pilot = np.array([0, 0, 1, 1, 2, 2])
+    date = np.array(["a", "b", "a", "b", "c", "c"])
+    fid = np.array([10, 11, 12, 13, 14, 15])
+    return pilot, date, fid, {10: 0, 11: 0, 12: 1, 13: 1, 14: 2, 15: 2}
+
+
+def test_three_factor_weights_have_mean_one_per_draw_and_a_site_effect(monkeypatch):
+    pilot, date, fid, site_of = units()
+    fake_sites(monkeypatch, site_of)
+    day = twoway.day_codes(date, fid)
+    assert (day & fz.SITE_FLAG).all()  # the code carries the site
+    c = twoway.counts(pilot, np.zeros(6, int), np.random.default_rng(1), size=4000, day=day)
+    assert c.shape == (4000, 6) and c.dtype == np.uint16
+    assert np.allclose(c.mean(0), 1.0, atol=0.1)  # pilots, days and sites are each drawn once on average: E[a b c] = 1
+    assert (c[:, 0] != c[:, 1]).any() and (c[:, 4] == c[:, 5]).all()  # cells 4, 5: one pilot, one day, one site; cells 0, 1: same pilot and site, other day
+    fake_sites(monkeypatch, {f: 0 for f in site_of})
+    c1 = twoway.counts(pilot, np.zeros(6, int), np.random.default_rng(1), size=50, day=twoway.day_codes(date, fid))
+    monkeypatch.setattr(fz, "FACTORS", ("pilot", "day"))
+    c2 = twoway.counts(pilot, np.zeros(6, int), np.random.default_rng(1), size=50, day=twoway.day_codes(date, fid))
+    assert np.array_equal(c1, c2)  # one site: the third factor is 1 and the first two factors draw as in the two-factor freeze
+
+
+def test_three_factor_twoway_of_relief80_common(monkeypatch):
+    from analyses.motion.unified import relief80_common as rc
+
+    pilot, date, fid, site_of = units()
+    t = pd.DataFrame({"pilot": pilot, "date": date, "flight_id": fid})
+    fake_sites(monkeypatch, site_of)
+    tw3 = rc.TwoWay(t, n_boot=3000)
+    W = np.stack([tw3.w(b) for b in range(3000)])
+    assert np.allclose(W.mean(0), 1.0, atol=0.1)
+    with pytest.raises(KeyError):
+        rc.TwoWay(t.drop(columns="flight_id"), n_boot=5)
+    monkeypatch.setattr(fz, "FACTORS", ("pilot", "day"))
+    tw2 = rc.TwoWay(t, n_boot=3000)
+    assert tw2.C is None and np.array_equal(tw3.A, tw2.A) and np.array_equal(tw3.B, tw2.B)  # same draws of pilots and days
+
+
+def test_pigeon3_equals_the_weights_of_twoway(monkeypatch):
+    from analyses.motion.unified import relief80_common as rc
+
+    pilot, date, fid, site_of = units()
+    t = pd.DataFrame({"pilot": pilot, "date": date, "flight_id": fid})
+    fake_sites(monkeypatch, site_of)
+    tw = rc.TwoWay(t, n_boot=20)
+    p3 = fz.Pigeon3(pilot, date, [site_of[f] for f in fid], 20, rc.SEED)
+    assert all(np.array_equal(tw.w(b), p3.w(b)) for b in range(20))
+
+
+def test_day_codes_without_the_site_raise_under_the_site_factor(monkeypatch):
+    pilot, date, fid, site_of = units()
+    fake_sites(monkeypatch, site_of)
+    with pytest.raises(ValueError, match="day_codes"):
+        twoway.counts(pilot, np.zeros(6, int), np.random.default_rng(1), size=5, day=np.array([0, 1, 0, 1, 2, 2]))
+
+
+def test_cell_first_keeps_the_site_of_the_first_unit(monkeypatch):
+    pilot, date, fid, site_of = units()
+    fake_sites(monkeypatch, site_of)
+    d = twoway.cell_first(np.array([0, 0, 1, 1, 2, -1]), twoway.day_codes(date, fid))
+    day, site = fz.split_day_site(d)
+    assert site.tolist() == [0, 1, 2] and day[0] == day[1] != day[2]  # cells 0 and 1 start on day a, cell 2 on day c
+
+
+def test_site_codes_give_a_flight_without_position_a_site_of_its_own(monkeypatch):
+    monkeypatch.setattr(fz, "_SITE_SERIES", pd.Series([0, 0, 1], index=[1, 2, 3]))
+    s = fz.site_codes([1, 2, 3, 99, 99, 98])
+    assert s[:3].tolist() == [0, 0, 1] and s[3] == s[4] and s[3] != s[5] and min(s[3], s[5]) > 1
+
+
+def test_cluster_points_links_within_two_km_by_single_linkage():
+    lat = np.array([45.0, 45.0, 45.0, 45.0, 46.0])
+    lon = np.array([6.0, 6.0 + 0.02, 6.0 + 0.04, 6.0 + 0.2, 6.0])  # 0.02 deg of longitude at 45N = 1.57 km: a chain of pairs; the others are far
+    s = fz.cluster_points(lat, lon)
+    assert s[0] == s[1] == s[2] and len({s[0], s[3], s[4]}) == 3
+
+
+def test_stamp_carries_the_factors(monkeypatch):
+    monkeypatch.setattr(fz, "git_state", lambda: ("abc1234", []))
+    monkeypatch.setattr(fz, "manifest_sha256", lambda: "deadbeef")
+    monkeypatch.setattr(fz, "FREEZE", True)
+    monkeypatch.setattr(fz, "FACTORS", ("pilot", "day", "site"))
+    p = fz.stamp({}, "p")["params"]
+    assert p["factors"] == ["pilot", "day", "site"] and p["site_km"] == 2.0 and p["site_snap_m"] == 250.0
+    monkeypatch.setattr(fz, "FACTORS", ("pilot", "day"))
+    p = fz.stamp({}, "p")["params"]
+    assert p["factors"] == ["pilot", "day"] and "site_km" not in p
+    monkeypatch.setattr(fz, "FREEZE", False)
+    assert "factors" not in fz.stamp({}, "p")["params"]  # the lab bootstraps are not pigeonholes
+
+
+@pytest.mark.skipif(os.environ.get("XC_TEST_AGG") != "1", reason="runs the aggregator on the high-mountains cache (~2 min, 3 GB): XC_TEST_AGG=1")
+def test_two_factor_alpha_reproduces_the_deciding_band_and_three_factor_runs(monkeypatch):
+    """alpha* at 9350 s of all high-mountain flights (AlphaFlightNineThreeFiveZeroHM): with pilot,day the band of deciding_takeoff_cluster.json (within 1e-3);
+    with pilot,day,site the same point estimate and a wider band (the site factor adds variance)."""
+    import json
+
+    from analyses.motion.decomposition import aggregate as agg
+    from analyses.motion.paper import deciding_alpha as da
+
+    ref = Path(os.environ.get("XC_DECIDING_JSON", fz.PAPER_OUT / "freeze" / "deciding_takeoff_cluster.json"))
+    files, takeoff = da.files_takeoff()
+    if not (ref.exists() and files):
+        pytest.skip("deciding JSON or decomposition cache not there")
+    want = json.loads(ref.read_text())["alpha"]["headline_HM"]["pilot_day"]
+
+    def alpha9350(dec):
+        q = dec["chain"]["alpha"]["flight"]
+        i = dec["chain"]["lags"].index(9350)
+        return q["value"][i], (q["band"][0][i], q["band"][1][i])
+
+    monkeypatch.setattr(fz, "FACTORS", ("pilot", "day"))
+    v2, b2 = alpha9350(agg.aggregate(files, takeoff, subset="high"))
+    assert v2 == pytest.approx(want["value"], abs=1e-3)
+    assert b2 == pytest.approx(want["band"], abs=1e-3)
+    monkeypatch.setattr(fz, "FACTORS", ("pilot", "day", "site"))
+    v3, b3 = alpha9350(agg.aggregate(files, takeoff, subset="high"))
+    print("alpha HM 9350 s: pilot,day", v2, b2, "pilot,day,site", v3, b3)
+    assert v3 == pytest.approx(v2, abs=1e-9)
+    assert b3[1] - b3[0] > b2[1] - b2[0]

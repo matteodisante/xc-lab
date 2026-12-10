@@ -1,6 +1,6 @@
 #!/bin/bash
 # The number freeze of the motion paper (2026-12-10): every output the outline quotes, regenerated with the one uncertainty method (pigeonhole bootstrap
-# pilot x calendar day, 1000 draws, 95% percentile band: analyses/motion/freeze.py, XC_FREEZE=1) into analyses/motion/paper/out/freeze/ (same file names);
+# pilot x calendar day x take-off site by default, XC_FREEZE_FACTORS=pilot,day for the two-factor one; 1000 draws, 95% percentile band: analyses/motion/freeze.py, XC_FREEZE=1) into analyses/motion/paper/out/freeze/ (same file names);
 # the per-subset aggregators go to decomposition/out/relief80dep3km_freeze/ and model/out/relief80dep3km_freeze/. Caches that carry no bootstrap are reused
 # (route chunks, climbs, come-back rows); caches of weighted sums get a `_freeze` name. Then numbers_tex.py writes story/motion_numbers.tex.
 #

@@ -85,8 +85,9 @@ def rate100(count, length_m):
 
 
 class TwoWay:
-    """Two-way bootstrap of a flight table: pilots and days drawn independently with replacement (multinomial counts), a flight weighs a_pilot * b_day.
-    w(b) = weights of the flights in draw b (n_boot draws)."""
+    """Pigeonhole bootstrap of a flight table: pilots, calendar days and, under the default three-factor freeze (fz.FACTORS has "site"), take-off sites drawn independently with replacement
+    (multinomial counts, in this order), a flight weighs a_pilot * b_day * c_site. The site of a flight comes from fz.site_codes(table["flight_id"]), so under the freeze the table needs a
+    flight_id column. w(b) = weights of the flights in draw b (n_boot draws)."""
 
     def __init__(self, table, n_boot=N_BOOT, seed=SEED):
         rng = np.random.default_rng(seed)
@@ -94,12 +95,21 @@ class TwoWay:
         dates = np.where(dates == "", ["flight %d" % i for i in range(len(dates))], dates)  # a flight without a date is its own day
         self.pc = np.unique(table["pilot"], return_inverse=True)[1]
         self.dc = np.unique(dates, return_inverse=True)[1]
+        self.sc = None
+        if "site" in fz.FACTORS:
+            if "flight_id" not in table:
+                raise KeyError("the freeze draws take-off sites: the flight table needs a flight_id column (or set XC_FREEZE_FACTORS=pilot,day)")
+            self.sc = np.unique(fz.site_codes(table["flight_id"].to_numpy()), return_inverse=True)[1].ravel()
         self.n_boot = n_boot
         self.A = rng.multinomial(self.pc.max() + 1, np.full(self.pc.max() + 1, 1 / (self.pc.max() + 1)), size=n_boot).astype(np.float32)
         self.B = rng.multinomial(self.dc.max() + 1, np.full(self.dc.max() + 1, 1 / (self.dc.max() + 1)), size=n_boot).astype(np.float32)
+        self.C = None if self.sc is None else rng.multinomial(self.sc.max() + 1, np.full(self.sc.max() + 1, 1 / (self.sc.max() + 1)), size=n_boot).astype(np.float32)
 
     def w(self, b):
-        return (self.A[b][self.pc] * self.B[b][self.dc]).astype(np.float64)
+        w = self.A[b][self.pc] * self.B[b][self.dc]
+        if self.C is not None:
+            w = w * self.C[b][self.sc]
+        return w.astype(np.float64)
 
 
 def boot_rate(count, length_m, mask, tw, n_boot=None):

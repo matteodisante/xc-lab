@@ -11,9 +11,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
-from scipy.spatial import cKDTree
 
 from analyses.motion import freeze as fz
 from analyses.motion.decomposition import cleaned as cl
@@ -21,24 +18,11 @@ from analyses.motion.unified import relief80_common as rc
 
 EXTRA = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra")
 SITES = EXTRA / "takeoff_sites_2km.parquet"
-SITE_KM = 2.0
+SITE_KM = fz.SITE_KM
 OUT_DIR = fz.PAPER_OUT / "freeze"
-R_EARTH = 6371008.8
 
 
-def cluster_points(lat, lon, km=SITE_KM, snap_m=250.0):
-    """Single-linkage clusters of points (degrees) closer than `km` km (equirectangular distances at the mean latitude): dense integer code per point. The points are first snapped to a
-    grid of `snap_m` m (thousands of flights start at the same take-off: the pairs of identical points would be millions); the snap moves a point by at most snap_m / sqrt 2."""
-    lat, lon = np.asarray(lat, float), np.asarray(lon, float)
-    x = np.deg2rad(lon) * np.cos(np.deg2rad(np.nanmean(lat))) * R_EARTH
-    y = np.deg2rad(lat) * R_EARTH
-    cell = np.column_stack([np.round(x / snap_m), np.round(y / snap_m)]).astype(np.int64)
-    uniq, inv = np.unique(cell, axis=0, return_inverse=True)
-    inv = inv.ravel()
-    pairs = cKDTree(uniq * snap_m).query_pairs(km * 1e3, output_type="ndarray")
-    n = len(uniq)
-    g = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(n, n))
-    return connected_components(g, directed=False)[1][inv]
+cluster_points = fz.cluster_points  # moved to analyses/motion/freeze.py (the three-factor freeze); the cache of sites below is the one of the deciding tests (relief80 flights only)
 
 
 def build_sites():
@@ -64,9 +48,7 @@ def sites():
     return pd.Series(s, index=d["flight_id"].to_numpy())
 
 
-def dense(x):
-    """Dense integer codes 0..k-1 of the values of x."""
-    return np.unique(np.asarray(x).astype(str), return_inverse=True)[1].ravel()
+dense = fz.dense
 
 
 class PigeonWeights:
@@ -105,15 +87,8 @@ def band(x, level_pct=None):
     return [float(np.percentile(x, fz.PCT[0])), float(np.percentile(x, fz.PCT[1]))] if len(x) else [None, None]
 
 
-class Pigeon3:
-    """Pigeonhole bootstrap over three factors (e.g. pilot, day, take-off site): w(i) = A[i][a] * B[i][b] * C[i][c]."""
+class Pigeon3(fz.Pigeon3):
+    """analyses/motion/freeze.Pigeon3 with the seed of relief80_common by default."""
 
     def __init__(self, a, b, c, n_boot, seed=rc.SEED):
-        rng = np.random.default_rng(seed)
-        self.codes = [dense(x) for x in (a, b, c)]
-        self.n_boot = n_boot
-        self.sizes = tuple(int(x.max() + 1) for x in self.codes)
-        self.M = [rng.multinomial(n, np.full(n, 1 / n), size=n_boot).astype(np.float32) for n in self.sizes]
-
-    def w(self, i):
-        return (self.M[0][i][self.codes[0]] * self.M[1][i][self.codes[1]] * self.M[2][i][self.codes[2]]).astype(np.float64)
+        super().__init__(a, b, c, n_boot, seed)

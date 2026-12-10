@@ -126,8 +126,9 @@ def test_make_bins_edges_at_the_reference_and_common_classes():
 
 def test_draws_are_the_pigeonhole_weights_of_relief80_common():
     pilot, date = np.array([1, 1, 2, 3, 3, 3]), np.array(["a", "b", "a", "c", "c", "b"])
-    D = v4.draw_matrix(pilot, date, n_boot=7)
-    tw = rc.TwoWay(pd.DataFrame({"pilot": pilot, "date": date}), n_boot=7)
+    fid = np.array([11, 12, 13, 14, 15, 16])
+    D = v4.draw_matrix(pilot, date, n_boot=7, flight_id=fid)
+    tw = rc.TwoWay(pd.DataFrame({"pilot": pilot, "date": date, "flight_id": fid}), n_boot=7)
     assert D.shape == (8, 6) and (D[0] == 1).all()
     assert all(np.array_equal(D[b + 1], tw.w(b)) for b in range(7))
 
@@ -198,7 +199,7 @@ def test_contrast_is_the_difference_of_the_draws_and_the_statement_uses_the_lowl
 @pytest.fixture(scope="module")
 def world():
     ft = v4.flight_table()
-    return {"ft": ft, "terr": v4.piece_terrain(), "res": json.loads(v4.OUT.read_text()), "D": v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())}
+    return {"ft": ft, "terr": v4.piece_terrain(), "res": json.loads(v4.OUT.read_text()), "D": v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy(), flight_id=ft.index.to_numpy())}
 
 
 def direct_alpha(U, idx, w_window, D, L):

@@ -17,7 +17,7 @@ takeoff_cluster    alpha* at 9350 s of three headline numbers (all high-mountain
 
 import os
 
-for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km")):
+for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km"), ("XC_FREEZE_FACTORS", "pilot,day")):  # the schemes compared here are the two-factor ones
     os.environ.setdefault(_k, _v)
 
 import argparse

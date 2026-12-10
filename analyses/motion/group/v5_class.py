@@ -176,7 +176,7 @@ def main():
     p.add_argument("--only-tb", action="store_true", help="only add turnbacks_dist and turnbacks_class to the existing JSON")
     args = p.parse_args()
     ft = v4.flight_table()
-    D = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())
+    D = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy(), flight_id=ft.index.to_numpy())
     terr = v4.piece_terrain()
     dep = departure_table()
     route = coarse_routes(dep.loc[dep["flight_id"].isin(ft.index), "row"].to_numpy(), len(dep))

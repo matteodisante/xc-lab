@@ -10,8 +10,8 @@ variances of an estimate over the draws of each:
 The draws are stacked in this order (pilots, blocks, cells), N_BOOT rows each; the point estimate goes in row 0,
 before them.
 
-Number freeze (XC_FREEZE=1, analyses/motion/freeze.py): the pigeonhole bootstrap of relief80_common.TwoWay instead: pilots and calendar days
-drawn independently with replacement (multinomial counts), a cell weighs a_pilot * b_day, ONE set of `size` draws (not three stacked), and the
+Number freeze (XC_FREEZE=1, analyses/motion/freeze.py): the pigeonhole bootstrap of relief80_common.TwoWay instead: pilots, calendar days and (default) take-off sites
+drawn independently with replacement (multinomial counts), a cell weighs a_pilot * b_day * c_site (XC_FREEZE_FACTORS=pilot,day: a_pilot * b_day), ONE set of `size` draws (not three stacked), and the
 band of any quote is the percentile band PCT of its draws (2.5-97.5), so differences and ratios take the same draws. A cell must lie in one
 day (blocks nest in days); `counts` then needs the day code of every cell (`day`). Without the variable nothing here changes.
 """
@@ -40,10 +40,11 @@ def draw(n, rng, size=N_BOOT):
 
 
 def day_codes(date, flight_id):
-    """Dense calendar-day code of each unit: the date, or a day of its own for a unit without one (as relief80_common.TwoWay)."""
+    """Dense calendar-day code of each unit: the date, or a day of its own for a unit without one (as relief80_common.TwoWay). Under the three-factor freeze (fz.FACTORS has "site")
+    the take-off site of the unit's flight is packed into the code (fz.with_site), so that `counts` and `pigeonhole` draw it as the third factor: the units are flights, `flight_id` is theirs."""
     d = np.asarray(date).astype(str).astype(object)
     d = np.where((d == "") | (d == "None") | (d == "nan") | (d == "NaT"), ["flight %s" % f for f in np.asarray(flight_id)], d)
-    return np.unique(d, return_inverse=True)[1].ravel()
+    return fz.with_site(np.unique(d, return_inverse=True)[1].ravel(), flight_id)
 
 
 def cell_first(cell, values):
@@ -54,15 +55,30 @@ def cell_first(cell, values):
 
 
 def pigeonhole(pilot, day, rng, size):
-    """Number freeze: the weights a_pilot * b_day of `size` pigeonhole draws over cells with dense pilot and day codes: (size, cells), uint16."""
+    """Number freeze: the weights a_pilot * b_day (* c_site under the default three-factor freeze) of `size` pigeonhole draws over cells with dense pilot and day codes: (size, cells), uint16.
+    `day` comes from `day_codes` (under the site factor it carries the site; the site codes are made dense here). The multinomial counts are drawn in the order pilot, day, site from `rng`,
+    so the first two are those of the two-factor freeze."""
+    site = None
+    if "site" in fz.FACTORS:
+        day, site = fz.split_day_site(day)
+        site = np.unique(site, return_inverse=True)[1].ravel()
     a = rng.multinomial(pilot.max() + 1, np.full(pilot.max() + 1, 1 / (pilot.max() + 1)), size=size)
     b = rng.multinomial(day.max() + 1, np.full(day.max() + 1, 1 / (day.max() + 1)), size=size)
-    return (a[:, pilot].astype(np.uint16) * b[:, day].astype(np.uint16))
+    c = None if site is None else rng.multinomial(site.max() + 1, np.full(site.max() + 1, 1 / (site.max() + 1)), size=size)
+    out = np.empty((size, len(pilot)), np.uint16)
+    for i in range(0, size, 100):  # 100 draws at a time: the int64 gathers of all draws would be GBs
+        sl = slice(i, i + 100)
+        w = a[sl][:, pilot].astype(np.uint32) * b[sl][:, day].astype(np.uint32)
+        if c is not None:
+            w *= c[sl][:, site].astype(np.uint32)
+        assert w.max(initial=0) < 1 << 16, "a pigeonhole weight does not fit in uint16"
+        out[sl] = w
+    return out
 
 
 def counts(pilot, block, rng, size=N_BOOT, day=None):
     """The stacked draws as counts per cell (`pilot`, `block`: the dense codes of each cell): (3 size, cells). Under XC_FREEZE: `size` pigeonhole
-    draws pilot x day (`day`: the dense day code of each cell, required), (size, cells)."""
+    draws pilot x day (x site) (`day`: the day code of each cell from `day_codes`, required), (size, cells)."""
     if fz.FREEZE:
         assert day is not None, "the number freeze draws pilots and days: pass the day code of every cell"
         return pigeonhole(np.asarray(pilot), np.asarray(day), rng, size)

@@ -16,7 +16,7 @@ Schemes (units are flights; a draw gives every flight a weight, the statistic is
   g2 CGM pilot x block          the same with the blocks of the headline decomposition (group-run block joined with site-days, aggregate.fill_blocks)
   h three-way pilot x day x site   product of three independent draws (site = take-off site over all days)
 A day is the calendar date, a site the catalogue take-off name (lower case), a site-day their pair (aggregate.fill_blocks: no site -> the day, no date -> the flight).
-Every band is 90%: percentile (5th-95th of the draws) and normal (value -+ 1.645 sd; for CGM sd = sqrt(V)). N_DRAW draws per one-way bootstrap.
+Every band is 95%: percentile (2.5th-97.5th of the draws) and normal (value -+ 1.96 sd; for CGM sd = sqrt(V)). N_DRAW draws per one-way bootstrap.
 
     MOTION_POPULATION=relief80 MOTION_DEPARTURE=dep3km common/memguard.sh 1.5 uv run python -m analyses.motion.paper.bootstrap_audit
 Writes out/bootstrap_audit.json (and out/bootstrap_audit_draws.npz).
@@ -44,7 +44,8 @@ OUT = HERE / "out" / "bootstrap_audit.json"
 DRAWS = HERE / "out" / "bootstrap_audit_draws.npz"
 N_DRAW = 200
 SEED = 20261210
-Z = twoway.Z
+Z = 1.959963984540054  # the 97.5% quantile of the standard normal (a 95% normal band; twoway.Z is the 90% one of the lab)
+PCT = (2.5, 97.5)  # the 95% percentile band, as the freeze (freeze.py)
 LAG = 9350
 PEAK_RANGE = (500, 3000)
 GROUP_CACHE = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80/group/refit_declared_dt5_relief80_glide1_d120_eh500_ez300_th45_g120_q0.1_legstate_dep3km")
@@ -107,20 +108,20 @@ def evaluate(stat, W, chunk=100):
 
 
 def summarise(scheme, point, d):
-    """Point, percentile and normal 90% bands of the draws d (3 N_DRAW for CGM, stacked pilots, blocks, cells)."""
+    """Point, percentile and normal 95% bands of the draws d (3 N_DRAW for CGM, stacked pilots, blocks, cells)."""
     d = np.asarray(d, float)
     cgm = scheme.split()[0] in ("g", "g0", "g2")
     if cgm:
         p, b, c = (np.nanvar(x) for x in np.split(d, 3))
         v = max(p + b - c, p, b)
         pool = d[:N_DRAW] if p >= b else d[N_DRAW:2 * N_DRAW]  # the larger of the two one-way variances for the percentile band of the CGM variance
-        out = {"var_parts": {"pilot": p, "block": b, "cell": c}, "sd": float(np.sqrt(v)), "percentile_of_widest_one_way": [float(np.nanpercentile(pool, 5)), float(np.nanpercentile(pool, 95))]}
+        out = {"var_parts": {"pilot": p, "block": b, "cell": c}, "sd": float(np.sqrt(v)), "percentile_of_widest_one_way": [float(np.nanpercentile(pool, PCT[0])), float(np.nanpercentile(pool, PCT[1]))]}
         sd = np.sqrt(v)
         out["normal_band"] = [point - Z * sd, point + Z * sd]
         out["normal_width"] = 2 * Z * sd
         out["percentile_width"] = out["percentile_of_widest_one_way"][1] - out["percentile_of_widest_one_way"][0]
     else:
-        lo, hi = np.nanpercentile(d, 5), np.nanpercentile(d, 95)
+        lo, hi = np.nanpercentile(d, PCT[0]), np.nanpercentile(d, PCT[1])
         sd = np.nanstd(d)
         out = {"sd": float(sd), "percentile_band": [float(lo), float(hi)], "percentile_width": float(hi - lo), "normal_band": [point - Z * sd, point + Z * sd], "normal_width": float(2 * Z * sd)}
     out["quoted_width"] = out["normal_width"] if cgm else out["percentile_width"]  # the width of the band the method quotes

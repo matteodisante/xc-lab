@@ -1,6 +1,6 @@
 #!/bin/bash
 # The number freeze of the groups paper (2026-12-10): every output the groups paper quotes, regenerated with the one uncertainty method (pigeonhole bootstrap
-# pilot x calendar day, 1000 draws, 95% percentile band: analyses/motion/freeze.py, XC_FREEZE=1) into analyses/motion/group/out/freeze/ (figures in out/freeze/figures/).
+# pilot x calendar day x take-off site by default, XC_FREEZE_FACTORS=pilot,day for the two-factor one; 1000 draws, 95% percentile band: analyses/motion/freeze.py, XC_FREEZE=1) into analyses/motion/group/out/freeze/ (figures in out/freeze/figures/).
 # The estimand is intent-to-treat (itt_windows.py, v4.py); the equal-window ("contained") design is kept as the naive comparison. matched.py (biased control) is not rerun.
 # Caches are reused: the group cache (dep3km is in its name, so MOTION_DEPARTURE is NOT set here), the ITT cache L = 1000, 2000 s, the v3 and equal-window caches.
 # The extra ITT length L = 4000 s has its own cache (ITT_LS=4000, step `itt4000`); v4.py reads it when XC_ITT4000=1 (set here if the cache is complete).

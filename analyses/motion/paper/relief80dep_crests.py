@@ -452,7 +452,7 @@ def make_json():
     ks, s = lag_grid()
     rho = pd.read_parquet(dp.RHO, columns=["flight_id", "opening_class"]).set_index("flight_id")["opening_class"]
     is_open = (pd.Series(d["flight_id"]).map(rho) == "open").to_numpy()
-    tw = rc.TwoWay(pd.DataFrame({"pilot": d["pilot"], "date": d["date"]}), n_boot=fz.nboot(rc.N_BOOT))
+    tw = rc.TwoWay(pd.DataFrame({"pilot": d["pilot"], "date": d["date"], "flight_id": d["flight_id"]}), n_boot=fz.nboot(rc.N_BOOT))
     Cp, enter_p, n_paths, n_cells = path_memory(ks, s, tw.n_boot, 20261210)
     sets = {"all": np.ones(len(d["L"]), bool), "open": is_open}
     out = {"params": {"deltas_m": list(DELTAS_M), "bridge_m": nw.BRIDGE_M, "probe_m": PROBE_M, "n_null": N_NULL, "n_boot": tw.n_boot, "band_percent": fz.LEVEL, "min_mask": selection.MIN_MASK,

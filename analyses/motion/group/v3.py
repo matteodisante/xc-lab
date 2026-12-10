@@ -62,7 +62,7 @@ class Cells:
     def __init__(self, flight_id, pilot, date, n_boot=N_BOOT):
         ids, first, inv = np.unique(flight_id, return_index=True, return_inverse=True)
         import pandas as pd
-        table = pd.DataFrame({"pilot": np.asarray(pilot)[first], "date": np.asarray(date)[first]})
+        table = pd.DataFrame({"pilot": np.asarray(pilot)[first], "date": np.asarray(date)[first], "flight_id": ids})
         tw = rc.TwoWay(table, n_boot=n_boot)
         self.cell = inv.ravel()
         self.n = len(ids)

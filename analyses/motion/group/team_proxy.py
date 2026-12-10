@@ -49,7 +49,7 @@ def itt_main():
     from analyses.motion.group import v4
     ids = team_flights()
     ft = v4.flight_table()
-    D = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())
+    D = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy(), flight_id=ft.index.to_numpy())
     terr = v4.piece_terrain()
     spec = [("pos", v4.DECILES), ("hour", v4.HOUR_BINS)]
     res = {"params": {"n_boot": v4.N_BOOT, "freeze": fz.FREEZE, "n_team_flights_catalogue": int(len(ids)), "spec": "position decile x hour tercile", "Ls": list(v4.LS_ITT)}}
