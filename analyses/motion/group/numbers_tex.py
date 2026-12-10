@@ -344,6 +344,9 @@ def itt_by_class():
                 tb = r["turnbacks"][c]
                 if tb and all(np.isfinite(tb["w"]["ratio_G_over_A"]["band"])):  # too few flights (lowland between / returned): the ratio has no band, so no number
                     putq(name("ClsTbRatio", cc, L, tt), tb["w"]["ratio_G_over_A"], 2, f"{f}/turnbacks/{c}/w/ratio_G_over_A")
+            for key, kk in (("turnbacks_dist", "Dist"), ("turnbacks_class", "Class")):  # pooled G / A turn-back ratio, A reweighted on position x hour x distance quintile / x opening class
+                if key in r and r[key]:
+                    putq(name("ClsTbRatio", kk, L, tt), r[key]["w"]["ratio_G_over_A"], 3, f"{f}/{key}/w/ratio_G_over_A")
             for key, kk in (("gap_dist", "Dist"), ("gap_class", "Class")):
                 g = r[key]
                 if g and "key" in g:
@@ -352,9 +355,29 @@ def itt_by_class():
                     put(name("ClsEssFlights", kk, L, tt), e["point"], 0, f"{f}/{key}/ess_A_reweighted/flights/point")
 
 
+TEAM_ITT_FILE = "relief80/team_proxy_itt.json"
+TEAM_SETS = {"without": "Without", "only": "Only"}
+
+
+def team_itt():
+    """ITT headline without the proxy team flights (`Without`) and with only them (`Only`) (team_proxy.py --itt): gap of alpha* of the flight, pooled G / A turn-back ratio, flights."""
+    if not (SRC / TEAM_ITT_FILE).exists():
+        return
+    T = J(TEAM_ITT_FILE)
+    for L in Ls({k: v for k, v in T.items() if k != "params"}):
+        for t, tt in TERR.items():
+            for s, ss in TEAM_SETS.items():
+                e = T[L][t][s]
+                f = f"{TEAM_ITT_FILE}:{L}/{t}/{s}"
+                if e["counts"]:
+                    put(name("TeamIttNFlights", ss, L, tt), e["counts"]["flights"], 0, f"{f}/counts/flights")
+                putq(name("TeamIttGap", ss, L, tt), e["gap"], 3, f"{f}/gap")
+                putq(name("TeamIttTbRatio", ss, L, tt), e["turnback_ratio"], 3, f"{f}/turnback_ratio")
+
+
 def build():
     MACROS.clear()
-    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class):
+    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt):
         f()
     return MACROS
 

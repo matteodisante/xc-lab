@@ -7,9 +7,13 @@ same course by design.
 out/relief80/team_proxy.json: the share of flights, of S, A, G time (hours of the cache stretches) that lies in proxy flights, per terrain.
 
     common/memguard.sh 2 uv run python -m analyses.motion.group.team_proxy
+
+`--itt` (XC_FREEZE=1 XC_ITT4000=1, ~4 GB) reruns the ITT headline on the ITT windows of v4.py without the proxy team flights (`without`) and with only them (`only`): the G - A gap of alpha* of the
+flight (A reweighted on position x hour, as the headline) and the pooled G / A turn-back ratio, per L and terrain. Writes out/[freeze/]relief80/team_proxy_itt.json (`all` = the headline, for the comparison).
 """
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -39,7 +43,39 @@ def team_flights():
     return t.loc[t["team"], "flight_id"].to_numpy(np.int64)
 
 
+def itt_main():
+    """The ITT headline (gap of alpha*, turn-back ratio) of every L and terrain on all flights, without the proxy team flights and with only them."""
+    from analyses.motion import freeze as fz
+    from analyses.motion.group import v4
+    ids = team_flights()
+    ft = v4.flight_table()
+    D = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())
+    terr = v4.piece_terrain()
+    spec = [("pos", v4.DECILES), ("hour", v4.HOUR_BINS)]
+    res = {"params": {"n_boot": v4.N_BOOT, "freeze": fz.FREEZE, "n_team_flights_catalogue": int(len(ids)), "spec": "position decile x hour tercile", "Ls": list(v4.LS_ITT)}}
+    for L in v4.LS_ITT:
+        U = v4.read_itt(ft, terr, L)
+        ok = ~np.isnan(U.hour)
+        g, a = v4.itt_masks(U, "q0.1")
+        team = np.isin(U.flight, ids)
+        for t in v4.TERRAINS:
+            inside = ok & (U.terrain == t)
+            for name, sel in (("all", inside), ("without", inside & ~team), ("only", inside & team)):
+                ri, oi = v4.paired_idx(U, g & sel, a & sel)
+                r, _ = v4.compare_alpha(U, ri, oi, D, spec, L)
+                tb = v4.compare_turnbacks(U, ri, oi, D, spec)
+                res.setdefault(str(L), {}).setdefault(t, {})[name] = {"counts": None if r is None else r["counts"], "gap": r["key"]["flight"]["w"]["gap"] if r and "key" in r else None,
+                                                                       "turnback_ratio": None if tb is None else tb["w"]["ratio_G_over_A"]}
+            print(L, t, {k: v["counts"] and v["counts"]["flights"] for k, v in res[str(L)][t].items()}, flush=True)
+        del U
+    out = Path(__file__).parent / "out" / ("freeze" if fz.FREEZE else "") / "relief80"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "team_proxy_itt.json").write_text(json.dumps(res))
+
+
 def main():
+    if "--itt" in sys.argv:
+        return itt_main()
     from analyses.motion.group import load
     from analyses.motion.group import populations as pop
     from analyses.motion.decomposition import selection

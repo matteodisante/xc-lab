@@ -11,6 +11,8 @@ out/[freeze/]relief80_groups_v5_class.json, per L and terrain (lowland, low, hig
   gap_dist    pooled gap with A reweighted on position x hour x distance-from-take-off-at-start quintile (pre-treatment state: the candidate adjustment)
   gap_class   pooled gap with the opening class added to the weights (sensitivity: the class is an outcome of the flight and may be a mediator)
   turnbacks   turn-backs per 100 km of detectable route, G / A ratio (A reweighted), within each class and pooled (compare_turnbacks of v4.py)
+  turnbacks_dist, turnbacks_class   the pooled G / A turn-back ratio with A reweighted on position x hour x distance-from-take-off quintile, and x opening class (same weights as gap_dist,
+              gap_class; the class-weighted ratio is the composition-free pooled ratio; `--only-tb` adds just these two keys to an existing JSON)
 
 Bands: those of v4.py (pigeonhole pilot x calendar day, 1000 draws and 95% under XC_FREEZE=1).
 
@@ -155,12 +157,23 @@ def one_terrain(U, ok, t, D):
         res["turnbacks"][name] = v4.compare_turnbacks(U, r_i, o_i, D, BASE)
     res["gap_dist"], _ = v4.compare_alpha(U, ri, oi, D, BASE + [("dist", DIST_QUINTILES)], U.L)
     res["gap_class"], _ = v4.compare_alpha(U, ri, oi, D, BASE + [("cls", CLASS_EDGES)], U.L)
+    res.update(adjusted_turnbacks(U, ok, t, D))
     return res
+
+
+def adjusted_turnbacks(U, ok, t, D):
+    """Pooled G / A turn-back ratio of terrain t with A reweighted on position x hour x distance quintile (`turnbacks_dist`) and x opening class (`turnbacks_class`)."""
+    g, a = v4.itt_masks(U, "q0.1")
+    inside = ok & (U.terrain == t)
+    ri, oi = v4.paired_idx(U, g & inside, a & inside)
+    return {"turnbacks_dist": v4.compare_turnbacks(U, ri, oi, D, BASE + [("dist", DIST_QUINTILES)]),
+            "turnbacks_class": v4.compare_turnbacks(U, ri, oi, D, BASE + [("cls", CLASS_EDGES)])}
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--L", type=int, nargs="+", default=list(v4.LS_ITT))
+    p.add_argument("--only-tb", action="store_true", help="only add turnbacks_dist and turnbacks_class to the existing JSON")
     args = p.parse_args()
     ft = v4.flight_table()
     D = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())
@@ -181,7 +194,10 @@ def main():
         res.setdefault(str(L), {})
         for t in v4.TERRAINS:
             t0 = time.time()
-            res[str(L)][t] = one_terrain(U, ok, t, D)
+            if args.only_tb:
+                res[str(L)][t].update(adjusted_turnbacks(U, ok, t, D))
+            else:
+                res[str(L)][t] = one_terrain(U, ok, t, D)
             print(L, t, res[str(L)][t]["counts"], f"{time.time() - t0:.0f} s", flush=True)
             OUT.parent.mkdir(parents=True, exist_ok=True)
             OUT.write_text(json.dumps(res))

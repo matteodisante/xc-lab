@@ -237,3 +237,79 @@ def test_a_freeze_run_has_1000_draws_and_the_extra_length(world):
         pytest.skip("not a freeze run (XC_FREEZE=1)")
     p = world["res"]["params"]
     assert p["n_boot"] == 1000 and p["freeze"] is True and set(world["res"]) >= {"params", "1000", "2000", "4000"}
+
+
+# --- the class- and distance-weighted pooled turn-back ratio, and the team proxy on the ITT windows ----------------------------------------------
+
+def _tb_ratio_by_hand(U, ri, oi, spec):
+    """Point estimate of G / A turn-backs per detectable km: G in the common support, A weighted by (G windows / A windows) of its bin; bins by hand."""
+    br, bo, nb, _ = v4.make_bins({k: getattr(U, k)[ri] for k, _ in spec}, {k: getattr(U, k)[oi] for k, _ in spec}, spec)
+    gc, ac = np.bincount(br, minlength=nb).astype(float), np.bincount(bo, minlength=nb).astype(float)
+    sup = (gc > 0) & (ac > 0)
+    wa = np.where(sup, gc / np.maximum(ac, 1), 0)[bo]
+    kg = sup[br]
+    det = v4.detectable_m(U)
+    rg = U.n_tb[ri][kg].sum() / det[ri][kg].sum()
+    ra = (wa * U.n_tb[oi]).sum() / (wa * det[oi]).sum()
+    return rg / ra
+
+
+@needs_json
+@pytest.mark.parametrize("L", [2000, 4000])
+def test_class_and_distance_weighted_turnback_ratio_recomputed_by_hand(world, L):
+    if str(L) not in world["res"] or "turnbacks_class" not in world["res"][str(L)]["low"]:
+        pytest.skip(f"no turnbacks_class for L = {L} s in the JSON (v5_class.py --only-tb)")
+    U = read_with_class(world, L)
+    route = v5.coarse_routes(world["dep"].loc[world["dep"]["flight_id"].isin(world["ft"].index), "row"].to_numpy(), len(world["dep"]))
+    fl_id, fl_t = v5.itt_departures()
+    U.dist = v5.window_distance(route, world["dep"], fl_id, fl_t, U.flight, U.start)
+    ok = ~np.isnan(U.hour) & ~np.isnan(U.dist)
+    g, a = v4.itt_masks(U, "q0.1")
+    for t in ("low", "high"):
+        inside = ok & (U.terrain == t)
+        ri, oi = v4.paired_idx(U, g & inside, a & inside)
+        r = world["res"][str(L)][t]
+        for key, extra in (("turnbacks_class", ("cls", v5.CLASS_EDGES)), ("turnbacks_dist", ("dist", v5.DIST_QUINTILES))):
+            q = r[key]["w"]["ratio_G_over_A"]
+            assert q["value"] == pytest.approx(_tb_ratio_by_hand(U, ri, oi, v5.BASE + [extra]), rel=1e-9)
+            assert q["band"][0] <= q["value"] <= q["band"][1]
+        # the base ratio of the same windows is the headline of v4
+        assert r["turnbacks"]["pooled"]["w"]["ratio_G_over_A"]["value"] == pytest.approx(_tb_ratio_by_hand(U, ri, oi, v5.BASE), rel=1e-9)
+
+
+TEAM_JSON = v5.OUT.parent / "relief80" / "team_proxy_itt.json"
+
+
+@pytest.mark.skipif(not (TEAM_JSON.exists() and CACHES_OK), reason="team_proxy_itt.json or caches not built")
+def test_team_itt_sets_partition_the_flights_and_all_is_the_headline(world):
+    T = json.loads(TEAM_JSON.read_text())
+    for L in ("1000", "2000", "4000"):
+        if L not in T:
+            continue
+        for t in v4.TERRAINS:
+            e = T[L][t]
+            assert e["all"]["counts"]["flights"] >= e["without"]["counts"]["flights"] and e["all"]["counts"]["flights"] >= e["only"]["counts"]["flights"]
+            assert e["without"]["counts"]["flights"] + e["only"]["counts"]["flights"] <= e["all"]["counts"]["flights"] + 1  # a flight is in one set; the pairing is within each
+            head = world["v4"]["test1_itt"]["q0.1"][L][t]["key"][v5.KEY]["w"]["gap"]
+            assert e["all"]["gap"]["value"] == pytest.approx(head["value"], abs=1e-12)
+            assert e["all"]["turnback_ratio"]["value"] == pytest.approx(world["v4"]["test6_memory"]["turnbacks"][L][t]["w"]["ratio_G_over_A"]["value"], abs=1e-12) \
+                if "test6_memory" in world["v4"] else True
+            for s in ("without", "only"):
+                q = e[s]["turnback_ratio"]
+                assert q["band"][0] <= q["value"] <= q["band"][1]
+
+
+@pytest.mark.skipif(not (TEAM_JSON.exists() and CACHES_OK), reason="team_proxy_itt.json or caches not built")
+def test_team_itt_without_matches_a_hand_made_ratio(world):
+    from analyses.motion.group import team_proxy as tp
+    T = json.loads(TEAM_JSON.read_text())
+    L = 2000
+    U = v4.read_itt(world["ft"], world["terr"], L)
+    ok = ~np.isnan(U.hour)
+    g, a = v4.itt_masks(U, "q0.1")
+    keep = ~np.isin(U.flight, tp.team_flights())
+    inside = ok & (U.terrain == "low") & keep
+    ri, oi = v4.paired_idx(U, g & inside, a & inside)
+    assert T[str(L)]["low"]["without"]["counts"]["G_windows"] == len(ri)
+    assert T[str(L)]["low"]["without"]["turnback_ratio"]["value"] == pytest.approx(_tb_ratio_by_hand(U, ri, oi, v5.BASE), rel=1e-9)
+    assert not np.isin(U.flight[ri], tp.team_flights()).any()
