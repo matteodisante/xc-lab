@@ -39,632 +39,391 @@
 \begin{document}
 
 \title{Soaring flights turn back more often and spread less over mountains than over lowland}
-% Title candidates for PRX Life (short; each holds on open, returned and all flights; no causal verb):
-%  1. Relief shows in the route of a soaring flight and barely in its clock
-%     (the clock keeps a similar pace on every terrain; the route term carries the terrain contrast beyond 20 min).
-%  2. Soaring flights spread more slowly than diffusion only on their way home
-%     (open flights never near 1/2 on any terrain; returned flights cross 1/2 on the way back, never on the way out).
-%  3. A landscape written in the route: soaring flights as intermittent walkers
-%     (claims no comparison that one class could reverse).
-%  4. Over mountains, soaring flights come home
-%     (83% of high-mountain and 52% of low-mountain flights come back fully or part way, 11% in the lowland).
-%  The current title fails on returned flights, which turn back most often in the lowland.
+% Title kept until the deciding tests (story/judges_motion_v7/decisions.md, item 2). % TODO-TEST: wind_scale and detector_sens
+% (the order with bands) and crest_match (a)-(c) decide it. Candidates:
+%  1. Over mountains, soaring flights turn back more often, in any wind
+%     (open flights in every wind class, over the ground and through the air; all flights 0.44 / 2.71 / 3.10 per 100 km;
+%     returned flights at matched length not distinguishable, so no class reverses it).
+%  2. Over mountains, more soaring flights turn back, and more of them come home (a population statement; the second
+%     half reads as pilot choice).
+%  3. The heading memory of mountain soaring routes matches that of the crest network (only if crest_match passes).
+%  The "spread less" half holds for all and open flights; returned mountain flights go farther before they come home.
 \author{Authors}
 \affiliation{[affiliation]}
 
 \begin{abstract}
-How the spread of an intermittent mover changes with the landscape it crosses is hard to measure in animals, whose
-tracks are few and whose landscapes vary little within one study. We use \num{\NFlightsAll} cross-country paraglider
-flights over France, followed from their departure over lowland, low and high mountains, as a natural experiment. The
-local exponent $\alpha^*$ of the mean squared displacement is near ballistic on every terrain at one minute, where the
-relief already orders the flights ($\alpha^*=\AlphaFlightSixZeroLL$, \AlphaFlightSixZeroLM{} and \AlphaFlightSixZeroHM).
-The gap grows within twenty minutes, and at 2.6~h high-mountain flights as a whole spread more slowly than diffusion
-($\alpha^*=\AlphaFlightNineThreeFiveZeroHM$). Writing each flight as a route run by a clock of glides and breaks splits
-the loss of persistence in two. The clock runs at a similar pace on every terrain and costs little persistence, so the
-terrain contrast sits in the route, and pilots who fly two terrains show a contrast that the bands cannot tell apart
-from that of all pilots. Through the air, once the wind's drift is removed, open high-mountain routes turn back about
-twice as often as open lowland routes in every wind class. Over the ground the drift straightens open routes, most in
-the windy lowland, and flights that come home show the reverse order of rates. High-mountain routes run along crest
-lines more often than chance. Classes defined by the landing are a selection, and they locate the gap. Open flights,
-which land far from take-off, are \ShareOpenLL\% of lowland flights and \ShareOpenHM\% of high-mountain ones. Up to
-twenty minutes the terrain order is nearly the same within them; at 2.6~h most of the gap comes from the share of
-flights that come home. Those flights fall below diffusion on the way back, about \HalfCrossMinRetLL,
-\HalfCrossMinRetLM{} and \HalfCrossMinRetHM~min after departure. In the Alps half of the way back lies within 1~km of the
-way out, and about a sixth of its climbs lie within 500~m of a climb of the way out, as often as near climbs of other
-pilots that day. Within a flight open flights stay ballistic or superdiffusive on every terrain
-($\alpha^*=\AlphaOpenNineThreeFiveZeroLL$, \AlphaOpenNineThreeFiveZeroLM{} and \AlphaOpenNineThreeFiveZeroHM{} at
-2.6~h). Beyond the flight the data do not fix the regime: open lowland flights show no sign of an end to their
-superdiffusion, and in the mountains the answer hangs on a tail of the legs between turn-backs that the data cannot pin
-down. The split into route and clock, the air frame and the care with classes chosen by the outcome apply to any
-intermittent mover tracked across a structured landscape.
+How a landscape changes the spread of an intermittent mover is hard to measure in animals: tracks are few, and one
+study rarely spans contrasted landscapes. We follow \num{\NFlightsAll} paraglider flights over France from their
+departure, the first exit 3~km from take-off, over lowland, low mountains and high mountains. We measure persistence by
+the local exponent $\alpha^*$ of the mean squared displacement, heading memory by the mean cosine of the heading change
+along the route, and turn-backs as reversals of at least $120^\circ$. Over the ground open high-mountain routes, which
+land far from take-off, turn back \RateTbOpenHM{} times per 100~km and open lowland routes \RateTbOpenLL. That gap mixes
+relief with wind, because the drift of the windy lowland straightens its routes. On calm days the ground ratio is
+\WindRatioCalmHM; through the air, with the wind read from the pilots' own climbs, it is \WindAirRatioHM, and high
+mountains stay above the lowland in every wind class. The glide rhythm is nearly the same on every terrain
+(\GlidesPerHourLL--\GlidesPerHourHM{} glides per hour). Written as a route run by a clock of glides and breaks, open
+flights lose persistence in the route term, which grows with relief, while the clock term stays small. At 2.6~h
+high-mountain flights as a whole spread more slowly than diffusion ($\alpha^*=\AlphaFlightNineThreeFiveZeroHM$), and
+open flights stay at \AlphaOpenNineThreeFiveZeroLL--\AlphaOpenNineThreeFiveZeroHM. The gap follows the share of flights
+that come home, \ShareRetLL\% in the lowland and \ShareRetHM\% in high mountains, which fall below one half only on the
+way back; that share mixes tasks, scoring and relief, and its causes are open. High-mountain routes run within 250~m of
+a main crest line for \CrestShareReal\% of their length, against \CrestShareNull\% for the same routes moved at random.
+Three tools carry over to other movers: split tracks by their outcome only with the way out measured, count reversals in
+the frame of the medium, and separate the route from the clock.
 \end{abstract}
 \maketitle
 
 % =====================================================================================
 \section{Introduction}\label{s:intro}
-Many movers alternate fast travel with slow phases in which they search, feed or rest, and they do it in structured
-landscapes. Foragers and searchers switch between relocation and local search~\cite{benichou2011},
-active particles move through obstacles, channels and crowds~\cite{bechinger2016}, and soaring birds travel on rising
-air that the ground produces in some places and not in others~\cite{hedenstrom1993,bohrer2012,scacco2019}. How far
-such a mover spreads, and on which time scale it forgets its heading, depends on both the alternation and the
-landscape, and the two are hard to separate. Movement ecology asks the same of every tracked
-animal~\cite{nathan2008}, but animal tracks are few per landscape, and a single study rarely covers contrasted
-landscapes with many movers each.
+A landscape can change how often a mover stops and where it turns. Foragers and searchers~\cite{benichou2011}, active
+particles among obstacles~\cite{bechinger2016} and soaring birds on rising air that the ground makes in some places
+only~\cite{hedenstrom1993,bohrer2012,scacco2019} all alternate fast travel with slow phases. Track statistics mix the
+two effects~\cite{nathan2008}, and animal studies rarely have enough tracks per landscape to separate them.
+
+Vilpellet, Darmon and Benzaquen segmented paraglider, hang glider and sailplane flights into phases with a hidden Markov
+model and found one superdiffusive exponent for all of them~\cite{vilpellet2026}. A pooled exponent depends on which
+flights are pooled. Here we ask how it depends on the relief under the flight.
 
 A cross-country paraglider flight is a chain of climbs and glides. The pilot gains height in a thermal, a column of
-rising warm air, and then glides towards the next one, losing height on the way. Thermals cannot be seen, live for
-minutes and start where the ground heats the air above it~\cite{stull1988}, so a flight is intermittent motion over a
-terrain it cannot ignore. Soaring birds face the same problem~\cite{hedenstrom1993,bohrer2012,harel2016}. Where they
-find rising air has been studied with GPS tracking~\cite{scacco2019,bohrer2012}, their circling has served to measure
-the wind~\cite{weinzierl2016,treep2016}, and learning agents have soared in simulated and real
-convection~\cite{reddy2016,reddy2018}. Free-flight federations keep the GPS tracks of tens of thousands of such
-flights over plains, hills and high mountains~\cite{cfd}. They make a natural experiment on how a landscape changes the
-spread of an intermittent mover.
+rising warm air, and glides towards the next one. Thermals cannot be seen, live for minutes and start where the ground
+heats the air above it~\cite{stull1988}, so a flight is intermittent motion over a terrain it cannot ignore. Soaring
+birds face the same problem~\cite{hedenstrom1993,bohrer2012,harel2016}; their circling has served to measure the
+wind~\cite{weinzierl2016,treep2016}, and learning agents have soared in simulated and real
+convection~\cite{reddy2016,reddy2018}. Free-flight federations keep tens of thousands of declared tracks over plains,
+hills and high mountains~\cite{cfd}, a natural laboratory for one kind of mover over contrasted landscapes.
 
-Two families of null models frame how such motion spreads. In the persistent random walk the heading is kept over a
-memory length and then forgotten; with the classical exponential memory the walk diffuses once it has covered many
-memory lengths~\cite{furth1920,taylor1922,goldstein1951,kac1974,weiss2002}. In movement ecology it is the correlated
-random walk~\cite{kareiva1983,bovet1988,turchin1998,codling2008}. In the Lévy walk the steps have a heavy-tailed length
-distribution. When that tail has an infinite variance the walk spreads faster than diffusion at all
-times~\cite{zaburdaev2015}, and such steps have been proposed as an efficient search~\cite{viswanathan1999}. Whether
-animals perform Lévy walks has been debated~\cite{edwards2007,humphries2010}. What separates these behaviours is the
-form of the heading memory $C(u)$, the mean cosine of the change of heading over an arc length $u$. For a walker at
-constant speed whose memory depends on $u$ alone, the mean squared displacement (MSD) follows from
-$C(u)$~\cite{taylor1922,zaburdaev2015}. When the integral of $C$ converges to a positive value the walk diffuses. When
-$C(u)\sim u^{-\beta}$ with $0<\beta<1$ it stays superdiffusive, with $\MSD\sim u^{2-\beta}$, however long it runs.
+We measure persistence by the local slope of the mean squared displacement,
+\begin{equation}
+\alpha^*(\tau)=\frac12\,\frac{d\ln\MSD}{d\ln\tau},
+\label{e:alpha}
+\end{equation}
+which is 1 for ballistic motion and $\frac12$ for diffusion; it falls below $\frac12$ when the spread grows more slowly
+than in diffusion and turns negative when the spread shrinks. The heading memory $C(u)=\langle\cos\Delta\theta(u)\rangle$
+is the mean cosine of the heading change between two points of the route $u$ apart in arc length. For a walker at
+constant speed whose memory depends on $u$ alone the two are linked~\cite{taylor1922,zaburdaev2015}:
+\begin{equation}
+\frac{d\MSD}{ds}=2I(s),\qquad I(s)=\int_0^sC(u)\,du .
+\label{e:msdc}
+\end{equation}
+When $I$ settles at a positive $I_\infty$ the walk diffuses, as the persistent random walk
+does~\cite{furth1920,goldstein1951,kac1974,weiss2002}, known in movement ecology as the correlated random
+walk~\cite{kareiva1983,bovet1988,turchin1998,codling2008}. When $C(u)\sim u^{-\beta}$ with $0<\beta<1$, $I$ keeps growing
+and the walk stays superdiffusive, as a Lévy walk with steps of infinite variance does~\cite{zaburdaev2015}; whether
+animals perform such walks has been debated~\cite{viswanathan1999,edwards2007,humphries2010}.
 
-A soaring flight is also intermittent. Glides alternate with breaks, in which the pilot searches for lift and climbs.
-Intermittent search alternates fast relocation with slow local phases~\cite{benichou2011}; with phases of finite mean
-duration it spreads diffusively at long times, as the persistent walk does, and what it adds is the alternation of two
-modes. The natural null for a flight is therefore an intermittent persistent walk. We write a flight as a route run by a
-clock (Fig.~\ref{f:box1}). A clock whose phases have a finite mean drops out at long lags (\ref{m:clock}), so that at
-long lags the null reduces to a persistent walk along the route.
-
-The paper follows one path. We describe how flights spread over three reliefs (Sec.~\ref{s:pheno}) and split the loss
-of persistence between the route and the clock (Sec.~\ref{s:split}). We measure how routes turn back over relief, in the
-air frame against the wind (Sec.~\ref{s:turns}), and check that the pilots who choose each terrain do not carry the
-contrast (Sec.~\ref{s:pilots}). We then ask which flights, selected by their landing, fall below diffusion
-(Sec.~\ref{s:home}), how a route comes back (Sec.~\ref{s:back}) and how far flights get (Sec.~\ref{s:fpt}). Last we place
-the regimes on a map of time scales (Sec.~\ref{s:asym}) and ask what an extrapolation to an endless flight can say
-(Sec.~\ref{s:endless}). The Methods (\ref{m:data}--\ref{m:boot}) give every measurement in enough detail to reproduce
-it, with a schematic for each, and the Supplementary sections (\ref{s:pooledchained}--\ref{s:boot}) hold the checks.
-
-Vilpellet, Darmon and Benzaquen segmented paraglider, hang glider and sailplane flights into phases with a hidden
-Markov model and reported superdiffusive transport with one exponent for all flights~\cite{vilpellet2026}. Paraglider
-climbs have also been used as probes of convection, with thermal strength ranked over elevation classes that carry the
-names plains, hills, low and high mountains~\cite{hernandez2026}; our classes share the names but are defined by the
-local relief (\ref{m:pops}). For migrating storks, anomalous transport has been split into the parts due to velocity
-correlations, heavy-tailed increments and changes over time~\cite{vilk2022}, and free-ranging birds show strong anomalous
-diffusion~\cite{vilk2025}. To our knowledge, how the terrain changes the way a
-soaring flight spreads, through which part of the flight and at which scale, has not been measured, a question Vilpellet
-et al. left open~\cite{vilpellet2026}.
+A soaring flight is also intermittent. Glides alternate with breaks, in which the pilot searches for lift and climbs, as
+in intermittent search~\cite{benichou2011}. We write a flight as a route run by a clock (Fig.~\ref{f:box1}). A clock
+whose phases have a finite mean drops out at long lags (\ref{m:clock}), so at long lags the natural null reduces to a
+persistent walk along the route.
 
 \begin{figure}[t]\centering
 \resizebox{\linewidth}{!}{\input{tikz/box1_track}}
 \caption{\textbf{Box 1.} A sketch of a flight (not a real track) seen from above, and its clock. \emph{Route}: the
 glides (solid) joined by the chords (dashed) across the breaks. \emph{Break}: everything between two glides, a search
-for lift and a climb. \emph{Clock}: the time strip, glides (black) and breaks (grey) alternating; one cycle is a glide
-and the break after it. \emph{Departure}: the first exit from the 3~km disc around take-off; every measure of motion
-starts there. \emph{Turn-back}: a reversal of at least $120^\circ$ between the chords of 3~km before and after a point
-of the route (red dot). \emph{Leg}: the stretch between two turn-backs. \emph{Opening} $\rho=d_{\mathrm{land}}/d_{\max}$:
-the landing distance from take-off over the largest distance reached; open flights have $\rho>0.8$, returned flights
-$\rho<0.2$. \emph{Persistence} $\alpha^*(\tau)$: the local exponent of the mean squared displacement at lag $\tau$.
-\emph{Heading memory} $C(u)$: the mean cosine of the heading change over an arc length $u$ of route.}\label{f:box1}
+for lift and a climb. \emph{Clock}: glides (black) and breaks (grey) alternating; one cycle is a glide and the break
+after it. \emph{Departure}: the first exit from the 3~km disc around take-off; every measure of motion starts there.
+\emph{Turn-back}: a reversal of at least $120^\circ$ between the chords of 3~km before and after a point of the route
+(red dot). \emph{Leg}: the stretch between two turn-backs. \emph{Opening} $\rho=d_{\mathrm{land}}/d_{\max}$: open
+flights have $\rho>0.8$, returned flights $\rho<0.2$, between flights the rest. \emph{Reading key}: $\alpha^*=1$
+ballistic, $\frac12$ diffusive, below $\frac12$ slower than diffusion; $C(u)=1$ heading kept, 0 forgotten, negative
+reversed. \LL, \LM, \HM: lowland, low mountains, high mountains.}\label{f:box1}
 \end{figure}
+
+We find three things. Open mountain routes turn back about twice as often as lowland ones through the air, in every
+wind class, and over the ground on calm days. The glide rhythm is nearly the same everywhere, and the route term carries
+the terrain contrast of open flights. At long lags the pooled gap follows the share of flights that come home, which
+fall below $\frac12$ on the way back.
+
+Paraglider climbs have been used as probes of convection over elevation classes that carry the same names as ours,
+defined differently~\cite{hernandez2026}. For migrating storks, anomalous transport has been split into the parts due to
+velocity correlations, heavy-tailed increments and changes over time~\cite{vilk2022}, and free-ranging birds show strong
+anomalous diffusion~\cite{vilk2025}. To our knowledge, how the terrain changes the way a soaring flight spreads, through
+which part of the flight and at which scale, has not been measured, a question Vilpellet et al. left
+open~\cite{vilpellet2026}.
+
+The paper follows one path. We describe how flights spread over three reliefs (Sec.~\ref{s:pheno}), ask which flights
+fall below $\frac12$ (Sec.~\ref{s:home}), split the loss of persistence between route and clock (Sec.~\ref{s:split}),
+measure how routes turn back over the ground and through the air (Sec.~\ref{s:turns}), and place the regimes within a
+flight and beyond it (Sec.~\ref{s:asym}). The Methods (\ref{m:data}--\ref{m:boot}) give every measurement with a
+schematic, and the Supplementary sections (\ref{s:pooledchained}--\ref{s:boot}) hold the checks.
 
 % =====================================================================================
 \section{Flights over three reliefs}\label{s:pheno}
-How differently do flights spread over different terrains? We measure persistence by the local slope of the mean
-squared displacement,
-\begin{equation}
-\alpha^*(\tau)=\frac12\,\frac{d\ln\MSD}{d\ln\tau}.
-\label{e:alpha}
-\end{equation}
-It is 1 for ballistic motion and $\frac12$ for diffusion. It falls below $\frac12$ when the spread grows more slowly
-than in diffusion, and it turns negative when the spread shrinks. Every flight enters at its departure, the first exit
-from 3~km around take-off (\ref{m:dep}): the pieces of track that feed the MSD start there, so all pairs of fixes lie
-after it, and the time a pilot spends soaring near the hill before it is left out. The MSD is chained from lag to lag
-on the same pieces of flight, so that long, fast and straight flights entering at long lags do not raise $\alpha^*$ by
-selection (\ref{m:alpha}, Fig.~\ref{f:chain}). Bands are 95\% intervals of a bootstrap that resamples pilots and calendar
-days together (\ref{m:boot}).
+We compute $\alpha^*$ on a chained MSD: each step from one lag to the next is taken on the same pieces of track, so
+long, fast and straight flights entering at long lags do not raise $\alpha^*$ by selection (\ref{m:alpha},
+Fig.~\ref{f:chain}; \ref{s:pooledchained}). Every piece starts at the departure (\ref{m:dep}), which leaves out the time
+a pilot spends soaring near the hill. Bands are 95\% intervals of a bootstrap that resamples pilots and calendar days
+together (\ref{m:boot}).
 
 The archive of the French distance cup (CFD) gives \num{\NFlightsAll} declared flights with a cleaned track and a
 departure (\ref{m:data}, Fig.~\ref{f:map}): \num{\NFlightsLL} in the lowland (\LL), \num{\NFlightsLM} in low mountains
 (\LM) and \num{\NFlightsHM} in high mountains (\HM; Alps \num{\NFlightsAlps}, Pyrenees \num{\NFlightsPyr}). A flight
 belongs to a class when at least 80\% of its track lies over it (\ref{m:pops}). Lowland means plains and hills, mostly
-hills (median hill share \MedianHillShareLL). Low mountains are the Massif Central, Vosges, Jura and the Pre-Alpine
-fringe. The Alps and the Pyrenees are compared only inside high mountains (\ref{m:ranges}).
+hills (median hill share \MedianHillShareLL).
 
-The CFD metadata mark every flight as open or closed. The mark describes the scored course: after the flight the CFD
-site picks the type and the turn points that maximise the score, and a course counts as closed when its ends lie within
-3~km or, since 2013--14, within 5\% of the distance flown~\cite{cfd}. That is not what we need, which is where the
-flight itself ends. We measure it by the opening $\rho$, the landing distance from take-off over the largest distance
-reached (\ref{m:rho}). The two disagree often in the mountains (Fig.~\ref{f:rholabel}): \vb{CfdClosedNotRetHM}\% of
-CFD-closed high-mountain flights are not returned by $\rho$, and \vb{CfdOpenNotOpenHM}\% of CFD-open ones are not open.
-The histogram of $\rho$ (Fig.~\ref{f:opening}a) is J-shaped in the lowland and U-shaped in the mountains, with the open
-end heavier in low mountains and the returned end heavier in high mountains. Open flights ($\rho>0.8$) are
-\ShareOpenLL\%, \ShareOpenLM\% and \ShareOpenHM\% of \LL, \LM{} and \HM{} flights. Returned flights ($\rho<0.2$) are
-\ShareRetLL\%, \ShareRetLM\% and \ShareRetHM\%. The rest, which we call ``between'', are \ShareBtwLL\%, \ShareBtwLM\%
-and \ShareBtwHM\%. Because $\rho$ has no scale, short loops that land a few kilometres from take-off fall in this
-class: \vb{ShareBtwLandThreeKmLL}\%, \vb{ShareBtwLandThreeKmLM}\% and \vb{ShareBtwLandThreeKmHM}\% of between flights
-land within 3~km of take-off, the CFD closing distance. Calling those flights returned leaves $\alpha^*$ of every class
-and all measures of open flights within their bands, but it changes the turn-back rates of returned and between flights
-beyond their bands, so we do not compare those two classes by their rates (Fig.~\ref{f:between}). Real routes show the contrast
-(Fig.~\ref{f:gallery}): a lowland flight runs straight, and a high-mountain flight goes back and forth along a chain.
-From here on open and returned flights are shown side by side.
+Flights end in two main ways. The opening
+\begin{equation}
+\rho=\frac{d_\text{land}}{d_\text{max}}
+\label{e:rho}
+\end{equation}
+compares the landing distance from take-off with the largest distance reached (\ref{m:rho}). Its histogram is J-shaped
+in the lowland and U-shaped in the mountains (Fig.~\ref{f:opening}a). Open flights ($\rho>0.8$) are \ShareOpenLL\%,
+\ShareOpenLM\% and \ShareOpenHM\% of \LL, \LM{} and \HM{} flights; returned flights ($\rho<0.2$) are \ShareRetLL\%,
+\ShareRetLM\% and \ShareRetHM\%; the between flights are \ShareBtwLL\%, \ShareBtwLM\% and \ShareBtwHM\%. The CFD label
+open or closed describes the scored course, chosen after the flight to maximise the score, and it often disagrees with
+$\rho$ in the mountains (\ref{s:cfd}). From here on open and returned flights are shown side by side.
 
-On every terrain $\alpha^*$ starts near ballistic, and the relief orders the flights from the first minute
-(Fig.~\ref{f:alpha}): \vb{AlphaFlightSixZeroLL}, \vb{AlphaFlightSixZeroLM} and \vb{AlphaFlightSixZeroHM} at 60~s. The
-gap grows within twenty minutes: \AlphaFlightOneZeroZeroZeroLL, \AlphaFlightOneZeroZeroZeroLM{} and
-\AlphaFlightOneZeroZeroZeroHM{} at 1000~s. At 9350~s (2.6~h) it reads \vb{AlphaFlightNineThreeFiveZeroLL},
-\vb{AlphaFlightNineThreeFiveZeroLM} and \vb{AlphaFlightNineThreeFiveZeroHM}. Inside high mountains the Pyrenees spread
-less than the Alps at intermediate lags (Fig.~\ref{f:regions}, \ref{s:regions}; \vb{AlphaFlightOneZeroZeroZeroPyr} against
-\vb{AlphaFlightOneZeroZeroZeroAlps} at 1000~s).
+On every terrain $\alpha^*$ starts near ballistic, \AlphaFlightSixZeroLL, \AlphaFlightSixZeroLM{} and
+\AlphaFlightSixZeroHM{} at 60~s (Fig.~\ref{f:alpha}a). At 9350~s (2.6~h) all flights give
+\vb{AlphaFlightNineThreeFiveZeroLL}, \vb{AlphaFlightNineThreeFiveZeroLM} and \vb{AlphaFlightNineThreeFiveZeroHM}: high
+mountain flights as a whole spread more slowly than diffusion, and lowland flights stay near ballistic. Open flights
+alone keep the same order with a much smaller gap (Fig.~\ref{f:alpha}b): \vb{AlphaOpenNineThreeFiveZeroLL},
+\vb{AlphaOpenNineThreeFiveZeroLM} and \vb{AlphaOpenNineThreeFiveZeroHM}. Inside high mountains the Pyrenees spread less
+than the Alps at intermediate lags (\vb{AlphaFlightOneZeroZeroZeroPyr} against \vb{AlphaFlightOneZeroZeroZeroAlps} at
+1000~s; \ref{s:regions}).
 
-The shape of the displacement distribution changes with the lag: its flatness drifts, and rescaled distributions at
-300, 1200 and 3600~s do not collapse (\ref{s:zeta}). A single exponent fitted over all lags would mix these regimes, so
-we read persistence lag by lag, as Eq.~(\ref{e:alpha}) does.
+The shape of the displacement distribution also differs between terrains. Rescaled by their rms, the displacements at
+300 and 3600~s nearly collapse in the mountains, with a Kolmogorov--Smirnov distance of \ZetaKsPairLM{} in \LM{} and
+\ZetaKsPairHM{} in \HM, and they do not collapse in the lowland (\ZetaKsPairLL; \ref{s:zeta}). We therefore read
+persistence lag by lag, as Eq.~(\ref{e:alpha}) does, and fit no single exponent.
 
-The relief thus orders flights from the first minute, and the order grows within twenty minutes. The next question is
-which part of a flight carries that order.
-
-\begin{figure*}[t]\centering
-\IncFig{0.9\textwidth}{map_populations}
-\caption{Flights take off in three distinct reliefs. (a) Hammond relief class of mainland France (200~m grid, 9.8~km
-window): lowland (plains and hills), low mountains, high mountains. (b)--(e) Take-off density of the flights whose
-track lies for at least 80\% over the lowland, low mountains or high mountains, and of the mixed flights left
-out.}\label{f:map}
-\end{figure*}
 \begin{figure*}[t]\centering
 \input{tikz/rho_kinds}\par\medskip
 \IncFig{0.9\textwidth}{opening_dep_v2}
-\caption{Lowland flights mostly land far away; mountain flights often come home, and their routes lose heading memory
-sooner. (0) Three schematic tracks and their opening $\rho=d_{\mathrm{land}}/d_{\max}$ (grey bar: take-off to landing;
-ring: farthest point). (a) Histogram of $\rho$ per terrain; dotted lines at 0.2 and 0.8. (b) Heading memory $C(u)$ of
-the routes of open flights, semilog-$y$. (c) $C(u)$ of returned flights on a linear axis, with its negative lobe.
-95\% bands.}\label{f:opening}
+\caption{Lowland flights mostly land far away, mountain flights often come home. (0) Three schematic tracks and their
+opening $\rho=d_{\mathrm{land}}/d_{\max}$ (grey bar: take-off to landing; ring: farthest point). (a) Histogram of $\rho$
+per terrain; dotted lines at 0.2 and 0.8. (b) Heading memory $C(u)$ of the routes of open flights, semilog-$y$. (c)
+$C(u)$ of returned flights on a linear axis, with its negative lobe. 95\% bands.}\label{f:opening}
 \end{figure*}
 \begin{figure*}[t]\centering
-\IncFig{0.78\textwidth}{alpha_terrain_dep_v2}
-\caption{The relief orders persistence from the first minute, and high-mountain flights as a whole fall below
-diffusion. $\alpha^*(\tau)$ of the flight per terrain, from departure: (a) all flights, (b) open flights ($\rho>0.8$),
-(c) returned flights ($\rho<0.2$), with 95\% bands. Each curve ends at its last lag with 100 flights. Horizontal dashed
-lines at 1 (ballistic) and $\frac12$ (diffusion); vertical dotted line at 1~h.}\label{f:alpha}
+\IncFig{0.85\textwidth}{alpha_terrain_dep_v3}
+\caption{At 2.6~h high-mountain flights as a whole spread more slowly than diffusion; open flights keep the terrain
+order with a small gap. $\alpha^*(\tau)$ per terrain from departure: (a) all flights, with the value at 9350~s written at
+the end of each curve; (b) open flights ($\rho>0.8$) on a zoomed $y$ axis. 95\% bands; each curve ends at its last lag
+with 100 flights. Dashed lines at 1 (ballistic) and $\frac12$ (diffusion).}\label{f:alpha}
 \end{figure*}
 
 % =====================================================================================
-\section{Where the terrain acts: route and clock}\label{s:split}
-A flight alternates glides with breaks, in which the pilot searches for lift and climbs (Box~1). Both can lower
-persistence. In a break the pilot circles and wanders and makes little progress, and the route itself bends and turns
-back. We split the loss of persistence between the two.
+\section{Flights that come home fall below one half on the way back}\label{s:home}
+High-mountain flights fall below $\frac12$ at 2.6~h. To see which of them do it, and when, we split $\alpha^*$ by
+opening class, with the same pieces and bootstrap. The classes are chosen by the landing, so the split describes the
+pooled value and does not explain it.
 
-We build a route and a clock from every flight (Fig.~\ref{f:routeclock}, \ref{m:route}). The \emph{route} $R(s)$ is the
-curve of the glides joined by the chords of the breaks, parametrised by its arc length $s$. The \emph{clock} $S(t)$ is
-the arc length reached along that curve at time $t$, a motion on a straight line that keeps the alternation of fast
-glides and slow breaks. The flight with each break replaced by its chord is $R(S(t))$, and the route run at uniform
-speed is $R(vt)$. If route and clock were independent, the clock self-similar and the route a pure power law, the two
-exponents would multiply, $\alpha^*\approx\alpha^*_\text{route}\,\alpha^*_\text{clock}$, and the loss of persistence
-would split into a sum,
+Open flights never approach $\frac12$, and the higher the relief the lower they stay (Fig.~\ref{f:half}a):
+\vb{AlphaOpenNineThreeFiveZeroLL}, \vb{AlphaOpenNineThreeFiveZeroLM} and \vb{AlphaOpenNineThreeFiveZeroHM} at 9350~s.
+Returned flights fall below $\frac12$ within the flight. At 2760~s their $\alpha^*$ is \vb{AlphaRetTwoSevenSixZeroLL},
+\vb{AlphaRetTwoSevenSixZeroLM} and \vb{AlphaRetTwoSevenSixZeroHM}. Returned flights last different times on each
+terrain, so we do not compare the time of the crossing across terrains.
+% TODO-TEST (returned_duration): alpha* at 2760 s of returned flights lasting >= 3 h per terrain, with bands, and the statement that the crossing follows flight duration.
+
+The fall happens on the way back. Cut at its farthest point, the way out of a returned flight keeps
+$\alpha^*=\vb{AlphaOutwardRetTwoSevenSixZeroLL}$, \vb{AlphaOutwardRetTwoSevenSixZeroLM} and
+\vb{AlphaOutwardRetTwoSevenSixZeroHM} at 2760~s (\HM{} on a 20\% sample of the pieces), and it never falls below
+$\frac12$. Only returned and between flights have the negative lobe of $C$ (Fig.~\ref{f:opening}c); open flights keep
+$C>0$ at every arc length.
+
+The pooled \HM{} value (\AlphaFlightNineThreeFiveZeroHM) is carried by the \ShareComeHomeHM\% of flights that come back
+fully or part way; returned flights alone are \ShareRetLL\%, \ShareRetLM\% and \ShareRetHM\% of each terrain. Why more
+mountain flights come home is open: the scoring of closed courses, retrieval, landing fields and the relief are mixed in
+that share, and the task each pilot set for the day is not in the data.
+
+Selection builds part of the open values (Fig.~\ref{f:half}b). Memory walks with each terrain's measured memory length
+and speed, filtered by $\rho$ in the same way, reach \AlphaWalkOpenNineThreeFiveZeroLL,
+\AlphaWalkOpenNineThreeFiveZeroLM{} and \AlphaWalkOpenNineThreeFiveZeroHM{} at 9350~s: the filter builds a fifth to a
+quarter of the open excess over unfiltered walks. Open flights lasting at least 3~h stay within the bands of all open
+flights (\ref{s:selection}), so survivors do not build it.
+
+How a route comes back is in \ref{s:comeback}. In the Alps the share of the way back that lies within 1~km of the way
+out exceeds the detector null by \vb{RetraceOneDiffAllAlps}; low mountains give $+$\vb{RetraceOneDiffAllLM}, the lowland
+none. At most about \MirrorFractionmirror\% of Alpine returns mirror the way out point by point. Return climbs lie near
+the pilot's own outward climbs as often as near the climbs of other pilots that day (difference
+\vb{ThermalOwnMinusSameDayAlps} percentage points). How far flights get is in \ref{s:range}. At 50~km from take-off the
+share of open flights that reach it is \vb{ReachShareFiveZeroKmOpenLL}, \vb{ReachShareFiveZeroKmOpenLM} and
+\vb{ReachShareFiveZeroKmOpenHM}; returned high-mountain flights reach it in \vb{ReachShareFiveZeroKmRetHM}: they go far
+and come back.
+
+\begin{figure*}[t]\centering
+\IncFig{0.88\textwidth}{below_half_v2}
+\caption{Returned flights fall below $\frac12$ on the way back, open flights stay high. (a) $\alpha^*(\tau)$ of open
+(solid) and returned (dashed) flights per terrain; diamonds: the way out of returned flights alone, before their
+farthest point. (b) Open flights (line) against open flights lasting at least 3~h (squares) and memory walks filtered
+by $\rho>0.8$ (circles). 95\% bands.}\label{f:half}
+\end{figure*}
+
+% =====================================================================================
+\section{Route or clock}\label{s:split}
+Open flights are still ordered by relief. To find which part of a flight carries that order we build a route and a
+clock from every flight (Fig.~\ref{f:routeclock}, \ref{m:route}). The \emph{route} $R(s)$ is the curve of the glides
+joined by the chords of the breaks, parametrised by its arc length $s$. The \emph{clock} $S(t)$ is the arc length
+reached along that curve at time $t$, and the flight with each break replaced by its chord is $R(S(t))$. The loss of
+persistence splits as
 \begin{multline}
--\ln\alpha^*=\underbrace{-\ln\alpha^*_\text{route}}_\text{topology}
-+\underbrace{-\ln\alpha^*_\text{clock}}_\text{intermittency}\\
-+\text{breaks}+\text{factorization error}.
+-\ln\alpha^*=\underbrace{-\ln\alpha^*_\text{route}}_\text{route term}
++\underbrace{-\ln\alpha^*_\text{clock}}_\text{clock term}\\
++\text{breaks}+\text{factorization error},
 \label{e:split}
 \end{multline}
-``Breaks'' is what the motion inside the breaks adds beyond their chords. The factorization error is what the product
-rule misses, and the four terms add up to $-\ln\alpha^*$ exactly (\ref{m:fact}). A clock with phases of finite
-variance is not self-similar. For such a clock the real cost on $-\ln\alpha^*$ is, to second order,
-$(2\alpha^*_\text{route}-1)(-\ln\alpha^*_\text{clock})$ (\ref{m:clock}). The intermittency term is therefore an upper
-bound on what the clock costs, exact for a straight route, and the difference ends in the factorization error.
+an identity by construction (\ref{m:fact}). ``Breaks'' is what the motion inside the breaks adds beyond their chords,
+and the factorization error collects what the product rule $\alpha^*\approx\alpha^*_\text{route}\,\alpha^*_\text{clock}$
+misses. For a renewal clock of finite variance the clock's real cost is, to second order,
+$(2\alpha^*_\text{route}-1)(-\ln\alpha^*_\text{clock})$ (\ref{m:clock}), so the clock term is an upper bound on it,
+exact for a straight route.
 
-\begin{figure}[t]\centering
-\resizebox{\linewidth}{!}{\input{tikz/route_clock}}
-\caption{Route and clock (\ref{m:route}). (a) The flight, with circling and wandering in its breaks. (b) The route
-$R(s)$: glides as flown, each break replaced by its chord. (c) The clock $S(t)$: arc length reached at time $t$, steep
-in glides and flat in breaks. (d) The route run by the clock, $R(S(t))$.}\label{f:routeclock}
-\end{figure}
+The clock runs at a similar pace on every terrain: \vb{GlidesPerHourLL}, \vb{GlidesPerHourLM} and \vb{GlidesPerHourHM}
+glides per hour, while pilots climb \ShareClimbLL\%, \ShareClimbLM\% and \ShareClimbHM\% of the time
+(\ref{s:durations}). Glides, climbs and breaks have exponential tails, searches fit neither an exponential nor a power
+law, and none of the duration laws is heavy.
 
-The clock runs at a similar pace on every terrain (Fig.~\ref{f:clockterr}a): \vb{GlidesPerHourLL}, \vb{GlidesPerHourLM}
-and \vb{GlidesPerHourHM} glides per hour (\LL, \LM, \HM), slightly faster in high mountains. The shares of time differ
-more (Fig.~\ref{f:clock}a, \ref{s:durations}). Pilots climb \vb{ShareClimbLL}\%, \ShareClimbLM\% and \ShareClimbHM\% of the time and glide \ShareGlideLL\%,
-\ShareGlideLM\% and \ShareGlideHM\%, at mean speeds of \MeanSpeedLL, \MeanSpeedLM{} and \MeanSpeedHM~m/s. The durations of
-glides, climbs and breaks have exponential tails on every terrain (Fig.~\ref{f:clock}b), and searches fit neither an
-exponential nor a power law (\ref{s:durations}). None of the duration laws has the heavy tail of a Lévy walk. The legs
-between turn-backs, the steps of the route, have exponential tails within each opening class where their tail is
-observed (Fig.~\ref{f:clock}c), and none of the \NLegCells{} class laws is heavy. Two limits apply. Short legs are more
-frequent than the exponential tail predicts (by a factor of up to \LegShortOverExpOpenHM{} at 3~km in open high-mountain
-flights), so the chance of a turn-back per kilometre falls along a leg. And in the lowland most open legs reach the
-landing (survival \LegSEndOpenLL{} at the end of the window), so their tail is not observed; in low mountains
-\LegSEndOpenLM{} survive the window. Pooled over the classes, legs look like a power law in the lowland and low
-mountains, as a mixture of exponential laws with different scales does (\ref{s:durations}).
-
-Figure~\ref{f:split} shows the terms. Below about 60~s the motion inside breaks leads on every terrain. The clock costs
-little: intermittency is \vb{TermIntermittencyOneZeroZeroZeroLL}, \vb{TermIntermittencyOneZeroZeroZeroLM} and
+The clock costs little, and its cost fades with the lag (Fig.~\ref{f:split}a). Over all flights its term is
+\vb{TermIntermittencyOneZeroZeroZeroLL}, \vb{TermIntermittencyOneZeroZeroZeroLM} and
 \vb{TermIntermittencyOneZeroZeroZeroHM} at 1000~s, and \vb{TermIntermittencyNineThreeFiveZeroLL},
-\vb{TermIntermittencyNineThreeFiveZeroLM} and \vb{TermIntermittencyNineThreeFiveZeroHM} at 9350~s, while the lag grows
-ninefold. In the lowland and low mountains the fall is consistent with the $1/\tau$ fade of a renewal clock with finite
-variance~\cite{cox1962} (\ref{m:clock}); in high mountains it is slower. The $1/\tau$ law holds many cycles after
-departure, and 1000~s is about two cycles, so the comparison is rough. Only in the lowland, between \ClockAboveRouteFromLL{} and \ClockAboveRouteToLL~s, does it exceed the
-route term (\TermIntermittencyOneZeroZeroZeroLL{} against \vb{TermTopologyOneZeroZeroZeroLL} at 1000~s).
+\vb{TermIntermittencyNineThreeFiveZeroLM} and \vb{TermIntermittencyNineThreeFiveZeroHM} at 9350~s. In the lowland and
+low mountains the fall is consistent with the $1/\tau$ fade of a renewal clock~\cite{cox1962}; in high mountains it is
+slower. The clock term exceeds the route term only in the lowland, between \ClockAboveRouteFromLL{} and
+\ClockAboveRouteToLL~s (Fig.~\ref{f:split}b).
 
-The route makes the difference. At 9350~s topology is \vb{TermTopologyNineThreeFiveZeroLL},
-\vb{TermTopologyNineThreeFiveZeroLM} and \vb{TermTopologyNineThreeFiveZeroHM}, nearly all of $-\ln\alpha^*$ in the
-mountains (\TermTotalLnNineThreeFiveZeroLM{} and \TermTotalLnNineThreeFiveZeroHM). Split by opening class
-(Table~\ref{t:order}), most of the pooled mountain value comes from flights that come home. Open high-mountain flights
-have topology \TermOpenTopologyNineThreeFiveZeroHM{} out of a total of \TermOpenTotalLnNineThreeFiveZeroHM{} at 9350~s.
-In open flights at 1000~s the clock leads in the lowland (\vb{TermOpenIntermittencyOneZeroZeroZeroLL} against
-\vb{TermOpenTopologyOneZeroZeroZeroLL}), the route leads slightly in low mountains
-(\vb{TermOpenTopologyOneZeroZeroZeroLM} against \vb{TermOpenIntermittencyOneZeroZeroZeroLM}) and clearly in high
-mountains (\vb{TermOpenTopologyOneZeroZeroZeroHM} against \vb{TermOpenIntermittencyOneZeroZeroZeroHM}). In returned
-flights the route leads from 1000~s on every terrain (\TermRetTopologyOneZeroZeroZeroHM--\TermRetTopologyOneZeroZeroZeroLL).
+In open flights the route term grows with relief (Fig.~\ref{f:split}c). At 9350~s it is
+\vb{TermOpenTopologyNineThreeFiveZeroLL}, \vb{TermOpenTopologyNineThreeFiveZeroLM} and
+\vb{TermOpenTopologyNineThreeFiveZeroHM}, while the clock term is \TermOpenIntermittencyNineThreeFiveZeroLL,
+\TermOpenIntermittencyNineThreeFiveZeroLM{} and \TermOpenIntermittencyNineThreeFiveZeroHM. At 1000~s the clock leads in
+the lowland, the route slightly in low mountains and clearly in high mountains. The terms of every class are in
+\ref{s:order}.
 
-The factorization error is at most \FactMaxOneZeroZeroZero{} (in \HM{} at 1000~s) and \FactMaxNineThreeFiveZero{} at
-9350~s. At 1000~s it comes from each route being linked to its own clock: when the clock is rolled in time, which keeps
-its statistics and breaks only its alignment with the route, the error goes from \RolledFactOwnOneZeroZeroZeroLL,
-\RolledFactOwnOneZeroZeroZeroLM{} and \RolledFactOwnOneZeroZeroZeroHM{} to \RolledFactRolledOneZeroZeroZeroLL,
-\RolledFactRolledOneZeroZeroZeroLM{} and \RolledFactRolledOneZeroZeroZeroHM{} (\LL, \LM, \HM; \ref{s:fact}). At 9350~s
-the test is inconclusive, since the bands of both errors include 0. The split is defined only while $\alpha^*>0$, so
-the pooled \HM{} split stops at \num{\LastLagLnDefinedHM}~s, where homing flights make the spread shrink
-(Sec.~\ref{s:home}).
+The remainder is not negligible everywhere. The factorization error is at most \FactMaxOneZeroZeroZero{} at 1000~s, and
+it comes from the alignment of each route with its own clock: rolling the clock in time, which keeps its statistics and
+breaks only that alignment, changes the error (\ref{s:fact}). At 9350~s the test is inconclusive. In high mountains at
+1000~s breaks plus error (\TermBreaksPlusFactOneZeroZeroZeroHM) come close to the clock term
+(\TermIntermittencyOneZeroZeroZeroHM).
 
-The terrain therefore acts on the route, and the next section looks at what a mountain route does that a lowland route
-does not.
+The steps of the route, the legs between turn-backs, have no decided tail over the ground (\ref{s:durations}). The
+exponential misses the fit criterion in every \HM{} class. The power law fits the ground data better in open \HM{}
+flights (exponent \LegBetaPowerOpenHM, kept in \LegPowerShareOpenHM\% of the draws) and in returned \LL{} flights
+(\LegBetaPowerRetLL, \LegPowerShareRetLL\%), and most open \LL{} ground legs reach the landing (survival
+\LegSEndOpenLL{} at the end of the window). Through the air the exponential wins on every terrain (\ref{s:endless}).
 
 \begin{figure*}[t]\centering
-\IncFig{0.9\textwidth}{split_terrain_dep_v2}
-\caption{The route carries the loss of persistence beyond a few minutes; the clock leads only in the lowland, between
-about 2 and 20~min. (a) The terms of $-\ln\alpha^*$ per terrain, Eq.~(\ref{e:split}), log-$y$ with 95\% bands:
-topology, intermittency and the motion inside breaks (lines), and the absolute factorization error (dashed). (b) The
-term that leads at each lag. Both panels stop at the last lag where the four exponents are positive:
-\num{\LastLagLnDefinedHM}~s in high mountains and \num{\LastLagLnDefinedLL}~s elsewhere.}\label{f:split}
+\IncFig{0.88\textwidth}{split_terrain_dep_v3}
+\caption{The clock costs little on every terrain; the route carries the loss of persistence, and in open flights it
+grows with relief. (a) Route and clock terms of $-\ln\alpha^*$ in Eq.~(\ref{e:split}), all flights, log-$y$ with 95\%
+bands, and the absolute factorization error (dashed). (b) The largest term at each lag. (c) Open flights: route (blue)
+and clock (yellow) terms at 1000~s (open markers) and 9350~s (filled).}\label{f:split}
 \end{figure*}
-\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{5pt}
-\caption{Terms of $-\ln\alpha^*$ in Eq.~(\ref{e:split}), from departure, for all flights and by opening class:
-topology / intermittency / breaks plus factorization error. Bold: the largest term. Returned flights at 9350~s: \HM{}
-topology \TermRetTopologyNineThreeFiveZeroHM; \LL{} and \LM{} have fewer than 100 flights or $\alpha^*\le0$ there.}\label{t:order}
-\begin{tabular}{@{}llccc@{}}\toprule
- & & \LL & \LM & \HM\\\midrule
-all & 1000~s & \TermTopologyOneZeroZeroZeroLL{} / \textbf{\TermIntermittencyOneZeroZeroZeroLL} / \TermBreaksPlusFactOneZeroZeroZeroLL & \textbf{\TermTopologyOneZeroZeroZeroLM} / \TermIntermittencyOneZeroZeroZeroLM{} / \TermBreaksPlusFactOneZeroZeroZeroLM & \textbf{\TermTopologyOneZeroZeroZeroHM} / \TermIntermittencyOneZeroZeroZeroHM{} / \TermBreaksPlusFactOneZeroZeroZeroHM\\
- & 9350~s & \textbf{\TermTopologyNineThreeFiveZeroLL} / \TermIntermittencyNineThreeFiveZeroLL{} / \TermBreaksPlusFactNineThreeFiveZeroLL & \textbf{\TermTopologyNineThreeFiveZeroLM} / \TermIntermittencyNineThreeFiveZeroLM{} / $\TermBreaksPlusFactNineThreeFiveZeroLM$ & \textbf{\TermTopologyNineThreeFiveZeroHM} / \TermIntermittencyNineThreeFiveZeroHM{} / $\TermBreaksPlusFactNineThreeFiveZeroHM$\\
-open & 1000~s & \TermOpenTopologyOneZeroZeroZeroLL{} / \textbf{\TermOpenIntermittencyOneZeroZeroZeroLL} / \TermOpenBreaksPlusFactOneZeroZeroZeroLL & \textbf{\TermOpenTopologyOneZeroZeroZeroLM} / \TermOpenIntermittencyOneZeroZeroZeroLM{} / \TermOpenBreaksPlusFactOneZeroZeroZeroLM & \textbf{\TermOpenTopologyOneZeroZeroZeroHM} / \TermOpenIntermittencyOneZeroZeroZeroHM{} / \TermOpenBreaksPlusFactOneZeroZeroZeroHM\\
- & 9350~s & \textbf{\TermOpenTopologyNineThreeFiveZeroLL} / \TermOpenIntermittencyNineThreeFiveZeroLL{} / \TermOpenBreaksPlusFactNineThreeFiveZeroLL & \textbf{\TermOpenTopologyNineThreeFiveZeroLM} / \TermOpenIntermittencyNineThreeFiveZeroLM{} / \TermOpenBreaksPlusFactNineThreeFiveZeroLM & \textbf{\TermOpenTopologyNineThreeFiveZeroHM} / \TermOpenIntermittencyNineThreeFiveZeroHM{} / \TermOpenBreaksPlusFactNineThreeFiveZeroHM\\
-returned & 1000~s & \textbf{\TermRetTopologyOneZeroZeroZeroLL} / \TermRetIntermittencyOneZeroZeroZeroLL{} / \TermRetBreaksPlusFactOneZeroZeroZeroLL & \textbf{\TermRetTopologyOneZeroZeroZeroLM} / \TermRetIntermittencyOneZeroZeroZeroLM{} / \TermRetBreaksPlusFactOneZeroZeroZeroLM & \textbf{\TermRetTopologyOneZeroZeroZeroHM} / \TermRetIntermittencyOneZeroZeroZeroHM{} / \TermRetBreaksPlusFactOneZeroZeroZeroHM\\\bottomrule
-\end{tabular}
-\end{table*}
 
 % =====================================================================================
-\section{Routes turn back more over relief, and wind drift straightens the ground track}\label{s:turns}
-To see how a route loses its direction we use its heading memory
+\section{Open mountain routes turn back about twice as often, through the air and on calm days}\label{s:turns}
+We now look at what a mountain route does that a lowland route does not. Turn-backs are reversals of at least
+$120^\circ$ between the chords of $W=3$~km before and after a point of the route (Fig.~\ref{f:detector},
+\ref{m:turns}). The pairs of points $u$ apart split by the number $n$ of turn-backs between them,
 \begin{equation}
-C(u)=\langle\cos\Delta\theta(u)\rangle,
-\label{e:c}
-\end{equation}
-the mean cosine of the heading change between two points of the route $u$ apart in arc length (\ref{m:memory}). The
-route is cut at departure, so both points of every pair lie after it. We also detect turn-backs, reversals of at least
-$120^\circ$ between the chords of $W=3$~km before and after a point (Fig.~\ref{f:detector}, \ref{m:turns}). Turn-backs
-cut a route into legs. If $p_n(u)$ is the share of pairs of points with $n$ turn-backs between them and $C_n(u)$ their
-memory,
-\begin{equation}
-C(u)=\sum_n p_n(u)\,C_n(u).
+C(u)=\sum_n p_n(u)\,C_n(u),
 \label{e:cn}
 \end{equation}
-The detector has its own null model, the same legs rejoined with random signs (\ref{m:null}).
+so that $p_0$ is the share of pairs with no turn-back between them, $C_0$ their memory and $C_1$ the memory across one
+turn-back (Fig.~\ref{f:pairs}, \ref{m:memory}). The \emph{air frame} is the route through the moving air: from every
+position we subtract the wind's drift since take-off, with the wind read from the drift of the pilot's own climbs
+(\ref{m:wind}). With a wind $\mathbf W$ steady over a lag, ground and air displacements differ by $\mathbf W\tau$, and
+\begin{equation}
+\MSD_\text{g}(\tau)=\MSD_\text{a}(\tau)+2\langle\Delta\mathbf r_\text{a}\cdot\mathbf W\rangle\,\tau+\langle W^2\rangle\,\tau^2 .
+\label{e:msdwind}
+\end{equation}
+The drift adds a ballistic $\tau^2$ term, which straightens ground tracks most where the wind is strong. The cross term
+vanishes only if the air course does not depend on the wind direction, which we did not measure.
 
-\begin{figure}[t]\centering
-\resizebox{\linewidth}{!}{\input{tikz/turnback_detector}}
-\caption{The turn-back detector (\ref{m:turns}). The route is read as chords of $W=3$~km, longer than the circles and
-loops of a break. (a) A change of heading below $120^\circ$ is a bend and is not counted. (b) A change of $120^\circ$ or
-more is a turn-back.}\label{f:detector}
-\end{figure}
+Over the ground open routes turn back \vb{RateTbOpenLL}, \vb{RateTbOpenLM} and \vb{RateTbOpenHM} times per 100~km; all
+flights together \vb{RateTbAllLL}, \vb{RateTbAllLM} and \vb{RateTbAllHM} (\ref{s:rates}). \ShareWithTbOpenLL\%,
+\ShareWithTbOpenLM\% and \ShareWithTbOpenHM\% of open flights turn back at least once. Counted by the relief under the
+route, plains and hills are not distinguishable, and the step is at the mountains.
 
-\subsection{Turn-back rates}
-After departure open routes turn back \vb{RateTbOpenLL} times per 100~km in the lowland, \vb{RateTbOpenLM} in low
-mountains and \vb{RateTbOpenHM} in high mountains (Fig.~\ref{f:rates}a). Returned routes turn back \vb{RateTbRetLL},
-\vb{RateTbRetLM} and \vb{RateTbRetHM} times: flights that come home show the reverse order and turn back most often
-in the lowland. In high mountains open flights turn back about four fifths as often as returned ones: they reverse and
-still end far away. Over all flights together the rate is \vb{RateTbAllLL}, \vb{RateTbAllLM} and \vb{RateTbAllHM}. Counted
-over the relief under the route, all flights whatever their class (Fig.~\ref{f:rates}b), the rate is
-\vb{RateReliefAllPlains} per 100~km over plains, \vb{RateReliefAllHills} over hills, \vb{RateReliefAllLowMtn} over low
-mountains and \vb{RateReliefAllHighMtn} over high mountains. The step is at the mountains; hills and plains have rates
-the data cannot tell apart. Before departure the lowland differs, with \ShareTbBeforeLL\% of its turn-backs on the first
-\ShareKmBeforeLL\% of the kilometres, while pilots soar near the hill (\ref{m:dep}).
+Returned flights follow their length. A returned flight needs about one reversal per out-and-back of length $2D$, so its
+rate is mechanical,
+\begin{equation}
+r_\text{ret}\approx\frac{100~\text{km}}{2D}\ \text{per 100 km}.
+\label{e:rret}
+\end{equation}
+Returned lowland flights are the shortest (median net displacement at 3~h \RangeDThreeHKmRetLL, \RangeDThreeHKmRetLM{}
+and \RangeDThreeHKmRetHM~km), so their pooled rate is the highest. At matched length, routes of 40--80~km, the returned
+rates are \vb{RateTbRetMatchedLL}, \vb{RateTbRetMatchedLM} and \vb{RateTbRetMatchedHM}: not distinguishable.
+
+The lowland is also the windy terrain, so the raw contrast of open flights mixes relief and wind. We compare open
+flights of 40--80~km at equal wind (Fig.~\ref{f:wind}). Over the ground the \HM{} rate exceeds the \LL{} rate in every
+wind class. On calm days (0--2~m/s) the ratio is \vb{WindRatioCalmHM}; in low mountains it is \WindRatioCalmLM, with a
+band that reaches 1. The ground \LL{} rate falls \WindGroundFallLL-fold from calm to windy days (Fig.~\ref{f:wind}a),
+and returned flights do not straighten (Fig.~\ref{f:wind}b).
+
+In the air frame the rate of open routes shows no trend with the wind (Fig.~\ref{f:wind}c): \WindAirMinLL--\WindAirMaxLL{}
+per 100~km in the lowland, \WindAirMinLM--\WindAirMaxLM{} in low mountains and \WindAirMinHM--\WindAirMaxHM{} in high
+mountains. Open high-mountain routes turn back about twice as often as open lowland routes in every wind class, with a
+ratio of \vb{WindAirRatioHM} at the winds of high mountains. Two controls test this reading (\ref{s:air}). With a wind of
+the same speed in a random direction the lowland rate still falls \WindRandomFallLL-fold, so the straightening needs the
+real wind direction. A noise of 1~m/s on the wind raises the lowland air rate by
+\WindNoiseRiseMinLL--\WindNoiseRiseMaxLL\% and leaves high mountains within their bands, so the ratio of about 2 is if
+anything conservative. A bias in the wind speed along the track is not tested.
+
+Mountain routes also lose memory between turn-backs (Fig.~\ref{f:opening}b; \ref{s:memsplit}). Open $C(10~\text{km})$ is
+\vb{CAllOpenTenKmLL}, \vb{CAllOpenTenKmLM} and \vb{CAllOpenTenKmHM}. At 10~km no turn-back lies between
+\PZeroOpenTenKmLL\%, \PZeroOpenTenKmLM\% and \PZeroOpenTenKmHM\% of open pairs, and those pairs keep
+$C_0=\vb{CZeroOpenTenKmLL}$, \vb{CZeroOpenTenKmLM} and \vb{CZeroOpenTenKmHM}: mountain routes lose memory both by
+turning back and by bending between turn-backs. Across one turn-back $C_1<0$, which is what the detector null gives in
+the mountains (\ref{s:null}): a threshold above $90^\circ$ makes the chords on the two sides point against each other.
+
+In high mountains the routes run near crest lines (Fig.~\ref{f:crests}; \ref{m:ranges}, \ref{m:crest}). Within 250~m of a
+main crest lie \vb{CrestShareReal}\% of the route length, against \vb{CrestShareNull}\% for the same routes turned and
+moved at random in the range; open routes alone give \vb{CrestShareOpenReal}\% against \vb{CrestShareOpenNull}\%. The
+heading memory of open routes agrees within the bands with that of the crest paths at 3~km (\vb{CrestCOpenThreeKm}
+against \vb{CrestCPathsThreeKm}) and at 10~km (\vb{CrestCOpenTenKm} against \vb{CrestCPathsTenKm}). The null moves each
+route away from where pilots fly, so it does not separate following crests from flying where crests are dense, and
+crests and thermal sources share the same slopes.
+
+Pilots who choose the mountains might turn back more on any terrain. Pilots with at least three open flights in both
+the lowland and high mountains give a rate ratio of \vb{SameRatioSameLLHM}, not distinguishable from
+\vb{SameRatioAllLLHM} for all pilots (\ref{s:samepilots}). The days, tasks and goals they choose on each terrain stay
+mixed with the relief.
 
 \begin{figure*}[t]\centering
-\IncFig{0.8\textwidth}{turnback_rates}
-\caption{Open mountain routes turn back far more often than open lowland routes, and over mountain relief the rate of
-all flights is several times that over plains and hills; returned flights show the reverse order. Turn-backs per 100~km after departure, log scale, 95\% bands: (a) by terrain and opening class; (b) by the
-relief under the route, open flights and all flights.}\label{f:rates}
+\IncFig{0.82\textwidth}{wind_terrain}
+\caption{Over the ground the wind straightens open routes, most in the lowland; through the air the turn-back rate
+shows no trend with the wind and high mountains stay about twice the lowland. Flights of 40--80~km after departure by
+the day's wind, per terrain: turn-backs per 100~km of (a) open and (b) returned flights over the ground and (c) open
+flights in the air frame; $C(10~\text{km})$ over the ground of (d) open and (e) returned flights. Cells with fewer than
+30 flights are not drawn. 95\% bands.}\label{f:wind}
 \end{figure*}
-
-\subsection{Relief and wind}
-The lowland is also the windy terrain, so the raw contrast mixes relief and wind. We read the wind from the drift of the
-pilot in climbs (Fig.~\ref{f:winddrift}, \ref{m:wind}). It is known for \WindCoverageOpenCohortHM--\WindCoverageOpenCohortLL\%
-of the open flights of 40--80~km after departure, which we compare at equal wind (Fig.~\ref{f:wind}a). On calm days
-(0--2~m/s) high mountains turn back \vb{WindRatioCalmHM} times as often as the lowland (\WindGroundCalmHM{} against
-\WindGroundCalmLL{} per 100~km). In low mountains the ratio is about \WindRatioCalmLM, with a band \bd{WindRatioCalmLM}
-that reaches 1. Over the ground the wind straightens open routes on every terrain (Fig.~\ref{f:wind}a,d). The effect
-is largest in the lowland, where the rate falls from \WindGCalmLL{} to \WindGFourLL{} per 100~km above 4~m/s
-(\WindGroundFallLL-fold) and $C(10~\text{km})$ rises. Returned flights do not straighten (Fig.~\ref{f:wind}b). In high
-mountains they turn back about \WindRetGroundCalmHM{} times per 100~km at every wind. In low mountains their rate rises
-with the wind, from \vb{WindRetGroundCalmLM} to \vb{WindRetGroundTopLM} per 100~km; in the lowland it may rise, from
-\vb{WindRetGroundCalmLL} to \vb{WindRetGroundTopLL}, within overlapping bands.
-
-The air frame is the route as the pilot flies it through the moving air: we subtract from every position the distance
-the wind has carried the pilot since take-off (\ref{m:wind}, \ref{s:air}). In this frame the rate of open routes shows
-no trend with the wind (Fig.~\ref{f:wind}c): \WindAirMinLL--\WindAirMaxLL{} per 100~km in the lowland,
-\WindAirMinLM--\WindAirMaxLM{} in low mountains and \WindAirMinHM--\WindAirMaxHM{} in high mountains, and
-$C(10~\text{km})$ no longer rises with the wind. Over all these flights $C(10~\text{km})$ is \WindCovGroundCTenLL,
-\WindCovGroundCTenLM{} and \WindCovGroundCTenHM{} over the ground and \WindCovAirCTenLL, \WindCovAirCTenLM{} and
-\WindCovAirCTenHM{} in the air (\LL, \LM, \HM), so the relief contrast shrinks from \WindCovContrastGround{} to
-\WindCovContrastAir. Open high-mountain routes turn back about twice as often as open lowland routes in every wind
-class, with a ratio of \vb{WindAirRatioHM} at the winds of high mountains.
-
-Two controls test this reading. With a wind of the same speed in a random direction, the lowland rate still falls
-\WindRandomFallLL-fold from calm to windy days, against \WindGroundFallLL-fold over the ground and no trend with the real
-wind. A noise of 1~m/s on the wind raises the lowland air rate by \WindNoiseRiseMinLL--\WindNoiseRiseMaxLL\% across the
-wind classes and leaves high mountains within their bands (\WindNoiseCovHM{} against \WindAirCtlCovHM{} per 100~km), so
-the ratio of about 2 is if anything conservative. The air frame is sensitive to errors in the wind estimate. Even on
-calm days (0--2~m/s) it moves the lowland rate from \WindGCalmLL{} to \WindAirCalmLL{} per 100~km and $C(10~\text{km})$
-from \vb{WindGCCalmLL} to \vb{WindAirCCalmLL} (\HM{} rate: from \WindGCalmHM{} to \WindAirCalmHM). Removing the wind's
-drift lowers the lowland $C(30~\text{km})$ from \vb{WindCovGroundCThreeZeroLL} to \vb{WindCovAirCThreeZeroLL}
-(\HM: \WindCovGroundCThreeZeroHM{} and \WindCovAirCThreeZeroHM). Random errors in the wind estimate also lower the air
-value, so the drift's share of the lowland plateau, about half, is an upper bound.
-
 \begin{figure*}[t]\centering
-\IncFig{0.78\textwidth}{wind_terrain}
-\caption{Over the ground the wind straightens open routes, most in the lowland; through the air their turn-back rate
-shows no trend with the wind and the relief contrast remains. Flights of 40--80~km after departure by the day's wind,
-per terrain, 95\% bands: turn-backs per 100~km for (a) open flights over the ground, (b) returned flights over the
-ground and (c) open flights in the air frame; $C$ at 10~km over the ground for (d) open and (e) returned flights.
-Cells with fewer than 30 flights are not drawn.}\label{f:wind}
-\end{figure*}
-
-\subsection{Heading memory of the route}
-The heading memory shows the same order (Fig.~\ref{f:opening}b,c). For open flights $C$ at 10~km is \vb{CAllOpenTenKmLL},
-\vb{CAllOpenTenKmLM} and \vb{CAllOpenTenKmHM} (\LL, \LM, \HM), and, pooled over all route lengths, it never falls below
-\CMinOpenLL, \CMinOpenLM{} and \CMinOpenHM{} up to the longest arc length. For returned flights $C$ falls below zero
-within \CFirstNonPositiveKmRetLL~km (\LL) to \CFirstNonPositiveKmRetHM~km (\HM) and reaches \CMinRetLL{} to
-\CMinRetHM{} on every terrain.
-
-The open plateau is no product of the selection alone. In the lowland it does not need the $\rho$ filter: among routes
-of 40--80~km, $C$ at 40~km is \CohortCAllFourZeroKmLL{} for all flights and \CohortCOpenFourZeroKmLL{} for open flights.
-In the mountains the plateau appears only among open flights (\CohortCAllFourZeroKmLM{} against
-\CohortCOpenFourZeroKmLM{} in low mountains). A walk with each terrain's measured exponential memory, filtered by $\rho$
-in the same way, gains at most \WalkCohortGainMaxTwoZeroKm{} in $C$ at 20~km and stays below the real open flights
-(\WalkCohortCOpenTwoZeroKmLM{} against \vb{CohortCOpenTwoZeroKmLM} in low mountains, \WalkCohortCOpenTwoZeroKmHM{}
-against \vb{CohortCOpenTwoZeroKmHM} in high mountains; \ref{s:selection}). The filter thus builds a fifth to a third of
-the open excess, depending on the baseline. Open flights are a class of straighter routes, which the landing selects in the mountains.
-
-\subsection{Two ways to lose memory}
-Equation~(\ref{e:cn}) separates two ways to lose memory (Fig.~\ref{f:pairs}): turn-backs act through $p_0$, and legs
-that bend act through $C_0$. For open flights at 10~km, no turn-back lies between \vb{PZeroOpenTenKmLL}\%,
-\vb{PZeroOpenTenKmLM}\% and \vb{PZeroOpenTenKmHM}\% of the pairs (\LL, \LM, \HM; Fig.~\ref{f:memsplit}a), and those
-pairs keep $C_0=\vb{CZeroOpenTenKmLL}$, \vb{CZeroOpenTenKmLM} and \vb{CZeroOpenTenKmHM} (Fig.~\ref{f:memsplit}b). Giving
-high-mountain open routes the lowland's $C_0$ closes \GapClosedByC\% of their gap in $C(10~\text{km})$ (\CAllOpenTenKmHM{}
-against \CAllOpenTenKmLL). Giving them the lowland's $p_0$ closes \GapClosedByP\% (\ref{m:memory}). % TODO-MACRO: bands of GapClosedByC and GapClosedByP (g_C, g_p)
-At 10~km, legs that bend thus lose more memory than turn-backs.
-
-Across one turn-back $C_1<0$, and this carries no evidence that the route remembers its way out. A threshold above
-$90^\circ$ makes the two chords at a turn-back point against each other; if the legs keep their heading over $u$, the
-pairs across the turn-back inherit that negative cosine. The same legs rejoined with random signs therefore give a
-$C_1$ at 10~km as negative as the real routes (Fig.~\ref{f:memsplit}c): \vb{COneNullTenKmHM} against
-\vb{COneRealTenKmHM} in high mountains, \vb{COneNullTenKmLM} against \vb{COneRealTenKmLM} in low mountains. Only in the
-lowland, where returning turn-backs are few, is the real $C_1$ less negative (\vb{COneRealTenKmLL} against
-\vb{COneNullTenKmLL}; \ref{s:null}).
-
-\begin{figure*}[t]\centering
-\IncFig{0.8\textwidth}{memory_split}
-\caption{Mountain routes lose memory both by turning back and by bending between turn-backs; across one turn-back the
-memory is what the detector null gives. Columns: lowland, low and high mountains. (a) Share $p_0(u)$ of pairs with no
-turn-back between them and (b) their memory $C_0(u)$, open (solid) and all (dashed) flights. (c) Memory $C_1(u)$ of
-pairs across one turn-back, real routes (solid) and the same legs rejoined with random signs (dotted), all flights.
-95\% bands.}\label{f:memsplit}
-\end{figure*}
-
-\subsection{Crests}
-Bending legs follow the relief. In the Alps and the Pyrenees we extract the main crest lines from the elevation model
-(\ref{m:ranges}, \ref{m:crest}) and ask how much of each high-mountain route runs within 250~m of one
-(Fig.~\ref{f:crests}, \ref{s:crests}). The share is \vb{CrestShareReal}\%, against \vb{CrestShareNull}\% for the same routes turned and
-placed at random in the same range; open routes alone give \vb{CrestShareOpenReal}\% against \vb{CrestShareOpenNull}\%.
-The heading memory of open routes agrees within the bands with that of the crest paths at 3 and 10~km
-(\vb{CrestCOpenThreeKm} against \vb{CrestCPathsThreeKm} at 3~km, \vb{CrestCOpenTenKm} against \vb{CrestCPathsTenKm} at
-10~km).
-All routes fall below the crest paths (\vb{CrestCRouteTenKm} at 10~km), because they include the returns. Routes thus lie
-near crests more often than chance, and open routes keep the heading memory of a crest path up to about 10~km. This is an
-association: crests and thermal sources share the same slopes, and the data do not separate them.
-
-Pilots who choose the mountains might turn back more whatever the terrain. The next section checks this on the pilots
-who fly two terrains.
-
-% =====================================================================================
-\section{The same pilots on different terrains}\label{s:pilots}
-Do mountain flights differ because of who flies there? Pilots differ in skill, wing and habits, and each terrain
-attracts its own pilots. We take the pilots with at least three open flights in each of two terrains
-(\SamePilotsLLLM--\SamePilotsLMHM{} pilots per pair of terrains, \ref{m:same}) and compare them with themselves.
-
-Pilots who fly both the lowland and the high mountains turn back far more often in the mountains, and their routes keep
-less heading memory there. They turn back \SameRateALLHM{} times per 100~km of open flight in the lowland and
-\SameRateBLLHM{} times in high mountains. Their ratio, \vb{SameRatioSameLLHM}, cannot be told apart from the ratio
-\vb{SameRatioAllLLHM} of all pilots, and \SameShareMoreLLHM\% of them turn back more often in high mountains. The heading
-memory of their routes at 30~km changes by \vb{SameCDiffSameThreeZeroLLHM} from lowland to high mountains, against
-\vb{SameCDiffAllThreeZeroLLHM} for all pilots. The other pairs agree with all pilots within the bands: same-pilot ratios
-of \vb{SameRatioSameLLLM} and \vb{SameRatioSameLMHM}, against \vb{SameRatioAllLLLM} and \vb{SameRatioAllLMHM} for lowland
-against low mountains and low against high mountains (Fig.~\ref{f:same}, \ref{s:samepilots}).
-
-The contrast therefore does not come from who flies where. The same pilots do not control the days, the tasks or the
-goals they choose on each terrain, and these stay mixed with the relief. We now ask which flights carry the gap at long
-lags.
-
-% =====================================================================================
-\section{Which flights fall below one half}\label{s:home}
-We split $\alpha^*$ by opening class, with the same pieces and bootstrap as in Sec.~\ref{s:pheno}. Since $\rho$ is
-defined by the landing, this split describes the pooled value and does not explain it. For a fixed set of flights the
-pooled $\alpha^*$ is a mean of the class values weighted by their share of the MSD, so open flights, with a large MSD,
-weigh more than their count; with the chained MSD the classes change with the lag and the decomposition is only
-approximate. What we learn is the share of each class, the terrain order inside each class and when returned flights
-cross $\frac12$ (Fig.~\ref{f:half}).
-
-Within each class the relief orders the flights, in different ways. Open flights never approach $\frac12$, and the
-higher the relief the lower they stay: at 9350~s their $\alpha^*$ is \vb{AlphaOpenNineThreeFiveZeroLL},
-\vb{AlphaOpenNineThreeFiveZeroLM} and \vb{AlphaOpenNineThreeFiveZeroHM} (\LL, \LM, \HM), and at the longest lag
-\AlphaOpenLagLL, \AlphaOpenLagLM{} and \AlphaOpenLagHM. Returned flights fall below $\frac12$ after about
-\HalfCrossMinRetLL~min (\LL), \HalfCrossMinRetLM~min (\LM) and \HalfCrossMinRetHM~min (\HM). At 2760~s (46~min) their
-$\alpha^*$ is \vb{AlphaRetTwoSevenSixZeroLL}, \vb{AlphaRetTwoSevenSixZeroLM} and \vb{AlphaRetTwoSevenSixZeroHM}: high
-mountains stay above the other two, whose bands touch. Returned mountain flights go farther before they come back (median net displacement at 3~h \RangeDThreeHKmRetLL, \RangeDThreeHKmRetLM{}
-and \RangeDThreeHKmRetHM~km, \ref{s:range}). At 9350~s their $\alpha^*$ is \AlphaRetNineThreeFiveZeroLM{} in \LM{} and
-\AlphaRetNineThreeFiveZeroHM{} in \HM, and it turns negative at the longest lags in the mountains, as the spread shrinks
-while the pilot flies home. Between flights reach \AlphaBtwNineThreeFiveZeroLM{} (\LM) and \AlphaBtwNineThreeFiveZeroHM{}
-(\HM) at 9350~s. The pooled \HM{} value (\AlphaFlightNineThreeFiveZeroHM) is thus carried by the \ShareComeHomeHM\% of
-flights that come back fully or part way. In open \HM{} flights the route makes \ShareTopologyOpenHM\% of
-$-\ln\alpha^*$ at 9350~s.
-
-Two checks bound the role of selection in the open values (Fig.~\ref{f:half}b). Memory walks with each terrain's
-measured memory length and speed, filtered by $\rho$ in the same way, reach only \AlphaWalkOpenNineThreeFiveZeroLL,
-\AlphaWalkOpenNineThreeFiveZeroLM{} and \AlphaWalkOpenNineThreeFiveZeroHM{} at 9350~s, well below the open flights; the
-filter adds at most \AlphaWalkGainNineThreeFiveZeroLM{} to their $\alpha^*$ (\ref{s:selection}). Flights lasting at
-least 3~h after departure give open values at 9350~s within the bands of all open flights
-(\CohortAlphaOpenNineThreeFiveZeroLL, \CohortAlphaOpenNineThreeFiveZeroLM{} and \CohortAlphaOpenNineThreeFiveZeroHM). In
-that cohort returned flights are straighter at 1000--2760~s (\HM{} \CohortAlphaRetTwoSevenSixZeroHM{} against
-\HeadAlphaRetTwoSevenSixZeroHM{} at 2760~s) and still cross $\frac12$.
-
-The fall below $\frac12$ happens on the way back (Fig.~\ref{f:half}a). Cut each returned flight at its farthest point.
-The way out keeps $\alpha^*=\vb{AlphaOutwardRetTwoSevenSixZeroLL}$, \vb{AlphaOutwardRetTwoSevenSixZeroLM} and
-\vb{AlphaOutwardRetTwoSevenSixZeroHM} at 2760~s (\LL, \LM, \HM; \HM{} on a 20\% sample of the pieces), against
-\AlphaRetTwoSevenSixZeroLL, \AlphaRetTwoSevenSixZeroLM{} and \AlphaRetTwoSevenSixZeroHM{} for the whole flight, and it
-never falls below $\frac12$. In high mountains the way out of a returned flight is about as straight as an open flight
-(\AlphaOutwardRetTwoSevenSixZeroHM{} against \AlphaOpenTwoSevenSixZeroHM). In the lowland it is less straight
-(\AlphaOutwardRetTwoSevenSixZeroLL{} against \AlphaOpenTwoSevenSixZeroLL). Only returned and between flights have the
-negative lobe of $C$. Its minimum is \CMinRetLL{} to \CMinRetHM{} in returned flights and \CMinBtwLL{} to \CMinBtwHM{}
-in between flights. Open flights keep $C>0$ at every arc length.
-
-Why \ShareRetHM\% of high-mountain flights come home against \ShareRetLL\% of lowland ones is open. Relief, the scoring
-rules and the task pilots set themselves may all play a part, and the data cannot tell them apart.
-
-\begin{figure*}[t]\centering
-\IncFig{0.82\textwidth}{below_half}
-\caption{Returned flights fall below $\frac12$ on the way back, latest in high mountains; open flights stay high,
-ordered by relief; survivors do not build that, and the $\rho$ filter builds at most a quarter of it. (a) $\alpha^*(\tau)$ of open (solid),
-between (dotted) and returned (dashed) flights per terrain; the bar marks where returned flights cross $\frac12$, the
-diamonds the way out of returned flights alone (before their farthest point). (b) Open flights (line) against open
-flights lasting at least 3~h (squares) and memory walks filtered by $\rho>0.8$ (circles). 95\% bands; dotted line at
-1~h.}\label{f:half}
-\end{figure*}
-
-% =====================================================================================
-\section{How a route comes back}\label{s:back}
-We take the turn-backs that return, where the route does not take its old heading back and the leg ends nearer
-take-off than the turn-back point, with 20~km of route on both sides: \num{\NReturnTbAllAlps} in the Alps and
-\num{\NReturnTbAllLM} in low mountains (\ref{m:back}). The retrace index is the share of the 20~km after the turn-back
-that lies within 1~km of the 20~km before. Two nulls set its baseline. One rotates the segment after the turn-back at
-random about the turn-back. It gives \RetraceOneRotAllAlps{} in the Alps and \RetraceOneRotAllLM{} in low mountains,
-far below the data, and only shows that the way back is no random direction. The other is the detector null, whose
-legs are collinear and therefore retrace by construction. We compare with this generous baseline. The heading
-cross-memory $C(x_1,x_2)$ compares the heading at a distance $x_1$ before the turn-back with the heading at $x_2$ after
-it, with $x_1,x_2\ge4~\text{km}>W$.
-
-In the Alps half of the way back lies within 1~km of the way out (\vb{RetraceOneDataAllAlps}) and two thirds within
-3~km (\vb{RetraceThreeDataAllAlps}). Against the detector null the excess is $+$\vb{RetraceOneDiffAllAlps} at 1~km and
-$+$\vb{RetraceThreeDiffAllAlps} at 3~km. Low mountains give $+$\vb{RetraceOneDiffAllLM} at 1~km and the Pyrenees
-$+$\vb{RetraceOneDiffAllPyr}. The lowland shows none (\RetraceOneDataAllLL{} against \RetraceOneNullAllLL,
-\NReturnTbAllLL{} turn-backs), and its returned flights retrace less than the null (\vb{RetraceOneDiffRetLL},
-\NReturnTbRetLL{} turn-backs). Open Alpine flights show a similar excess ($+$\vb{RetraceOneDiffOpenAlps},
-\NReturnTbOpenAlps{} turn-backs). Open flights elsewhere have too few returning turn-backs to read
-(\NReturnTbOpenLL{} in the lowland, \NReturnTbOpenLM{} in low mountains and \NReturnTbOpenPyr{} in the Pyrenees;
-\ref{s:comeback}). The Alpine excess peaks 5--10~km after the turn-back ($+$\vb{RetraceSliceFiveTenAlps}) and is
-smaller over the first 5~km ($+$\vb{RetraceSliceZeroFiveAlps}; Fig.~\ref{f:back}e).
-
-The heading reverses on every terrain (Fig.~\ref{f:back}a,b). In the Alps $C(10,10)=\vb{CrossTenDataAllAlps}$ against
-\CrossTenNullAllAlps{} in the null, and in the lowland \CrossTenDataAllLL{} against \CrossTenNullAllLL. A returning route
-points back along its axis everywhere, more exactly than legs joined at random. This does not contradict the null result
-for $C_1$ (Sec.~\ref{s:turns}). $C_1$ averages over all pairs of points across one turn-back, detours included, and the
-detector null reproduces it. $C(x,x)$ takes only the turn-backs that return, and there the reversal is more complete
-than the null's. A mirror, a way back that follows the way out point by point, would make $C(x_1,x_2)$ most negative on
-its diagonal (Fig.~\ref{f:back}c); a way back in the same corridor without that order would not
-(Fig.~\ref{f:back}d). In the data the diagonal minus the off-diagonal, data minus null, is \vb{DiagMinusOffDiffAlps},
-against \SynthDMirror{} for synthetic mirrors built on real Alpine ways out, \SynthDMirrorLat{} with 1~km of lateral
-noise and \SynthDCorridor{} for the way out shuffled in blocks of 2~km. At most about \MirrorFractionmirror\% of Alpine
-returns mirror their way out (Fig.~\ref{f:corridor}, \ref{m:back}).
-
-Some climbs of the way back sit at thermal sources that other pilots also use (Fig.~\ref{f:thermal},
-\ref{m:thermal}, \ref{s:thermals}). \vb{ThermalOwnAlps}\% of the climbs on an Alpine way back lie within 500~m of a
-climb of the same flight's way out, against \vb{ThermalRotatedAlps}\% for a way back rotated at random. Other pilots
-give \vb{ThermalSameDayAlps}\% on the same day and \vb{ThermalOtherDayAlps}\% on other days. The pilot's own way out adds
-nothing detectable beyond the other flights of that day (Alps \vb{ThermalOwnMinusSameDayAlps} percentage points,
-Pyrenees $+$\vb{ThermalOwnMinusSameDayPyr}). The rotated null leaves the corridor, and no null places climbs at random inside it, so how much of
-the reuse is fixed sources and how much is the density of climbs along the corridor is not measured. The Pyrenees
-retrace less than the Alps, and what sets the corridor is open. Valley width, safety near known landing fields and
-valley winds~\cite{whiteman2000} are candidates the data do not test.
-
-Turning home also limits how far a flight gets from take-off, which the next section measures.
-
-\begin{figure*}[t]\centering
-\IncFig{0.85\textwidth}{comeback_matrix}
-\caption{An Alpine way back runs close to the way out, with no point-by-point mirror. Heading cross-memory
-$C(x_1,x_2)$ between a distance $x_1$ before and $x_2$ after returning turn-backs: (a) Alpine data, (b) detector null,
-(c) synthetic mirror, (d) synthetic corridor (the way out shuffled in 2~km blocks). (e) Retrace excess, data minus
-detector null, by distance after the turn-back, per terrain and range, 95\% bands.}\label{f:back}
-\end{figure*}
-
-% =====================================================================================
-\section{How far flights get}\label{s:fpt}
-How likely is a pilot to reach a distance $r$ from take-off before landing, and when? Landing ends every flight, so it
-is a competing risk. We use the cumulative incidence of reaching $r$, and the median time among the flights that
-arrive (\ref{m:fpt}). Unlike the measures above, first passage counts from take-off. Beyond a few tens of kilometres
-the share falls about exponentially with $r$ (Fig.~\ref{f:reach}a). At 50~km it is \vb{ReachShareFiveZeroKmOpenLL},
-\vb{ReachShareFiveZeroKmOpenLM} and \vb{ReachShareFiveZeroKmOpenHM} for open flights in \LL, \LM{} and \HM, after a
-median of \ReachMedianHFiveZeroKmOpenLL, \ReachMedianHFiveZeroKmOpenLM{} and \ReachMedianHFiveZeroKmOpenHM~h
-(Fig.~\ref{f:fpt}a, \ref{s:range}). An open lowland flight thus reaches 50~km \ReachRatioLLHM{} times as often as an open
-high-mountain flight, and sooner. Returned flights reach $r$ only up to their farthest point, so their curves end near
-\ReachEndKmRetLL, \ReachEndKmRetLM{} and \ReachEndKmRetHM~km (Fig.~\ref{f:reach}b). In high mountains they reach 50~km about two thirds as
-often as open flights (\vb{ReachShareFiveZeroKmRetHM} against \ReachShareFiveZeroKmOpenHM, ratio \ReachRetOverOpenHM):
-they go far and come back. These shares are conditional on how the flight ends and describe each kind of flight. Range
-against path length and time, and the time to reach each distance, are in \ref{s:range}.
-
-\begin{figure*}[t]\centering
-\IncFig{0.7\textwidth}{first_passage_rho}
-\caption{An open lowland flight reaches any distance beyond a few kilometres more often than an open mountain flight. Share of flights that
-reach a distance $r$ from take-off before landing, semilog-$y$, per terrain: (a) open flights, (b) returned flights.
-Each curve ends at the last radius that at least 10 of its flights reach. 95\% bands.}\label{f:reach}
+\includegraphics[width=0.8\textwidth]{../analyses/motion/paper/out/freeze/crests_main}
+\caption{High-mountain routes lie near crest lines more often than the same routes moved at random in the range. (a)
+Main crest lines (black) and six random routes on the relief of one Alpine area. (b) Share of route length within a
+distance $d$ of a main crest line, real routes against the same routes turned and moved at random; dotted line at
+250~m. (c) $C(u)$ along the crest paths, all routes and open routes. 95\% bands.}\label{f:crests}
 \end{figure*}
 
 % =====================================================================================
 \section{Regimes within a flight}\label{s:asym}
-Each terrain shows a sequence of regimes within the duration of a flight, with crossovers at set scales. For a route
-with memory $C(u)$ that depends on $u$ alone, run at mean speed, the mean squared displacement over an arc length $s$
-is~\cite{taylor1922}
-\begin{equation}
-\begin{split}
-\MSD(s)&=2\int_0^s(s-u)\,C(u)\,du=2\int_0^s I(v)\,dv,\\
-I(u)&=\int_0^uC(v)\,dv.
-\end{split}
-\label{e:msdc}
-\end{equation}
-The measured $C(u)$ is a mean over flights weighted one each, and the set of flights shrinks with $u$, so
-Eq.~(\ref{e:msdc}) reads the shape of the route; it is not an exact identity for the chained MSD.
+On each terrain a flight passes through a sequence of regimes, with crossovers at set scales (Fig.~\ref{f:regime},
+\ref{m:regime}). The motion inside breaks leads below about 60~s. One clock cycle, a glide and the break after it, lasts
+about \CycleMinHM~min. In high mountains legs bend on a scale of \EllExpHM~km (\ref{s:pooled}). The turn-back spacing of
+open routes over the ground is \SpacingKmHM~km, or \SpacingHHM~h, in high mountains and \SpacingHLL~h in the lowland,
+beyond any flight; through the air open lowland routes turn back every \AirSpacingMinKmLL--\AirSpacingMaxKmLL~km. The
+mean flight lasts \FlightHLL--\FlightHHM~h. Eq.~(\ref{e:msdc}) reads these scales as a description of the route shape,
+since the set of flights that reach an arc length $u$ shrinks with $u$.
 
-The regime map (Fig.~\ref{f:regime}) shows $\alpha^*$ by lag, terrain and opening class, with the scales that mark it
-(\ref{m:regime}). The motion inside breaks leads below about 60~s. One clock cycle, a glide and the break after it,
-lasts about \CycleMinHM~min on every terrain. The mean spacing of turn-backs of open flights, divided by the mean speed,
-is \SpacingKmHM~km or \SpacingHHM~h in \HM{} and \SpacingKmLM~km or \SpacingHLM~h in \LM. In the lowland it is
-\SpacingHLL~h, beyond any flight. The mean flight lasts \FlightHLL--\FlightHHM~h. Turn-back spacing is not the scale at
-which mountain routes lose their heading: legs bend on a shorter one (the pooled high-mountain memory decays over
-3--12~km with a length of \EllExpHM~km, \ref{s:pooled}). Open flights stay above \AlphaOpenNineThreeFiveZeroHM{} at
-every lag up to \RegimeLastLagHOpenHM~h. Returned flights cross $\frac12$ after about \HalfCrossMinRetLL,
-\HalfCrossMinRetLM{} and \HalfCrossMinRetHM~min, before the mean flight ends.
+Beyond the first minute the terms of Eq.~(\ref{e:split}) rank by size. Homing, in returned flights, and the route come
+first. The clock comes second, except in the lowland between \ClockAboveRouteFromLL{} and \ClockAboveRouteToLL~s, where
+it leads. Breaks and the factorization error come third, close to the clock in high mountains at 1000~s. No small
+parameter sets these ranks, so neighbouring ranks are not separated by a fixed factor.
 
-The factors rank by the size of their terms in $-\ln\alpha^*$ (Table~\ref{t:order}). No small parameter sets these
-ranks, so ``order'' here means rank by size, beyond the first minute, where the motion inside breaks leads. At order 0
-the flight is ballistic at its mean speed. At first order: homing, in returned flights, and the route of open mountain
-flights, through turn-backs and bending legs. At second order comes the clock, except in the lowland between
-\ClockAboveRouteFromLL{} and \ClockAboveRouteToLL~s, where it leads in all flights and open ones alike. The motion
-inside breaks and the factorization error are third order. The terms keep this rank at most lags, but
-neighbouring ranks are not separated by a fixed factor. At 1000~s two ranks are close: the open low-mountain route
-leads the clock only slightly (\TermOpenTopologyOneZeroZeroZeroLM{} against \TermOpenIntermittencyOneZeroZeroZeroLM), and
-in high mountains the breaks come close to the clock (\TermBreaksPlusFactOneZeroZeroZeroHM{} against
-\TermIntermittencyOneZeroZeroZeroHM).
+Beyond the flight, any statement is an extrapolation (\ref{s:endless}). Class curves of $C$ and $I$ are selected by the
+landing and give no asymptote; the legs of open flights, which do not use the landing, can. Through the air open routes
+turn back \vb{AirLegRateAirLL}, \vb{AirLegRateAirLM} and \vb{AirLegRateAirHM} times per 100~km. The exponential tail of
+the air legs beats the power law in all but \AirLegPowerShareAirLL\%, \AirLegPowerShareAirLM\% and
+\AirLegPowerShareAirHM\% of the draws, and successive air legs are anti-correlated, with lag-one rank correlations of
+\vb{AirLegSpearmanAirLL}, \vb{AirLegSpearmanAirLM} and \vb{AirLegSpearmanAirHM}, which lowers the long-time spread
+without bounding it. Through the air an endless flight would then plausibly diffuse on every terrain, if the dynamics
+stay stationary and nothing tethers the flight to take-off. Over the ground a steady wind adds a drift $\mathbf Wt$,
+and by Eq.~(\ref{e:msdwind}) the motion turns ballistic at long times, most in the windy lowland. The undecided ground
+leg tail (power law in \AirLegPowerShareGroundLL\% of the draws in the lowland) came from the wind straightening
+lowland legs.
 
-Within a flight no class settles at $\alpha^*=\frac12$. Open flights stay ballistic or superdiffusive on every terrain,
-ordered by relief, and the flights that come home fall below $\frac12$ and then shrink their spread.
+Within a flight, then, no class settles at $\alpha^*=\frac12$. Open flights stay ballistic or superdiffusive on every
+terrain, ordered by relief, and the flights that come home fall below $\frac12$.
 
 \begin{figure}[t]\centering
 \IncFig{0.95\linewidth}{regime_map}
@@ -676,158 +435,55 @@ the mean flight duration (square).}\label{f:regime}
 \end{figure}
 
 % =====================================================================================
-\section{An endless flight}\label{s:endless}
-Flights end, so any statement on their asymptote is an extrapolation. Suppose a flight went on forever with the
-dynamics we measured. If those dynamics stay the same along the flight, the clock has phases of finite mean, route and
-clock are independent at long lags, the MSD of the route varies regularly and each break adds a bounded displacement,
-the clock drops out (\ref{m:clock}): $\MSD(t)/\MSD_\text{route}(vt)\to1$, and the question is about the route.
-
-Equation~(\ref{e:msdc}) gives the criterion (Fig.~\ref{f:endreg}). Since $d\MSD/ds=2I(s)$, a route whose running
-integral $I(u)$ settles at $I_\infty>0$ diffuses, $\MSD\simeq2I_\infty s$; in time and in two dimensions, with
-$\MSD=4Dt$, its diffusion coefficient is $D=vI_\infty/2$. A memory $C\sim u^{-\beta}$ with $0<\beta<1$ makes $I$ grow as
-$u^{1-\beta}$, and the walk stays superdiffusive with $\alpha^*\to1-\beta/2$. A plateau $C_\infty>0$ makes it
-ballistic. If the negative lobe brings $I$ back to 0 fast enough that $\int I$ converges, the spread is bounded; if
-$I\to0$ more slowly the spread still grows, more slowly than diffusion. Diffusion is reached slowly even in the
-simplest case: with $C=e^{-u/\ell}$, $\alpha^*\simeq\frac12+\ell/(2s)$, so it takes many memory lengths.
-
-\begin{figure}[t]\centering
-\resizebox{\linewidth}{!}{\input{tikz/endless_regimes}}
-\caption{The criterion for an endless flight (sketches). Top: four forms of the heading memory $C(u)$; bottom: its
-running integral $I(u)$, which sets $d\MSD/ds=2I$. $I$ levelling off gives diffusion, $I$ growing as $u^{1-\beta}$
-superdiffusion, $I$ growing as $u$ ballistic motion, and $I$ returning to 0 fast enough a bounded
-spread.}\label{f:endreg}
-\end{figure}
-
-Inside flights the classes differ (Fig.~\ref{f:endless}). For returned flights $I(u)$ crosses 0 at
-$u^*=\EndlessUStarKmRetLL$--\EndlessUStarKmRetHM~km (\LL{} to \HM), where their MSD stops growing at a radius of
-\EndlessRStarKmRetLL--\EndlessRStarKmRetHM~km. Open flights keep $I$ growing up to the last supported arc length, where it
-reaches \vb{EndlessILastKmOpenLL}, \vb{EndlessILastKmOpenLM} and \vb{EndlessILastKmOpenHM}~km (\LL, \LM, \HM). These
-class curves are selected by the landing. At long $u$ only long routes contribute (shaded in Fig.~\ref{f:endless}), and
-an open flight is by definition one that ended far away, so its $C$ rises again at long $u$ (Fig.~\ref{f:loglog}, \ref{s:pooled}). The
-class curves describe flights as they are, and their long-$u$ form is no asymptote.
-
-The ingredients of the route that do not use the landing do not fix the asymptote either. First, the turn-back spacing
-of open flights, $\lambda=\EndlessLambdaKmLL$, \EndlessLambdaKmLM{} and \EndlessLambdaKmHM~km, is measured over the
-ground, where the wind's drift straightens lowland routes; through the air open routes turn back
-\WindAirMinLL--\WindAirMaxLL, \WindAirMinLM--\WindAirMaxLM{} and \WindAirMinHM--\WindAirMaxHM{} times per 100~km
-(Sec.~\ref{s:turns}), and legs were not measured in that frame. Second, the tail of the legs is not pinned down. In open
-flights a power law beats the exponential in \LegPowerShareOpenLL\%, \LegPowerShareOpenLM\% and
-\LegPowerShareOpenHM\% of the bootstrap draws, and open lowland legs still survive at \LegSEndOpenLL{} at the end of the
-window (\num{\LegCountOpenLL} legs in \num{\LegFlightsOpenLL} flights). Legs with a power-law tail of infinite variance
-would make a Lévy walk, superdiffusive at all times~\cite{zaburdaev2015}. Third, the value predicted from complete legs,
-$I_\infty=\vb{LegIInfIndepOpenLL}$, \vb{LegIInfIndepOpenLM} and \vb{LegIInfIndepOpenHM}~km (\ref{s:legcorr}), uses only
-the legs that fit inside a flight, so censoring biases it short; it already lies below the $I(u)$ reached inside open
-flights, which the open selection biases up. Fourth, the independence of successive legs rests on lag-one rank
-correlations (\vb{LegCorrLagOneOpenHM} in open high-mountain flights). Two legs apart, the Pearson correlation of open
-high-mountain legs is \vb{LegCorrPearsonLagTwoOpenHM},
-and open lowland flights give only \NLegCorrPairsOpenLL{} pairs of successive complete legs.
-
-Diffusion at very long times would need uncorrelated legs of finite variance, which the data cannot confirm. In the
-lowland, open flights stay near ballistic over the whole observed range ($\alpha^*=\AlphaOpenNineThreeFiveZeroLL$ at
-9350~s, and $C$ never falls below \CMinOpenLL, reached at \CMinAtKmOpenLL~km), and turn-backs are too rare to bound the
-motion. Nothing in the data points to an end of this superdiffusion; we take persistent superdiffusion as the plausible
-lowland asymptote, a hypothesis the data cannot test. In the mountains turn-backs are frequent and most open legs end
-inside the window, so the motion decorrelates within a flight; whether it then diffuses or stays superdiffusive depends
-on the leg tail, which we leave open. Homing would bound an endless flight only through a tether to take-off that holds
-over many legs, and in returned flights that tether is the definition of the class. Over the ground a steady wind adds a
-drift $\mathbf Wt$, which makes the motion ballistic at long times whatever happens in the air.
-
-\begin{figure*}[t]\centering
-\IncFig{0.8\textwidth}{endless_flight}
-\caption{Inside flights, returned routes bring $I(u)$ back through zero while open routes keep it growing; at long $u$
-the class curves are selected by the landing. (a)--(c) Heading memory $C(u)$ of open and returned flights and of all
-flights (grey) per terrain, with the turn-back spacing $\lambda$ over the ground. (d)--(f) Running integral
-$I(u)=\int_0^uC$, symmetric log scale; bars: $u^*$ where $I$ crosses 0. Grey shading: lags where fewer than half of a
-class's flights still contribute.}\label{f:endless}
-\end{figure*}
-
-% =====================================================================================
 \section{Discussion}\label{s:disc}
-\subsection{What the measurements say}
-The clock sets the pace, at a similar rate on every terrain, and its cost fades at long lags. Over relief the route
-turns back more often and its legs bend more; in high mountains it runs along crest lines more often than chance. Coming
-home bounds the spread within a flight, and in the Alps the way back keeps near the way out.
+\subsection{What travels to other movers}
+Foragers, migrating birds and active particles among obstacles are tracked across structured landscapes too. The tools
+below are known; what is new is their use on one large data set that spans contrasted landscapes.
 
-In the language of the null models, a paraglider flight is an intermittent persistent walk: a route whose memory
-differs with the relief, run by a renewal clock with light tails. The clock is the intermittent part. It costs a few
-percent of persistence at the scale of one cycle and fades beyond it. Neither the durations of the clock nor the legs of
-the classes whose tails are observed carry the heavy tail of a Lévy walk~\cite{zaburdaev2015}, as Vilpellet et al. found
-for the transition times~\cite{vilpellet2026}. In the lowland most open legs reach the landing, so their tail stays
-unknown. The route is the persistent part. In high mountains the pooled memory decays exponentially over 3--12~km, with a
-length of \EllExpHM~km, and then turns negative (\ref{s:pooled}). In the lowland it stays high over the whole flight. Two
-features make the flights depart from a plain persistent walk within a flight: a drift, which carries up to about half
-of the lowland heading memory at 30~km, and homing, which bounds the returned flights. Both act at the scale of the
-flight itself, so the transient regimes are the physics of the problem. Beyond the flight the data do not fix the
-regime: open lowland flights show no sign of an end to their superdiffusion, and in the mountains the answer depends on
-a tail of the legs that the data cannot pin down (Sec.~\ref{s:endless}).
+\emph{Classes chosen by the outcome.} Splitting tracks by where they end is a selection on the outcome, a collider or
+survivorship bias~\cite{hernan2004}. Before reading $\alpha^*<\frac12$ as confinement, cut each track at its farthest
+point and measure the way out. Here the way out of returned flights keeps
+\AlphaOutwardRetTwoSevenSixZeroLL--\AlphaOutwardRetTwoSevenSixZeroHM{} at 2760~s (Sec.~\ref{s:home}), so the fall below
+$\frac12$ is homing, a bounded motion of the kind range-resident animals show~\cite{fleming2014}, with no anomalous
+diffusion behind it.
 
-Vilpellet et al. read their single exponent as an effective one, made by a mixture of phases~\cite{vilpellet2026}. Here
-the mixture is also over terrains and kinds of flight: the shares of open and returned flights change from one terrain
-to the next, so a pooled exponent depends on where the flights were made. The corridor result links the motion to the
-atmosphere. Thermal sources are largely predicted by fixed features of the ground~\cite{scacco2019}, and valley and slope
-winds can line them up along a corridor~\cite{whiteman2000}; the data do not test this. The reuse shows no sign of a
-memory of the pilot's own way out.
+\emph{Reversals in the frame of the medium.} Movement in flows is read in the frame of the
+medium~\cite{chapman2011,safi2013,treep2016}. The test we used applies to any carried mover: estimate the drift from the
+mover's own slow phases, count reversals in that frame, and repeat with the drift turned to a random direction
+(Sec.~\ref{s:turns}).
+
+\emph{Route and clock.} A route run by a clock is a subordinated walk~\cite{bochner1949,fogedby1994}, and a clock with
+light-tailed phases drops out as $1/\tau$~\cite{cox1962}. It needs only a split of the track into fast and slow phases:
+compute $\alpha^*$ of the route at uniform speed and of the clock on a line. Their $-\ln$ sum to most of
+$-\ln\alpha^*$, and the remainder says how well the product rule holds (Sec.~\ref{s:split}).
+
+\emph{What an extrapolation can say.} A finite track fixes the regimes within it. Its asymptote follows from $I(u)$ only
+under stated assumptions and only from ingredients that do not use the landing (\ref{s:endless}).
+
+\subsection{Null models and single exponents}
+In the language of the null models a paraglider flight is an intermittent persistent walk: a route whose memory differs
+with the relief, run by a renewal clock with light tails. The clock has no Lévy tail, as Vilpellet et al. found for the
+transition times~\cite{vilpellet2026}, and neither do the legs measured through the air; over the ground the wind blurs
+the leg tail. Vilpellet et al. read their single exponent as an effective one, made by a mixture of
+phases~\cite{vilpellet2026}. Here the mixture is also over terrains and kinds of flight, so a pooled exponent depends on
+where the flights were made.
+
+The Alpine corridor links the motion to the atmosphere. Thermal sources are largely predicted by fixed features of the
+ground~\cite{scacco2019}, and valley and slope winds can line them up along a corridor~\cite{whiteman2000}; the data do
+not test this. The reuse of climbs shows no sign of a memory of the pilot's own way out.
 
 \subsection{Limits}
-The flights are declared flights from one country, submitted by pilots to a distance competition. Short local flights
-are likely under-represented, and the score shapes the course: closing a course pays more, which may raise the share of
-returned flights. Why pilots come home is open, and the task each pilot set for the day is not in the data. Wind and
-relief co-vary, and the wind is read from the climbs of the same flights. The air-frame analysis and its controls
-separate the two, but an independent wind source, such as a reanalysis, would make the test stronger. The opening
-$\rho$ is defined by the landing, so a split by $\rho$ describes the pooled numbers without explaining why a flight
-ends where it does, and $\rho$ has no scale, so the between class holds short loops that land near take-off; the
-turn-back rates of between and returned flights depend on that choice (\ref{s:between}). The open $\alpha^*$ is conditioned on $\rho>0.8$, which demands a large end-to-end displacement;
-memory walks filtered in the same way show that the filter builds a fifth to a quarter of its excess over unfiltered
-walks (\ref{s:selection}). The air
-frame depends on the wind estimate: a noise of 1~m/s raises the lowland air rate, and the transform moves the lowland
-rate even on calm days (Sec.~\ref{s:turns}). The terrain classes are coarse, and mixed flights are left out. The
-regime beyond the flight is not determined by the data (Sec.~\ref{s:endless}). The bands are on the wide side (\ref{m:boot}).
+The flights are declared flights from one country, and the score shapes the course: closing a course pays more, which
+may raise the share of returned flights. Wind and relief co-vary. The wind is read from the climbs of the same flights,
+and a bias in its speed along the track is not tested. The phase model counts its windows in fixes, so for loggers
+slower than 1~Hz they are longer in time, and the logger mix by terrain is not controlled. $\rho$ has no scale, and the
+rate order of between and returned flights depends on the class rule (\ref{s:between}). Group and solo flights are
+pooled; the companion paper bounds the effect of company. The regime beyond the flight is an extrapolation from the
+air-frame legs.
 
-\subsection{What travels to other movers}
-Four ideas from this study hold for any intermittent mover tracked across a structured landscape, whether a forager, a
-migrating bird or an active particle among obstacles.
-
-\emph{Route and clock.} Writing a track as a route run by a clock, and the loss of persistence as a sum of $-\ln\alpha^*$
-terms, separates where a mover goes from when it moves. It needs only a split of the track into fast and slow phases.
-Here it locates the terrain contrast in the route and shows the clock's cost fading as a renewal clock with finite
-variance predicts (Sec.~\ref{s:split}). The intermittency term is an upper bound on what the clock costs, and the
-remainder of the split measures how well the product rule describes the mover (\ref{m:fact}).
-
-\emph{Reversals in the frame of the medium.} A turning rate counted over the ground mixes the mover's own reversals with
-the drift of the medium that carries it. Read in the air frame, with the wind taken from the mover's own circling, the
-open high-mountain rate stays about twice the open lowland rate in every wind class, while over the ground the lowland rate
-falls with the wind (Sec.~\ref{s:turns}). A landscape effect on turning is read in the frame of the medium, after
-controls that keep the speed of the correction and break its direction.
-
-\emph{Classes chosen by the outcome.} Splitting tracks by where they end is a selection. The split describes the pooled
-numbers without explaining them, and it builds part of the persistence of the class that ends far away, here a fifth to
-a quarter of the open excess (\ref{s:selection}). It still locates what carries a long-time gap: here the flights that
-come home, which fall below $\frac12$ on the way back (Sec.~\ref{s:home}). An $\alpha^*$ below $\frac12$ can be such
-homing, a bounded motion with no anomalous diffusion behind it, as range-resident animals show~\cite{fleming2014}.
-
-\emph{What an extrapolation can say.} A finite track fixes the regimes within its duration (Sec.~\ref{s:asym}). Its
-asymptote follows from the running integral $I(u)$ of the heading memory only under stated assumptions (stationary
-dynamics, a clock of finite mean, route and clock independent at long lags) and only from ingredients that do not use
-the landing. Class curves selected by the outcome give no asymptote. Here the landing-free ingredients leave the lowland
-plausibly superdiffusive and the mountains undecided, because the leg tail is not pinned down (Sec.~\ref{s:endless}).
-
-Three points of method travel with them. A detector of reversals with a threshold above $90^\circ$ makes its own
-negative memory across the reversal when the legs keep their heading, so a negative $C_1$ needs a null before it means
-anything. Pooling tracks of different lengths at each lag fakes straightening, because long tracks are faster and
-straighter (\ref{s:pooledchained}); chaining the lags on the same pieces removes it. Time spent near the start is no
-travel and should be cut before the motion is measured.
-
-\subsection{What a model needs}
-The model of the companion paper takes its ingredients from these measurements and fits none of its targets
-(\ref{s:targets}). It starts at departure. Its route is a walk through the air with reversals close to full, whose
-turn-back rate is set by the terrain, about twice as high in open high-mountain flights as in open lowland ones, and
-whose legs bend. The tail of the legs is a stated assumption, since the data do not fix it (Sec.~\ref{s:endless}). The
-ground track adds the measured wind drift. In the flights that come home the way back grows with the way out. In the
-data the negative lobe belongs to the flights that come home; independent reversals with the measured legs do not make
-it (Fig.~\ref{f:legs}), so a homing stage with the measured share of returned flights per terrain is needed. Bending legs enter at first order, the clock at second order,
-and the motion inside breaks at third. A return keeps near the way out without mirroring it, and no thermal memory of the
-pilot is needed. Group flying is a stated perturbation, measured in the companion paper. The model must be compared with
-the data through the same detector run on simulated tracks, because the detector shapes $C_1$.
+\subsection{For a model}
+The measured ingredients and targets of \ref{s:targets} define a test for a model of the motion: whether they alone
+reproduce the facts above, and which of them carries each.
 
 % =====================================================================================
 \onecolumngrid
@@ -852,13 +508,14 @@ which every step is faster than 15~km/h. A flight with a pause of more than 300~
 Positions are projected to Lambert-93 metres. A track is cut into pieces at gaps: a gap longer than
 $\max(4~\text{s},\,2\times$ the logging interval$)$ ends a piece, and pieces shorter than 30~s are dropped. A piece
 logged more slowly than once a second is interpolated onto a 1~s grid with a cubic spline. The coarse routes of the
-turn-back detector and the wind (\ref{m:turns}, \ref{m:wind}) use an earlier cleaning of the same tracks, with ground
-speeds up to 45~m/s and vertical speeds up to 10~m/s.
+turn-back detector, the opening $\rho$, the heading memory and the wind (\ref{m:turns}, \ref{m:rho}, \ref{m:memory},
+\ref{m:wind}) come from the archive's earlier cleaned fix table (\texttt{fixes.parquet}), with ground speeds up to
+45~m/s and vertical speeds up to 10~m/s.
 \emph{Counts.} Of the \num{\NFlowCatalogue} flights of the archive, \num{\NFlowDeclared} are declared,
 \num{\NFlowPreprocessed} pass the pre-processing, \num{\NFlowLoggerFive} are logged at 5~s or faster and
-\num{\NFlowLabelled} carry phase labels (\ref{m:hmm}). \num{\NFlowProfiled} of them have a terrain profile: the cleaning drops \num{27524} labelled flights
-and 56 more have fewer than two points on the coarse route (\texttt{common/populations.py},
-\texttt{run\_relief80.py}):
+\num{\NFlowLabelled} carry phase labels (\ref{m:hmm}). \num{\NFlowProfiled} of them have a terrain profile: the cleaning
+drops \num{\NDroppedCleaning} labelled flights and \num{\NFewCoarsePoints} more have fewer than two points on the coarse
+route (\texttt{common/populations.py}, \texttt{run\_relief80.py}):
 \num{\NFlowProfileLL} lowland, \num{\NFlowProfileLM} low-mountain and \num{\NFlowProfileHM} high-mountain flights,
 \num{\NFlowProfileMixed} mixed flights and \num{\NFlowProfileUnknown} without enough classified points (\ref{m:pops}).
 After the departure cut (\ref{m:dep}) \num{\NFlightsAll} classified flights enter the motion measures.
@@ -886,14 +543,22 @@ cannot be told apart from that over hills (\ref{s:plains}), so plains and hills 
 take-off, a purity of 0.9 moves $\alpha^*$ by at most \PurityNineMaxAlphaDiffUncut{} at 60, 1000 and 9350~s
 (\ref{s:plains}).
 
+\begin{figure}[h]\centering
+\IncFig{0.85\textwidth}{map_populations}
+\caption{Flights take off in three distinct reliefs (\ref{m:pops}). (a) Hammond relief class of mainland France (200~m
+grid, 9.8~km window): lowland (plains and hills), low mountains, high mountains. (b)--(e) Take-off density of the
+flights whose track lies for at least 80\% over the lowland, low mountains or high mountains, and of the mixed flights
+left out.}\label{f:map}
+\end{figure}
+
 % -------------------------------------------------------------------------------------
 \Method{m:dep}{Departure}
 \emph{What.} The time when the cross-country part of a flight begins.
 \emph{How.} Departure is the first exit of the flight beyond 3~km from take-off. It is found twice, once on each
 representation of the track. Time measures (the pieces of \ref{m:alpha}, the route and clock of \ref{m:route}) are cut
 at the first raw fix beyond 3~km. Path measures (the coarse route of \ref{m:turns}, turn-backs, legs and $C(u)$) are cut
-where the coarse route first crosses 3~km, found by linear interpolation between coarse points. A flight enters only
-when it has both; \ShareWithDeparture\% of flights do. The median time from take-off to departure is
+where the coarse route first crosses 3~km, found by linear interpolation between coarse points. Turn-backs are detected
+on the whole route and counted after departure. A flight enters only when it has both; \ShareWithDeparture\% of flights do. The median time from take-off to departure is
 \MedianDepartureMinLL, \MedianDepartureMinLM{} and \MedianDepartureMinHM~min (\LL, \LM, \HM). First passage
 (\ref{m:fpt}) and the opening $\rho$ (\ref{m:rho}) are measured from take-off by definition.
 \Why Before departure pilots soar near the hill. In the lowland that time carries \ShareTbBeforeLL\% of the turn-backs
@@ -960,11 +625,19 @@ breaks.
 \Why Each object removes one ingredient of the motion, so the ratios of their $\alpha^*$ isolate the ingredients
 (\ref{m:fact}).
 
+\begin{figure}[h]\centering
+\resizebox{12cm}{!}{\input{tikz/route_clock}}
+\caption{Route and clock (\ref{m:route}). (a) The flight, with circling and wandering in its breaks. (b) The route
+$R(s)$: glides as flown, each break replaced by its chord. (c) The clock $S(t)$: arc length reached at time $t$, steep
+in glides and flat in breaks. (d) The route run by the clock, $R(S(t))$.}\label{f:routeclock}
+\end{figure}
+
 % -------------------------------------------------------------------------------------
 \Method{m:alpha}{Chained MSD and \texorpdfstring{$\alpha^*$}{alpha*}}
 \emph{What.} The mean squared displacement of an object over the population, and its local exponent
 (Fig.~\ref{f:chain}).
-\emph{How.} For a piece $i$ of $N_i$ seconds and a lag $\tau$ (in seconds), the time-averaged MSD over all
+\emph{How.} A piece is a gap-free stretch of track after departure, sampled every second (\ref{m:data}). For a piece $i$
+of $N_i$ seconds and a lag $\tau$ (in seconds), the time-averaged MSD over all
 overlapping origins is
 \begin{equation}
 m_i(\tau)=\frac{1}{N_i-\tau}\sum_{t=0}^{N_i-\tau-1}\bigl|x_i(t+\tau)-x_i(t)\bigr|^2 .
@@ -1056,7 +729,7 @@ property of the route and enter here, not through the clock. In the data the int
 \TermIntermittencyOneZeroZeroZeroHM{} at 1000~s to \TermIntermittencyNineThreeFiveZeroLL--\TermIntermittencyNineThreeFiveZeroHM{}
 at 9350~s (Sec.~\ref{s:split}).
 \Why This is what lets the intermittent persistent walk reduce, at long lags, to a persistent walk along the route
-(Sec.~\ref{s:intro}), and what lets the endless-flight criterion of Sec.~\ref{s:endless} speak of the route alone.
+(Sec.~\ref{s:intro}), and what lets the endless-flight criterion of \ref{s:endless} speak of the route alone.
 \begin{figure}[h]\centering
 \resizebox{8.4cm}{!}{\input{tikz/clock_lln}}
 \caption{The renewal clock (\ref{m:clock}). The arc length $S(t)$ of a clock with cycles of finite mean and variance
@@ -1107,9 +780,11 @@ turn-back enters $p_1$ and $C_1$.}\label{f:pairs}
 \emph{How.} The cleaned fixes are coarse-grained in a Lagrangian way: the first fix is kept, then each fix at least
 $d_0=500$~m from the last kept one. This removes the circles of climbs, 100--200~m wide, and keeps the legs. On this
 polyline $P(s)$, of arc length $s$, the turn angle at $s$ is the signed angle $\theta(s)$ between the chords
-$P(s)-P(s-W)$ and $P(s+W)-P(s)$, with $W=3$~km. A turn-back is a local maximum of $|\theta|$ above $120^\circ$. Candidates
-closer than $W$ are merged, keeping the largest. The rate is the number of turn-backs after departure over the route
-length after departure, pooled over flights (ratio of sums), per 100~km. The outcome of a turn-back at $s_k$ follows
+$P(s)-P(s-W)$ and $P(s+W)-P(s)$, with $W=3$~km, evaluated at the vertices of the coarse route. Every vertex with
+$|\theta|\ge120^\circ$ is a candidate. Candidates are merged greedily: the one with the largest $|\theta|$ is kept, the
+others within $W$ of it are dropped, and the step repeats on the rest. Turn-backs are detected on the whole route and
+counted after departure. The rate is the number of turn-backs after departure over the route length after departure,
+pooled over flights (ratio of sums), per 100~km. The outcome of a turn-back at $s_k$ follows
 the leg after it, up to the next turn-back or the landing at $e$. Let $h_\text{in}=P(s_k)-P(s_k-W)$ be the incoming
 heading and $P(s'+W)-P(s')$ the forward chords of the leg, taken every 250~m for $s_k+W/2\le s'\le e-W$. The turn-back
 is a \emph{detour} when a forward chord comes back within $60^\circ$ of $h_\text{in}$, or the next turn-back restores
@@ -1119,7 +794,16 @@ $|P(e)-x_0|<|P(s_k)-x_0|$. It is \emph{other} otherwise.
 below the length of a leg, so only changes of the route count. A threshold of $120^\circ$ keeps reversals and drops
 ordinary bends. The corner of an equilateral triangle turns the course by $120^\circ$, so some triangle corners can
 count; the detected angles, measured from take-off, have medians of \MedianTbAngleUncutLL--\MedianTbAngleUncutHM$^\circ$
-across terrains, well above the threshold. The chord length and the threshold are varied in \ref{s:null}.
+across terrains, well above the threshold.
+% TODO-TEST (detector_sens): chord W and threshold varied in S:null, or the promise removed.
+The chord length and the threshold are varied in \ref{s:null}.
+
+\begin{figure}[h]\centering
+\resizebox{8.4cm}{!}{\input{tikz/turnback_detector}}
+\caption{The turn-back detector (\ref{m:turns}). The route is read as chords of $W=3$~km, longer than the circles and
+loops of a break. (a) A change of heading below $120^\circ$ is a bend and is not counted. (b) A change of $120^\circ$ or
+more is a turn-back.}\label{f:detector}
+\end{figure}
 
 % -------------------------------------------------------------------------------------
 \Method{m:null}{Detector null}
@@ -1136,9 +820,10 @@ relation between the headings before and after a turn-back, so real minus null m
 % -------------------------------------------------------------------------------------
 \Method{m:rho}{Opening \texorpdfstring{$\rho$}{rho}}
 \emph{What.} How far from take-off a flight ends, relative to how far it went, over the whole flight.
-\emph{How.} With $x_0$ the take-off and $x_\text{land}$ the landing,
+\emph{How.} On the coarse route of the whole flight (\ref{m:turns}), with $x_0$ the take-off, $x_\text{land}$ the last
+coarse point and the maximum taken over the coarse points, Eq.~(\ref{e:rho}) reads
 \begin{equation}
-\rho=\frac{|x_\text{land}-x_0|}{\max_t|x(t)-x_0|}\in[0,1].
+\rho=\frac{|x_\text{land}-x_0|}{\max_j|x_j-x_0|}\in[0,1].
 \end{equation}
 Open flights have $\rho>0.8$, returned flights $\rho<0.2$, and between flights $0.2\le\rho\le0.8$. The CFD label is kept
 as a check. \CfdClosedLabelGivenRetLL--\CfdClosedLabelGivenRetHM\% of returned flights carry the closed label and
@@ -1302,7 +987,7 @@ mask (\ref{m:ranges}). The route is that of the split (\ref{m:route}), glides as
 departure and resampled every 10~m. A point of the route is near a crest when it lies within 250~m of a main crest
 line, read every 50~m along the route, and we give the share of route length that does. The null turns each route by a
 uniform random angle about its centroid and moves the centroid to a random point of the same mask, keeping at least
-90\% of the route inside it; two nulls per route. $C(u)$ of Eq.~(\ref{e:c}) is computed along the routes and along the
+90\% of the route inside it; two nulls per route. $C(u)$ (\ref{m:memory}) is computed along the routes and along the
 crest paths, at $u=1$, 3 and 10~km. Each crest path weighs one, and its band comes from a bootstrap over the 50~km cells
 that hold its first point, since the paths of one network are not independent.
 \Why Divides find crests from the relief alone. A turned and moved copy keeps the length and shape of the route and
@@ -1405,7 +1090,7 @@ $C$ at 10~km is \CPooledOneZeroKmLL, \CPooledOneZeroKmLM{} and \CPooledOneZeroKm
 \CPooledSixZeroKmLM{} and \CPooledSixZeroKmHM{} (\LL, \LM, \HM). The fits describe the window only, and we draw no
 asymptote from them. Routes of fixed length, 40--80~km, give the same order (Fig.~\ref{f:memcoh}).
 Open routes alone follow neither one power law nor one exponential beyond the fit window, and their $C$ rises at long
-$u$, where only routes that ended far away remain (Fig.~\ref{f:loglog}, Sec.~\ref{s:endless}).
+$u$, where only routes that ended far away remain (Fig.~\ref{f:loglog}, \ref{s:endless}).
 \begin{figure}[h]\centering
 \IncFig{0.85\textwidth}{memory_terrain}
 \caption{Pooled heading memory of the route per terrain. (a) Semilog-$y$, with the exponential fitted in each window
@@ -1533,14 +1218,81 @@ after departure of open and returned flights, log scale. 95\% bands.}\label{f:ra
 \end{figure}
 
 % -------------------------------------------------------------------------------------
-\Supp{s:range}{Range and the time to reach a distance}
+\Supp{s:order}{Terms of \texorpdfstring{$-\ln\alpha^*$}{-ln alpha*} by opening class}
+Table~\ref{t:order} gives the terms of Eq.~(\ref{e:split}) for all flights and by opening class. Most of the pooled
+mountain value at 9350~s comes from flights that come home: open high-mountain flights have a route term of
+\TermOpenTopologyNineThreeFiveZeroHM{} out of a total of \TermOpenTotalLnNineThreeFiveZeroHM. In returned flights the
+route leads from 1000~s on every terrain. The split is defined only while $\alpha^*>0$, so the pooled \HM{} split stops
+at \num{\LastLagLnDefinedHM}~s, where homing flights make the spread shrink.
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\caption{Terms of $-\ln\alpha^*$ in Eq.~(\ref{e:split}), from departure, for all flights and by opening class: route /
+clock / breaks plus factorization error. Bold: the largest term. Returned flights at 9350~s: \HM{} route term
+\TermRetTopologyNineThreeFiveZeroHM; \LL{} and \LM{} have fewer than 100 flights or $\alpha^*\le0$ there.}\label{t:order}
+\begin{tabular}{@{}llccc@{}}\toprule
+ & & \LL & \LM & \HM\\\midrule
+all & 1000~s & \TermTopologyOneZeroZeroZeroLL{} / \textbf{\TermIntermittencyOneZeroZeroZeroLL} / \TermBreaksPlusFactOneZeroZeroZeroLL & \textbf{\TermTopologyOneZeroZeroZeroLM} / \TermIntermittencyOneZeroZeroZeroLM{} / \TermBreaksPlusFactOneZeroZeroZeroLM & \textbf{\TermTopologyOneZeroZeroZeroHM} / \TermIntermittencyOneZeroZeroZeroHM{} / \TermBreaksPlusFactOneZeroZeroZeroHM\\
+ & 9350~s & \textbf{\TermTopologyNineThreeFiveZeroLL} / \TermIntermittencyNineThreeFiveZeroLL{} / \TermBreaksPlusFactNineThreeFiveZeroLL & \textbf{\TermTopologyNineThreeFiveZeroLM} / \TermIntermittencyNineThreeFiveZeroLM{} / $\TermBreaksPlusFactNineThreeFiveZeroLM$ & \textbf{\TermTopologyNineThreeFiveZeroHM} / \TermIntermittencyNineThreeFiveZeroHM{} / $\TermBreaksPlusFactNineThreeFiveZeroHM$\\
+open & 1000~s & \TermOpenTopologyOneZeroZeroZeroLL{} / \textbf{\TermOpenIntermittencyOneZeroZeroZeroLL} / \TermOpenBreaksPlusFactOneZeroZeroZeroLL & \textbf{\TermOpenTopologyOneZeroZeroZeroLM} / \TermOpenIntermittencyOneZeroZeroZeroLM{} / \TermOpenBreaksPlusFactOneZeroZeroZeroLM & \textbf{\TermOpenTopologyOneZeroZeroZeroHM} / \TermOpenIntermittencyOneZeroZeroZeroHM{} / \TermOpenBreaksPlusFactOneZeroZeroZeroHM\\
+ & 9350~s & \textbf{\TermOpenTopologyNineThreeFiveZeroLL} / \TermOpenIntermittencyNineThreeFiveZeroLL{} / \TermOpenBreaksPlusFactNineThreeFiveZeroLL & \textbf{\TermOpenTopologyNineThreeFiveZeroLM} / \TermOpenIntermittencyNineThreeFiveZeroLM{} / \TermOpenBreaksPlusFactNineThreeFiveZeroLM & \textbf{\TermOpenTopologyNineThreeFiveZeroHM} / \TermOpenIntermittencyNineThreeFiveZeroHM{} / \TermOpenBreaksPlusFactNineThreeFiveZeroHM\\
+returned & 1000~s & \textbf{\TermRetTopologyOneZeroZeroZeroLL} / \TermRetIntermittencyOneZeroZeroZeroLL{} / \TermRetBreaksPlusFactOneZeroZeroZeroLL & \textbf{\TermRetTopologyOneZeroZeroZeroLM} / \TermRetIntermittencyOneZeroZeroZeroLM{} / \TermRetBreaksPlusFactOneZeroZeroZeroLM & \textbf{\TermRetTopologyOneZeroZeroZeroHM} / \TermRetIntermittencyOneZeroZeroZeroHM{} / \TermRetBreaksPlusFactOneZeroZeroZeroHM\\\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------------------------------------------------------------------------
+\Supp{s:rates}{Turn-back rates by class and relief}
+Figure~\ref{f:rates} gives the turn-back rates after departure by terrain and opening class, and by the relief under the
+route. Returned routes, pooled over their length, turn back \vb{RateTbRetLL}, \vb{RateTbRetLM} and \vb{RateTbRetHM}
+times per 100~km; at matched length they are not distinguishable (Sec.~\ref{s:turns}). In high mountains open flights
+turn back about four fifths as often as returned ones: they reverse and still end far away. Counted over the relief
+under the route, all flights whatever their class, the rate is \vb{RateReliefAllPlains} per 100~km over plains,
+\vb{RateReliefAllHills} over hills, \vb{RateReliefAllLowMtn} over low mountains and \vb{RateReliefAllHighMtn} over high
+mountains. Before departure the lowland differs, with \ShareTbBeforeLL\% of its turn-backs on the first
+\ShareKmBeforeLL\% of the kilometres, while pilots soar near the hill (\ref{m:dep}).
+\begin{figure}[h]\centering
+\IncFig{0.8\textwidth}{turnback_rates}
+\caption{Open mountain routes turn back more often than open lowland routes, and over mountain relief the rate of all
+flights is several times that over plains and hills. Turn-backs per 100~km after departure, log scale, 95\% bands: (a)
+by terrain and opening class, returned flights pooled over their length; (b) by the relief under the route, open
+flights and all flights.}\label{f:rates}
+\end{figure}
+
+% -------------------------------------------------------------------------------------
+\Supp{s:memsplit}{Two ways to lose memory}
+Equation~(\ref{e:cn}) separates two ways to lose memory (Fig.~\ref{f:pairs}): turn-backs act through $p_0$, and legs
+that bend act through $C_0$. In open flights the share $p_0$ of pairs with no turn-back between them falls faster with
+$u$ the higher the relief, and so does their memory $C_0$ (Fig.~\ref{f:memsplit}). At 10~km $p_0$ is
+\vb{PZeroOpenTenKmLL}\%, \vb{PZeroOpenTenKmLM}\% and \vb{PZeroOpenTenKmHM}\% (\LL, \LM, \HM), and $C_0$ is
+\vb{CZeroOpenTenKmLL}, \vb{CZeroOpenTenKmLM} and \vb{CZeroOpenTenKmHM}.
+\begin{figure}[h]\centering
+\IncFig{0.75\textwidth}{memory_split_v2}
+\caption{Mountain routes lose memory both by turning back and by bending between turn-backs. Open flights per terrain:
+(a) share $p_0(u)$ of pairs with no turn-back between them, (b) their memory $C_0(u)$. 95\% bands.}\label{f:memsplit}
+\end{figure}
+
+% -------------------------------------------------------------------------------------
+\Supp{s:range}{How far flights get}
+How likely is a pilot to reach a distance $r$ from take-off before landing, and when? Landing ends every flight, so it
+is a competing risk; we use the cumulative incidence of reaching $r$, and the median time among the flights that arrive
+(\ref{m:fpt}). Unlike the measures of motion, first passage counts from take-off. Beyond a few tens of kilometres the
+share falls about exponentially with $r$ (Fig.~\ref{f:reach}a). At 50~km it is \vb{ReachShareFiveZeroKmOpenLL},
+\vb{ReachShareFiveZeroKmOpenLM} and \vb{ReachShareFiveZeroKmOpenHM} for open flights in \LL, \LM{} and \HM: an open
+lowland flight reaches 50~km \ReachRatioLLHM{} times as often as an open high-mountain flight. Returned flights reach
+$r$ only up to their farthest point, so their curves end near \ReachEndKmRetLL, \ReachEndKmRetLM{} and
+\ReachEndKmRetHM~km (Fig.~\ref{f:reach}b). In high mountains they reach 50~km in \vb{ReachShareFiveZeroKmRetHM} of
+cases, against \ReachShareFiveZeroKmOpenHM{} for open flights. These shares are conditional on how the flight ends and
+describe each kind of flight.
+
 The net displacement $D$ and the radius of gyration $R$ grow with path length and with time per terrain and class
 (Fig.~\ref{f:range}). Against path length open routes of all terrains nearly coincide, and returned routes level off at
 a few tens of kilometres. Against time the slopes of open flights exceed 1. This is selection: the flights that last
-long are fast.
-Figure~\ref{f:fpt} gives the median time to reach $r$ among the flights that arrive (\ref{m:fpt}). Open lowland flights
-get there first and open high-mountain flights last; returned flights take times within about a quarter of each other
-over the radii they reach.
+long are fast. Among the flights that reach $r$ (Fig.~\ref{f:fpt}), open lowland flights get there first and open
+high-mountain flights last; returned flights take times within about a quarter of each other over the radii they reach.
+\begin{figure}[h]\centering
+\IncFig{0.7\textwidth}{first_passage_rho}
+\caption{An open lowland flight reaches any distance beyond a few kilometres more often than an open mountain flight.
+Share of flights that reach a distance $r$ from take-off before landing, semilog-$y$, per terrain: (a) open flights, (b)
+returned flights. Each curve ends at the last radius that at least 10 of its flights reach. 95\% bands.}\label{f:reach}
+\end{figure}
 \begin{figure}[h]\centering
 \IncFig{0.85\textwidth}{range_growth}
 \caption{Range against time and path length per terrain. Top row: net displacement $D$; bottom row: radius of gyration
@@ -1554,6 +1306,7 @@ bands.}\label{f:range}
 flights last; returned flights take times within about a quarter of each other over the radii they reach. Median time to
 reach $r$ per terrain: (a) open flights, (b) returned flights. 95\% bands.}\label{f:fpt}
 \end{figure}
+
 
 % -------------------------------------------------------------------------------------
 \Supp{s:air}{Air frame}
@@ -1579,11 +1332,43 @@ $C(10~\text{km})$ & \LL & \WindGCCalmLL{} / \WindAirCCalmLL & \WindGCTwoLL{} / \
 \end{table}
 
 % -------------------------------------------------------------------------------------
-\Supp{s:comeback}{Retrace and reversal per class}
+\Supp{s:comeback}{How a route comes back}
+We take the turn-backs that return, where the route does not take its old heading back and the leg ends nearer
+take-off than the turn-back point, with 20~km of route on both sides: \num{\NReturnTbAllAlps} in the Alps and
+\num{\NReturnTbAllLM} in low mountains (\ref{m:back}). The retrace index is the share of the 20~km after the turn-back
+that lies within 1~km of the 20~km before. A null that rotates the way back at random about the turn-back gives
+\RetraceOneRotAllAlps{} in the Alps and \RetraceOneRotAllLM{} in low mountains, far below the data, and only shows that
+the way back is no random direction. We compare with the detector null instead, whose legs are collinear and retrace by
+construction, a generous baseline.
+
+In the Alps half of the way back lies within 1~km of the way out (\vb{RetraceOneDataAllAlps}) and two thirds within
+3~km (\vb{RetraceThreeDataAllAlps}). Against the detector null the excess is $+$\vb{RetraceOneDiffAllAlps} at 1~km and
+$+$\vb{RetraceThreeDiffAllAlps} at 3~km (Fig.~\ref{f:back}c). Low mountains give $+$\vb{RetraceOneDiffAllLM} at 1~km and
+the Pyrenees $+$\vb{RetraceOneDiffAllPyr}. The lowland shows none (\RetraceOneDataAllLL{} against \RetraceOneNullAllLL,
+\NReturnTbAllLL{} turn-backs). Open Alpine flights show a similar excess ($+$\vb{RetraceOneDiffOpenAlps},
+\NReturnTbOpenAlps{} turn-backs).
+
+The heading cross-memory $C(x_1,x_2)$ compares the heading at a distance $x_1$ before the turn-back with the heading at
+$x_2$ after it, with $x_1,x_2\ge4~\text{km}>W$ (Fig.~\ref{f:back}a,b). The heading reverses on every terrain: in the
+Alps $C(10,10)=\vb{CrossTenDataAllAlps}$ against \CrossTenNullAllAlps{} in the null, in the lowland
+\CrossTenDataAllLL{} against \CrossTenNullAllLL. This does not contradict the null result for $C_1$ (\ref{s:null}): $C_1$
+averages over all pairs across one turn-back, detours included, while $C(x,x)$ takes only the turn-backs that return. A
+mirror, a way back that follows the way out point by point, would make $C(x_1,x_2)$ most negative on its diagonal; a way
+back in the same corridor without that order would not (Fig.~\ref{f:corridor}). In the data the diagonal minus the
+off-diagonal, data minus null, is \vb{DiagMinusOffDiffAlps}, against \SynthDMirror{} for synthetic mirrors built on real
+Alpine ways out, \SynthDMirrorLat{} with 1~km of lateral noise and \SynthDCorridor{} for the way out shuffled in blocks of
+2~km. At most about \MirrorFractionmirror\% of Alpine returns mirror their way out. What sets the corridor is open.
+
 Figure~\ref{f:comeback} gives the retrace index at 1~km per terrain, range and class, beside its detector null, and the
-reversal of the heading $-C(x,x)$ at equal distances before and after returning turn-backs. Open flights outside the
-Alps have too few returning turn-backs to read (\NReturnTbOpenLL, \NReturnTbOpenLM{} and \NReturnTbOpenPyr{} in the
-lowland, low mountains and Pyrenees). The reversal is stronger than the null's on every terrain and range.
+reversal $-C(x,x)$ at equal distances before and after returning turn-backs. Open flights outside the Alps have too few
+returning turn-backs to read (\NReturnTbOpenLL, \NReturnTbOpenLM{} and \NReturnTbOpenPyr{} in the lowland, low
+mountains and Pyrenees).
+\begin{figure}[h]\centering
+\IncFig{0.85\textwidth}{comeback_matrix_v2}
+\caption{An Alpine way back runs close to the way out without mirroring it. Heading cross-memory $C(x_1,x_2)$ between a
+distance $x_1$ before and $x_2$ after returning turn-backs: (a) Alpine data, (b) detector null. (c) Retrace excess,
+data minus detector null, by distance after the turn-back, per terrain and range. 95\% bands.}\label{f:back}
+\end{figure}
 \begin{figure}[h]\centering
 \IncFig{0.85\textwidth}{comeback}
 \caption{(a) Share of the 20~km after a returning turn-back that lies within 1~km of the 20~km before it, per terrain,
@@ -1591,6 +1376,7 @@ range and class (data, circles) and on the detector null (squares); $n$: returni
 heading, $-C(x,x)$, between the heading $x$ before and $x$ after returning turn-backs, data (solid) and detector null
 (dashed), per terrain and range, log scale. 95\% bands.}\label{f:comeback}
 \end{figure}
+
 
 % -------------------------------------------------------------------------------------
 \Supp{s:thermals}{Thermal reuse}
@@ -1619,8 +1405,10 @@ return climbs rotated about the turn-back (triangles); $n$: returning turn-backs
 \Supp{s:legcorr}{Legs on either side of a turn-back}
 A leg is the arc length of the coarse route between two successive turn-backs. Table~\ref{t:legcorr} gives the rank
 correlation of the lengths of successive complete legs (lag one) and of legs two apart (lag two), the correlation of
-the way out with the next leg, and the mean cosine of the heading change across a turn-back. Successive open legs show
-no rank correlation at lag one within their bands; in the lowland the band comes from \NLegCorrPairsOpenLL{} pairs and is wide.
+the way out with the next leg, and the mean cosine of the heading change across a turn-back, all over the ground.
+Successive open ground legs show no rank correlation at lag one within their bands; in the lowland the band comes from
+\NLegCorrPairsOpenLL{} pairs and is wide. Through the air successive open legs are anti-correlated on every terrain
+(\ref{s:endless}).
 The mean cosine is \LegRevMeanCosOpenLL{} to \LegRevMeanCosOpenHM{} in open flights, about $150^\circ$. It is taken only over
 the angles the detector accepts, at least $120^\circ$, and a uniform angle between $120^\circ$ and $180^\circ$ already
 gives $-0.83$, so the threshold sets most of its closeness to $-1$. In returned flights the way back grows with the way
@@ -1630,7 +1418,7 @@ $I_\infty$ is the long-lag value of $I(u)$ for straight legs that are independen
 angles, $I_\infty=\operatorname{Var}L/(2\langle L\rangle)+\langle L\rangle(1+c)/[2(1-c)]$ with $c$ the mean cosine;
 the second term is the cost of reversals that miss $180^\circ$. Its moments come from complete legs, which censoring
 biases short, and legs that bend have a lower $I_\infty$ than straight ones, so the values in Table~\ref{t:legcorr} are
-not an estimate of the asymptote (Sec.~\ref{s:endless}).
+not an estimate of the asymptote (\ref{s:endless}).
 \begin{table}[h]\centering\small
 \caption{Legs per terrain and class, \LL{} / \LM{} / \HM: Spearman correlation of successive complete legs (lag one),
 of legs two apart (lag two) and of the way out with the next leg; mean cosine of the heading change across a
@@ -1658,7 +1446,8 @@ section where each is defined. A model takes the ingredients and predicts the ta
 I & share open / returned (\%) & \ShareOpenLL/\ShareRetLL{} / \ShareOpenLM/\ShareRetLM{} / \ShareOpenHM/\ShareRetHM & \ref{m:rho}\\
 I & turn-backs per 100~km in the air, open & \WindAirMinLL--\WindAirMaxLL{} / \WindAirMinLM--\WindAirMaxLM{} / \WindAirMinHM--\WindAirMaxHM & \ref{s:air}\\
 I & legs: $C_0$ at 10~km, open & \CZeroOpenTenKmLL{} / \CZeroOpenTenKmLM{} / \CZeroOpenTenKmHM & \ref{m:memory}\\
-I & legs: lag-one rank correlation, open & \LegCorrLagOneOpenLL{} / \LegCorrLagOneOpenLM{} / \LegCorrLagOneOpenHM & \ref{s:legcorr}\\
+I & legs: lag-one rank correlation, open, ground & \LegCorrLagOneOpenLL{} / \LegCorrLagOneOpenLM{} / \LegCorrLagOneOpenHM & \ref{s:legcorr}\\
+I & legs: lag-one rank correlation, open, air & \AirLegSpearmanAirLL{} / \AirLegSpearmanAirLM{} / \AirLegSpearmanAirHM & \ref{s:endless}\\
 I & legs: way out and next leg, returned & \LegCorrOutBackRetLL{} / \LegCorrOutBackRetLM{} / \LegCorrOutBackRetHM & \ref{s:legcorr}\\
 I & mean cosine across a turn-back, open & \LegRevMeanCosOpenLL{} / \LegRevMeanCosOpenLM{} / \LegRevMeanCosOpenHM & \ref{s:legcorr}\\
 I & glides per hour & \GlidesPerHourLL{} / \GlidesPerHourLM{} / \GlidesPerHourHM & \ref{s:durations}\\
@@ -1670,7 +1459,6 @@ T & turn-backs per 100~km over the ground, returned & \RateTbRetLL{} / \RateTbRe
 T & $p_0$ at 10~km, open (\%) & \PZeroOpenTenKmLL{} / \PZeroOpenTenKmLM{} / \PZeroOpenTenKmHM & \ref{m:memory}\\
 T & $C$ at 10~km, open & \CAllOpenTenKmLL{} / \CAllOpenTenKmLM{} / \CAllOpenTenKmHM & \ref{m:memory}\\
 T & $\alpha^*$ at 9350~s, open & \AlphaOpenNineThreeFiveZeroLL{} / \AlphaOpenNineThreeFiveZeroLM{} / \AlphaOpenNineThreeFiveZeroHM & \ref{m:alpha}\\
-T & returned: $\alpha^*=\frac12$ crossing (min) & \HalfCrossMinRetLL{} / \HalfCrossMinRetLM{} / \HalfCrossMinRetHM & \ref{m:regime}\\
 T & retrace excess at 1~km (\LM, Alps) & -- / \RetraceOneDiffAllLM{} / \RetraceOneDiffAllAlps & \ref{m:back}\\
 T & reach 50~km, open & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpenLM{} / \ReachShareFiveZeroKmOpenHM & \ref{m:fpt}\\\bottomrule
 \end{tabular}
@@ -1690,18 +1478,20 @@ duration laws are heavy.
 
 \emph{Legs.} A leg is the distance between successive turn-backs after departure. The last leg of a flight is
 censored at the landing, so $S(x)=P(\text{leg}>x)$ is a Kaplan--Meier estimate~\cite{kaplan1958}, fitted from
-\LegMinXKm~km, the detector window. Within each opening class the legs are exponential where their tail is observed
-(Fig.~\ref{f:tails}e--g). In the mountains $\ell=\LegEllKmRetLM$--\LegEllKmRetHM~km for returned flights and
-\LegEllKmBtwLM--\LegEllKmBtwHM~km for between flights. In the lowland they are \LegEllKmRetLL{} and \LegEllKmBtwLL~km.
-Open legs are long. In the lowland most of them reach the landing ($S=\LegSEndOpenLL$ at the end of the window), so
-their tail is not observed; in low mountains \LegSEndOpenLM{} survive the window; in high mountains their scale is
-\LegEllKmOpenHM~km. On the bootstrap draws the power law beats the exponential for open legs in \LegPowerShareOpenLL\%,
-\LegPowerShareOpenLM\% and \LegPowerShareOpenHM\% of the draws (\LL, \LM, \HM), so their tail law is not decided. These scales describe the tail beyond \LegMinXKm~km. They are longer than
-the mean leg set by the turn-back rate, $100/r$ (for open high-mountain flights $100/\RateTbOpenHM$~km): short legs are
-more frequent than the tail predicts, so the chance of a turn-back per kilometre falls along a leg, while the tail
-itself stays exponential. \NHeavyLegsClasses{} of the \NLegCells{} class laws are heavy. Pooled over the classes, the
-legs look like a power law in the lowland and low mountains (Fig.~\ref{f:tails}h), as a mixture of exponential laws
-with different scales does.
+\LegMinXKm~km, the detector window, on the legs measured over the ground (Fig.~\ref{f:tails}e--g). The exponential
+misses the fit criterion in every \HM{} class. The power law is kept on the data in open \HM{} flights
+($\beta=\LegBetaPowerOpenHM$, deviation \LegRmsPowerOpenHM{} against \LegRmsExpOpenHM{} for the exponential) and in
+returned \LL{} flights ($\beta=\LegBetaPowerRetLL$). Exponential scales, where quoted, are $\ell=\LegEllKmRetLM$--\LegEllKmRetHM~km
+for returned and \LegEllKmBtwLM--\LegEllKmBtwHM~km for between mountain flights. Open legs are long. In the lowland
+most of them reach the landing ($S=\LegSEndOpenLL$ at the end of the window), so their tail is barely observed; in low
+mountains \LegSEndOpenLM{} survive the window. On the bootstrap draws the power law beats the exponential for open legs
+in \LegPowerShareOpenLL\%, \LegPowerShareOpenLM\% and \LegPowerShareOpenHM\% of the draws (\LL, \LM, \HM). Over the
+ground the tail form is therefore not decided. Through the air the exponential wins on every terrain, and the long
+lowland ground legs turn out to be legs straightened by the wind (\ref{s:endless}). The tail scales are longer than the
+mean leg set by the turn-back rate, $100/r$ (for open high-mountain flights $100/\RateTbOpenHM$~km): short legs are more
+frequent than the tail predicts, so the chance of a turn-back per kilometre falls along a leg. Pooled over the classes,
+the ground legs look like a power law in the lowland and low mountains (Fig.~\ref{f:tails}h), as a mixture of laws with
+different scales does.
 
 \emph{Clock.} The clock beats \GlidesPerHourLL, \GlidesPerHourLM{} and \GlidesPerHourHM{} glides per hour (\LL, \LM,
 \HM; Fig.~\ref{f:clockterr}), and its persistence $\alpha^*_C$ is \AlphaClockOneZeroZeroZeroLL,
@@ -1709,8 +1499,7 @@ with different scales does.
 \AlphaClockNineThreeFiveZeroLM{} and \AlphaClockNineThreeFiveZeroHM{} at 9350~s. Figure~\ref{f:clock} gathers the time shares, the tails of glides and breaks and the high-mountain legs that the main text quotes (Sec.~\ref{s:split}).
 \begin{figure}[h]\centering
 \IncFig{0.85\textwidth}{clock_main}
-\caption{The clock has light tails on every terrain, and so do the legs of the route within each class where their tail
-is observed. (a) Share of
+\caption{The clock has light tails on every terrain. (a) Share of
 flight time in glides, searches, climbs and breaks (search + climb) per terrain. (b) Survival function of the
 durations of glides and breaks per terrain, semilog-$y$, with exponential fits (dashed). (c) Survival function of the
 leg lengths of high-mountain flights by class, semilog-$y$, with the exponential fitted beyond 3~km and its extension
@@ -1749,8 +1538,10 @@ test cannot tell them apart.
 The exponents $\zeta(q)$ of $\langle|\Delta x|^q\rangle$ are close to linear in $q$, the weak case of anomalous
 diffusion in the terms of Ref.~\cite{castiglione1999}; free-ranging birds have shown the strong case~\cite{vilk2025}. The
 spectrum has a small curvature that is largest in the lowland
-(Fig.~\ref{f:zeta}a). The flatness and the rescaled distributions of $|\Delta x|$ change with the lag
-(Fig.~\ref{f:zeta}b,c), so no single exponent describes the displacements.
+(Fig.~\ref{f:zeta}a). The flatness of $|\Delta x|$ drifts with the lag (Fig.~\ref{f:zeta}b). Rescaled by their rms, the
+distributions at 300 and 3600~s nearly collapse in the mountains, with a Kolmogorov--Smirnov distance of
+\ZetaKsPairLM{} in \LM{} and \ZetaKsPairHM{} in \HM, and do not collapse in the lowland (\ZetaKsPairLL;
+Fig.~\ref{f:zeta}c).
 \begin{figure}[h]\centering
 \IncFig{0.75\textwidth}{zeta_terrain}
 \caption{(a) Deviation of $\zeta(q)$ from linearity, $\zeta(q)-q\,\zeta(2)/2$, per terrain. (b) Flatness $S_4/S_2^2$ of
@@ -1762,7 +1553,12 @@ the displacements against the lag; dashed: the Gaussian value. (c) Distribution 
 \Supp{s:samepilots}{Same pilots across terrains}
 Table~\ref{t:same} gives, for each pair of terrains $A\to B$, the number of same pilots, their open turn-back rates in
 $A$ and $B$, the ratio $B/A$ for the same pilots and for all pilots, the share of same pilots who turn back more in $B$,
-and the change of $C$ at 30~km (Fig.~\ref{f:same}).
+and the change of $C$ at 30~km (Fig.~\ref{f:same}). Pilots who fly both the lowland and high mountains turn back
+\SameRateALLHM{} times per 100~km of open flight in the lowland and \SameRateBLLHM{} times in high mountains, and
+\SameShareMoreLLHM\% of them turn back more often in high mountains. The heading memory of their routes at 30~km
+changes by \vb{SameCDiffSameThreeZeroLLHM} from lowland to high mountains, against \vb{SameCDiffAllThreeZeroLLHM} for all
+pilots. The other pairs agree with all pilots within the bands: same-pilot ratios of \vb{SameRatioSameLLLM} and
+\vb{SameRatioSameLMHM}, against \vb{SameRatioAllLLLM} and \vb{SameRatioAllLMHM}.
 \begin{table}[h]\centering\small
 \caption{Same pilots across terrains, open flights after departure.}\label{t:same}
 \begin{tabular}{@{}lccccccc@{}}\toprule
@@ -1826,7 +1622,9 @@ of returns, 95\% bands.}\label{f:outcome}
 The Alps and the Pyrenees have $\alpha^*=\AlphaFlightOneZeroZeroZeroAlps$ and \AlphaFlightOneZeroZeroZeroPyr{} at 1000~s and
 \AlphaFlightNineThreeFiveZeroAlps{} and \AlphaFlightNineThreeFiveZeroPyr{} at 9350~s. Their memory lengths are
 \EllExpAlps{} and \EllExpPyr~km, and $C$ at 10~km is \CPooledOneZeroKmAlps{} and \CPooledOneZeroKmPyr. The Pyrenees retrace
-less than the Alps ($+$\RetraceOneDiffAllPyr{} against $+$\RetraceOneDiffAllAlps{} at 1~km).
+less than the Alps ($+$\RetraceOneDiffAllPyr{} against $+$\RetraceOneDiffAllAlps{} at 1~km). At 1000~s the route
+term carries the difference: \vb{TermTopologyOneZeroZeroZeroPyr} against \vb{TermTopologyOneZeroZeroZeroAlps}, while the
+clock terms are \vb{TermIntermittencyOneZeroZeroZeroPyr} and \vb{TermIntermittencyOneZeroZeroZeroAlps}.
 Figure~\ref{f:regions} shows $\alpha^*(\tau)$ of each range: Pyrenean flights lose persistence sooner than Alpine
 flights at intermediate lags.
 \begin{figure}[h]\centering
@@ -1837,17 +1635,61 @@ $\alpha^*(\tau)$ of all flights of each range, with 95\% bands; dashed lines at 
 \end{figure}
 
 % -------------------------------------------------------------------------------------
-\Supp{s:crests}{Crest lines and routes}
-Figure~\ref{f:crests} shows the main crest lines of one Alpine area, the share of high-mountain route length near a
-main crest against the same routes turned and moved at random, and the heading memory of crest paths and routes. The
-numbers are quoted in Sec.~\ref{s:turns}, and the crest network is built in \ref{m:crest}.
+\Supp{s:endless}{An endless flight}
+Flights end, so any statement on their asymptote is an extrapolation. Suppose a flight went on forever with the
+dynamics we measured. If those dynamics stay the same along the flight, the clock has phases of finite mean, route and
+clock are independent at long lags, the MSD of the route varies regularly and each break adds a bounded displacement,
+the clock drops out (\ref{m:clock}): $\MSD(t)/\MSD_\text{route}(vt)\to1$, and the question is about the route.
+
+Equation~(\ref{e:msdc}) gives the criterion (Fig.~\ref{f:endreg}). A route whose running integral $I(u)$ settles at
+$I_\infty>0$ diffuses, $\MSD\simeq2I_\infty s$; in time and in two dimensions, with $\MSD=4Dt$, its diffusion coefficient
+is $D=vI_\infty/2$. A memory $C\sim u^{-\beta}$ with $0<\beta<1$ makes $I$ grow as $u^{1-\beta}$, and the walk stays
+superdiffusive with $\alpha^*\to1-\beta/2$. A plateau $C_\infty>0$ makes it ballistic. If the negative lobe brings $I$
+back to 0 fast enough that $\int I$ converges, the spread is bounded. Diffusion is reached slowly even in the simplest
+case: with $C=e^{-u/\ell}$, $\alpha^*\simeq\frac12+\ell/(2s)$, so it takes many memory lengths.
+
+Inside flights the classes differ (Fig.~\ref{f:endless}). For returned flights $I(u)$ crosses 0 at
+$u^*=\EndlessUStarKmRetLL$--\EndlessUStarKmRetHM~km (\LL{} to \HM). Open flights keep $I$ growing up to the last
+supported arc length, where it reaches \vb{EndlessILastKmOpenLL}, \vb{EndlessILastKmOpenLM} and
+\vb{EndlessILastKmOpenHM}~km. These class curves are selected by the landing: at long $u$ only long routes contribute,
+and an open flight is by definition one that ended far away, so its $C$ rises again at long $u$ (Fig.~\ref{f:loglog},
+\ref{s:pooled}). They describe flights as they are, and their long-$u$ form is no asymptote.
+
+The ingredients that do not use the landing come from the legs of open flights, measured through the air
+($\mathbf x_\text{air}$, \ref{m:wind}) and over the ground. First, open routes turn back \vb{AirLegRateAirLL},
+\vb{AirLegRateAirLM} and \vb{AirLegRateAirHM} times per 100~km of air track, against \vb{AirLegRateGroundLL},
+\vb{AirLegRateGroundLM} and \vb{AirLegRateGroundHM} over the ground. Second, the exponential tail beats the power law in
+all but \AirLegPowerShareAirLL\%, \AirLegPowerShareAirLM\% and \AirLegPowerShareAirHM\% of the draws through the air,
+against \AirLegPowerShareGroundLL\%, \AirLegPowerShareGroundLM\% and \AirLegPowerShareGroundHM\% over the ground. The leg
+survival at the end of the window is \vb{AirLegSEndAirLL}, \vb{AirLegSEndAirLM} and \vb{AirLegSEndAirHM} in the air and
+\vb{AirLegSEndGroundLL}, \vb{AirLegSEndGroundLM} and \vb{AirLegSEndGroundHM} over the ground: the long ground legs of the
+lowland are legs straightened by the wind. Power-law legs of infinite variance would have made a Lévy walk,
+superdiffusive at all times~\cite{zaburdaev2015}. Third, successive air legs are anti-correlated, with lag-one rank
+correlations of \vb{AirLegSpearmanAirLL}, \vb{AirLegSpearmanAirLM} and \vb{AirLegSpearmanAirHM}; over the ground the bands
+include 0 (\vb{AirLegSpearmanGroundLL}, \vb{AirLegSpearmanGroundLM} and \vb{AirLegSpearmanGroundHM}). A long leg followed
+by a short one lowers the long-time spread and does not bound the walk. Fourth, the value predicted from complete ground
+legs, $I_\infty=\vb{LegIInfIndepOpenLL}$, \vb{LegIInfIndepOpenLM} and \vb{LegIInfIndepOpenHM}~km (\ref{s:legcorr}), uses
+only the legs that fit inside a flight, so censoring biases it short.
+
+With air legs of finite variance and a clock of finite mean, the criterion gives diffusion through the air on every
+terrain, if the dynamics stay stationary and nothing tethers the flight to take-off. This extrapolates beyond the
+measured flights. Homing would bound an endless flight only through a tether to take-off that holds over many legs, and
+in returned flights that tether is the definition of the class. Over the ground a steady wind adds the drift $\mathbf
+Wt$, whose square grows as $t^2$ (Eq.~(\ref{e:msdwind})): the motion turns ballistic at long times, most in the windy
+lowland.
 \begin{figure}[h]\centering
-\includegraphics[width=0.8\textwidth]{../analyses/motion/paper/out/freeze/crests_main}
-\caption{High-mountain routes run along crest lines more often than chance, and open routes keep the heading memory of
-a crest path. (a) Main crest lines (black) and six random routes on the relief of one Alpine area. (b) Share of route
-length within a distance $d$ of a main crest line, real routes against the same routes turned and moved at random in
-the range; dotted line at 250~m. (c) $C(u)$ along the crest paths, along all routes and along open routes, 95\%
-bands.}\label{f:crests}
+\resizebox{8.4cm}{!}{\input{tikz/endless_regimes}}
+\caption{The criterion for an endless flight (sketches). Top: four forms of the heading memory $C(u)$; bottom: its
+running integral $I(u)$, which sets $d\MSD/ds=2I$. $I$ levelling off gives diffusion, $I$ growing as $u^{1-\beta}$
+superdiffusion, $I$ growing as $u$ ballistic motion, and $I$ returning to 0 fast enough a bounded
+spread.}\label{f:endreg}
+\end{figure}
+\begin{figure}[h]\centering
+\IncFig{0.85\textwidth}{endless_flight_v2}
+\caption{Returned routes bring $I(u)$ back through zero, open routes keep it growing; at long $u$ the class curves are
+selected by the landing. Running integral $I(u)=\int_0^uC$ of open, returned and all flights (grey) per terrain,
+symmetric log scale; bars: $u^*$ where $I$ crosses 0; shading: fewer than half of the open flights still
+contribute.}\label{f:endless}
 \end{figure}
 
 % -------------------------------------------------------------------------------------
@@ -1869,7 +1711,7 @@ departure. The background shades the relief class of the ground.}\label{f:galler
 
 % -------------------------------------------------------------------------------------
 \Supp{s:boot}{Uncertainty schemes compared}
-Table~\ref{t:boot} gives the width of the band of four headline numbers under each scheme (200 draws, 90\% bands, on
+Table~\ref{t:boot} gives the width of the band of four headline numbers under each scheme (200 draws, bands from the 5th to the 95th percentile, on
 the departure-cut population). Flights alone give bands about half as wide as the pigeonhole bootstrap. The pigeonhole
 bootstrap over pilots and days (e) is within about 5\% of the widest scheme. The product of three factors (h) counts
 site-days twice and is not a candidate.
@@ -1987,5 +1829,18 @@ fine-scale foraging to home ranges: a semivariance approach to identifying movem
 Am. Nat. \textbf{183}, E154 (2014).
 \bibitem{godreche2001} C. Godr\`eche and J. M. Luck, Statistics of the occupation time of renewal processes, J. Stat.
 Phys. \textbf{104}, 489 (2001).
+\bibitem{hernan2004} M. A. Hern\'an, S. Hern\'andez-D\'iaz, and J. M. Robins, A structural approach to selection bias,
+Epidemiology \textbf{15}, 615 (2004).
+\bibitem{chapman2011} J. W. Chapman, R. H. G. Klaassen, V. A. Drake, S. Fossette, G. C. Hays, J. D. Metcalfe, A. M.
+Reynolds, D. R. Reynolds, and T. Alerstam, Animal orientation strategies for movement in flows, Curr. Biol. \textbf{21},
+R861 (2011).
+\bibitem{safi2013} K. Safi, B. Kranstauber, R. Weinzierl, L. Griffin, E. C. Rees, D. Cabot, S. Cruz, C. Proa\~no,
+J. Y. Takekawa, S. H. Newman, J. Waldenstr\"om, D. Bengtsson, R. Kays, M. Wikelski, and G. Bohrer, Flying with the wind:
+scale dependency of speed and direction measurements in modelling wind support in avian flight, Mov. Ecol. \textbf{1},
+4 (2013).
+\bibitem{bochner1949} S. Bochner, Diffusion equation and stochastic processes, Proc. Natl. Acad. Sci. USA \textbf{35},
+368 (1949).
+\bibitem{fogedby1994} H. C. Fogedby, Langevin equations for continuous time L\'evy flights, Phys. Rev. E \textbf{50},
+1657 (1994).
 \end{thebibliography}
 \end{document}

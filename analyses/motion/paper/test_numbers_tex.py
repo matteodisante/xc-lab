@@ -311,3 +311,45 @@ def test_crest_macros_added_equal_the_json(built):
     # the Crest macros wired before: the share and C at 1, 3 and 10 km of all flights, open C at 3 and 10 km
     for nm in ("CrestShareReal", "CrestShareNull", "CrestCRouteOneKm", "CrestCPathsTenKm", "CrestCOpenThreeKm", "CrestCOpenTenKm"):
         assert nm in built and nm + "Lo" in built
+
+
+@needs_freeze
+def test_judges_v7_macros_equal_the_json(built):
+    """Judges v7: returned rates at matched length (item 3), the air spacing of open routes (item 10), the Alps / Pyrenees terms at 1000 s (item 18)."""
+    A = nt.J("relief80_wind_air.json")
+    for tt in ("LL", "LM", "HM"):
+        q = A["returned_ground_rates"][tt]["40-80km"]["covered"]
+        assert _band(built, f"RateTbRetMatched{tt}") == (q["value"], q["band"][0], q["band"][1])
+        rates = [c["a_rate_per_100km"]["value"] for k, c in A["cells"][tt]["open"]["40-80km"].items() if k in ("0-2", "2-3", "3-4", ">4")]
+        assert built[f"AirSpacingMinKm{tt}"]["value"] == pytest.approx(100 / max(rates)) and built[f"AirSpacingMaxKm{tt}"]["value"] == pytest.approx(100 / min(rates))
+        assert built[f"AirSpacingMinKm{tt}"]["value"] <= built[f"AirSpacingMaxKm{tt}"]["value"]
+    # lowland: about 60 km through the air, far below the ground spacing
+    assert 40 < built["AirSpacingMinKmLL"]["value"] < built["AirSpacingMaxKmLL"]["value"] < 80 < built["EndlessLambdaKmLL"]["value"]
+    R = nt.J("relief80dep_extra.json")["regions_terms"]
+    for reg, rr in (("high/alps", "Alps"), ("high/pyrenees", "Pyr")):
+        for k, K in (("topology", "TermTopology"), ("dynamics", "TermIntermittency")):
+            q = R[reg]["cut"]["terms"][k]["1000"]
+            assert _band(built, f"{K}OneZeroZeroZero{rr}") == (q["value"], q["band"][0], q["band"][1])
+    # the Pyrenean route term lies above the Alpine one beyond the bands
+    assert built["TermTopologyOneZeroZeroZeroPyrLo"]["value"] > built["TermTopologyOneZeroZeroZeroAlpsHi"]["value"]
+
+
+@pytest.mark.skipif(not nt.AIR_LEGS.exists(), reason="model/out/freeze/air_legs.json not built")
+@needs_freeze
+def test_air_leg_macros_equal_the_json(built):
+    """Legs of open flights through the air (model/out/freeze/air_legs.json): the numbers of the endless-flight paragraph."""
+    A = json.loads(nt.AIR_LEGS.read_text())["cells"]
+    for tt in ("LL", "LM", "HM"):
+        for fr, F in (("a", "Air"), ("g", "Ground")):
+            c = A[f"{tt}/open/all"][fr]
+            q = c["rate_per_100km"]
+            assert _band(built, f"AirLegRate{F}{tt}") == (q["value"], q["band"][0], q["band"][1])
+            q = c["pairs"]["pairs"]["complete"]["spearman"]
+            assert _band(built, f"AirLegSpearman{F}{tt}") == (q["value"], q["band"][0], q["band"][1])
+            assert built[f"AirLegSEnd{F}{tt}"]["value"] == c["legs"]["S_end"]["value"]
+            assert built[f"AirLegPowerShare{F}{tt}"]["value"] == pytest.approx(100 * c["legs"]["power_share_draws"])
+        # through the air: more turn-backs, fewer legs reaching the end of the window, the exponential wins, successive legs anti-correlated
+        assert built[f"AirLegRateAir{tt}"]["value"] > built[f"AirLegRateGround{tt}"]["value"]
+        assert built[f"AirLegSEndAir{tt}"]["value"] < built[f"AirLegSEndGround{tt}"]["value"]
+        assert built[f"AirLegPowerShareAir{tt}"]["value"] < 50
+        assert built[f"AirLegSpearmanAir{tt}Hi"]["value"] < 0

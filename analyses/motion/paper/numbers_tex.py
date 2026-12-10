@@ -593,6 +593,11 @@ def wind():
         lo = [a[k]["a_rate_per_100km"]["value"] for k in cn if k in a]
         put(name("WindAirMin", tt), min(lo), 1, f"min over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km")
         put(name("WindAirMax", tt), max(lo), 1, f"max over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km")
+        # judges v7 item 10: the turn-back spacing of open routes through the air, 100 km over the air rate (the largest rate gives the shortest spacing)
+        put(name("AirSpacingMinKm", tt), 100 / max(lo), 0, f"100 / max over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km (km)")
+        put(name("AirSpacingMaxKm", tt), 100 / min(lo), 0, f"100 / min over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km (km)")
+        # judges v7 item 3: returned flights at matched length (ground route of 40-80 km after departure, every wind class with an estimate)
+        putq(name("RateTbRetMatched", tt), A["returned_ground_rates"][tt]["40-80km"]["covered"], 2, f"relief80_wind_air.json:returned_ground_rates/{tt}/40-80km/covered")
     for tt in ("LM", "HM"):
         r = A["ratios_vs_lowland"][tt]["open"]["40-80km"]["per_class"]["0-2"]["g_rate_per_100km"]
         putq(name("WindRatioCalm", tt), r, 1, f"relief80_wind_air.json:ratios_vs_lowland/{tt}/open/40-80km/per_class/0-2/g_rate_per_100km")
@@ -921,6 +926,35 @@ def si_extra():
                 putq(name("ShareOutcome", O, K, tt), o[key], 0, f"{f}:turnback_outcome/{t}/{k}/{key}", scale=100)
 
 
+def regions_terms():
+    """Judges v7 item 18: the route (topology) and clock (intermittency, key dynamics) terms of -ln alpha* at 1000 s in the Alps and the Pyrenees, from departure."""
+    R = J("relief80dep_extra.json")["regions_terms"]
+    for reg, rr in (("high/alps", "Alps"), ("high/pyrenees", "Pyr")):
+        T = R[reg]["cut"]["terms"]
+        for k, K in (("topology", "TermTopology"), ("dynamics", "TermIntermittency")):
+            putq(name(K, 1000, rr), T[k]["1000"], 3, f"relief80dep_extra.json:regions_terms/{reg}/cut/terms/{k}/1000")
+
+
+AIR_LEGS = HERE.parent / "model" / "out" / "freeze" / "air_legs.json"
+
+
+def air_legs():
+    """Legs of open flights in the air frame against the ground frame (analyses/motion/model/out/freeze/air_legs.json, same pigeonhole freeze): turn-back rate per 100 km,
+    Kaplan-Meier leg survival at the end of the window (and that end, km), share of draws where a power law beats the exponential, mean cosine of the reversal, lag-one
+    Spearman correlation of successive complete legs. Names AirLeg<quantity><Air|Ground><terrain>."""
+    A = json.loads(AIR_LEGS.read_text())["cells"]
+    f = "model/out/freeze/air_legs.json:cells"
+    for tt in ("LL", "LM", "HM"):
+        for fr, F in (("a", "Air"), ("g", "Ground")):
+            c, g = A[f"{tt}/open/all"][fr], f"{f}/{tt}/open/all/{fr}"
+            putq(name("AirLegRate", F, tt), c["rate_per_100km"], 2, f"{g}/rate_per_100km")
+            putq(name("AirLegSEnd", F, tt), c["legs"]["S_end"], 2, f"{g}/legs/S_end")
+            put(name("AirLegXEndKm", F, tt), c["legs"]["x_end_km"], 0, f"{g}/legs/x_end_km")
+            put(name("AirLegPowerShare", F, tt), c["legs"]["power_share_draws"], 0 if c["legs"]["power_share_draws"] >= 0.01 else 1, f"{g}/legs/power_share_draws (percent)", scale=100)
+            putq(name("AirLegSpearman", F, tt), c["pairs"]["pairs"]["complete"]["spearman"], 2, f"{g}/pairs/pairs/complete/spearman")
+            putq(name("AirLegRevCos", F, tt), c["pairs"]["reversal"]["mean_cos"], 2, f"{g}/pairs/reversal/mean_cos")
+
+
 def between_variant():
     """The classes under the rule abs (returned if d_land < 3 km or rho < 0.2; relief80dep_between_variant.json): alpha* of the flight at 9350 s, turn-backs per 100 km after departure
     and the flights with a departure per class. The paper rule's values are the existing AlphaOpen/Btw/Ret..., RateTb... and N...Flights macros."""
@@ -937,7 +971,7 @@ def between_variant():
 
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra):
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra, regions_terms, air_legs):
         f()
     return MACROS
 
