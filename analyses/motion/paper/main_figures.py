@@ -421,7 +421,8 @@ def comeback_matrix():
         out["excess_slices"][name] = {"value": v.tolist(), "lo": lo.tolist(), "hi": hi.tolist(), "n_turnbacks": c["n_kept"]}
     e.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
     e.set(xlabel="distance after the turn-back (km)", ylabel="retrace excess, data $-$ null", xticks=mid, xlim=(0, 20))
-    e.legend(frameon=False, fontsize=LEG, loc="upper left")
+    e.set_ylim(top=e.get_ylim()[1] + 0.09)
+    e.legend(frameon=False, fontsize=LEG, loc="upper left", ncol=2)
     e.set_title("share of the way back within 1 km of the way out", fontsize=7.5, loc="left", color="black")
     letter(e, "e", x=-0.2, y=1.12)
     # the diagonal against the off-diagonal (D), for the text
