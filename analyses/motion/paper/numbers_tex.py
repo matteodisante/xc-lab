@@ -365,7 +365,7 @@ def referee_tails():
 
 
 def referee_misc():
-    """Counts that had no macro: plains and hills in the lowland class, the seasons; and the audit table of the uncertainty schemes (bootstrap_audit.json, lab: 200 draws, 90% bands,
+    """Counts that had no macro: plains and hills in the lowland class, the seasons; and the audit table of the uncertainty schemes (bootstrap_audit.json, the freeze run: 1000 draws, 95% bands,
     so Audit in the name)."""
     M = J("relief80dep_referee_misc.json")
     f = "relief80dep_referee_misc.json"
@@ -390,11 +390,11 @@ def referee_misc():
     few = M["flow"]["few_coarse_points"]
     put("NFewCoarsePoints", few, 0, f"{f}:flow/few_coarse_points (flights of the relief80 selection without two points on the coarse route)")
     put("NDroppedCleaning", sc["labelled by the refit"] - sum(pc.values()) - few, 0, f"{f}:flow/selection_counts/labelled by the refit - flow/profile_counts (sum) - few_coarse_points")
-    A = JL("bootstrap_audit.json")["quantities"]
+    A = J("bootstrap_audit.json")["quantities"]
     qn = {"alpha_HM_open": ("AlphaHMOpen", 4), "rate_HM_open": ("RateHMOpen", 3), "rate_LL_open": ("RateLLOpen", 3), "GA_peak_HM": ("GroupPeakHM", 4)}
     for q, (Q, dec) in qn.items():
         for sch, d in A[q]["schemes"].items():
-            put(name("AuditWidth", sch.split()[0].upper(), Q), d["quoted_width"], dec, f"out/bootstrap_audit.json:quantities/{q}/schemes/{sch}/quoted_width (lab, 90%)")
+            put(name("AuditWidth", sch.split()[0].upper(), Q), d["quoted_width"], dec, f"out/bootstrap_audit.json:quantities/{q}/schemes/{sch}/quoted_width (freeze audit: 1000 draws, 95%)")
 
 
 def crests():

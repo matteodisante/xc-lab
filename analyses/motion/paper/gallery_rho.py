@@ -71,6 +71,8 @@ def main():
     figstyle.apply()
     fig, ax = plt.subplots(3, 3, figsize=(7.4, 7.6))
 
+    slide_mode, slide_title = False, ""
+
     def draw_cell(a, i, med):
         f = files[np.searchsorted(starts, i, side="right") - 1]
         z = np.load(f)
@@ -116,10 +118,14 @@ def main():
             s.set_linewidth(0.4)
         sb = 10000.0 if half > 15000 else 5000.0
         a.plot([xc - half + 0.06 * 2 * half, xc - half + 0.06 * 2 * half + sb], [yc - half + 0.05 * 2 * half] * 2, color=rf.INK, lw=1.6)
-        a.text(xc - half + 0.06 * 2 * half, yc - half + 0.065 * 2 * half, f"{sb / 1e3:.0f} km", fontsize=5.5)
         fid = int(fl["flight_id"].iat[i])
         rho = float(fl["rho"].iat[i])
-        a.set_title(rf"{fid}: $\rho$={rho:.2f}, {len(e)} turn-back{'s' if len(e) != 1 else ''}, {cs[-1] / 1e3:.0f} km", fontsize=5.5)
+        if slide_mode:  # the beamer slide: large text, no flight id
+            a.text(xc - half + 0.06 * 2 * half, yc - half + 0.075 * 2 * half, f"{sb / 1e3:.0f} km", fontsize=11)
+            a.set_title(f"{slide_title}\n{len(e)} turn-back{'s' if len(e) != 1 else ''}, {cs[-1] / 1e3:.0f} km", fontsize=11, pad=3)
+        else:
+            a.text(xc - half + 0.06 * 2 * half, yc - half + 0.065 * 2 * half, f"{sb / 1e3:.0f} km", fontsize=5.5)
+            a.set_title(rf"{fid}: $\rho$={rho:.2f}, {len(e)} turn-back{'s' if len(e) != 1 else ''}, {cs[-1] / 1e3:.0f} km", fontsize=5.5)
         return {"flight_id": fid, "rho": rho, "n_turnbacks": int(len(e)), "length_km": float(cs[-1] / 1e3), "median_turnbacks_of_cell": med,
                                  "s_dep_km": sdep / 1e3, "type": str(fl["type"].iat[i])}
 
@@ -141,16 +147,18 @@ def main():
     fig.savefig(OUT / "turnback_gallery_v2.pdf")
     fig.savefig(OUT / "turnback_gallery_v2.png", dpi=170)
     plt.close(fig)
-    # the slide strip: three open routes per terrain for lowland and high mountains (two rows), the same drawing
-    slide = pick(fl, n=3)
-    fig, ax = plt.subplots(2, 3, figsize=(7.4, 5.2))
-    for r, (t, short) in enumerate((TERR[0], TERR[2])):
-        med, idx = slide[(t, "open")]
-        for c, i in enumerate(idx):
-            draw_cell(ax[r, c], i, med)
-        ax[r, 0].set_ylabel(short, fontsize=7)
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=7)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    # the slide: one open route per terrain (one row of three), drawn at the final size of a beamer 16:9 frame with 11 pt text and a large legend
+    slide_mode = True
+    fig, ax = plt.subplots(1, 3, figsize=(5.9, 3.1))
+    for c, (t, short) in enumerate(TERR):
+        med, (i,) = picks[(t, "open")]
+        slide_title = {"lowland": "lowland", "low mountains": "low mountains", "high mountains": "high mountains"}[t]
+        draw_cell(ax[c], i, med)
+    big = [plt.Line2D([], [], marker="o", ls="", color=rf.OUTC["resume"], mec=rf.INK, ms=8, label="detour"), plt.Line2D([], [], marker="o", ls="", color=rf.OUTC["return"], mec=rf.INK, ms=8, label="return"),
+           plt.Line2D([], [], marker="o", ls="", color=rf.OUTC["other"], mec=rf.INK, ms=8, label="other turn-back"), plt.Line2D([], [], marker="D", ls="", color="#ffd23f", mec=rf.INK, ms=7, label="departure"),
+           plt.Line2D([], [], marker="^", ls="", color="white", mec=rf.INK, ms=8, label="take-off"), plt.Line2D([], [], marker="s", ls="", color=rf.INK, ms=7, label="landing"), plt.Line2D([], [], marker="x", ls="", color=rf.INK, mew=1.2, ms=8, label="farthest point")]
+    fig.legend(handles=big, loc="lower center", ncol=4, frameon=False, fontsize=11, handletextpad=0.2, columnspacing=1.2)
+    fig.tight_layout(rect=(0, 0.2, 1, 1), w_pad=0.5)
     fig.savefig(OUT / "turnback_gallery_v2_slide.pdf")
     plt.close(fig)
     fz.stamp(info, "relief80, routes after the departure cut (dep3km): the turn-back gallery", bootstrap="none (real routes drawn)")

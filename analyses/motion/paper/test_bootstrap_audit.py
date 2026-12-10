@@ -7,11 +7,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import twoway
 from analyses.motion.paper import bootstrap_audit as ba
 
 HERE = Path(__file__).parent
-AUDIT = HERE / "out" / "bootstrap_audit.json"
+AUDIT = fz.out("bootstrap_audit.json")
 needs_audit = pytest.mark.skipif(not AUDIT.exists(), reason="run bootstrap_audit first")
 
 
@@ -79,7 +80,7 @@ def test_recommend_picks_the_simplest_passing():
 @needs_audit
 def test_points_match_the_headline_jsons():
     d = json.loads(AUDIT.read_text())["quantities"]
-    op = json.loads((HERE / "out" / "relief80dep_opening.json").read_text())
+    op = json.loads((fz.out("relief80dep_opening.json")).read_text())
     a = op["alpha"]["high mountains/open"]["alpha"]["flight"]["9350"]
     assert d["alpha_HM_open"]["point"] == pytest.approx(a["value"], abs=1e-6)
     for key, cell in (("rate_HM_open", "high mountains/open"), ("rate_LL_open", "lowland/open")):
@@ -92,7 +93,7 @@ def test_points_match_the_headline_jsons():
 def test_headline_cgm_band_matches_audit_g2_for_alpha():
     """The audit's CGM pilot x block band of alpha* (200 draws) is that of the headline JSON (1000 draws) within 15%."""
     d = json.loads(AUDIT.read_text())["quantities"]["alpha_HM_open"]["schemes"]["g2 CGM pilot x block"]
-    op = json.loads((HERE / "out" / "relief80dep_opening.json").read_text())["alpha"]["high mountains/open"]["alpha"]["flight"]["9350"]
+    op = json.loads((fz.out("relief80dep_opening.json")).read_text())["alpha"]["high mountains/open"]["alpha"]["flight"]["9350"]
     assert d["normal_width"] == pytest.approx(op["band"][1] - op["band"][0], rel=0.15)
 
 

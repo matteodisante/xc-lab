@@ -60,10 +60,12 @@ def test_subset_arg():
 def test_out_dir(monkeypatch):
     base = Path("/x/out")
     monkeypatch.setattr(selection, "MODE", "mountain")
+    monkeypatch.setattr(selection, "OUT_MODE", "mountain")  # the folder name is fixed at import from the environment (mode + departure + freeze): the test sets it with the mode
     assert selection.out_dir(base) == base / "full"  # today's folder
     assert selection.out_dir(base, None, sample=True) == base / "sample"
     assert selection.out_dir(base, "alps") == base / "mountain" / "alps"
     monkeypatch.setattr(selection, "MODE", "lowland")
+    monkeypatch.setattr(selection, "OUT_MODE", "lowland")
     assert selection.out_dir(base) == base / "lowland" / "all"
     assert selection.out_dir(base, "plain") == base / "lowland" / "plain"
     assert selection.out_dir(base, "plain/Normandy") == base / "lowland" / "plain_Normandy"
@@ -88,7 +90,7 @@ def test_mountain_mode_keeps_the_old_cache_paths_and_names():
     assert run_model.CACHE == disk / "model" and run_model.NAME == "refit_declared_dt5_mask90_glide1_h10m_u15_v1-300s_clock3600"
     assert run_other.CACHE == disk / "model" and run_other.NAME == "refit_declared_dt5_mask90_glide1_otherclock_c4_min100"
     assert run_group.CACHE == disk / "group"
-    assert run_group.NAME == "refit_declared_dt5_mask90_glide1_d120_eh500_ez300_th45_g120_q0.1_legstate"
+    assert run_group.NAME == "refit_declared_dt5_mask90_glide1_d120_eh500_ez300_th45_g120_q0.1_legstate_dep3km"  # the group cache holds pieces cut at the departure since 2026-12-09 (run_group.NAME)
 
 
 def test_selected_in_lowland_keeps_the_labelled_flights(monkeypatch):
@@ -115,6 +117,7 @@ def test_in_subset_all_matches_any_part():
 def test_relief80_mode_cache_names_out_dir_and_piece_label(monkeypatch):
     import pandas as pd
     monkeypatch.setattr(selection, "MODE", "relief80")
+    monkeypatch.setattr(selection, "OUT_MODE", "relief80")
     assert selection.cache_name("refit_declared_dt5_mask90_q05-4") == "refit_declared_dt5_relief80_q05-4"
     assert selection.cache_root("model") == Path("/Volumes/SSD_DATA/xc-lab/motion/relief80/model")
     assert selection.out_dir(Path("/x/out"), "high/all/closed") == Path("/x/out/relief80/high_all_closed")

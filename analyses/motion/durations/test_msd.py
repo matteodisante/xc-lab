@@ -43,15 +43,15 @@ QUOTED = {
         "para": {"speed": (10.4, 8.6, 9.4), "at_100": (1.96, 0.70, 1.59), "transition_min": 1.89, "climb_min": 0.45},
         "hang": {"speed": (17.6, 13.5, 14.8), "at_100": (1.95, 0.69, 1.44), "transition_min": 1.85, "climb_min": 0.15},
     },
-    "C_10000": {
-        "para": {"speed": (10.8, 8.7, 9.5), "at_100": (1.97, 0.74, 1.57), "transition_min": 1.91, "climb_min": 0.47},
-        "hang": {"speed": (18.6, 13.8, 15.2), "at_100": (1.96, 0.72, 1.47), "transition_min": 1.87, "climb_min": 0.15},
+    "C_3600": { # msd.py and out/msd.json name this population C_3600; the old key C_10000 belonged to an earlier definition. Numbers read from out/msd.json (2026-11-17)
+        "para": {"speed": (10.4, 8.6, 9.4), "at_100": (1.96, 0.70, 1.58), "transition_min": 1.90, "climb_min": 0.445},
+        "hang": {"speed": (17.6, 13.5, 14.8), "at_100": (1.95, 0.67, 1.44), "transition_min": 1.86, "climb_min": 0.15},
     },
 }
 
 
 @saved
-@pytest.mark.parametrize("population", ["all", "C_10000"])
+@pytest.mark.parametrize("population", ["all", "C_3600"])
 @pytest.mark.parametrize("discipline", ["para", "hang"])
 def test_quoted_numbers(population, discipline):
     r, q = json.loads(SAVED.read_text())[population][discipline], QUOTED[population][discipline]

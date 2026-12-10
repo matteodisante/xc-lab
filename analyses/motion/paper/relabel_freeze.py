@@ -14,7 +14,7 @@ from pathlib import Path
 from analyses.motion import freeze as fz
 
 FREEZE_DIR = fz.PAPER_OUT / "freeze"
-SCHEME_FILES = {"deciding_takeoff_cluster.json", "deciding_takeoff_rate.json"}  # compare two-factor schemes on purpose
+SCHEME_FILES = {"deciding_takeoff_cluster.json", "deciding_takeoff_rate.json", "bootstrap_audit.json"}  # compare two-factor schemes on purpose
 
 
 def strings(o):

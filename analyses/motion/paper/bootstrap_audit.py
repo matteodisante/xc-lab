@@ -19,7 +19,7 @@ A day is the calendar date, a site the catalogue take-off name (lower case), a s
 Every band is 95%: percentile (2.5th-97.5th of the draws) and normal (value -+ 1.96 sd; for CGM sd = sqrt(V)). N_DRAW draws per one-way bootstrap.
 
     MOTION_POPULATION=relief80 MOTION_DEPARTURE=dep3km common/memguard.sh 1.5 uv run python -m analyses.motion.paper.bootstrap_audit
-Writes out/bootstrap_audit.json (and out/bootstrap_audit_draws.npz).
+Writes out/bootstrap_audit.json (and out/bootstrap_audit_draws.npz); under XC_FREEZE=1 (1000 draws, stamped, the table of the Supplementary) out/freeze/.
 """
 
 import glob
@@ -34,15 +34,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import aggregate, selection, sums, twoway
 from analyses.motion.paper import departure as dp
 from analyses.motion.paper import opening
 from analyses.motion.unified import relief80_common as rc
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "bootstrap_audit.json"
-DRAWS = HERE / "out" / "bootstrap_audit_draws.npz"
-N_DRAW = 200
+OUT = fz.out("bootstrap_audit.json")  # XC_FREEZE=1: out/freeze/ (1000 draws, stamped); without it the lab audit in out/
+DRAWS = fz.out("bootstrap_audit_draws.npz")
+N_DRAW = fz.nboot(200)
 SEED = 20261210
 Z = 1.959963984540054  # the 97.5% quantile of the standard normal (a 95% normal band; twoway.Z is the 90% one of the lab)
 PCT = (2.5, 97.5)  # the 95% percentile band, as the freeze (freeze.py)
@@ -336,7 +337,10 @@ def main():
     res["GA_peak_HM"]["lag_s"] = lag
     draws.update(d)
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps({"params": {"n_draw": N_DRAW, "seed": SEED, "z": Z, "schemes": SCHEMES}, "quantities": res}, indent=1))
+    out = {"params": {"n_draw": N_DRAW, "seed": SEED, "z": Z, "schemes": SCHEMES}, "quantities": res}
+    fz.stamp(out, "relief80, routes after the departure cut (dep3km): the four headline numbers under ten resampling schemes", rewrite=False, scheme_comparison=True, bootstrap="the schemes of params.schemes, 95% bands, n_draw draws per one-way bootstrap",
+             factors=["scheme comparison, one to three factors per scheme: flights, pilots, days, site-days, pilot x day, pilot x site-day, CGM variants, pilot x day x site"])
+    OUT.write_text(json.dumps(out, indent=1))
     np.savez_compressed(DRAWS, **draws)
     add_recommendation()
 

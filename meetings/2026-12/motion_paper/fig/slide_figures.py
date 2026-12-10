@@ -13,7 +13,9 @@ thermals.pdf       share of return climbs within 500 m of a climb of a set (a: o
 rho_hist.pdf       histogram of the opening rho per terrain
 c_route.pdf        heading memory C(u) of the route, open (solid) and returned (dashed) flights per terrain
 wind.pdf           open flights of 40-80 km: turn-backs per 100 km by the day's wind, over the ground and through the air
-split.pdf          terms of -ln alpha* per terrain (topology, intermittency, inside breaks; factorization error dashed)
+split.pdf          terms of -ln alpha* per terrain (route, clock, breaks; factorization error dashed), drawn at 14 pt
+crests.pdf         crest lines: share of route length near a crest against the null; C(u) of routes and crest paths (two panels, 14 pt)
+legs_air_ground.pdf  survival of the legs, air against ground, lowland and high mountains (two panels, 14 pt)
 regime.pdf         regime map: alpha*(tau) by terrain and opening class with the crossover scales (as paper/regime_map.py)
 (every file is written as <name>_slide.pdf)
 """
@@ -249,37 +251,111 @@ def wind():
     plt.close(fig)
 
 
+def big(size=14):
+    """rc settings for the figures drawn at the final size of a beamer 16:9 frame (about 5.9 in wide, 2.4 in high): every text at `size` pt, so the printed size is that."""
+    return plt.rc_context({"font.size": size, "axes.labelsize": size, "axes.titlesize": size, "xtick.labelsize": size, "ytick.labelsize": size, "legend.fontsize": size,
+                           "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": 0.8, "mathtext.default": "regular", "pdf.fonttype": 42})
+
+
 def split():
     S = load("relief80dep_summary.json")["terrains"]
     colors = {"topology": palette.TERM["topology"], "dynamics": palette.TERM["intermittency"], "breaks": palette.TERM["inside breaks"]}
-    labels = {"topology": "topology (route)", "dynamics": "intermittency (clock)", "breaks": "inside breaks"}
-    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.7), sharey=True)
-    for ax, (short, (_, _, lab)) in zip(axes, zip(("lowland", "low", "high"), TERR)):
-        tm, al = S[short]["terms"], S[short]["alpha"]
-        ok = np.array([v is not None and v >= 0.05 for v in al["series"]["flight"]["value"]])  # -ln alpha* undefined as alpha* -> 0
-        lags = np.array(al["lags"], float)[ok]
-        # one line per term on log-y (as the paper's split_terrain_dep_v3, panel a): stacked areas on a
-        # linear axis hid every term but the high-mountain route
-        for k in ("topology", "dynamics", "breaks"):
-            s = tm["series"][k]
-            p = np.array([np.nan if v is None else v for v in s["value"]], float)[ok]
-            band = s.get("band")
-            if band:  # stored as [lo_list, hi_list]
-                lo = np.array([np.nan if b is None else b for b in band[0]], float)[ok]
-                hi = np.array([np.nan if b is None else b for b in band[1]], float)[ok]
-                ax.fill_between(lags, lo, hi, color=colors[k], alpha=0.25, lw=0)
-            ax.plot(lags, p, color=colors[k], lw=2.0, label=labels[k])
-        err = np.abs(np.array([np.nan if v is None else v for v in tm["series"]["composition"]["value"]], float)[ok])
-        ax.plot(lags, err, color="black", lw=1.0, ls="--", label="|factorization error|")
-        ax.set(xscale="log", yscale="log", xlabel=r"$\tau$ (s)", xlim=(10, 2.5e4), ylim=(1e-3, 5))
-        ax.grid(True, which="major", axis="y", color="#e0e0e0", lw=0.6)
-        ax.set_xticks([10, 100, 1000, 10000], ["10", "10²", "10³", "10⁴"])
-        ax.set_title(lab, fontsize=SIZE)
-    axes[0].set_ylabel(r"$-\ln\alpha^*$")
-    axes[0].legend(frameon=False, loc="upper left", fontsize=SIZE - 1.5, handlelength=1.4)
-    fig.tight_layout(w_pad=0.6)
-    fig.savefig(HERE / "split_slide.pdf")
-    plt.close(fig)
+    labels = {"topology": "route", "dynamics": "clock", "breaks": "breaks"}
+    with big():
+        fig, axes = plt.subplots(1, 3, figsize=(5.9, 2.6), sharey=True)
+        for ax, (short, (_, _, lab)) in zip(axes, zip(("lowland", "low", "high"), TERR)):
+            tm, al = S[short]["terms"], S[short]["alpha"]
+            ok = np.array([v is not None and v >= 0.05 for v in al["series"]["flight"]["value"]])  # -ln alpha* undefined as alpha* -> 0
+            lags = np.array(al["lags"], float)[ok]
+            for k in ("topology", "dynamics", "breaks"):
+                s = tm["series"][k]
+                p = np.array([np.nan if v is None else v for v in s["value"]], float)[ok]
+                band = s.get("band")
+                if band:  # stored as [lo_list, hi_list]
+                    lo = np.array([np.nan if b is None else b for b in band[0]], float)[ok]
+                    hi = np.array([np.nan if b is None else b for b in band[1]], float)[ok]
+                    ax.fill_between(lags, lo, hi, color=colors[k], alpha=0.25, lw=0)
+                ax.plot(lags, p, color=colors[k], lw=2.4, label=labels[k])
+            err = np.abs(np.array([np.nan if v is None else v for v in tm["series"]["composition"]["value"]], float)[ok])
+            ax.plot(lags, err, color="black", lw=1.2, ls="--", label="|factorization error|")
+            ax.set(xscale="log", yscale="log", xlim=(10, 2.5e4), ylim=(1e-3, 5))
+            ax.grid(True, which="major", axis="y", color="#e0e0e0", lw=0.6)
+            ax.set_xticks([10, 1000], ["10", "10³"])
+            ax.set_yticks([1e-3, 1e-2, 1e-1, 1], ["10⁻³", "10⁻²", "10⁻¹", "1"])
+            ax.minorticks_off()
+            ax.set_title(lab if short != "low" else "low mtn.", pad=3)
+            ax.set_xlabel(r"$\tau$ (s)")
+        axes[0].set_ylabel(r"$-\ln\alpha^*$")
+        h, lb = axes[0].get_legend_handles_labels()
+        fig.legend(h, lb, loc="upper center", ncol=4, frameon=False, handlelength=1.3, columnspacing=1.0, handletextpad=0.4, bbox_to_anchor=(0.52, 1.12))
+        fig.tight_layout(w_pad=0.5)
+        fig.savefig(HERE / "split_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def crests():
+    """Crest lines (relief80dep_crests.json): (a) share of route length within d of a main crest line, real routes against the rotated and moved null; (b) heading memory C(u) of the routes
+    and of the crest paths. 95% bands; the dots mark the scales quoted in the text."""
+    J = load("relief80dep_crests.json")
+    sh, mem = J["share"]["all"], J["memory"]["all"]
+    c_route, c_null, c_crest = palette.TERRAIN["high"], "#8a8a8a", palette.REGION["pyrenees"]
+    with big():
+        fig, axes = plt.subplots(1, 2, figsize=(5.9, 2.7))
+        ax = axes[0]
+        d = np.array(sh["deltas_m"], float)
+        for q, col, lab, ls in ((sh["within_real"], c_route, "routes", "-"), (sh["within_null"], c_null, "null", "--")):
+            ax.fill_between(d, q["band"][0], q["band"][1], color=col, alpha=0.25, lw=0)
+            ax.plot(d, q["value"], color=col, lw=2.4, ls=ls, label=lab)
+        a = sh["at_250"]
+        ax.axvline(250, color="#999999", lw=0.8, ls=":", zorder=0)
+        ax.annotate(f"{100 * a['within_real']['value']:.0f}%", (250, a["within_real"]["value"]), xytext=(-4, 5), textcoords="offset points", ha="right", color=c_route, fontweight="bold")
+        ax.annotate(f"{100 * a['within_null']['value']:.0f}%", (250, a["within_null"]["value"]), xytext=(5, -16), textcoords="offset points", ha="left", color="#666666", fontweight="bold")
+        ax.set(xlabel="distance d to a crest (m)", ylabel="share of length within d", xlim=(100, 1000), ylim=(0, 1))
+        ax.set_xticks([250, 500, 1000])
+        ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
+        ax.legend(frameon=False, loc="lower right", handlelength=1.4)
+        ax = axes[1]
+        u = np.array(mem["u_m"], float) / 1e3
+        for q, col, lab in ((mem["paths"], c_crest, "crest paths"), (mem["route"], c_route, "routes")):
+            ax.fill_between(u, q["band"][0], q["band"][1], color=col, alpha=0.25, lw=0)
+            ax.plot(u, q["value"], color=col, lw=2.4, label=lab)
+        ax.axhline(0, color="#999999", lw=0.8, zorder=0)
+        ax.set(xlabel="distance along the line u (km)", ylabel="C(u)", xlim=(0, u[-1]), ylim=(-0.05, 1.0))
+        ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1"])
+        ax.legend(frameon=False, loc="upper right", handlelength=1.4)
+        fig.tight_layout(w_pad=0.8)
+        fig.savefig(HERE / "crests_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def legs_air_ground():
+    """Survival of the legs between turn-backs of the open flights, through the air (solid) and over the ground (dashed), lowland and high mountains (model/out/freeze/air_legs.json, 95% bands)."""
+    cells = json.loads((ROOT / "analyses/motion/model/out/freeze/air_legs.json").read_text())["cells"]
+    with big():
+        fig, axes = plt.subplots(1, 2, figsize=(5.9, 2.7), sharey=True)
+        for ax, (key, terr, name) in zip(axes, (("LL", "lowland", "lowland"), ("HM", "high", "high mountains"))):
+            col = T[terr]
+            c = cells[f"{key}/open/all"]
+            for frame, ls, lw, al in (("g", "--", 1.8, 0.18), ("a", "-", 2.4, 0.30)):
+                leg = c[frame]["legs"]
+                x = np.array(leg["x_km"], float)
+                k = int(np.searchsorted(x, leg["x_end_km"])) + 1
+                S, lo, hi = (np.array(v, float)[:k] for v in (leg["S"]["value"], *leg["S"]["band"]))
+                ax.fill_between(x[:k], np.maximum(lo, 1e-3), hi, color=col, alpha=al, lw=0)
+                ax.plot(x[:k], S, color=col, ls=ls, lw=lw)
+            ax.set_yscale("log")
+            ax.set(xlim=(0, 330), ylim=(0.01, 1.05), title=name, xlabel="leg length (km)")
+            ax.set_xticks([0, 100, 200, 300])
+            ax.set_yticks([0.01, 0.1, 1], ["0.01", "0.1", "1"])
+            ax.minorticks_off()
+            ax.grid(True, which="major", color="#e0e0e0", lw=0.6)
+        axes[0].set_ylabel("survival of the leg")
+        axes[1].plot([], [], color="0.35", lw=2.4, label="air")
+        axes[1].plot([], [], color="0.35", lw=1.8, ls="--", label="ground")
+        axes[1].legend(frameon=False, loc="upper right", handlelength=1.8)
+        fig.tight_layout(w_pad=0.8)
+        fig.savefig(HERE / "legs_air_ground_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
 
 
 def regime():
@@ -355,5 +431,7 @@ if __name__ == "__main__":
     c_route()
     wind()
     split()
+    crests()
+    legs_air_ground()
     regime()
     print("drawn: all *_slide.pdf")
