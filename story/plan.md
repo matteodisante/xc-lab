@@ -470,3 +470,14 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Team proxy (same date+club+take-off): dropping it leaves the peaks unchanged.
 - Clock G/A: climbs per hour +8-9%, glides +3.5%, glides 5-7% shorter, same on all terrains.
 - Open: A−S is large and grows with lag (HM 0.123 at 3000 s), carried by returned flights. Suspected artefact of cutting flights into stretches (pieces miss the way back, cf. selection tests). Deciding test running: length- and position-matched S* and A* (`relief80_groups_matched.json`). Until it returns, no A−S or long-lag G−A claim goes in the groups outline.
+
+## Core with the departure cut (2026-12-10, `analyses/motion/paper/out/relief80dep_*.json`)
+
+- From now on the motion paper quotes the cut numbers (relief80dep_summary.json, relief80dep_opening.json); uncut stay as a Suppl. check (relief80dep_vs_uncut.json).
+- alpha* flight at 60 / 1000 / 9350 s: LL 0.954 / 0.943 / 0.975; LM 0.933 / 0.852 / 0.656; HM 0.928 / 0.809 / 0.335.
+- Clock above topology only in LL, 100-1230 s (was 170-1230). Breaks lead below ~60 s everywhere.
+- LL memory tail: power, ell 65.9 km (was 39.8); LM exp -> power; HM exp, 6.8 km. C(10 km) 0.69 / 0.28 / 0.17.
+- Glide time share 0.48 / 0.54 / 0.58; median glide 192 / 210 / 195 s.
+- Turn-backs per 100 km after departure: all 0.44 / 2.71 / 3.10; open 0.12 / 0.96 / 2.25; returned 6.2 / 3.7 / 2.7.
+- Open-class lobe minimum rises (LL 0.80, LM 0.53, HM 0.18).
+- regions/open_closed/robust_p90 not aggregated with the cut: run them only if the outline needs Alps vs Pyrenees with the cut.
