@@ -1,34 +1,28 @@
 % The path of the model paper: one box per body step (question, then the answer in a few words), in the body order
-% s:rule -> s:model -> s:theory -> s:ablation -> s:home. Same diagram in the outline, the full paper, the prose version
+% s:rule -> s:home -> s:model -> s:theory -> s:test. Same diagram in the outline, the full paper, the prose version
 % and the deck ("The story" frame); the deck's progress strip uses the same five labels.
-% Answers 4 and 5 wait for the simulations (phase C) and the surrogate test: they print in brown, marked [SIM], until
-% \PathFour and \PathFive are redefined with the result (\renewcommand before \input, or edit here once frozen).
+% Answers from the frozen phase-C run (model_numbers_ground.tex, surrogate.json), 2026-12-11.
 \providecolor{pathQ}{HTML}{7B2D8E}
 \providecolor{pathA}{HTML}{1E7B34}
-\providecolor{pathH}{HTML}{8A6D00}
-\providecommand{\PathFour}{{\color{pathH}[SIM] Coming home moves the exponent of all flights most; the clock is
-  second order.}}
-\providecommand{\PathFive}{{\color{pathH}[SIM] Surrogate: replacing each way home by outward legs removes the fall
-  below $\frac12$.}}
 \begin{tikzpicture}[font=\footnotesize, >={Stealth[length=2mm]},
   pathbox/.style={draw=black!55, rounded corners=2pt, align=left, text width=2.9cm, inner sep=4pt, minimum height=3.5cm,
     anchor=west}]
 \node[pathbox] (s1) at (0,0) {\textbf{1\enspace A rule}\\[2pt]
   {\color{pathQ}What can push the local exponent below $\frac12$?}\\[3pt]
   {\color{pathA}Only negative heading memory. Reversals at random places never give it; a rhythm or a goal can.}};
-\node[pathbox] (s2) at (3.55,0) {\textbf{2\enspace The model}\\[2pt]
+\node[pathbox] (s2) at (3.55,0) {\textbf{2\enspace The way home}\\[2pt]
+  {\color{pathQ}Is the way home needed on the real tracks?}\\[3pt]
+  {\color{pathA}Yes. Without it, high-mountain flights stay above $\frac12$ at every lag.}};
+\node[pathbox] (s3) at (7.1,0) {\textbf{3\enspace The model}\\[2pt]
   {\color{pathQ}What is the smallest walk with a route, a clock and a goal?}\\[3pt]
   {\color{pathA}Outward legs measured over the ground, a glide--climb clock, and a way home of measured share, time
   and aim.}};
-\node[pathbox] (s3) at (7.1,0) {\textbf{3\enspace Regimes}\\[2pt]
+\node[pathbox] (s4) at (10.65,0) {\textbf{4\enspace Regimes}\\[2pt]
   {\color{pathQ}Which equation holds at which time scale?}\\[3pt]
-  {\color{pathA}Kinetic, telegraph, then drift--diffusion. A wind ends ballistic, homing bounds the spread; the leg
-  tail acts only beyond a flight.}};
-\node[pathbox] (s4) at (10.65,0) {\textbf{4\enspace Ablation}\\[2pt]
-  {\color{pathQ}Which ingredient moves which observable of all flights?}\\[3pt]
-  \PathFour};
-\node[pathbox] (s5) at (14.2,0) {\textbf{5\enspace Coming home}\\[2pt]
-  {\color{pathQ}Is the way home needed on the real tracks?}\\[3pt]
-  \PathFive};
+  {\color{pathA}Kinetic, telegraph, then drift--diffusion. Homing bounds the spread; the clock is second order.}};
+\node[pathbox] (s5) at (14.2,0) {\textbf{5\enspace Model and data}\\[2pt]
+  {\color{pathQ}What does each ingredient do to all flights?}\\[3pt]
+  {\color{pathA}The way home carries the mountain fall, the clock nothing. Order right, sizes and return timing
+  wrong.}};
 \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5} \draw[->, black!70] (\a.east) -- (\b.west);
 \end{tikzpicture}

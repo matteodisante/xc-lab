@@ -1,0 +1,23 @@
+% Surrogate sketch of the model paper (Fig. "Surrogate test", left): a non-open flight is cut at its farthest point
+% from take-off and its way home is replaced by outward legs of other flights of the same terrain, on the same clock.
+% Open flights are kept. Sketch, not data.
+\providecolor{outReturn}{HTML}{B0303A}
+\providecolor{terrHM}{HTML}{5E3B1F}
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=1.8mm]}]
+\fill (0,0) circle (1.8pt) node[below=1pt] {take-off};
+% outward part (kept)
+\draw[very thick, black] plot[smooth, tension=0.7] coordinates {(0,0) (0.4,0.35) (0.8,0.25) (1.1,0.7) (1.5,0.75)
+  (1.8,1.2) (2.2,1.35) (2.6,1.8)};
+\node[black, align=right, anchor=east] at (1.15,1.25) {outward part\\(kept)};
+% farthest point
+\draw[black, thick] (2.6,1.8) circle (3pt);
+\node[black, anchor=south east] at (2.5,1.9) {farthest point};
+% real way home
+\draw[thick, outReturn] plot[smooth, tension=0.7] coordinates {(2.6,1.8) (2.95,1.3) (2.8,0.75) (2.2,0.3)
+  (1.3,-0.1) (0.2,-0.08)};
+\node[outReturn, align=left, anchor=west] at (3.05,0.6) {real way home\\(removed)};
+% surrogate: donor outward legs
+\draw[thick, terrHM, dashed] plot[smooth, tension=0.7] coordinates {(2.6,1.8) (3.1,2.15) (3.55,2.05) (4.0,2.45)
+  (4.45,2.4) (4.6,2.85) (4.2,3.05)};
+\node[terrHM, align=left, anchor=west] at (4.75,2.2) {outward legs of\\other flights,\\same clock};
+\end{tikzpicture}

@@ -1,0 +1,25 @@
+% Pipeline sketch of the model paper (Fig. "How model and data meet"): every real flight is flown again by the model,
+% and both sides go through the motion paper's estimators.
+\providecolor{pathA}{HTML}{1E7B34}
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=1.8mm]},
+  b/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=3pt, text width=#1},
+  b/.default=3.4cm]
+\node[b=7.6cm] (real) at (0,0) {\textbf{real flights} (departure, duration, terrain)};
+\node[b] (in) at (-2.1,-1.35) {measured inputs: outward legs, clock, share, time and aim of the way home};
+\node[b] (mc) at (-2.1,-2.85) {kinetic Monte Carlo, one copy per flight, own departure and duration};
+\node[b] (sim) at (-2.1,-4.05) {simulated tracks, 1~s, glide flags};
+\node[b] (dat) at (2.1,-2.85) {real tracks};
+\node[b=7.6cm] (est) at (0,-5.3) {\textbf{the same estimators}: chained MSD and $\alpha^*$, $C(u)$, turn-back detector,
+  opening classes $\rho$, first passage};
+\node[b=2.3cm, text=black!70] (g1) at (-2.65,-6.55) {input (check)};
+\node[b=2.3cm, text=black!70] (g2) at (0,-6.55) {consistency};
+\node[b=2.3cm, text=pathA] (g3) at (2.65,-6.55) {\textbf{test}};
+\node[align=center, text=black!70] at (0,-7.3) {model $-$ data with both bands; ingredients removed in turn};
+\draw[->] (real.south -| in.north) -- (in.north);
+\draw[->] (real.south -| dat.north) -- (dat.north);
+\draw[->] (in) -- (mc);
+\draw[->] (mc) -- (sim);
+\draw[->] (sim.south) -- (sim.south |- est.north);
+\draw[->] (dat.south) -- (dat.south |- est.north);
+\foreach \g in {g1,g2,g3} \draw[->] (est.south -| \g.north) -- (\g.north);
+\end{tikzpicture}
