@@ -357,11 +357,11 @@ def analysis_json(t, air, n_boot=N_BOOT, frames=FRAMES, courses=wt.COURSES, coho
     cells = build_cells(t, air, rows, courses, cohorts)
     point, draws = draw_stats(S, cells, tw, rows, n_boot)
     pil = t["pilot"].to_numpy()[rows]
-    out = {"definition": "route = coarse route (500 m) of the cleaned fixes cut at the departure (3 km); air = fixes minus the cumulative wind displacement (60 min window winds of the climb drift); "
+    out = {"definition": fz.label("route = coarse route (500 m) of the cleaned fixes cut at the departure (3 km); air = fixes minus the cumulative wind displacement (60 min window winds of the climb drift); "
                          "turn-backs: headline detector (3 km chords, >= 120 deg, merge 3 km) on the whole route, counted at or after the ground departure; rates per 100 km of the route after "
                          "departure in the frame (`rate_per_100km`; `_groundkm`: air-frame turn-backs per 100 km of the ground route); C(u) = sum of tangent products / pairs of the cut route; "
                          "cohort 40-80 km / all = length of the ground route after departure; cells under 30 flights are not reported; bands 90%, two-way bootstrap pilots x days, "
-                         f"{n_boot} draws; classes (m/s): {list(wt.CLASS_NAMES)}",
+                         f"{n_boot} draws; classes (m/s): {list(wt.CLASS_NAMES)}"),
            "stats": list(S), "cells": {}, "ratios_vs_lowland": {}}
     for c, i in cells.items():
         if not len(i):

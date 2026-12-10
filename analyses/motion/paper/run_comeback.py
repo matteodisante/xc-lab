@@ -108,7 +108,7 @@ def aggregate(n_boot=N_BOOT):
         mean[s_] = np.concatenate([mean[s_]] + [(mean[s_][:, :, NAMES.index(a)] / mean[s_][:, :, NAMES.index(b)])[:, :, None] for a, b in DERIVED.values()], axis=2)
     names_all = NAMES + list(DERIVED)
     res = {"params": {"span_km": cb.SPAN_M / 1e3, "tol_km": [t / 1e3 for t in cb.TOL_M], "step_m": cb.STEP_M, "x_km": list(cb.X_KM), "heading_half_km": cb.HALF_M / 1e3,
-                      "n_rot": cb.N_ROT, "n_boot": n_boot, "bootstrap": "pilots x days (relief80_common.TwoWay), 90% band, differences on the same draw",
+                      "n_rot": cb.N_ROT, "n_boot": n_boot, "bootstrap": fz.label("pilots x days (relief80_common.TwoWay), 90% band, differences on the same draw"),
                       "null_A": "after-segment turned about the turn point by a uniform random angle (mean of 4 draws)",
                       "null_B": "detector null: legs re-joined with random-sign headings (relief80_legs.rejoin_random_sign), detector rerun, same statistics",
                       "chunks": nchunks},

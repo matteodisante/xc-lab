@@ -117,7 +117,7 @@ def main_rates():
     d = pd.read_parquet(TABLE)
     tw = rc.TwoWay(d, n_boot=N_BOOT, seed=SEED)
     res = {"counts": counts(d), "rho_hist": rho_histogram(d), "rate_per_100km": rate_by_class(d, tw),
-           "params": {"low": LOW, "high": HIGH, "n_boot": N_BOOT, "seed": SEED, "bootstrap": "two-way, pilots x days, 90% band",
+           "params": {"low": LOW, "high": HIGH, "n_boot": N_BOOT, "seed": SEED, "bootstrap": fz.label("two-way, pilots x days, 90% band"),
                       "rho": "chord / dmax_m", "table": str(TABLE)}}
     RATES_JSON.parent.mkdir(exist_ok=True)
     RATES_JSON.write_text(json.dumps(res, indent=1))

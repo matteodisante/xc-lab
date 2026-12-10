@@ -375,7 +375,7 @@ def main():
         elif name == "near_takeoff":
             res[name] = near_takeoff(fl, tw, a.boots)
         print("done", name, flush=True)
-    res["params"] = {"boots": a.boots, "boots_range": a.boots_range, "bootstrap": "two-way (pilots x days), 90% band", "seed": rc.SEED, "n_flights": int(len(fl)),
+    res["params"] = {"boots": a.boots, "boots_range": a.boots_range, "bootstrap": fz.label("two-way (pilots x days), 90% band"), "seed": rc.SEED, "n_flights": int(len(fl)),
                      "grid_t_s": [float(GRID_S[0]), float(GRID_S[-1]), len(GRID_S)], "support": SUPPORT}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     tmp = json.dumps(res, indent=1, default=lambda o: None if (isinstance(o, float) and not np.isfinite(o)) else (o.tolist() if isinstance(o, np.ndarray) else float(o)))

@@ -95,7 +95,7 @@ def stage_merge():
     assert (d["flight_id"].to_numpy() == t["flight_id"].to_numpy()).all()
     d = d[t["t_dep"].notna().to_numpy()]
     res = {"counts": opening.counts(d), "rho_hist": opening.rho_histogram(d), "rate_per_100km": json.loads(RATES_JSON.read_text()),
-           "params": {"low": opening.LOW, "high": opening.HIGH, "n_boot": opening.N_BOOT, "seed": opening.SEED, "bootstrap": "two-way, pilots x days, 90% band",
+           "params": {"low": opening.LOW, "high": opening.HIGH, "n_boot": opening.N_BOOT, "seed": opening.SEED, "bootstrap": fz.label("two-way, pilots x days, 90% band"),
                       "rho": "chord / dmax_m of the whole flight", "table": str(opening.TABLE), "departure": str(dp.TABLE), "cut": "flights from departure (3 km from the first fix) on",
                       "rate_per_100km": "turn-backs at t >= t_dep per 100 km of route after s_dep, flights with a departure"}}
     for key, path in (("legs", LEGS_JSON), ("alpha", ALPHA_JSON)):

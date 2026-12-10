@@ -113,11 +113,11 @@
 class of a flight: relief under $\ge80\%$ of its route\par}
 \end{columns}
 \foot{relief: Hammond classes, 200~m}{\lnk{t:terrain}{terrain classes}}
-\take{\textbf{Three classes}: the fewest that keep the observables apart, each with enough flights for long lags.}
+\take{\textbf{Three classes}, each with enough flights for long lags; plains and hills form the lowland (median hill share \MedianHillShareLL).}
 \end{frame}
 
 %% ------------------------------------------------------------------ 3 alpha*
-\begin{frame}{After an hour the relief orders how flights spread}
+\begin{frame}{Within twenty minutes the relief orders how flights spread}
 \tgt{b3}
 \key{$\alpha^*(\tau)=\dfrac12\,\dfrac{d\ln\MSD}{d\ln\tau}$\qquad 1: ballistic,\quad $\tfrac12$: diffusion}
 \fig[0.58\textheight]{alpha_terrain_slide}
@@ -150,7 +150,7 @@ class of a flight: relief under $\ge80\%$ of its route\par}
 \tgt{b6}
 \key{\small$-\ln\alpha^*=\textcolor{termTopo}{\underbrace{-\ln\alpha^*_{\rm route}}_{\rm topology}}+\textcolor{termInter!85!black}{\underbrace{-\ln\alpha^*_{\rm clock}}_{\rm intermittency}}+\text{breaks}+\text{factorization error}$}
 \fig[0.55\textheight]{split_slide}
-\foot{route run at uniform speed; clock = glides and breaks on a straight line}{\lnk{t:fact}{the four terms}\quad\lnk{t:terms}{table}}
+\foot{route at uniform speed; clock = glides and breaks on a line, keeping fast glides and slow breaks}{\lnk{t:fact}{the four terms}\quad\lnk{t:terms}{table}}
 \take{\GlidesPerHourLL--\GlidesPerHourHM{} glides per hour on every terrain; at 2.6~h the route makes \TermTopologyNineThreeFiveZeroHM{} of \TermTotalLnNineThreeFiveZeroHM{} in \HM: the terrain acts on the \textbf{route}.}
 \end{frame}
 
@@ -246,10 +246,11 @@ class of a flight: relief under $\ge80\%$ of its route\par}
 %% ------------------------------------------------------------------ 13 first passage
 \begin{frame}{Open lowland flights reach 50 km \ReachRatioLLHM{} times as often as high-mountain ones}
 \tgt{b13}
+\q{Turning home bounds the spread: what does it cost in range?}
 \key{$F_r(\infty)=P(\text{reach }r\text{ from take-off before landing})$}
-\fig[0.60\textheight]{first_passage_rho}
+\fig[0.52\textheight]{first_passage_rho}
 \foot{landing as a competing risk; 95\% bands}{\lnk{t:fpt}{method, numbers}}
-\take{Open flights at 50~km: \ReachShareFiveZeroKmOpenLL{} (\LL), \ReachShareFiveZeroKmOpenHM{} (\HM); returned curves \textbf{end where those flights come home}.}
+\take{Open flights at 50~km: \ReachShareFiveZeroKmOpenLL{} (\LL), \ReachShareFiveZeroKmOpenHM{} (\HM); returned \HM{} flights lose about a third of their range at 50~km (\ReachRetOverOpenHM).}
 \end{frame}
 
 %% ------------------------------------------------------------------ 14 long scales
@@ -277,7 +278,7 @@ class of a flight: relief under $\ge80\%$ of its route\par}
 \node[rotate=90,font=\footnotesize,text=ink2] at (-6,-22){smaller};
 \end{tikzpicture}
 \end{center}
-\foot{terms of $-\ln\alpha^*$ by opening class}{\lnk{t:terms}{table}}
+\foot{terms of $-\ln\alpha^*$ by opening class; a term one order lower is roughly ten times smaller}{\lnk{t:terms}{table}}
 \take{The clock sets the \textbf{pace}, the relief turns the \textbf{route}, coming home \textbf{bounds} the spread.}
 \end{frame}
 
@@ -290,9 +291,10 @@ class of a flight: relief under $\ge80\%$ of its route\par}
 \begin{frame}{Data and cleaning}
 \tgt{t:data}\backlink{b1}
 \begin{itemize}
-\item FFVL CFD archive, paragliders, France; tracks interpolated to 5~s.
+\item FFVL CFD archive, paragliders, France, seasons \FirstSeason--\LastSeason{} (\ShareFlightsFromTwoZeroOneTwo\% from 2012); tracks interpolated to 5~s.
+\item Flow of counts: \num{\NFlowCatalogue} in the archive, \num{\NFlowDeclared} declared, \num{\NFlowPreprocessed} pre-processed, \num{\NFlowLoggerFive} logged at 5~s or faster, \num{\NFlowLabelled} labelled, \num{\NFlowProfiled} with a terrain profile (\num{\NFlowProfileMixed} mixed).
 \item Cleaning (xc-dynamics) cuts only ground time.
-\item \num{\NFlightsAll} flights with a cleaned track, a terrain class and a departure (\ShareWithDeparture\% have one).
+\item \num{\NFlightsAll} flights after departure (\ShareWithDeparture\% have one), with a cleaned track and a terrain class.
 \item \LL{} \num{\NFlightsLL}, \LM{} \num{\NFlightsLM}, \HM{} \num{\NFlightsHM} (Alps \num{\NFlightsAlps}, Pyrenees \num{\NFlightsPyr}).
 \item Each flight is cut into pieces at gaps; every measure gives one weight per flight.
 \item A declared flight is a scored track: CFD picks type and turn points after the flight; we read how it ends from $\rho$.
@@ -306,7 +308,7 @@ class of a flight: relief under $\ge80\%$ of its route\par}
 {\small
 \begin{itemize}\setlength{\itemsep}{0pt}
 \item Hammond relief classes: BD ALTI 25~m averaged to 200~m, window of 49 cells, sampled every 10~s along the flight; plains + hills = lowland.
-\item Class holding $\ge80\%$ of the flight (0.9 as a check: $\alpha^*$ within 0.02). \LM{} and \HM{} differ beyond their bands (open rate \vb{RateTbOpenLM} against \vb{RateTbOpenHM}); plains alone: \num{1057} flights.
+\item Class holding $\ge80\%$ of the flight (0.9 as a check: $\alpha^*$ within \PurityNineMaxAlphaDiffUncut, $C$ within \PurityNineMaxCDiffUncut; uncut). Three classes are the most that stay apart beyond their bands (open rate \LM{} \vb{RateTbOpenLM} against \HM{} \vb{RateTbOpenHM}), each with enough flights for long lags; plains alone: \num{\FlightsPlains} flights, no more turn-backs than hills.
 \end{itemize}}
 \end{frame}
 
@@ -319,10 +321,10 @@ class of a flight: relief under $\ge80\%$ of its route\par}
 \end{itemize}
 \vspace{2mm}
 {\centering\begin{tabular}{@{}lcc@{}}\toprule
-lowland & whole flight & from departure\\\midrule
-$\alpha^*$ at 9350~s & 0.959 & \AlphaFlightNineThreeFiveZeroLL\\
+lowland & whole flight (uncut) & from departure\\\midrule
+$\alpha^*$ at 9350~s & \AlphaFlightNineThreeFiveZeroLLUncut & \AlphaFlightNineThreeFiveZeroLL\\
 turn-backs per 100~km & \RateTbWholeLL & \RateTbAllLL\\
-clock above route (s) & 170--1230 & \ClockAboveRouteFromLL--\ClockAboveRouteToLL\\\bottomrule
+clock above route (s) & \ClockAboveRouteFromLLUncut--\ClockAboveRouteToLLUncut & \ClockAboveRouteFromLL--\ClockAboveRouteToLL\\\bottomrule
 \end{tabular}\par}
 \vspace{2mm}
 {\small Mountain values stay within their bands.\hfill\lnk{t:radius}{radius 5, 10 km}\par}
@@ -342,7 +344,7 @@ clock above route (s) & 170--1230 & \ClockAboveRouteFromLL--\ClockAboveRouteToLL
 \begin{itemize}
 \item HMM of Vilpellet et al., refitted at 5~s, keeping the meaning of the states: glide, climb, search, exit.
 \item Search: between glide and climb (or glide). Exit: after a climb, before the glide. \textbf{Break} = search + climb.
-\item Duration laws of the four phases have light tails: no L\'evy walk.
+\item Durations of glides, climbs and breaks are exponential; searches fit neither law; \NHeavyDurations{} heavy laws: no L\'evy walk \hfill\lnk{t:tails}{tails}
 \end{itemize}
 \vspace{2mm}
 {\centering\begin{tabular}{@{}lccc@{}}\toprule
@@ -353,6 +355,14 @@ time gliding (\%) & \ShareGlideLL & \ShareGlideLM & \ShareGlideHM\\
 mean speed (m/s) & \MeanSpeedLL & \MeanSpeedLM & \MeanSpeedHM\\
 one cycle (min) & \CycleMinLL & \CycleMinLM & \CycleMinHM\\\bottomrule
 \end{tabular}\par}
+\end{frame}
+
+%% ------------------------------------------------------------------ tails
+\begin{frame}{Tails of the clock and of the route: no L\'evy walk}
+\tgt{t:tails}\backlink{t:phases}
+\fig[0.58\textheight]{durations_legs}
+{\small Durations: glides, climbs, breaks exponential; searches fit neither law. Legs between turn-backs: exponential within each opening class (\LegEllKmRetLM--\LegEllKmRetHM~km returned, \LegEllKmBtwLM--\LegEllKmBtwHM~km between); \NHeavyLegsClasses{} of \NLegCells{} heavy.\par}
+\take{Pooled legs look power-like \textbf{only because they mix classes}.}
 \end{frame}
 
 %% ------------------------------------------------------------------ chained MSD
@@ -372,9 +382,9 @@ one cycle (min) & \CycleMinLL & \CycleMinLM & \CycleMinHM\\\bottomrule
 \begin{frame}{Factorization: the four terms}
 \tgt{t:fact}\backlink{b6}
 \key{\small$-\ln\alpha^*=\underbrace{-\ln\alpha^*_{\rm route}}_{\rm topology}\underbrace{-\ln\alpha^*_{\rm clock}}_{\rm intermittency}+\underbrace{\ln\tfrac{\alpha^*_{\rm route+clock}}{\alpha^*}}_{\rm breaks}+\underbrace{\ln\tfrac{\alpha^*_{\rm route}\alpha^*_{\rm clock}}{\alpha^*_{\rm route+clock}}}_{\rm factorization\ error}$}
-\figc[0.36\textheight]{0 0 0 205}{split_terrain_dep}
-{\small route: run at uniform speed;\quad clock: glide/break sequence on a straight line;\quad route+clock: the route run by the clock, breaks as chords.\par
-Factorization error $\le\FactMaxOneZeroZeroZero$ at 1000~s, $\le\FactMaxNineThreeFiveZero$ at 9350~s; it comes from each route being linked to its own clock. The split exists only while $\alpha^*>0$.\par}
+\figc[0.40\textheight]{0 168 0 0}{split_terrain_dep_v2}
+{\footnotesize route: run at uniform speed;\quad clock: glide/break sequence on a straight line;\quad route+clock: the route run by the clock, breaks as chords.\par
+Factorization error $\le\FactMaxOneZeroZeroZero$ at 1000~s, $\le\FactMaxNineThreeFiveZero$ at 9350~s. At 1000~s it comes from each route being linked to its own clock: rolled clock, own \RolledFactOwnOneZeroZeroZeroLL, \RolledFactOwnOneZeroZeroZeroLM, \RolledFactOwnOneZeroZeroZeroHM{} $\to$ rolled \RolledFactRolledOneZeroZeroZeroLL, \RolledFactRolledOneZeroZeroZeroLM, \RolledFactRolledOneZeroZeroZeroHM{} (20\% sample); inconclusive at 9350~s. The split exists only while $\alpha^*>0$: pooled \HM{} to \num{\LastLagLnDefinedHM}~s.\par}
 \end{frame}
 
 %% ------------------------------------------------------------------ terms table
@@ -391,7 +401,7 @@ returned & 1000~s & \textbf{\TermRetTopologyOneZeroZeroZeroLL} / \TermRetIntermi
 \end{tabular}\par}
 \vspace{3mm}
 {\small topology / intermittency / breaks + factorization; bold: the largest term. Returned at 9350~s: \HM{} topology \TermRetTopologyNineThreeFiveZeroHM; \LL, \LM{} below 100 flights or $\alpha^*\le0$.\par
-Order 0: ballistic. Order 1: coming home; route of open mountain flights. Order 2: the clock (open lowland, $\sim$15~min). Order 3: breaks, factorization.\par}
+Order 0: ballistic. Order 1: coming home; route of open mountain flights. Order 2: the clock (open lowland, $\sim$15~min). Order 3: breaks, factorization. Borderline at 1000~s: open \LM{} route \TermOpenTopologyOneZeroZeroZeroLM{} against clock \TermOpenIntermittencyOneZeroZeroZeroLM; \HM{} breaks \TermBreaksPlusFactOneZeroZeroZeroHM{} against clock \TermIntermittencyOneZeroZeroZeroHM.\par}
 \end{frame}
 
 %% ------------------------------------------------------------------ detector
@@ -401,7 +411,7 @@ Order 0: ballistic. Order 1: coming home; route of open mountain flights. Order 
 \item Route coarse-grained at 500~m (circles of climbs removed); heading of 3~km chords.
 \item A turn-back where the chords before and after differ by $\ge120^\circ$; events within 3~km merged.
 \item 3~km: above thermal circles and search loops, so only changes of the route count.
-\item $120^\circ$: keeps reversals, leaves course corners and ordinary bends; detected angles have median 164--173$^\circ$.
+\item $120^\circ$: keeps reversals, leaves course corners and ordinary bends; detected angles have median \MedianTbAngleUncutLL--\MedianTbAngleUncutHM$^\circ$ (uncut).
 \item Outcome: \textcolor{outReturn}{return} (old heading not taken back within $60^\circ$, leg ends nearer take-off) or \textcolor{outDetour}{detour}.
 \end{itemize}
 \end{frame}
@@ -436,7 +446,7 @@ $C_1$ at 10~km & \LL & \LM & \HM\\\midrule
 real & \COneRealTenKmLL & \COneRealTenKmLM & \COneRealTenKmHM\\
 null & \COneNullTenKmLL & \COneNullTenKmLM & \COneNullTenKmHM\\\bottomrule
 \end{tabular}\par}
-\take{A $\ge120^\circ$ rule makes $C_1$ negative \textbf{by construction}: the negative $C_1$ is no evidence that a route remembers its way out.}
+\take{A $\ge120^\circ$ rule makes $C_1$ negative \textbf{by construction}: the negative $C_1$ is no evidence that a route remembers its way out. $C_1$ averages all pairs across one turn-back, detours included; $C(x,x)$ keeps returning turn-backs only.}
 \end{frame}
 
 %% ------------------------------------------------------------------ p_n C_n
@@ -459,7 +469,7 @@ all & $p_0$ (\%) & \PZeroAllTenKmLL & \PZeroAllTenKmLM & \PZeroAllTenKmHM\\
 \begin{frame}{Opening $\rho$ and the CFD label}
 \tgt{t:rho}\backlink{b4}
 \begin{itemize}
-\item $\rho$: landing-to-take-off distance over the largest distance from take-off. Classes at 0.2 and 0.8, where the histogram is thin.
+\item $\rho$: landing-to-take-off distance over the largest distance from take-off. Classes at 0.2 and 0.8, where the histogram is thin; it is J-shaped in the lowland and U-shaped in the mountains (open end heavier in \LM, returned end heavier in \HM).
 \item CFD: a course is closed when its ends lie within 3~km or 5\% of its length; type and turn points chosen after the flight to maximise the score.
 \end{itemize}
 {\centering\begin{tabular}{@{}lccc@{}}\toprule
@@ -486,19 +496,21 @@ turn back more in B (\%) & \SameShareMoreLLLM & \SameShareMoreLMHM & \SameShareM
 $\Delta C(30\,\text{km})$, same / all & \SameCDiffSameThreeZeroLLLM{} / \SameCDiffAllThreeZeroLLLM & \SameCDiffSameThreeZeroLMHM{} / \SameCDiffAllThreeZeroLMHM & \SameCDiffSameThreeZeroLLHM{} / \SameCDiffAllThreeZeroLLHM\\\bottomrule
 \end{tabular}\par}
 \vspace{2mm}
-{\small Open flights, $\ge3$ per pilot on each terrain. Pilots differ in pace, speed and climb; the regime follows the terrain they fly. Group time: $\alpha^*$ about 0.02 higher in \HM{} at 15--50~min (group paper), neglected here.\par}
+{\small Open flights, $\ge3$ per pilot on each terrain. Turn-back rate and $C$ follow the terrain they fly. Groups last where routes run straight; the companion paper tests whether flying together straightens the route.\par}
 \end{frame}
 
 %% ------------------------------------------------------------------ selection
 \begin{frame}{Selection checks: the way out and fixed cohorts}
 \tgt{t:selection}\backlink{b10}
-\fig[0.55\textheight]{selection}
-{\small
+\fig[0.34\textheight]{selection}
+{\footnotesize
 \begin{itemize}\setlength{\itemsep}{0pt}
-\item (a) Way out of returned flights (cut at the farthest point): $\alpha^*$ at 2760~s 0.82, 0.85, 0.87 (\LL, \LM, \HM), never below $\tfrac12$: the fall happens \textbf{on the way back}.
-\item Flights $\ge3$~h after departure: open $\alpha^*$ at 9350~s \CohortAlphaOpenNineThreeFiveZeroLL, \CohortAlphaOpenNineThreeFiveZeroLM, \CohortAlphaOpenNineThreeFiveZeroHM: no survivor effect. (b) A memory walk filtered by $\rho$ gains only 0.03--0.12.
+\item (a) Way out of returned flights (cut at the farthest point): $\alpha^*$ at 2760~s \AlphaOutwardRetTwoSevenSixZeroLL, \AlphaOutwardRetTwoSevenSixZeroLM, \AlphaOutwardRetTwoSevenSixZeroHM{} (\LL, \LM, \HM; \HM{} on a 20\% sample), never below $\tfrac12$: the fall happens \textbf{on the way back}.
+\item Flights $\ge3$~h after departure: open $\alpha^*$ at 9350~s \CohortAlphaOpenNineThreeFiveZeroLL, \CohortAlphaOpenNineThreeFiveZeroLM, \CohortAlphaOpenNineThreeFiveZeroHM: no survivor effect.
+\item Plateau of $C$, routes of 40--80~km: $C(40\,\text{km})$ all against open \LL{} \CohortCAllFourZeroKmLL{} / \CohortCOpenFourZeroKmLL, \LM{} \CohortCAllFourZeroKmLM{} / \CohortCOpenFourZeroKmLM. A walk filtered by $\rho$ gains \WalkCohortGainMinTwoZeroKm--\WalkCohortGainMaxTwoZeroKm{} at 20~km, below the real open flights (\LM{} \WalkCohortCOpenTwoZeroKmLM{} against \CohortCOpenTwoZeroKmLM; \HM{} \WalkCohortCOpenTwoZeroKmHM{} against \CohortCOpenTwoZeroKmHM).
+\item Open $\alpha^*$ at 9350~s: filtered walks gain \AlphaWalkGainNineThreeFiveZeroLL, \AlphaWalkGainNineThreeFiveZeroLM, \AlphaWalkGainNineThreeFiveZeroHM; data open against all: \AlphaOpenNineThreeFiveZeroLM{} against \AlphaFlightNineThreeFiveZeroLM{} (\LM), \AlphaOpenNineThreeFiveZeroHM{} against \AlphaFlightNineThreeFiveZeroHM{} (\HM). The lowland walk is a lower bound (power-law memory).
 \end{itemize}}
-\foot{lab run before the departure cut (uncut)}{}
+\foot{figure: lab run before the departure cut (uncut); numbers: frozen run}{}
 \end{frame}
 
 %% ------------------------------------------------------------------ wind
@@ -516,7 +528,7 @@ open, over the ground & 0--2 & 2--3 & 3--4 & $>4$~m/s\\\midrule
 \LM & \WindGroundCalmLM & \WindGroundTwoLM & \WindGroundThreeLM & \WindGroundFourLM\\
 \HM & \WindGroundCalmHM & \WindGroundTwoHM & \WindGroundThreeHM & \WindGroundFourHM\\\bottomrule
 \end{tabular}\par}
-\take{Calm days: \HM/\LL{} $=\vb{WindRatioCalmHM}$; \LM{} \WindRatioCalmLM{} \bd{WindRatioCalmLM}. Returned \HM{} routes do not straighten ($\approx\WindRetGroundCalmHM$ at every wind).}
+\take{Calm days: \HM/\LL{} $=\vb{WindRatioCalmHM}$; \LM{} \WindRatioCalmLM{} \bd{WindRatioCalmLM}. Returned \HM{} routes do not straighten ($\approx\WindRetGroundCalmHM$ at every wind); \LL{} and \LM{} returned rise with wind (\WindRetGroundCalmLL{} to \WindRetGroundTopLL, \WindRetGroundCalmLM{} to \WindRetGroundTopLM).}
 \end{frame}
 
 %% ------------------------------------------------------------------ air frame
@@ -529,11 +541,27 @@ range over the wind classes & \WindAirMinLL--\WindAirMaxLL & \WindAirMinLM--\Win
 \end{tabular}\par}
 \vspace{2mm}
 \begin{itemize}
-\item Control 1: a wind of the same speed in a random direction behaves like the ground; the lowland rate still falls \WindRandomFallLL-fold.
-\item Control 2: a noise of 1~m/s on the wind changes nothing.
-\item $C(10\,\text{km})$ no longer rises with wind in the air frame.
+\item Control 1: a wind of the same speed in a random direction falls \WindRandomFallLL-fold, against \WindGroundFallLL-fold over the ground and flat with the real wind.
+\item Control 2: a noise of 1~m/s raises the lowland air rate by \WindNoiseRiseMinLL--\WindNoiseRiseMaxLL\% and leaves \HM{} within its bands (\WindNoiseCovHM{} against \WindAirCtlCovHM): the ratio of about 2 is conservative.
 \end{itemize}
 \take{The lowland's straightness over the ground is \textbf{mostly the wind's drift}.}
+\end{frame}
+
+%% ------------------------------------------------------------------ air frame C and sensitivity
+\begin{frame}{Air frame: heading memory and sensitivity}
+\tgt{t:airc}\backlink{t:air}
+{\centering\begin{tabular}{@{}lccc@{}}\toprule
+open, 40--80~km & \LL & \LM & \HM\\\midrule
+$C(10\,\text{km})$, ground & \WindCovGroundCTenLL & \WindCovGroundCTenLM & \WindCovGroundCTenHM\\
+$C(10\,\text{km})$, air & \WindCovAirCTenLL & \WindCovAirCTenLM & \WindCovAirCTenHM\\\bottomrule
+\end{tabular}\par}
+\vspace{2mm}
+\begin{itemize}
+\item Relief contrast of $C(10\,\text{km})$: \WindCovContrastGround{} over the ground, \WindCovContrastAir{} in the air.
+\item Lowland plateau is the drift: $C(30\,\text{km})$ \WindCovGroundCThreeZeroLL{} over the ground, \WindCovAirCThreeZeroLL{} in the air.
+\item Sensitivity, calm days (0--2~m/s): \LL{} rate \WindGCalmLL{} $\to$ \WindAirCalmLL, $C(10\,\text{km})$ \WindGCCalmLL{} $\to$ \WindAirCCalmLL; \HM{} rate \WindGCalmHM{} $\to$ \WindAirCalmHM.
+\end{itemize}
+\take{The air frame depends on the wind estimate; the twofold ratio is \textbf{conservative}.}
 \end{frame}
 
 %% ------------------------------------------------------------------ wind full
@@ -541,7 +569,7 @@ range over the wind classes & \WindAirMinLL--\WindAirMaxLL & \WindAirMinLM--\Win
 \tgt{t:windfull}\backlink{b8}
 \fig[0.66\textheight]{wind_terrain}
 \foot{(a) turn-backs per 100~km over the ground; (b) $C(10\,\text{km})$ over the ground; (c) open: air (solid), ground (dotted)}{}
-\take{Over the ground wind \textbf{raises} $C(10\,\text{km})$ of open routes; returned routes do not straighten.}
+\take{Over the ground wind \textbf{raises} $C(10\,\text{km})$ of open routes; returned \HM{} routes do not straighten.}
 \end{frame}
 
 %% ------------------------------------------------------------------ come-back measures
@@ -555,17 +583,19 @@ range over the wind classes & \WindAirMinLL--\WindAirMaxLL & \WindAirMinLM--\Win
 {\centering\small\begin{tabular}{@{}lcccc@{}}\toprule
 excess over null & \LL & \LM & Alps & Pyrenees\\\midrule
 1~km & \RetraceOneDataAllLL{} vs \RetraceOneNullAllLL & \vb{RetraceOneDiffAllLM} & \vb{RetraceOneDiffAllAlps} & \vb{RetraceOneDiffAllPyr}\\
-3~km & & \vb{RetraceThreeDiffAllLM} & \vb{RetraceThreeDiffAllAlps} & \\\bottomrule
+3~km & & \vb{RetraceThreeDiffAllLM} & \vb{RetraceThreeDiffAllAlps} & \\
+rotated null & & \RetraceOneRotAllLM & \RetraceOneRotAllAlps & \\\bottomrule
 \end{tabular}\par}
-\foot{lowland returned flights retrace less than the null (\vb{RetraceOneDiffRetLL}); open flights: too few returning turn-backs}{}
+\foot{lowland returned flights retrace less than the null (\vb{RetraceOneDiffRetLL}); open Alpine flights: $+$\vb{RetraceOneDiffOpenAlps} (\NReturnTbOpenAlps{} turn-backs); too few for \LL{} (\NReturnTbOpenLL), \LM{} (\NReturnTbOpenLM), Pyrenees (\NReturnTbOpenPyr)}{}
 \end{frame}
 
 %% ------------------------------------------------------------------ reversal
 \begin{frame}{The heading reverses on every terrain}
 \tgt{t:reversal}\backlink{b11}
 \key{$C(x_1,x_2)$: heading $x_1$ before against heading $x_2$ after the turn-back, $x_1,x_2\ge4$~km $>W$}
-\figc[0.62\textheight]{500 0 0 0}{comeback}
+\figc[0.50\textheight]{500 0 0 0}{comeback}
 \take{$C(10,10)$: Alps \CrossTenDataAllAlps{} (null \CrossTenNullAllAlps), \LL{} \CrossTenDataAllLL{} (null \CrossTenNullAllLL). A returning route \textbf{points back} everywhere; closeness to the way out is the mountain part.}
+\foot{no conflict with $C_1$: it averages all pairs across a turn-back, detours included, and the null reproduces it; $C(x,x)$ keeps returning ones}{}
 \end{frame}
 
 %% ------------------------------------------------------------------ mirror
@@ -591,7 +621,8 @@ rotated way back (null) & \ThermalRotatedLL & \ThermalRotatedLM & \ThermalRotate
 \end{tabular}\par}
 \vspace{2mm}
 \begin{itemize}
-\item Own minus same day: Alps \vb{ThermalOwnMinusSameDayAlps}, Pyrenees \vb{ThermalOwnMinusSameDayPyr} points: the pilot's own way out adds nothing.
+\item Own minus same day: Alps \vb{ThermalOwnMinusSameDayAlps}, Pyrenees \vb{ThermalOwnMinusSameDayPyr} points; return climbs inside the corridor only: \vb{ThermalOwnMinusSameDayInAlps} (Alps), \vb{ThermalOwnMinusSameDayInPyr} (Pyrenees). The pilot's own way out adds nothing.
+\item Prediction: if geometry alone set the corridor, the Pyrenees (one chain) would channel returns more; they retrace less ($+$\RetraceOneDiffAllPyr{} against $+$\RetraceOneDiffAllAlps).
 \item Climbs located on the 500~m route (error a few hundred m); the 1~km number is the safer one.
 \end{itemize}
 \take{Sources \textbf{fixed in the corridor}, some only on the day. What sets the corridor is open (valley width, landing fields, valley winds).}
@@ -611,7 +642,7 @@ open: median time (h) & \ReachMedianHFiveZeroKmOpenLL & \ReachMedianHFiveZeroKmO
 returned: share & \ReachShareFiveZeroKmRetLL & \ReachShareFiveZeroKmRetLM & \ReachShareFiveZeroKmRetHM\\
 returned curve ends (km) & \ReachEndKmRetLL & \ReachEndKmRetLM & \ReachEndKmRetHM\\\bottomrule
 \end{tabular}\par}
-\take{Returned \HM{} flights reach 50~km about two thirds as often as open ones: they \textbf{go far and come back}.}
+\take{Returned \HM{} flights reach 50~km about two thirds as often as open ones: they \textbf{go far and come back}; turning home costs about a third of their range.}
 \end{frame}
 
 %% ------------------------------------------------------------------ scales
@@ -628,7 +659,7 @@ mean flight (h) & \FlightHLL & \FlightHLM & \FlightHHM\\\bottomrule
 \end{tabular}\par}
 \vspace{2mm}
 {\small Pooled $C(u)$: \LL{} power law, $\beta=\BetaPowerLL$ ($\alpha^*\to\AlphaLimitPowerLL$); \LM{} undecided (exponential \EllExpLM~km or power); \HM{} exponential, $\ell=\EllExpHM$~km (Alps \EllExpAlps, Pyrenees \EllExpPyr).\par
-Open \HM: $C$ still above 0 at the longest arc length; diffusion only if $C$ reached 0 beyond one flight.\par}
+Open \HM: $C$ still above 0 at the longest arc length; diffusion only if $C$ reached 0 beyond one flight. Open \LM{} plateau: selected by the landing. A flight is a persistent walk whose memory the relief sets (exponential \HM, slow power law \LL, \LM{} undecided), run by a renewal clock with light tails.\par}
 \end{frame}
 
 %% ------------------------------------------------------------------ alpha numbers
@@ -645,7 +676,7 @@ returned & 1000~s & \AlphaRetOneZeroZeroZeroLL & \AlphaRetOneZeroZeroZeroLM & \A
 between & 9350~s & -- & \AlphaBtwNineThreeFiveZeroLM & \AlphaBtwNineThreeFiveZeroHM\\\bottomrule
 \end{tabular}\par}
 \vspace{2mm}
-{\small Shares: open \ShareOpenLL/\ShareOpenLM/\ShareOpenHM\%, returned \ShareRetLL/\ShareRetLM/\ShareRetHM\%, between \ShareBtwLL/\ShareBtwLM/\ShareBtwHM\%. Inside \HM: Pyrenees \AlphaFlightOneZeroZeroZeroPyr, Alps \AlphaFlightOneZeroZeroZeroAlps{} at 1000~s.\par}
+{\small Shares: open \ShareOpenLL/\ShareOpenLM/\ShareOpenHM\%, returned \ShareRetLL/\ShareRetLM/\ShareRetHM\%, between \ShareBtwLL/\ShareBtwLM/\ShareBtwHM\%. Inside \HM: Pyrenees \AlphaFlightOneZeroZeroZeroPyr, Alps \AlphaFlightOneZeroZeroZeroAlps{} at 1000~s. Negative lobe of $C$: minimum \CMinRetLL{} to \CMinRetHM{} (returned), \CMinBtwLL{} to \CMinBtwHM{} (between); open flights keep $C>0$.\par}
 \end{frame}
 
 %% ------------------------------------------------------------------ uncertainty
@@ -655,22 +686,25 @@ between & 9350~s & -- & \AlphaBtwNineThreeFiveZeroLM & \AlphaBtwNineThreeFiveZer
 \begin{itemize}
 \item Each draw gives every pilot and every calendar day a count; a flight weighs the product (Owen 2007).
 \item Bands: 2.5--97.5 percentiles of the draws; differences, ratios and curves use the same draws.
-\item Why: flights of one pilot share a style, flights of one day share the weather; resampling flights alone gives bands 2--3 times too narrow.
+\item Why: flights of one pilot share a style, flights of one day share the weather; resampling flights alone gives bands about twice too narrow.
+\item $N_P$ pilots, $N_D$ days: \BootPilotsAll{} and \BootDaysAll{} (all flights); \BootPilotsLL{} and \BootDaysLL, \BootPilotsLM{} and \BootDaysLM, \BootPilotsHM{} and \BootDaysHM{} in \LL, \LM, \HM.
 \item Same method in the group and model papers.\hfill\lnk{t:audit}{audit}
 \end{itemize}
 \end{frame}
 
 %% ------------------------------------------------------------------ audit
-\begin{frame}{Uncertainty audit: band widths of six schemes}
+\begin{frame}{Uncertainty audit: band widths of eight schemes}
 \tgt{t:audit}\backlink{t:boot}
-{\centering\small\begin{tabular}{@{}lcccc@{}}\toprule
+{\centering\footnotesize\begin{tabular}{@{}lcccc@{}}\toprule
 scheme & $\alpha^*$ open \HM, 9350~s & rate open \HM & rate open \LL & G$-$A peak \HM\\\midrule
-flights & 0.012 & 0.073 & 0.017 & 0.0031\\
-pilots & 0.013 & 0.115 & 0.030 & 0.0041\\
-calendar days & 0.019 & 0.110 & 0.023 & 0.0052\\
-site-days & 0.015 & 0.091 & 0.016 & 0.0042\\
-\textbf{pilot $\times$ day, pigeonhole} & \textbf{0.025} & 0.166 & 0.037 & \textbf{0.0069}\\
-CGM pilot $\times$ day & 0.019 & 0.153 & 0.031 & 0.0049\\\bottomrule
+flights & \AuditWidthAAlphaHMOpen & \AuditWidthARateHMOpen & \AuditWidthARateLLOpen & \AuditWidthAGroupPeakHM\\
+pilots & \AuditWidthBAlphaHMOpen & \AuditWidthBRateHMOpen & \AuditWidthBRateLLOpen & \AuditWidthBGroupPeakHM\\
+calendar days & \AuditWidthCAlphaHMOpen & \AuditWidthCRateHMOpen & \AuditWidthCRateLLOpen & \AuditWidthCGroupPeakHM\\
+site-days & \AuditWidthDAlphaHMOpen & \AuditWidthDRateHMOpen & \AuditWidthDRateLLOpen & \AuditWidthDGroupPeakHM\\
+\textbf{pilot $\times$ day, pigeonhole} & \textbf{\AuditWidthEAlphaHMOpen} & \AuditWidthERateHMOpen & \AuditWidthERateLLOpen & \textbf{\AuditWidthEGroupPeakHM}\\
+pilot $\times$ site-day, pigeonhole & \AuditWidthFAlphaHMOpen & \textbf{\AuditWidthFRateHMOpen} & \textbf{\AuditWidthFRateLLOpen} & \AuditWidthFGroupPeakHM\\
+CGM pilot $\times$ day & \AuditWidthGZeroAlphaHMOpen & \AuditWidthGZeroRateHMOpen & \AuditWidthGZeroRateLLOpen & \AuditWidthGZeroGroupPeakHM\\
+pilot $\times$ day $\times$ site & \AuditWidthHAlphaHMOpen & \AuditWidthHRateHMOpen & \AuditWidthHRateLLOpen & \AuditWidthHGroupPeakHM\\\bottomrule
 \end{tabular}\par}
 \vspace{2mm}
 {\small Audit run: 90\% bands, 200 draws (\texttt{analyses/motion/paper/bootstrap\_audit.md}).\par}

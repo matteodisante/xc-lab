@@ -19,6 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from analyses.motion import figstyle
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 from common import palette as pal
 
@@ -372,7 +373,7 @@ def fig_collapse():
     save(fig, "collapse")
     n = collapse_numbers("40-80")
     off = {g: v for g, v in n["at_ru_0.5"].items()}
-    txt = (f"Caption draft (collapse.pdf). Heading memory C of routes 40-80 km long, by terrain (colour) and open (solid) or closed (dashed) flights, 90% bands (pilots x days). "
+    txt = (f"Caption draft (collapse.pdf). Heading memory C of routes 40-80 km long, by terrain (colour) and open (solid) or closed (dashed) flights, {fz.LEVEL}% bands (pilots x days). "
            f"The legend gives each subset's turn-back rate r per 100 km. (a) C against the distance u. (b) C against r u, with r the turn-back rate per km of each subset, so r u is the mean "
            f"number of turn-backs along u; the thin black line is the reference for independent reversals of mean cosine m = {n['m']:.2f} and perfectly straight legs, exp(-(1-m) r u). "
            f"Inset: the closed flights on a linear axis, where the negative lobe shows. Scaling by r brings the open flights together; the closed flights fall faster and go into the lobe.\n"
@@ -523,7 +524,7 @@ def fig_gallery():
 def numbers():
     """relief80_turns.json: the tables of values the outline quotes."""
     R, L, O, Rt = J("rates"), J("legs"), J("outcome"), J("returns")
-    out = {"populations": {"n_flights": R["n_flights"], "note": "profile_80 terrains, open and closed; rates per 100 km of coarse route, bands 90% two-way bootstrap (pilots x days)"},
+    out = {"populations": {"n_flights": R["n_flights"], "note": fz.label("profile_80 terrains, open and closed; rates per 100 km of coarse route, bands 90% two-way bootstrap (pilots x days)")},
            "rates": {k: {"per_100km": v["per_100km"], "band90": v["band90"], "n_flights": v["n_flights"], "n_turnbacks": v["n_turnbacks"], "share_with_turnback": v["share_with_turnback"],
                          "median_length_km": v["median_length_km"]} for k, v in R["rate"].items()},
            "rates_by_type": {k: {"per_100km": v["per_100km"], "band90": v["band90"], "n_flights": v["n_flights"]} for k, v in R["by_type"].items()},

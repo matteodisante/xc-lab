@@ -106,7 +106,7 @@ def compute(fl, n_boot=N_BOOT):
             cell["plateau"][str(r)] = rx.band(draws[name][r][0], float(pt[name][r][1]))
             cell["median_s"][str(r)] = rx.band(draws[name][r][1], float(pt[name][r][2]))
         out["cells"][name] = cell
-    out["params"] = {"boots": n_boot, "bootstrap": "two-way (pilots x days), 90% band", "seed": rc.SEED, "classes": f"returned rho < {opening.LOW}, open rho > {opening.HIGH}",
+    out["params"] = {"boots": n_boot, "bootstrap": fz.label("two-way (pilots x days), 90% band"), "seed": rc.SEED, "classes": f"returned rho < {opening.LOW}, open rho > {opening.HIGH}",
                      "population": "relief80, whole flights from take-off (no departure cut)", "n_flights": int(len(fl))}
     return out
 

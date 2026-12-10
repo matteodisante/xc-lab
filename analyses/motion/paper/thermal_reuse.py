@@ -309,7 +309,7 @@ def aggregate(n_boot=N_BOOT):
     M = masks(X)
     col = lambda k: X[:, COLS.index(k)]
     res = {"params": {"span_km": SPAN_M / 1e3, "corridor_km": CORR_M / 1e3, "radii_km": [r / 1e3 for r in R_M], "n_sub": N_SUB, "n_rot": N_ROT, "n_boot": n_boot, "chunks": len(files),
-                      "bootstrap": "pilots x days (relief80_common.TwoWay), 90% band, differences on the same draw",
+                      "bootstrap": fz.label("pilots x days (relief80_common.TwoWay), 90% band, differences on the same draw"),
                       "sets": {"matched": "turn-backs whose same-day and other-day corridor pools have at least as many climbs as the own outward route (density matched exactly)",
                                "other_day_matched": "only the other-day pool is required to have at least that many (more turn-backs; same-day column is then sparser)",
                                "all": "every returning turn-back with climbs on both sides; a pool with fewer climbs than the own route is used whole"},

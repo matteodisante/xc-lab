@@ -377,7 +377,7 @@ def stage_json():
     ev = pd.read_parquet(rc.CACHE.parent / "turnbacks_events.parquet", columns=["flight_id", "t_since_start_s"])
     rates = per_radius_rates(deps, ev, fl, ops)
     res = {"params": {"radii_km": list(RADII_KM), "sample": f"every {EVERY}th chunk of {ro.CHUNK} flights of relief80 ({len(deps)} flights)", "classes": "rho of the whole flight: open > 0.8, returned < 0.2",
-                      "alpha_bands": "90%, pilots x blocks (decomposition/aggregate.py)", "rate_bands": f"90%, two-way pilots x days, {N_BOOT} draws (relief80_common.TwoWay)",
+                      "alpha_bands": fz.label("90%, pilots x blocks (decomposition/aggregate.py)"), "rate_bands": fz.label(f"90%, two-way pilots x days, {N_BOOT} draws (relief80_common.TwoWay)"),
                       "C10": "C_all at 10 km of the coarse route after s_dep (relief80_legs.decomp_summary), same bootstrap as the legs",
                       "lags_s": "alpha*: nearest lag of the grid to 1000 and 9350 s",
                       "no_departure": "a flight that never gets R km from its first fix has no cross-country and drops out of that radius"},

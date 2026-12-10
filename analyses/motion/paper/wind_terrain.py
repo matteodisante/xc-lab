@@ -618,9 +618,9 @@ def analysis(n_boot=N_BOOT):
     tw = rc.TwoWay(t, n_boot=n_boot)
     cells = build_cells(t)
     point, draws = cell_stats(t, cells, tw, n_boot)
-    res = {"definition": "turn-backs per 100 km after departure (first exit beyond 3 km from the take-off; route after departure); C(10 km) over the whole route; wind of a flight = median |W| of "
+    res = {"definition": fz.label("turn-backs per 100 km after departure (first exit beyond 3 km from the take-off; route after departure); C(10 km) over the whole route; wind of a flight = median |W| of "
                          "its 60 min windows with >= 2 climbs (climb drift); classes in m/s: 0-2, 2-3, 3-4, >4; course open rho > 0.8, returned rho < 0.2; cells under "
-                         f"{MIN_FLIGHTS} flights are not reported; bands 90%, two-way bootstrap pilots x days, {n_boot} draws",
+                         f"{MIN_FLIGHTS} flights are not reported; bands 90%, two-way bootstrap pilots x days, {n_boot} draws"),
            "wind_source": str(CACHE_WIND / "chunks"), "classes_ms": [[lo, None if hi == np.inf else hi] for lo, hi in WIND_CLASSES], "class_names": list(CLASS_NAMES),
            "coverage": coverage_json(t), "cells": cells_json(t, point, draws, cells), "ratios_vs_lowland": ratios_json(t, point, draws, cells)}
     if glob.glob(str(AIR_CACHE / "chunk_*.parquet")):

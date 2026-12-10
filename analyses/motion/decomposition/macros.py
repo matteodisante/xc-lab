@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import selection
 from analyses.motion.decomposition.aggregate import width_collapse
 
@@ -47,7 +48,7 @@ def percent(x, d=0):
 
 
 def est(m, name, value, band, fmt=num):
-    """name, nameLo and nameHi: an estimate and the ends of its 90% band."""
+    """name, nameLo and nameHi: an estimate and the ends of its band (90%, or 95% under XC_FREEZE)."""
     m[name], m[name + "Lo"], m[name + "Hi"] = fmt(value), fmt(band[0]), fmt(band[1])
 
 
@@ -157,11 +158,11 @@ def table(r, m):
     rows.insert(len(MAIN), "\\midrule")
     return "\n".join([
         "\\begin{table}[H]", "\\centering\\small",
-        "\\caption{Exponents of the five objects. $H$: one fit of $\\mathrm{MSD}^*$ on the lags from \\dcWindowStart{} to \\dcWindowEnd~s, with its 90\\% band; "
+        "\\caption{Exponents of the five objects. $H$: one fit of $\\mathrm{MSD}^*$ on the lags from \\dcWindowStart{} to \\dcWindowEnd~s, with its " + f"{fz.LEVEL}" + "\\% band; "
         "$\\alpha^*$ at \\dcLagSixty, \\dcLagThousand{} and \\dcLagEnd~s; $\\zeta(q)$ on the \\dcCohortPieces{} pieces of at least \\dcCohortSeconds~s.}",
         "\\label{tab:decomposition}",
         "\\begin{tabular}{lcccccc}", "\\toprule",
-        "object & $H$ [90\\% band] & $\\alpha^*(\\dcLagSixty)$ & $\\alpha^*(\\dcLagThousand)$ & $\\alpha^*(\\dcLagEnd)$ & $\\zeta(2)$ & $\\zeta(4)$ \\\\",
+        "object & $H$ [" + f"{fz.LEVEL}" + "\\% band] & $\\alpha^*(\\dcLagSixty)$ & $\\alpha^*(\\dcLagThousand)$ & $\\alpha^*(\\dcLagEnd)$ & $\\zeta(2)$ & $\\zeta(4)$ \\\\",
         "\\midrule", *rows, "\\bottomrule", "\\end{tabular}", "\\end{table}", ""])
 
 

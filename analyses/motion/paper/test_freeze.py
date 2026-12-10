@@ -67,3 +67,45 @@ def test_freeze_band_is_the_percentile_band_and_the_same_draws_serve_a_differenc
 def test_cell_days_of_the_aggregator_takes_the_day_of_the_first_piece():
     meta = {"date": np.array(["a", "a", "b", "b"]), "flight_id": np.array([1, 2, 3, 4])}
     assert aggregate.cell_days(meta, np.array([0, 0, 1, 1])).tolist() == [0, 1]
+
+
+def test_label_follows_the_band_level(monkeypatch):
+    monkeypatch.setattr(fz, "LEVEL", 95)
+    assert fz.label("two-way, pilots x days, 90% band") == "two-way, pilots x days, 95% band"
+    monkeypatch.setattr(fz, "LEVEL", 90)
+    assert fz.label("two-way, pilots x days, 90% band") == "two-way, pilots x days, 90% band"
+
+
+# files whose "90%" is meant literally: the uncut lab numbers, the band of the uncut run, a terrain rule, the switch itself
+_LITERAL_90 = {"paper/numbers_tex.py", "paper/relief80dep_compare.py", "paper/relief80dep_rest.py", "decomposition/selection.py", "freeze.py"}
+
+
+def test_no_hard_coded_90_percent_band_label_in_outputs():
+    """Every non-docstring string that says '90%' in the paper, relief80_* and decomposition scripts goes through fz.label (or is allowed above),
+    so the JSON written under XC_FREEZE=1 says 95%."""
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    files = [*root.glob("paper/*.py"), *root.glob("unified/relief80_*.py"), *root.glob("decomposition/*.py"), root / "freeze.py"]
+    bad = []
+    for f in files:
+        rel = f.relative_to(root).as_posix()
+        if rel in _LITERAL_90 or rel.startswith("paper/test_"):
+            continue
+        tree = ast.parse(f.read_text())
+        parent = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
+        for n in ast.walk(tree):
+            if not (isinstance(n, ast.Constant) and isinstance(n.value, str) and ("90%" in n.value or "90\\%" in n.value)):
+                continue
+            p = parent[n]
+            if isinstance(p, ast.Expr):  # a docstring or a bare comment string
+                continue
+            a, labelled = p, False
+            while a in parent:
+                if isinstance(a, ast.Call) and isinstance(a.func, ast.Attribute) and a.func.attr == "label":
+                    labelled = True
+                a = parent[a]
+            if not labelled:
+                bad.append(f"{rel}:{n.lineno}")
+    assert not bad, f"hard-coded 90% label (use fz.label): {bad}"

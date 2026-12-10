@@ -328,7 +328,7 @@ def run(stages):
         print("figure done", flush=True)
     out = json.loads(OUT.read_text()) if OUT.exists() else {}
     out["params"] = {"source": {"comeback": CUT_JSON.name, "thermals": THERM_JSON.name}, "min_n_hollow": MIN_N, "n_boot": N_BOOT,
-                     "bootstrap": "two-way pilots x days (relief80_common.TwoWay), 90% band, differences on the same draw; synthetic: bootstrap over flights",
+                     "bootstrap": fz.label("two-way pilots x days (relief80_common.TwoWay), 90% band, differences on the same draw; synthetic: bootstrap over flights"),
                      "D": "mean C(x, x) minus mean C(x1, x2), x1 != x2, x in 4, 6, 10, 15 km; D_adj with neighbouring off-diagonals only"}
     if "lowland" in stages:
         out["lowland"] = lowland_block(res)
