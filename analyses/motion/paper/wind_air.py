@@ -9,6 +9,7 @@ C(u) tangent sums of the cut route (500 m resampling, lags 2, 5, 10, 20, 30 km);
 
 Stage `calibrated` (2026-12-10): the same air route of the open flights of 40-80 km after departure with the wind multiplied by k* of the flight's terrain (the glide-airspeed
 calibration of deciding_wind_calibration.json: LL 1.099, LM 1.057, HM 0.899), cache AIR_CAL/<k*>/chunk_<a>.parquet with n_after_c and L_after_c; `analysis` adds it as the key "calibrated".
+Stage `calibrated_f` (speed-to-fly sensitivity, F_SPEED = 0.1, 0.2, 0.3): the same with the scale k* (1 + f) per terrain; `analysis` adds the keys calibrated_f0.1 ... to calibrated/rate and calibrated/ratios.
 
 Stage `build`: cache AIR_ROUTE = relief80_extra/wind_airframe_route_dep3km/chunk_<a>.parquet (one row per flight of the cohort: open or returned, with departure and a wind estimate;
 resumable; <a> = first row group of the chunk of `unified/run_turnbacks`). Stage `controls`: cache AIR_CTRL (null: wind of the same speed, random direction per flight; noisy: real wind + N(0, 1 m/s) per window) for the open 40-80 km flights; `analysis` adds them to the JSON under
@@ -196,6 +197,12 @@ def run_build(workers, limit=None):
 AIR_CTRL = wt.EXTRA / "wind_airframe_route_dep3km_controls"
 AIR_CAL = wt.EXTRA / "wind_airframe_route_dep3km_calibrated"
 CAL_JSON = "deciding_wind_calibration.json"
+F_SPEED = (0.1, 0.2, 0.3)  # speed-to-fly bias scenarios: the true wind scale is k* (1 + f) per terrain (the bias can only raise it; f in [0, 0.3], deciding_wind_calibration.speed_to_fly_f)
+
+
+def f_tag(f):
+    """Key of the speed-to-fly scenario f in the "calibrated" block: calibrated_f0.1."""
+    return f"calibrated_f{f:g}"
 
 
 def control_chunk(a):
@@ -252,10 +259,11 @@ def run_controls(workers, limit=None):
 
 
 # ------------------------------------------------------------------------------------------------------------ 2b. the calibrated air frame
-def calibrated_k(path=None):
-    """{terrain: k*} of cohort A (open, 40-80 km, all wind classes) of deciding_wind_calibration.json (the point values; the bootstrap does not move them)."""
+def calibrated_k(path=None, f=0.0):
+    """{terrain: k* (1 + f)} of cohort A (open, 40-80 km, all wind classes) of deciding_wind_calibration.json (the point values; the bootstrap does not move them). f = 0 is the calibrated
+    scale; f > 0 the speed-to-fly scenario (pilots fly faster into a headwind, which can only bias the calibrated scale DOWN, so the true scale is k* (1 + f))."""
     j = json.loads((path or fz.PAPER_OUT / "freeze" / CAL_JSON).read_text())["cells"]["A_open_40-80km"]
-    return {tt: float(j[tt]["all"]["k_star"]["value"]) for tt in TERRAINS}
+    return {tt: float(j[tt]["all"]["k_star"]["value"]) * (1.0 + f) for tt in TERRAINS}
 
 
 def cal_dir(k):
@@ -315,9 +323,9 @@ def cal_starts():
     return list(range(0, cl.n_row_groups(rt.DISCIPLINE), rt.CHUNK))
 
 
-def run_calibrated(workers, limit=None):
-    """Resumable build of the calibrated air-frame cache (needs the main cache, for the 40-80 km cohort, and deciding_wind_calibration.json)."""
-    k = calibrated_k()
+def run_calibrated(workers, limit=None, f=0.0):
+    """Resumable build of the calibrated air-frame cache (needs the main cache, for the 40-80 km cohort, and deciding_wind_calibration.json). f = the speed-to-fly scenario (scale k* (1 + f))."""
+    k = calibrated_k(f=f)
     w = wt.read_windows()
     wind = wt.flight_wind(w)
     t = wt.load_table(wind)
@@ -329,7 +337,7 @@ def run_calibrated(workers, limit=None):
     (d / "PARAMETERS.md").write_text(
         "# wind_airframe_route_dep3km_calibrated\n\nWritten by `analyses/motion/paper/wind_air.py --stage calibrated` (2026-12-10). The air route of the "
         f"{len(c)} open flights of 40-80 km after departure (ground) with a wind estimate, with the wind (windows and fallback) multiplied by k* of the flight's terrain "
-        f"({', '.join(f'{tt} {k[tt]:.4f}' for tt in TERRAINS)}; k* = point value of cohort A, all wind classes, in out/freeze/{CAL_JSON}).\n\n"
+        f"({', '.join(f'{tt} {k[tt]:.4f}' for tt in TERRAINS)}; k* (1 + f) with f = {f:g}, k* = point value of cohort A, all wind classes, in out/freeze/{CAL_JSON}).\n\n"
         "- columns: n_after_c (turn-backs of the headline detector, 3 km chords, >= 120 deg, merge 3 km, run on the whole route, counted at or after the ground departure time), "
         "L_after_c (m of the coarse route after departure). Route and detector as `../wind_airframe_route_dep3km`.\n")
     starts = cal_starts()
@@ -355,17 +363,25 @@ def read_calibrated(k):
     return pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(str(d / "chunk_*.parquet")))], ignore_index=True)
 
 
-def calibrated_json(t, air, cal, k, n_boot=N_BOOT):
+def calibrated_json(t, air, cal, k, n_boot=N_BOOT, extra=None):
     """Open turn-back rate in the air per terrain with the wind scaled by k* of the terrain ("calibrated") against the nominal wind (same flights, "nominal"): rate per 100 km of the air
     route after departure, covered (all wind classes) and per class; HM/LL and LM/LL ratios, covered and standardised at the wind classes of HM (`standardised`). Cohort A (open, 40-80 km
-    after departure, wind estimate), same draws as the other cells (rc.TwoWay, same seed)."""
+    after departure, wind estimate), same draws as the other cells (rc.TwoWay, same seed).
+    `extra` = {f: (cache, scales)} adds the speed-to-fly scenarios (wind scale k* (1 + f) per terrain, caches built by `run_calibrated(f=f)`) as the keys calibrated_f<f> of "rate" and "ratios"
+    and the scales as "speed_to_fly_scales"."""
     m = air[["flight_id", "L_after_g", "n_after_a", "L_after_a"]].merge(cal, on="flight_id", how="inner")
+    for f, (cf, _) in (extra or {}).items():
+        m = m.merge(cf.rename(columns={"n_after_c": f"n_after_{f_tag(f)}", "L_after_c": f"L_after_{f_tag(f)}"}), on="flight_id", how="inner")
     rows = rows_in(t, m)
     S = {"nominal": (1e5 * m["n_after_a"].to_numpy(float), m["L_after_a"].to_numpy(float), "ratio"), "calibrated": (1e5 * m["n_after_c"].to_numpy(float), m["L_after_c"].to_numpy(float), "ratio")}
+    for f in (extra or {}):
+        S[f_tag(f)] = (1e5 * m[f"n_after_{f_tag(f)}"].to_numpy(float), m[f"L_after_{f_tag(f)}"].to_numpy(float), "ratio")
     cells = build_cells(t, m, rows, courses=("open",), cohorts={"40-80km": COHORT_KM["40-80km"]})
     point, draws = draw_stats(S, cells, rc.TwoWay(t, n_boot=n_boot), rows, n_boot)
     out = {"definition": calibrated_json.__doc__.split("\n")[0] + " k* = point value of cohort A, all wind classes, of deciding_wind_calibration.json.", "k_star": k,
            "flights": {tt: int(len(cells[(tt, "open", "40-80km", "covered")])) for tt in TERRAINS}, "rate": {}, "ratios": {}}
+    if extra:
+        out["speed_to_fly_scales"] = {f_tag(f): {"f": f, "scales": sc} for f, (_, sc) in extra.items()}
     for s in S:
         out["rate"][s] = {tt: {(wt.CLASS_NAMES[int(c)] if c != "covered" else "covered"): pband(draws[s][(tt, "open", "40-80km", c)], point[s][(tt, "open", "40-80km", c)])
                                for c in [str(i) for i in range(len(wt.WIND_CLASSES))] + ["covered"] if (tt, "open", "40-80km", c) in point[s]} for tt in TERRAINS}
@@ -580,7 +596,8 @@ def analysis(n_boot=N_BOOT):
     if glob.glob(str(AIR_CTRL / "chunk_*.parquet")):
         out["controls"] = controls_json(t, air, read_controls(), n_boot)
     k = calibrated_k()
-    out["calibrated"] = calibrated_json(t, air, read_calibrated(k), k, n_boot)
+    extra = {f: (read_calibrated(calibrated_k(f=f)), calibrated_k(f=f)) for f in F_SPEED}  # raises when a cache is missing: run --stage calibrated_f
+    out["calibrated"] = calibrated_json(t, air, read_calibrated(k), k, n_boot, extra)
     fz.stamp(out, "relief80, routes after the departure cut (dep3km), open and returned flights with a wind estimate")
     OUT.write_text(json.dumps(out, indent=1))
     print(OUT)
@@ -589,7 +606,7 @@ def analysis(n_boot=N_BOOT):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--stage", choices=("build", "controls", "calibrated", "analysis", "figure"), required=True)
+    p.add_argument("--stage", choices=("build", "controls", "calibrated", "calibrated_f", "analysis", "figure"), required=True)
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--limit-chunks", type=int)
     p.add_argument("--boots", type=int, default=N_BOOT)
@@ -600,6 +617,9 @@ def main():
         run_controls(a.workers, a.limit_chunks)
     elif a.stage == "calibrated":
         run_calibrated(a.workers, a.limit_chunks)
+    elif a.stage == "calibrated_f":
+        for f in F_SPEED:
+            run_calibrated(a.workers, a.limit_chunks, f)
     elif a.stage == "analysis":
         analysis(a.boots)
     else:

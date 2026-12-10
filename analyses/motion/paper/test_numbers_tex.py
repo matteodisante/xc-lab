@@ -443,3 +443,53 @@ def test_air_calibrated_macros_equal_the_json(built):
             assert _band(built, f"Air{S}RatioStd{tt}") == (r["at_HM_wind"]["value"], r["at_HM_wind"]["band"][0], r["at_HM_wind"]["band"][1])
             # the covered ratio is the ratio of the two covered rates
             assert built[f"Air{S}Ratio{tt}"]["value"] == pytest.approx(built[f"Air{S}Rate{tt}"]["value"] / built[f"Air{S}RateLL"]["value"], rel=1e-9)
+
+
+def _has_speed_to_fly():
+    p = nt.SRC / "relief80_wind_air.json"
+    return p.exists() and "speed_to_fly_scales" in json.loads(p.read_text()).get("calibrated", {})
+
+
+@pytest.mark.skipif(not _has_speed_to_fly(), reason="no speed-to-fly keys in out/freeze/relief80_wind_air.json")
+def test_air_speed_to_fly_macros_equal_the_json(built):
+    C = nt.J("relief80_wind_air.json")["calibrated"]
+    K = nt.J("deciding_wind_calibration.json")["cells"]["A_open_40-80km"]
+    for tag, w, f in (("calibrated_f0.1", "One", 0.1), ("calibrated_f0.2", "Two", 0.2), ("calibrated_f0.3", "Three", 0.3)):
+        assert C["speed_to_fly_scales"][tag]["f"] == f
+        for tt in ("LL", "LM", "HM"):
+            assert built[f"AirCalK{tt}F{w}"]["value"] == pytest.approx(K[tt]["all"]["k_star"]["value"] * (1 + f), abs=6e-4)  # three decimals
+            assert C["speed_to_fly_scales"][tag]["scales"][tt] == pytest.approx(K[tt]["all"]["k_star"]["value"] * (1 + f))
+            q = C["rate"][tag][tt]["covered"]
+            assert _band(built, f"AirCalRate{tt}F{w}") == (q["value"], q["band"][0], q["band"][1])
+        for tt in ("LM", "HM"):
+            r = C["ratios"][tag][f"{tt}/LL"]
+            assert _band(built, f"AirCalRatio{tt}F{w}") == (r["covered"]["value"], r["covered"]["band"][0], r["covered"]["band"][1])
+            assert _band(built, f"AirCalRatioStd{tt}F{w}") == (r["at_HM_wind"]["value"], r["at_HM_wind"]["band"][0], r["at_HM_wind"]["band"][1])
+            assert built[f"AirCalRatio{tt}F{w}"]["value"] == pytest.approx(built[f"AirCalRate{tt}F{w}"]["value"] / built[f"AirCalRateLLF{w}"]["value"], rel=1e-9)
+
+
+def _has_exclusion():
+    p = nt.SRC / "relief80dep_thermals.json"
+    return p.exists() and "exclusion" in json.loads(p.read_text())
+
+
+def test_zone_names_are_spelled_kilometres():
+    assert nt.words_zone("2000") == "Two" and nt.words_zone("5000") == "Five" and nt.words_zone(2000.0) == "Two"
+
+
+@pytest.mark.skipif(not _has_exclusion(), reason="no exclusion key in out/freeze/relief80dep_thermals.json")
+def test_thermal_exclusion_macros_equal_the_json(built):
+    T = nt.J("relief80dep_thermals.json")
+    assert set(T["exclusion"]) == {"2000", "5000"}
+    for z, suf in (("2000", "ExTwo"), ("5000", "ExFive")):
+        for tt in ("LL", "LM", "HM", "All"):
+            kind, key = ("terrain", "all" if tt == "All" else tt)
+            e = T["exclusion"][z][kind][key]["matched"]
+            assert built[f"ThermalReuseNTb{tt}{suf}"]["value"] == e["n_turnbacks"]
+            for k, K in (("own500", "Data"), ("shift_own500", "CorridorNull"), ("null500", "Rotated"), ("same_day500", "SameDay"), ("shift_same_day500", "SameDayCorridorNull"),
+                         ("other_day500", "OtherDay"), ("diff_own500_minus_shift_own500", "DataMinusCorridorNull"), ("diff_own500_minus_null500", "DataMinusRotated")):
+                assert _band(built, f"ThermalReuse{K}{tt}{suf}") == pytest.approx((100 * e[k][0], 100 * e[k][1][0], 100 * e[k][1][1]), abs=0.06)
+        for tt in ("LL", "LM", "HM"):  # a zone only removes climbs: fewer turn-backs have climbs on both sides, fewer climbs are counted
+            e, e0 = T["exclusion"][z]["terrain"][tt]["all"], T["terrain"][tt]["all"]
+            assert e["n_turnbacks"] <= e0["n_turnbacks"] and e["n_return_climbs"] <= e0["n_return_climbs"] and e["n_own_outward_climbs"] <= e0["n_own_outward_climbs"]
+    assert T["exclusion"]["5000"]["terrain"]["HM"]["all"]["n_turnbacks"] <= T["exclusion"]["2000"]["terrain"]["HM"]["all"]["n_turnbacks"]

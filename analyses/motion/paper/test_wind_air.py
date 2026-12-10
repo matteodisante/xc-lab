@@ -362,3 +362,63 @@ def test_json_calibrated_key_equals_a_direct_recount(J, real):
         lo, hi = C["rate"]["calibrated"][tt]["covered"]["band"]
         assert lo <= C["rate"]["calibrated"][tt]["covered"]["value"] <= hi
     assert C["ratios"]["nominal"]["HM/LL"]["at_HM_wind"]["value"] == pytest.approx(J["ratios_vs_lowland"]["HM"]["open"]["40-80km"]["at_HM_wind"]["a_rate_per_100km"]["value"])
+
+
+# ------------------------------------------------------------------------------------------------------ speed-to-fly scenarios k* (1 + f)
+def test_calibrated_k_with_f_scales_every_terrain_and_names_its_own_cache(tmp_path):
+    cells = {"cells": {"A_open_40-80km": {tt: {"all": {"k_star": {"value": v, "band": [v - 0.1, v + 0.1]}}} for tt, v in (("LL", 1.0), ("LM", 1.05), ("HM", 0.9))}}}
+    p = tmp_path / "cal.json"
+    p.write_text(json.dumps(cells))
+    assert wa.calibrated_k(p, f=0.0) == wa.calibrated_k(p)
+    k = wa.calibrated_k(p, f=0.2)
+    assert k == pytest.approx({"LL": 1.2, "LM": 1.26, "HM": 1.08})
+    assert wa.cal_dir(k) != wa.cal_dir(wa.calibrated_k(p)) and wa.cal_dir(k).name == "LL1.2000_LM1.2600_HM1.0800"
+    assert wa.f_tag(0.1) == "calibrated_f0.1" and wa.f_tag(0.3) == "calibrated_f0.3"
+
+
+def test_calibrated_json_extra_scenarios_are_new_keys_and_leave_the_old_ones_unchanged():
+    """A scenario whose counts are the nominal ones reproduces the nominal rates and ratios; one that doubles the HM turn-backs doubles the HM/LL ratio; calibrated / nominal are untouched by `extra`."""
+    t, air = synthetic_air()
+    hm = (t["profile_80"] == "high mountains").to_numpy()
+    cal = air[["flight_id"]].assign(n_after_c=air["n_after_a"] * np.where(hm, 1.5, 1.0), L_after_c=air["L_after_a"])
+    same = air[["flight_id"]].assign(n_after_c=air["n_after_a"], L_after_c=air["L_after_a"])
+    double = air[["flight_id"]].assign(n_after_c=air["n_after_a"] * np.where(hm, 2.0, 1.0), L_after_c=air["L_after_a"])
+    k = {"LL": 1.0, "LM": 1.0, "HM": 1.0}
+    base = wa.calibrated_json(t, air, cal, k, n_boot=30)
+    out = wa.calibrated_json(t, air, cal, k, n_boot=30, extra={0.1: (same, {"LL": 1.1, "LM": 1.1, "HM": 1.1}), 0.2: (double, {"LL": 1.2, "LM": 1.2, "HM": 1.2})})
+    assert out["rate"]["calibrated"] == base["rate"]["calibrated"] and out["ratios"]["calibrated"] == base["ratios"]["calibrated"] and out["ratios"]["nominal"] == base["ratios"]["nominal"]
+    assert "speed_to_fly_scales" not in base and out["speed_to_fly_scales"]["calibrated_f0.2"]["f"] == 0.2
+    assert out["ratios"]["calibrated_f0.1"] == out["ratios"]["nominal"]
+    r1, r2 = out["ratios"]["calibrated_f0.1"]["HM/LL"], out["ratios"]["calibrated_f0.2"]["HM/LL"]
+    assert r2["covered"]["value"] == pytest.approx(2 * r1["covered"]["value"]) and r2["covered"]["band"][0] < r2["covered"]["value"] < r2["covered"]["band"][1]
+    assert out["ratios"]["calibrated_f0.2"]["LM/LL"]["covered"] == out["ratios"]["nominal"]["LM/LL"]["covered"]
+    assert out["rate"]["calibrated_f0.1"]["LL"]["covered"] == out["rate"]["nominal"]["LL"]["covered"]
+
+
+def test_scaled_wind_changes_the_air_route_monotonically():
+    """calibrated_row with a larger scale removes more wind: in a north wind of 9 m/s the 84 deg ground turn becomes the 180 deg air turn at scale 1, and stays a turn-back at 1.2."""
+    t, x, y = two_leg_flight()
+    wins, fb = {0: (0.0, 9.0), 1: (0.0, 9.0)}, (0.0, 9.0)
+    assert [wa.calibrated_row(t, x, y, wins, fb, 0.0, 0.0, s)["n_after_c"] for s in (0.0, 0.6, 1.0)] == [0, 1, 1]
+    r = wa.calibrated_row(t, x, y, wins, fb, 0.0, 0.0, 1.2)
+    assert r["L_after_c"] != wa.calibrated_row(t, x, y, wins, fb, 0.0, 0.0, 1.0)["L_after_c"]
+
+
+def test_json_speed_to_fly_keys_equal_a_direct_recount(J, real):
+    C = J["calibrated"]
+    if "calibrated_f0.1" not in C["rate"]:
+        pytest.skip("relief80_wind_air.json has no speed-to-fly keys")
+    t = wt.load_table(wt.flight_wind(wt.read_windows()))
+    for f in wa.F_SPEED:
+        kf = wa.calibrated_k(f=f)
+        tag = wa.f_tag(f)
+        assert C["speed_to_fly_scales"][tag]["scales"] == pytest.approx(kf)
+        m = real.merge(wa.read_calibrated(kf), on="flight_id", how="inner")
+        cells = wa.build_cells(t, m, wa.rows_in(t, m), courses=("open",), cohorts={"40-80km": wa.COHORT_KM["40-80km"]})
+        for tt in wa.TERRAINS:
+            i = cells[(tt, "open", "40-80km", "covered")]
+            v = C["rate"][tag][tt]["covered"]
+            assert v["value"] == pytest.approx(1e5 * m["n_after_c"].to_numpy()[i].sum() / m["L_after_c"].to_numpy()[i].sum())
+            assert v["band"][0] <= v["value"] <= v["band"][1]
+        r = C["ratios"][tag]["HM/LL"]["covered"]
+        assert r["value"] == pytest.approx(C["rate"][tag]["HM"]["covered"]["value"] / C["rate"][tag]["LL"]["covered"]["value"])

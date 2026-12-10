@@ -577,16 +577,21 @@ def retrace():
     # other sets on the same rows, per terrain (LL, LM, HM = Alps + Pyrenees) and pooled, and per cell; bands: the freeze bootstrap
     TT = J("relief80dep_thermals.json")
     groups = {**{cc: ("cells", c) for c, cc in reg.items()}, "LL": ("terrain", "LL"), "LM": ("terrain", "LM"), "HM": ("terrain", "HM"), "All": ("terrain", "all")}
-    for cc, (kind, key) in groups.items():
-        e = TT.get(kind, {}).get(key, {}).get("matched")
-        if not e or "shift_own500" not in e:
-            continue
-        f = f"relief80dep_thermals.json:{kind}/{key}/matched"
-        put(name("ThermalReuseNTb", cc), e["n_turnbacks"], 0, f"{f}/n_turnbacks")
-        for k, K in (("own500", "Data"), ("shift_own500", "CorridorNull"), ("same_day500", "SameDay"), ("shift_same_day500", "SameDayCorridorNull"), ("other_day500", "OtherDay"),
-                     ("diff_own500_minus_shift_own500", "DataMinusCorridorNull"), ("diff_same_day500_minus_shift_same_day500", "SameDayMinusCorridorNull")):
-            if k in e:
-                put(name("ThermalReuse", K, cc), e[k][0], 1, f"{f}/{k} (percent points)", e[k][1], 100)
+    # exclusion zone (suffix ExTwo / ExFive): the climbs within 2 / 5 km of the turn-back point along the track are ignored on both sides (thermal_reuse.EXCLUSIONS_M), the same statistics on the
+    # same turn-backs; the base macros (no suffix) are the same list at no exclusion, so that the three zones read side by side; ExTwo / ExFive exist where the JSON has the key "exclusion"
+    zones = [("", "", TT)] + [(f"Ex{words_zone(z)}", f"exclusion/{z}/", TT["exclusion"][z]) for z in sorted(TT.get("exclusion", {}), key=int)]
+    for suf, pre, Z in zones:
+        for cc, (kind, key) in groups.items():
+            e = Z.get(kind, {}).get(key, {}).get("matched")
+            if not e or "shift_own500" not in e:
+                continue
+            f = f"relief80dep_thermals.json:{pre}{kind}/{key}/matched"
+            put(name("ThermalReuseNTb", cc) + suf, e["n_turnbacks"], 0, f"{f}/n_turnbacks")
+            for k, K in (("own500", "Data"), ("shift_own500", "CorridorNull"), ("null500", "Rotated"), ("same_day500", "SameDay"), ("shift_same_day500", "SameDayCorridorNull"), ("other_day500", "OtherDay"),
+                         ("diff_own500_minus_shift_own500", "DataMinusCorridorNull"), ("diff_same_day500_minus_shift_same_day500", "SameDayMinusCorridorNull"),
+                         ("diff_own500_minus_null500", "DataMinusRotated"), ("diff_own500_minus_other_day500", "DataMinusOtherDay")):
+                if k in e:
+                    put(name("ThermalReuse", K, cc) + suf, e[k][0], 1, f"{f}/{k} (percent points)", e[k][1], 100)
 
 
 def wind():
@@ -1067,7 +1072,8 @@ def deciding_crest_match():
 def air_calibrated():
     """The air frame with the wind scaled by k* of the flight's terrain (relief80_wind_air.json:calibrated; k* from deciding_wind_calibration.json, cohort A, all wind classes): k* per terrain
     (AirCalK<terrain>, with the band of the glide-airspeed calibration), open turn-back rate in the air per 100 km (AirCalRate<terrain>) against the nominal wind on the same flights
-    (AirNomRate<terrain>), and the ratios to lowland, covered (AirCalRatio<LM|HM>, AirNomRatio<LM|HM>) and standardised at the wind classes of HM (AirCalRatioStd<LM|HM>, AirNomRatioStd<LM|HM>)."""
+    (AirNomRate<terrain>), and the ratios to lowland, covered (AirCalRatio<LM|HM>, AirNomRatio<LM|HM>) and standardised at the wind classes of HM (AirCalRatioStd<LM|HM>, AirNomRatioStd<LM|HM>). Speed-to-fly sensitivity: the
+    same at the scale k* (1 + f), f = 0.1, 0.2, 0.3, with the suffix FOne, FTwo, FThree (AirCalKLLFOne, AirCalRateHMFTwo, AirCalRatioHMFThree, ...)."""
     C = J("relief80_wind_air.json")["calibrated"]
     K = J("deciding_wind_calibration.json")["cells"]["A_open_40-80km"]
     f = "relief80_wind_air.json:calibrated"
@@ -1080,6 +1086,22 @@ def air_calibrated():
             r = C["ratios"][s][f"{tt}/LL"]
             putq(name("Air" + S + "Ratio", tt), r["covered"], 2, f"{f}/ratios/{s}/{tt}/LL/covered")
             putq(name("Air" + S + "RatioStd", tt), r["at_HM_wind"], 2, f"{f}/ratios/{s}/{tt}/LL/at_HM_wind")
+    # speed-to-fly sensitivity (referee attack): the wind scale k* (1 + f) per terrain, f = 0.1, 0.2, 0.3 (suffix FOne, FTwo, FThree); the scale (AirCalKF..), the rate and the ratios
+    # (AirCalRate<terrain>F.., AirCalRatio<LM|HM>F.., AirCalRatioStd<LM|HM>F..), same cohort, flights and draws as the calibrated ones
+    for tag, sc in C.get("speed_to_fly_scales", {}).items():
+        w = {0.1: "One", 0.2: "Two", 0.3: "Three"}[sc["f"]]
+        for tt in ("LL", "LM", "HM"):
+            put(name("AirCalK", tt, "F", w), sc["scales"][tt], 3, f"{f}/speed_to_fly_scales/{tag}/scales/{tt}")
+            putq(name("AirCalRate", tt, "F", w), C["rate"][tag][tt]["covered"], 2, f"{f}/rate/{tag}/{tt}/covered")
+        for tt in ("LM", "HM"):
+            r = C["ratios"][tag][f"{tt}/LL"]
+            putq(name("AirCalRatio", tt, "F", w), r["covered"], 2, f"{f}/ratios/{tag}/{tt}/LL/covered")
+            putq(name("AirCalRatioStd", tt, "F", w), r["at_HM_wind"], 2, f"{f}/ratios/{tag}/{tt}/LL/at_HM_wind")
+
+
+def words_zone(z):
+    """Name of an exclusion zone given in metres (key of the JSON): 2000 -> Two, 5000 -> Five (kilometres, spelled out)."""
+    return words(int(z) // 1000)
 
 
 def build():

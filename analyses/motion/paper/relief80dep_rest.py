@@ -249,8 +249,9 @@ def stage_thermal(workers, limit=None):
     tr.build_climbs()
     tr.build_rows(workers, limit)
     tr.build_shift(workers, limit)  # the corridor-keeping null (shifted climbs), same rows
+    tr.build_exclusion(workers, limit)  # the same with the climbs within 2 and 5 km of the turn-back point ignored (rows in the ex<D>m folders)
     if not limit:
-        tr.aggregate()
+        tr.aggregate(zones=tr.EXCLUSIONS_M)
         stamp_file(THERM)
         print("->", THERM, flush=True)
 

@@ -51,6 +51,7 @@ for s in "${steps[@]}"; do
               $G 2.8 $M analyses.motion.paper.comeback_v2 > $LOG/comeback_v2.log 2>&1 ;;
     wind)     $G 2.8 $M analyses.motion.paper.wind_terrain --stage analysis > $LOG/wind.log 2>&1
               $G 1.5 $M analyses.motion.paper.wind_air --stage calibrated --workers 2 > $LOG/wind_air_calibrated.log 2>&1
+              $G 1.5 $M analyses.motion.paper.wind_air --stage calibrated_f --workers 2 > $LOG/wind_air_calibrated_f.log 2>&1
               $G 2.8 $M analyses.motion.paper.wind_air --stage analysis > $LOG/wind_air.log 2>&1 ;;
     misc)     $G 2.8 $M analyses.motion.paper.first_passage_rho > $LOG/fpt_rho.log 2>&1
               $G 2.8 $M analyses.motion.paper.same_pilots_rho > $LOG/same_pilots_rho.log 2>&1

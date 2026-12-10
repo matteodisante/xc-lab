@@ -236,3 +236,146 @@ def test_frozen_shifted_null_is_between_the_rotated_null_and_the_data_in_the_mou
     e = d["terrain"]["HM"]["matched"]
     assert e["null500"][0] < e["shift_own500"][0] < e["own500"][0]  # the corridor alone explains part of the reuse, not all of it
     assert e["diff_own500_minus_shift_own500"][1][0] > 0
+
+
+# --- exclusion zone around the turn-back point -------------------------------------------------------------------------------------------------
+
+def run_ex(own, pool=EMPTY, d_ex=0.0, seed=0):
+    cs, rx, ry = route()
+    return dict(zip(tr.COLS, tr.reuse_one(cs, rx, ry, L, own, pool, 0, 0, 0, np.random.default_rng(seed), d_ex)))
+
+
+def test_zero_exclusion_is_the_default_call():
+    own = own_climbs(OUT_X, OUT_X + 300.0)
+    assert run_ex(own, d_ex=0.0) == run(own, EMPTY)
+
+
+def test_climbs_next_to_the_turn_back_are_ignored_inside_the_zone_and_only_those():
+    # the outward climb at 48 km (2 km before the turn) and its return climb at 52 km (2 km after) are adjacent by construction
+    v0 = run_ex(own_climbs(OUT_X, OUT_X))
+    assert v0["n_before"] == 4 and v0["n_after"] == 4 and v0["own500"] == 4
+    v = run_ex(own_climbs(OUT_X, OUT_X), d_ex=3000.0)
+    assert v["n_before"] == 3 and v["n_after"] == 3 and v["own500"] == 3  # 32, 38, 44 km and their returns stay; the 48 km pair goes
+    v = run_ex(own_climbs(OUT_X, OUT_X), d_ex=7000.0)  # also the 44 km climb (6 km before the turn) goes
+    assert v["n_before"] == 2 and v["n_after"] == 2
+    v = run_ex(own_climbs(np.array([49e3, 49.5e3]), np.array([49e3, 49.5e3])), d_ex=2000.0)  # nothing left outside the zone: counts only
+    assert v["n_before"] == 0 and v["n_after"] == 0 and v["own500"] == 0 and v["rot500"] == 0
+
+
+def test_a_climb_on_the_edge_of_the_zone_is_kept_on_the_outward_side_and_dropped_on_the_return_side():
+    # outward at arc s - d_ex exactly (kept: arc <= s - d_ex), return at arc s + d_ex exactly (dropped: arc > s + d_ex)
+    v = run_ex(own_climbs(np.array([40e3, 48e3]), np.array([40e3, 48e3])), d_ex=2000.0)
+    assert v["n_before"] == 2 and v["n_after"] == 1
+
+
+def test_the_adjacent_pair_is_the_only_reuse_when_the_rest_is_far_apart():
+    # outward 32, 38 km; return 40.3 km (not near an outward climb) and one return climb 300 m beside the outward climb at 49 km
+    own = own_climbs(np.array([32e3, 38e3, 49e3]), np.array([40.3e3, 49.3e3]))
+    v0 = run_ex(own)
+    assert v0["own500"] == 1 and v0["n_after"] == 2  # the 49 km pair
+    v = run_ex(own, d_ex=2000.0)
+    assert v["n_before"] == 2 and v["n_after"] == 1 and v["own500"] == 0  # the pair is gone: no reuse left
+
+
+def test_pool_climbs_in_the_zone_are_not_corridor_climbs():
+    # corridor climbs of another pilot at 49 km (in the zone of 2 km) do not count once it is excluded; climbs at 40 km do
+    pool = pool_of([49e3, 40e3], [100.0, 100.0], [1, 1], [5, 5], [0, 0])
+    assert run_ex(own_climbs(np.array([32e3]), np.array([40e3])), pool)["sd_pool"] == 2
+    assert run_ex(own_climbs(np.array([32e3]), np.array([40e3])), pool, d_ex=2000.0)["sd_pool"] == 1
+
+
+def test_rotation_null_turns_about_the_turn_back_point_also_with_a_zone():
+    own = own_climbs(np.array([40e3]), np.array([45e3]))  # return climb 5 km from the turn-back point (x = 45 km at arc 55 km); outward climb 10 km from it
+    # with the zone the rotation centre must stay the turn-back point (50 km, 0), not the end of the shortened window (48 km): the distance to it is conserved by the rotation
+    v = run_ex(own, d_ex=2000.0)
+    assert v["n_before"] == 1 and v["n_after"] == 1
+    # rotating a point 5 km from (50 km, 0) can only reach points on the circle of radius 5 km: an outward climb 10 km away is never within 500 m
+    assert v["rot500"] == 0 and v["rot1000"] == 0
+
+
+def shifted_ex(own, pool=EMPTY, seed=0, d_ex=0.0):
+    cs, rx, ry = route()
+    return dict(zip(tr.SH_COLS, tr.shifted_one(cs, rx, ry, L, own, pool, 0, 0, 0, np.random.default_rng(seed), d_ex)))
+
+
+def test_shifted_one_zero_exclusion_is_the_default_call():
+    own = own_climbs(OUT_X, OUT_X)
+    assert shifted_ex(own, seed=3, d_ex=0.0) == shifted(own, seed=3)
+
+
+@pytest.mark.parametrize("d_ex", [2000.0, 5000.0])
+def test_shifted_climbs_never_enter_the_zone(d_ex, monkeypatch):
+    cap = []
+    orig = tr.hits
+
+    def spy(tree_pts, q, radii=tr.R_M):
+        cap.append(np.asarray(tree_pts).copy())
+        return orig(tree_pts, q, radii)
+    monkeypatch.setattr(tr, "hits", spy)
+    own = own_climbs(np.array([32e3, 35e3, 40e3, 44e3]), np.array([32e3, 35e3, 40e3, 44e3]))
+    pool = pool_of(np.linspace(30e3, 50e3, 30), np.full(30, 150.0), np.full(30, 1), np.full(30, 5), np.zeros(30, int))
+    shifted_ex(own, pool, d_ex=d_ex)
+    pts = [p for p in cap if len(p)]
+    assert pts, "no shifted positions were queried"
+    for p in pts:
+        assert p[:, 0].min() >= 30e3 - 1.0 and p[:, 0].max() <= L - d_ex + 1.0  # on the outward track, outside the zone
+
+
+def test_corridor_null_still_loses_a_reuse_that_is_not_adjacent_with_a_zone():
+    own = own_climbs(np.array([32e3, 36e3, 40e3]), np.array([32e3, 36e3, 40e3]))
+    v = run_ex(own, d_ex=2000.0)
+    sh = shifted_ex(own, d_ex=2000.0)
+    assert v["own500"] == 3 and sh["sh_own500"] < 3
+
+
+def test_rows_dir_names_the_zone_and_zero_is_the_main_folder():
+    assert tr.rows_dir(0.0) == tr.CACHE and tr.rows_dir(2000.0) == tr.CACHE / "ex2000m" and tr.rows_dir(5000.0).name == "ex5000m"
+    assert tr.rows_dir() == tr.CACHE  # D_EX_M = 0 outside build_exclusion
+
+
+def test_build_exclusion_sets_the_zone_for_every_step_and_resets_it(monkeypatch):
+    seen = []
+    monkeypatch.setattr(tr, "build_rows", lambda w, lim: seen.append(("rows", tr.D_EX_M, tr.rows_dir().name)))
+    monkeypatch.setattr(tr, "build_shift", lambda w, lim=None: seen.append(("shift", tr.D_EX_M, tr.rows_dir().name)))
+    tr.build_exclusion(2)
+    assert seen == [("rows", 2000.0, "ex2000m"), ("shift", 2000.0, "ex2000m"), ("rows", 5000.0, "ex5000m"), ("shift", 5000.0, "ex5000m")]
+    assert tr.D_EX_M == 0.0
+
+    def boom(w, lim):
+        raise RuntimeError("x")
+    monkeypatch.setattr(tr, "build_rows", boom)
+    with pytest.raises(RuntimeError):
+        tr.build_exclusion(2)
+    assert tr.D_EX_M == 0.0
+
+
+def test_blocks_and_load_rows_on_synthetic_rows(tmp_path):
+    n = 4
+    X = np.zeros((n, len(tr.COLS) + len(tr.SH_COLS)))
+    cols = list(tr.COLS) + list(tr.SH_COLS)
+    ix = {k: i for i, k in enumerate(cols)}
+    X[:, ix["n_before"]] = [2, 2, 3, 0]
+    X[:, ix["n_after"]] = [2, 2, 2, 2]
+    X[:, ix["own500"]] = [1, 2, 0, 0]
+    X[:, ix["sh_own500"]] = [0, 1, 0, 0]
+    X[:, ix["od_pool"]] = X[:, ix["sd_pool"]] = 5
+    fr = np.array([0, 0, 1, 1])
+    cell = np.array(["lowland", "lowland"], object)
+    W = np.vstack([np.ones(2), [2.0, 1.0], [1.0, 2.0]])  # point + two draws, per flight with rows
+    inv = np.array([0, 0, 1, 1])
+    r = tr.blocks(X, cols, True, fr, cell, W, inv)
+    e = r["cells"]["lowland"]["all"]
+    assert e["n_turnbacks"] == 3 and e["n_return_climbs"] == 6 and e["n_own_outward_climbs"] == 7
+    assert e["own500"][0] == pytest.approx(3 / 6) and e["shift_own500"][0] == pytest.approx(1 / 6)
+    assert e["diff_own500_minus_shift_own500"][0] == pytest.approx(2 / 6)
+    assert r["cells"]["high mountains/alps"]["all"]["n_turnbacks"] == 0 and set(r["terrain"]) == set(tr.TERRAIN)
+    assert r["terrain"]["LL"]["all"]["n_turnbacks"] == 3
+    # load_rows reads reuse + shift chunks of one folder, in the order of the file names, and checks that the rows match
+    meta = dict(flight=np.array([0, 0, 1, 1]), k=np.array([0, 1, 0, 1]), s=np.array([1.0, 2.0, 3.0, 4.0]))
+    np.savez(tmp_path / "reuse_chunk_00000.npz", X=X[:, :len(tr.COLS)], **meta)
+    np.savez(tmp_path / "shift_chunk_00000.npz", X=X[:, len(tr.COLS):], **meta)
+    X2, cols2, fr2, Z, shifted_, nf = tr.load_rows(tmp_path)
+    assert shifted_ and nf == 1 and cols2 == cols and np.array_equal(X2, X) and np.array_equal(fr2, fr)
+    np.savez(tmp_path / "shift_chunk_00000.npz", X=X[:, len(tr.COLS):], **{**meta, "s": meta["s"] + 1})
+    with pytest.raises(AssertionError):
+        tr.load_rows(tmp_path)
