@@ -55,7 +55,11 @@ def flags(*on):
 RUNGS = {"M0": (0, flags(), "E"), "M1": (1, flags(B), "E"), "M2": (2, flags(B, R), "E"), "M2p": (3, flags(B, R, PR), "E"), "M3": (4, flags(B, R, W, PR), "E"),
          "M4": (5, flags(B, R, W, H, PR), "E"), "M5": (6, flags(B, R, W, H, C, PR), "E"), "M5P": (7, flags(B, R, W, H, C, PR), "P"),
          "loo_bend": (8, flags(R, W, H, C, PR), "E"), "loo_rev": (9, flags(B, W, H, C), "E"), "loo_wind": (10, flags(B, R, H, C, PR), "E"), "loo_home": (11, flags(B, R, W, C, PR), "E"),
-         "M5i": (12, flags(B, R, W, H, C), "E")}
+         "M5i": (12, flags(B, R, W, H, C), "E"),
+         # phase C, ground frame (inputs of inputs_ground.py, no wind): g0 ballistic | g1 + bending | g2 + reversals | g3 + homing (= leave-out of the clock) | g4 + clock (the model) | leave-one-out of g4
+         "g0": (20, flags(), "E"), "g1": (21, flags(B), "E"), "g2": (22, flags(B, R), "E"), "g3": (23, flags(B, R, H), "E"), "g4": (24, flags(B, R, H, C), "E"),
+         "g_loo_bend": (25, flags(R, H, C), "E"), "g_loo_rev": (26, flags(B, H, C), "E"), "g_loo_home": (27, flags(B, R, C), "E"), "g4_open": (24, flags(B, R, H, C), "E")}
+GROUND = ("g0", "g1", "g2", "g3", "g4", "g_loo_bend", "g_loo_rev", "g_loo_home", "g4_open")
 LADDER = ("M0", "M1", "M2", "M2p", "M3", "M4", "M5", "loo_bend", "loo_rev", "loo_wind", "loo_home")
 G = {}
 
