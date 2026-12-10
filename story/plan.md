@@ -613,6 +613,10 @@ A step starts only when the one before is closed. Commit at the end of each step
    looked at by me, rendered, whatever an agent reported; (e) a threshold gets a sensitivity line only where a result
    of the paper depends on it. Left out on purpose (already covered or perfectionism): band coverage on synthetic
    data, independent re-implementation of the core code.
+8. **Human voice** (added 2026-12-10): no AI vocabulary (already clean on motion), and no AI structure: no rhetorical
+   question closing every section, no one-line aphorism closing every paragraph ("The contrast belongs to the
+   terrain."), sentence length varied, transitions carried by content. On every finished product a no-ai-slop pass in
+   detection mode; flagged sentences rewritten by hand, keeping the dry tone.
 
 Groups specifics: near-miss placebo closes the two open points; check that the groups code uses the motion flights
 (279 without a coarse departure dropped), rerun the freeze if not; then steps 2-5.
