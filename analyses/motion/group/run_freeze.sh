@@ -6,6 +6,7 @@
 # The extra ITT length L = 4000 s has its own cache (ITT_LS=4000, step `itt4000`); v4.py reads it when XC_ITT4000=1 (set here if the cache is complete).
 #
 #   analyses/motion/group/run_freeze.sh [step ...]       steps: itt4000 team clock summary equal v4 figures numbers    (default: all, in this order)
+#   Past-only label (referee point 1; not in the default list, run by name, after itt4000): placebo (contacts of the time-shifted null pairs, with times, ~40 min, 4 workers) past (v6_past.py + figures_v6.py)
 #
 # One job at a time (itt4000 uses 3 workers), each within 4 GB (memguard) except v4 (see MEM_V4).
 set -e
@@ -34,6 +35,10 @@ for s in "${steps[@]}"; do
               $G 1.5 $M $G_PKG.figures_v4 > $LOG/figures_v4.log 2>&1
               $G 1.5 $M $G_PKG.figures_equal >> $LOG/figures_v4.log 2>&1 ;;
     numbers)  $G 1.5 $M $G_PKG.numbers_tex > $LOG/numbers.log 2>&1 ;;
+    placebo)  $G 6 $M $G_PKG.placebo_contacts --workers 4 > $LOG/placebo.log 2>&1 ;;
+    past)     if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
+              $G 8 $M $G_PKG.v6_past > $LOG/v6_past.log 2>&1
+              $G 1.5 $M $G_PKG.figures_v6 >> $LOG/v6_past.log 2>&1 ;;
     *) echo "unknown step $s"; exit 1 ;;
   esac
 done

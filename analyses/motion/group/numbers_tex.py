@@ -32,6 +32,7 @@ DIG = "Zero One Two Three Four Five Six Seven Eight Nine".split()
 MACROS = {}  # name -> {"value": float, "dec": int, "key": str}
 V4_FILE, EQ_FILE, SUM_FILE = "relief80_groups_v4.json", "relief80_groups_equal.json", "relief80_groups_summary.json"
 V5_FILE = "relief80_groups_v5_class.json"  # ITT gaps by opening class (v5_class.py)
+V6_FILE = "relief80_groups_v6_past.json"  # ITT gaps with the past-only label and its placebo (v6_past.py)
 KEY_OBJ = "flight"
 CLS_ALL = {"pooled": "All", "open": "Open", "between": "Btw", "returned": "Ret"}
 RUN_WORD = {"q0.1": "q", "q0.05": "qZeroZeroFive", "q0.2": "qZeroTwo"}  # the primary run has no tag in the names; the contact checks do
@@ -375,9 +376,50 @@ def team_itt():
                 putq(name("TeamIttTbRatio", ss, L, tt), e["turnback_ratio"], 3, f"{f}/turnback_ratio")
 
 
+PAST_KIND = {"real": ("", "Past"), "union": ("Union", "Past"), "placebo": ("", "PastPl")}  # kind -> (variant prefix of the name, family)
+PAST_VAR = {"full": "Full", "nostr": "NoStr", "pos": "Pos"}
+
+
+def past():
+    """Past-only label (v6_past.py): G_past(D) = one contact of the pilot lasted the whole [t - D, t] (`Past`; `Union`: a chain of partners also counts), A_past = no contact in it; D = 10, 20, 38.1 min
+    (the name carries 10, 20, 38). `PastPl` = the placebo (contacts of time-shifted null pairs). Variants of the weights of A: Full (elapsed time x hour x distance x past straightness), NoStr (without the
+    straightness), Pos (the landing-normalised position instead of the elapsed time). Per L, terrain and D: gap of alpha* (flight, lag 0.8 L), turn-back ratio G / A, heading-memory gap at 1, 3, 10 km,
+    flights, G and A windows, Kish ESS of the flights, and the share of G_past windows that the old stretch label also calls G."""
+    if not (SRC / V6_FILE).exists():
+        return
+    P = J(V6_FILE)
+    for L in Ls({k: v for k, v in P.items() if k != "params"}):
+        for t, tt in TERR.items():
+            for Ds, per in P[L][t].items():
+                dd = int(float(Ds) / 60)  # minutes, 38.1 -> 38
+                for kind, (pre, fam) in PAST_KIND.items():
+                    if kind not in per:
+                        continue
+                    c = per[kind]
+                    f = f"{V6_FILE}:{L}/{t}/{Ds}/{kind}"
+                    put(name(fam + pre, "NFlights", dd, L, tt), c["counts"]["flights"], 0, f"{f}/counts/flights")
+                    put(name(fam + pre, "NG", dd, L, tt), c["counts"]["G_windows"], 0, f"{f}/counts/G_windows")
+                    put(name(fam + pre, "NA", dd, L, tt), c["counts"]["A_windows"], 0, f"{f}/counts/A_windows")
+                    for v, vv in PAST_VAR.items():
+                        a = c["alpha"].get(v)
+                        if a and a.get("key"):
+                            putq(name(fam + pre, "Gap", vv, dd, L, tt), a["key"][KEY_OBJ]["w"]["gap"], 3, f"{f}/alpha/{v}/key/flight/w/gap")
+                            if v == "full":
+                                put(name(fam + pre, "EssFlights", dd, L, tt), a["ess_A_reweighted"]["flights"]["point"], 0, f"{f}/alpha/{v}/ess_A_reweighted/flights/point")
+                        b = c["turnbacks"].get(v)
+                        if b and all(np.isfinite(b["w"]["ratio_G_over_A"]["band"])):
+                            putq(name(fam + pre, "TbRatio", vv, dd, L, tt), b["w"]["ratio_G_over_A"], 3, f"{f}/turnbacks/{v}/w/ratio_G_over_A")
+                        m = c["memory"].get(v)
+                        for u, uu in UKM.items():
+                            if m and m.get(u):
+                                putq(name(fam + pre, "MemGap", vv, uu, "Km", dd, L, tt), m[u]["gap_w"], 3, f"{f}/memory/{v}/{u}/gap_w")
+                if "agreement" in per.get("real", {}) and per["real"]["agreement"]["G_past_with_old_label_G"] is not None:
+                    put(name("PastAgreeOldG", dd, L, tt), per["real"]["agreement"]["G_past_with_old_label_G"], 0, f"{V6_FILE}:{L}/{t}/{Ds}/real/agreement/G_past_with_old_label_G", scale=100)
+
+
 def build():
     MACROS.clear()
-    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt):
+    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt, past):
         f()
     return MACROS
 
