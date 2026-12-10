@@ -1,0 +1,36 @@
+% Layout of the bullet-paper outlines (motion, groups, model): the layout carries the skeleton (story/plan.md, "The
+% layout carries the skeleton", 2026-12-10). Load after outline_macros and palette.
+%   \OpenBox{<colour>}{<label>}{<text>}   opening page: four labelled boxes (Question, Why it matters, Answer, Also found)
+%   \StepMark{n}{N}                        progress marker beside a section title (box n of the thread diagram)
+%   \Question{...}                         coloured box at the head of a section
+%   \begin{skeleton} \item[Tool] ... \item[What it shows] ... \item[Deduction] ... \end{skeleton}
+%                                          bold left column of labels; close and reopen it around a figure
+%   \Answer{...}                           framed box, same colour in every section
+%   \AlsoFound{...}                        lighter box
+% Colours: question and answer as in the thread diagrams (tikz/*_path.tex), the rest neutral greys.
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\providecolor{pathQ}{HTML}{7B2D8E}
+\providecolor{pathA}{HTML}{1E7B34}
+\definecolor{skelWhy}{HTML}{5B6F8A}
+\definecolor{skelFound}{HTML}{8A8A8A}
+
+\tcbset{skelbase/.style={enhanced, breakable, arc=2pt, boxrule=0.6pt, left=7pt, right=7pt, top=4pt, bottom=4pt,
+  before skip=9pt, after skip=9pt}}
+\newtcolorbox{openbox}[2]{skelbase, colback=#1!5, colframe=#1, title={#2}, fonttitle=\bfseries\small,
+  coltitle=white, colbacktitle=#1, toptitle=2pt, bottomtitle=2pt}
+\newcommand{\OpenBox}[3]{\begin{openbox}{#1}{#2}#3\end{openbox}}
+
+\newtcolorbox{questionbox}{skelbase, colback=pathQ!6, colframe=pathQ}
+\newcommand{\Question}[1]{\begin{questionbox}\textbf{\textcolor{pathQ}{Question.}}\enspace\emph{#1}\end{questionbox}}
+\newtcolorbox{answerbox}{skelbase, colback=pathA!6, colframe=pathA, boxrule=0.9pt}
+\newcommand{\Answer}[1]{\begin{answerbox}\textbf{\textcolor{pathA}{Answer.}}\enspace #1\end{answerbox}}
+\newtcolorbox{foundbox}{skelbase, colback=skelFound!5, colframe=skelFound!60, boxrule=0.4pt}
+\newcommand{\AlsoFound}[1]{\begin{foundbox}\small\textbf{Also found.}\enspace #1\end{foundbox}}
+
+% revtex appends a colon to description labels; the skeleton labels go without.
+\newenvironment{skeleton}{\renewcommand*{\descriptionlabel}[1]{\normalfont\bfseries ##1}\begin{description}[leftmargin=2.9cm, labelwidth=2.7cm, labelsep=0.2cm, align=right,
+  font=\normalfont\bfseries, itemsep=7pt, topsep=6pt]}{\end{description}}
+
+% Plain coloured text: a framed box breaks inside revtex's multi-line section titles.
+\DeclareRobustCommand{\StepMark}[2]{\enspace{\normalfont\small\bfseries\textsf{\textcolor{pathQ}{[#1/#2]}}}}
