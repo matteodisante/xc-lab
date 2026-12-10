@@ -33,6 +33,7 @@ MACROS = {}  # name -> {"value": float, "dec": int, "key": str}
 V4_FILE, EQ_FILE, SUM_FILE = "relief80_groups_v4.json", "relief80_groups_equal.json", "relief80_groups_summary.json"
 V5_FILE = "relief80_groups_v5_class.json"  # ITT gaps by opening class (v5_class.py)
 V6_FILE = "relief80_groups_v6_past.json"  # ITT gaps with the past-only label and its placebo (v6_past.py)
+NEAR_FILE = "relief80_groups_v6_near.json"  # near-miss placebo of the past-only label: G - A, P - A, G - P (v6_near.py)
 KEY_OBJ = "flight"
 CLS_ALL = {"pooled": "All", "open": "Open", "between": "Btw", "returned": "Ret"}
 RUN_WORD = {"q0.1": "q", "q0.05": "qZeroZeroFive", "q0.2": "qZeroTwo"}  # the primary run has no tag in the names; the contact checks do
@@ -417,9 +418,44 @@ def past():
                     put(name("PastAgreeOldG", dd, L, tt), per["real"]["agreement"]["G_past_with_old_label_G"], 0, f"{V6_FILE}:{L}/{t}/{Ds}/real/agreement/G_past_with_old_label_G", scale=100)
 
 
+def near():
+    """Near-miss placebo (v6_near.py), prefix GrpNear: P_past = the past [t - D, t] is covered by a contact with another pilot of the same day at a time offset of 20 to 60 min, never in real contact.
+    Comparisons GA (G_past - A_past), PA (P_past - A_past), GP (G_past - P_past); per L, terrain and D (10, 20, 38): flights, windows of both groups, gap of alpha* (flight, lag 0.8 L, weights Full),
+    turn-back ratio reference / other, heading-memory gap at 3 and 10 km, Kish ESS of the flights; per terrain the cells with support and the number of cells where GP shows a gain."""
+    if not (SRC / NEAR_FILE).exists():
+        return
+    P = J(NEAR_FILE)
+    for L in Ls({k: v for k, v in P.items() if k not in ("params", "verdict")}):
+        for t, tt in TERR.items():
+            for Ds, per in P[L][t].items():
+                dd = int(float(Ds) / 60)
+                for k in ("GA", "PA", "GP"):
+                    c = per[k]
+                    f = f"{NEAR_FILE}:{L}/{t}/{Ds}/{k}"
+                    put(name("Near", k, "NFlights", dd, L, tt), c["counts"]["flights"], 0, f"{f}/counts/flights")
+                    put(name("Near", k, "NRef", dd, L, tt), c["counts"]["G_windows"], 0, f"{f}/counts/G_windows")
+                    put(name("Near", k, "NOther", dd, L, tt), c["counts"]["A_windows"], 0, f"{f}/counts/A_windows")
+                    a = c.get("alpha")
+                    if a and a.get("key"):
+                        putq(name("Near", k, "Gap", dd, L, tt), a["key"][KEY_OBJ]["w"]["gap"], 3, f"{f}/alpha/key/flight/w/gap")
+                        put(name("Near", k, "EssFlights", dd, L, tt), a["ess_A_reweighted"]["flights"]["point"], 0, f"{f}/alpha/ess_A_reweighted/flights/point")
+                    b = c.get("turnbacks")
+                    if b and "w" in b and all(np.isfinite(b["w"]["ratio_G_over_A"]["band"])):
+                        putq(name("Near", k, "TbRatio", dd, L, tt), b["w"]["ratio_G_over_A"], 3, f"{f}/turnbacks/w/ratio_G_over_A")
+                    m = c.get("memory")
+                    for u in ("2930", "10000"):
+                        if m and m.get(u):
+                            putq(name("Near", k, "MemGap", UKM[u], "Km", dd, L, tt), m[u]["gap_w"], 3, f"{f}/memory/{u}/gap_w")
+    for t, tt in TERR.items():
+        v = P["verdict"][t]
+        put(name("Near", "NCells", tt), v["n_cells"], 0, f"{NEAR_FILE}:verdict/{t}/n_cells")
+        put(name("Near", "NCellsGPGain", tt), v["n_GP_gain"], 0, f"{NEAR_FILE}:verdict/{t}/n_GP_gain")
+        put(name("Near", "NCellsPAPlace", tt), v["n_PA_reproduces_GA_and_GP_none"], 0, f"{NEAR_FILE}:verdict/{t}/n_PA_reproduces_GA_and_GP_none")
+
+
 def build():
     MACROS.clear()
-    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt, past):
+    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt, past, near):
         f()
     return MACROS
 

@@ -15,8 +15,9 @@ import pytest
 from analyses.motion.group import equal_windows as ew  # first: sets MOTION_POPULATION=relief80
 from analyses.motion.decomposition import sums
 from analyses.motion.group import itt_windows as itt
+from analyses.motion.group import near_miss_contacts as nm
 from analyses.motion.group import placebo_contacts as pc
-from analyses.motion.group import v4, v5_class as v5, v6_past as v6
+from analyses.motion.group import v4, v5_class as v5, v6_past as v6, v6_near as vn
 from analyses.motion.group.test_groups_v4 import direct_alpha
 
 JSON_OK = v6.OUT.exists() and v4.OUT.exists()
@@ -24,6 +25,10 @@ CACHES_OK = itt.ITT.exists() and len(list(itt.ITT.glob("chunk_*.npz"))) > 200
 needs_json = pytest.mark.skipif(not (JSON_OK and CACHES_OK), reason="v6 JSON or caches not built")
 PLACEBO_OK = pc.PLACEBO.exists() and len(list(pc.PLACEBO.glob("2*.pkl"))) > 2000
 needs_placebo = pytest.mark.skipif(not PLACEBO_OK, reason="placebo contacts not built (placebo_contacts.py)")
+NEAR_OK = nm.NEAR.exists() and len(list(nm.NEAR.glob("2*.pkl"))) > 2500
+needs_near = pytest.mark.skipif(not NEAR_OK, reason="near-miss contacts not built (near_miss_contacts.py)")
+NEAR_JSON_OK = vn.OUT.exists() and CACHES_OK and NEAR_OK
+needs_near_json = pytest.mark.skipif(not NEAR_JSON_OK, reason="near-miss JSON not built (v6_near.py)")
 
 
 # --- the contacts on synthetic data ----------------------------------------------------------------------------------------------------------
@@ -296,3 +301,201 @@ def test_the_GrpPast_macros_equal_the_json():
                         n += 1
                     assert built[nt.name(fam, "NFlights", dd, L, tt)]["value"] == per[kind]["counts"]["flights"]
     assert n > 20
+
+
+# --- the near-miss placebo (near_miss_contacts.py, v6_near.py) ----------------------------------------------------------------------------------
+
+def q(value, lo, hi):
+    return {"value": value, "band": [lo, hi]}
+
+
+def test_a_metric_shows_a_gain_only_when_its_band_excludes_no_effect_on_the_company_side():
+    assert vn.shows_gain("alpha_gap", q(0.01, 0.002, 0.02)) is True
+    assert vn.shows_gain("alpha_gap", q(0.01, -0.002, 0.02)) is False
+    assert vn.shows_gain("alpha_gap", q(-0.01, -0.02, -0.002)) is False  # significant but on the wrong side
+    assert vn.shows_gain("C_gap_3km", q(0.02, 0.01, 0.03)) is True
+    assert vn.shows_gain("tb_ratio", q(0.93, 0.88, 0.99)) is True and vn.shows_gain("tb_ratio", q(0.93, 0.88, 1.01)) is False
+    assert vn.shows_gain("tb_ratio", q(1.05, 1.01, 1.1)) is False
+    assert vn.shows_gain("alpha_gap", q(0.0, float("nan"), 0.1)) is None and vn.shows_gain("alpha_gap", None) is None
+
+
+def fake_comparison(alpha, c3=None, tb=None, flights=500):
+    memory = {"2930": {"gap_w": c3}} if c3 else {}
+    return {"counts": {"flights": flights}, "alpha": {"key": {"flight": {"w": {"gap": alpha}}}}, "memory": memory, "turnbacks": {"w": {"ratio_G_over_A": tb}} if tb else None}
+
+
+def test_the_cell_verdict_is_company_when_G_minus_P_keeps_a_gain_and_place_when_only_P_minus_A_reproduces_it():
+    none, gain = q(0.0, -0.01, 0.01), q(0.01, 0.003, 0.02)
+    company = vn.decide_cell({"GA": fake_comparison(gain), "PA": fake_comparison(none), "GP": fake_comparison(gain)})
+    assert company["verdict"] == "company" and company["GP_shows_gain"] and company["enough_support"]
+    place = vn.decide_cell({"GA": fake_comparison(gain), "PA": fake_comparison(gain), "GP": fake_comparison(none)})
+    assert place["verdict"] == "place" and not place["GP_shows_gain"] and place["PA_gain_metrics"] == ["alpha_gap"]
+    nothing = vn.decide_cell({"GA": fake_comparison(none), "PA": fake_comparison(none), "GP": fake_comparison(none, flights=50)})
+    assert nothing["verdict"] == "none" and not nothing["enough_support"]
+    via_c = vn.decide_cell({"GA": fake_comparison(none), "PA": fake_comparison(none), "GP": fake_comparison(none, c3=gain)})  # any one of the three metrics is enough
+    assert via_c["verdict"] == "company"
+    via_tb = vn.decide_cell({"GA": fake_comparison(none), "PA": fake_comparison(none), "GP": fake_comparison(none, tb=q(0.9, 0.85, 0.97))})
+    assert via_tb["verdict"] == "company"
+
+
+def test_the_terrain_verdict_counts_the_cells_with_support():
+    cell = lambda gp, ga, pa, enough=True: {"decision": {"GP_shows_gain": gp, "GA_gain_metrics": ga, "PA_gain_metrics": pa, "enough_support": enough}}
+    res = {"1000": {"high": {"600": cell(True, ["alpha_gap"], []), "1200": cell(False, ["alpha_gap"], ["alpha_gap"]), "2285": cell(True, [], [], enough=False)}}}
+    v = vn.terrain_verdict(res, "high")
+    assert v["n_cells"] == 2 and v["n_GP_gain"] == 1 and v["n_PA_reproduces_GA_and_GP_none"] == 1 and v["verdict"] == "company"
+    res["1000"]["high"]["600"] = cell(False, ["alpha_gap"], ["alpha_gap"])
+    assert vn.terrain_verdict(res, "high")["verdict"] == "place"
+    res["1000"]["high"]["600"] = cell(False, [], [])
+    res["1000"]["high"]["2285"] = cell(False, [], [])  # three cells with support, one of them place: less than half, so unresolved
+    assert vn.terrain_verdict(res, "high")["verdict"] == "unresolved"
+    assert vn.terrain_verdict(res, "lowland")["verdict"] == "no cell with enough support"
+
+
+@needs_near
+def test_the_near_miss_intervals_are_pairs_of_the_same_moment_shifted_by_r_with_an_offset_of_20_to_60_min():
+    offsets = {60 * m for m in nm.OFFSETS_MIN}
+    for f in sorted(nm.NEAR.glob("2*.pkl"))[::150]:
+        d = pickle.loads(f.read_bytes())
+        r = d["rows"]
+        if not len(r):
+            continue
+        a, b = r.iloc[::2].reset_index(drop=True), r.iloc[1::2].reset_index(drop=True)
+        assert ((a["on"] + a["r"]) == b["on"]).all() and ((a["off"] + a["r"]) == b["off"]).all()
+        assert (a["partner_flight_id"] == b["flight_id"]).all() and (b["partner_flight_id"] == a["flight_id"]).all()
+        assert set(a["r"].unique()) <= offsets and (a["on"] < a["off"]).all()
+        assert d["n_surrogates"] == 10 * d["n_pairs"]  # 5 offsets, both orders of the pair
+        assert d["n_pairs"] <= nm.NEAR_CAP
+
+
+@needs_near
+def test_a_small_date_recomputed_from_the_tracks_equals_the_cache():
+    sizes = {}
+    for f in sorted(nm.NEAR.glob("2*.pkl"))[::25]:
+        d = pickle.loads(f.read_bytes())
+        if 8 <= d["n_pairs"] <= 25 and len(d["rows"]):
+            sizes[f.stem] = d
+    date = sorted(sizes)[0]
+    by_date, runs, empty = nm.date_inputs([date])
+    p = pc.params()
+    got = nm.near_with_times(date, by_date[date], {k: runs[k].get(date, empty) for k in runs}, p)
+    assert got["rows"].equals(sizes[date]["rows"]) and got["n_pairs"] == sizes[date]["n_pairs"]
+    # the cap and the generator: the pairs are those of contacts.near_pairs, and the rows only name flights of the date
+    assert set(got["rows"]["flight_id"]) <= set(by_date[date]["flight_id"].astype(np.int64))  # the archive holds the ids as strings, the cache as int64
+
+
+@pytest.fixture(scope="module")
+def near_world(world):
+    return dict(world, near_frame=nm.read_all(), near=v6.contacts_of(nm.read_all(), world["ft"]))
+
+
+@needs_near_json
+def test_P_past_is_a_plain_loop_over_near_miss_intervals_and_G_P_A_are_disjoint(near_world):
+    w = near_world
+    L = first_L(w)
+    ft = w["ft"]
+    U = v6.prepare(v4.read_itt(ft, w["terr"], int(L)), ft, w["dep"], w["route"], w["tracks"], *w["fl"])
+    old = U.label[:, 0]
+    byf = {f: g for f, g in w["near_frame"].groupby("flight_id")}
+    byr = {f: g for f, g in w["frame"].groupby("flight_id")}
+    pick = np.random.default_rng(1).choice(U.n, 500, replace=False)
+    n_p = 0
+    for D in vn.v6.D_S:
+        t_real = w["real"].touched(U.cell, U.utc, D)
+        g = w["real"].covered(U.cell, U.utc, D)
+        cov, tou = w["near"].covered(U.cell, U.utc, D), w["near"].touched(U.cell, U.utc, D)
+        p = cov & ~t_real & (old != 2)
+        a = ~t_real & (old != 2) & ~tou
+        assert not (g & p).any() and not (g & a).any() and not (p & a).any()  # three states, never two at once
+        assert not (p & (old == 2)).any() and not (a & (old == 2)).any()
+        for i in pick:
+            f = int(U.flight[i])
+            nv = byf.get(f)
+            iv = [] if nv is None else list(zip(nv["on"].to_numpy(), nv["off"].to_numpy(), nv["r"].to_numpy()))
+            assert cov[i] == any(x <= U.utc[i] - D and y >= U.utc[i] for x, y, _ in iv)  # one interval over the whole past
+            assert tou[i] == any(x <= U.utc[i] and y > U.utc[i] - D for x, y, _ in iv)
+            if p[i]:
+                rv = byr.get(f)
+                real_iv = [] if rv is None else list(zip(rv["on"].to_numpy(), rv["off"].to_numpy()))
+                assert not any(x <= U.utc[i] and y > U.utc[i] - D for x, y in real_iv)  # P_past is never in real contact over its past
+                assert any(x <= U.utc[i] - D and y >= U.utc[i] and 1200 <= r <= 3600 for x, y, r in iv)  # and its covering interval has an offset of 20-60 min
+                n_p += 1
+    assert n_p > 0
+
+
+@needs_near_json
+def test_counts_and_raw_gaps_of_the_near_miss_cells_recomputed_without_the_engine(near_world):
+    w = near_world
+    res = json.loads(vn.OUT.read_text())
+    L = first_L(w)
+    ft, Dm = w["ft"], w["D"]
+    U = v6.prepare(v4.read_itt(ft, w["terr"], int(L)), ft, w["dep"], w["route"], w["tracks"], *w["fl"])
+    old = U.label[:, 0]
+    base_ok = ~np.isnan(U.hour) & ~np.isnan(U.dist) & ~np.isnan(U.elapsed)
+    checked = 0
+    for Ds in sorted(res[str(L)]["high"], key=int)[:2]:
+        Dd = int(Ds)
+        sstr = v6.past_straightness(w["tracks"], U.row, U.clock, Dd)
+        ok = base_ok & (U.elapsed >= Dd) & ~np.isnan(sstr)
+        t_real = w["real"].touched(U.cell, U.utc, Dd)
+        g = w["real"].covered(U.cell, U.utc, Dd)
+        p = w["near"].covered(U.cell, U.utc, Dd) & ~t_real & (old != 2)
+        a = ~t_real & (old != 2) & ~w["near"].touched(U.cell, U.utc, Dd)
+        inside = ok & (U.terrain == "high")
+        for k, (ref, oth) in {"GA": (g, a), "PA": (p, a), "GP": (g, p)}.items():
+            ri, oi = v4.paired_idx(U, ref & inside, oth & inside)
+            c = res[str(L)]["high"][Ds][k]
+            assert c["counts"]["G_windows"] == len(ri) and c["counts"]["A_windows"] == len(oi)
+            assert c["counts"]["flights"] == len(np.intersect1d(U.flight[ri], U.flight[oi]))
+            assert c["counts"]["ref_windows_before_pairing"] == int((ref & inside).sum())
+            if "alpha" not in c or not len(ri) or not len(oi):
+                continue
+            ag, aa = direct_alpha(U, ri, np.ones(len(ri)), Dm, int(L)), direct_alpha(U, oi, np.ones(len(oi)), Dm, int(L))
+            j = list(sums.LAGS[:len(ag)]).index(v4.LAG_KEY[int(L)])
+            for o, obj in enumerate(v4.OBJ_NAMES):
+                assert c["alpha"]["key"][obj]["raw"]["gap"]["value"] == pytest.approx(ag[j, o] - aa[j, o], abs=1e-9)
+            checked += 1
+    assert checked >= 3
+
+
+@needs_near_json
+def test_near_json_bands_bracket_values_decisions_follow_the_stored_bands_and_the_verdict_follows_the_cells():
+    res = json.loads(vn.OUT.read_text())
+    assert "company" in res["params"]["decision_rule"] and res["params"]["offsets_min"] == list(nm.OFFSETS_MIN)
+    for L, t, D, c in cells({k: v for k, v in res.items() if k != "verdict"}):  # `verdict` is the terrain summary, not a cell
+        for k in vn.COMPARISONS:
+            for name_, quote in vn.metrics(c[k]).items():
+                if quote:
+                    assert bracketed(quote)
+            assert c[k]["counts"]["G_windows"] <= c[k]["counts"]["ref_windows_before_pairing"]
+        d = c["decision"]
+        redo = vn.decide_cell(c)
+        assert redo == d
+        gp = [n for n, v in d["flags"]["GP"].items() if v and n in ("alpha_gap", "C_gap_3km", "tb_ratio")]
+        assert d["GP_shows_gain"] == bool(gp)
+    for t in vn.v4.TERRAINS:
+        assert res["verdict"][t] == vn.terrain_verdict({k: v for k, v in res.items() if k not in ("verdict",)}, t)
+
+
+@needs_near_json
+def test_the_GrpNear_macros_equal_the_json():
+    from analyses.motion.group import numbers_tex as nt
+    if not (nt.SRC / nt.NEAR_FILE).exists():
+        pytest.skip("macros read the freeze folder")
+    built = dict(nt.build())
+    P = json.loads((nt.SRC / nt.NEAR_FILE).read_text())
+    n = 0
+    for L in (k for k in P if k not in ("params", "verdict")):
+        for t, tt in nt.TERR.items():
+            for Ds, per in P[L][t].items():
+                dd = int(float(Ds) / 60)
+                for k in ("GA", "PA", "GP"):
+                    assert built[nt.name("Near", k, "NFlights", dd, L, tt)]["value"] == per[k]["counts"]["flights"]
+                    a = per[k].get("alpha")
+                    if a and a.get("key"):
+                        qq = a["key"]["flight"]["w"]["gap"]
+                        nme = nt.name("Near", k, "Gap", dd, L, tt)
+                        assert (built[nme]["value"], built[nme + "Lo"]["value"], built[nme + "Hi"]["value"]) == (qq["value"], qq["band"][0], qq["band"][1])
+                        n += 1
+    assert n > 20
+    for t, tt in nt.TERR.items():
+        assert built[nt.name("Near", "NCellsGPGain", tt)]["value"] == P["verdict"][t]["n_GP_gain"]
