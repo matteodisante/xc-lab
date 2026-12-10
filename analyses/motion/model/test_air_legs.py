@@ -116,7 +116,8 @@ def test_every_cell_and_the_ordering_of_its_numbers(J):
 
 @need_json
 def test_ground_numbers_of_this_cohort_are_motions(J):
-    """The 40-80 km open / returned cells (covered by a wind estimate) are the cells of motion's relief80_wind_air.json: same flights, same weights, so the same value and band in both frames."""
+    """The 40-80 km open / returned cells (covered by a wind estimate) are the cells of motion's relief80_wind_air.json: same flights and the same value in both frames. Values only: motion refroze that file
+    on 2026-12-10 with three-factor bands (a different bootstrap), so the bands of this file (pilot x day) are no longer the same numbers."""
     if not MOTION_JSON.exists():
         pytest.skip("motion's frozen wind_air JSON not found")
     M = json.loads(MOTION_JSON.read_text())
@@ -126,7 +127,7 @@ def test_ground_numbers_of_this_cohort_are_motions(J):
             for f in al.FRAMES:
                 a, b = mine[f]["rate_per_100km"], theirs[f"{f}_rate_per_100km"]
                 assert mine[f]["flights"] == theirs["flights"]
-                assert a["value"] == pytest.approx(b["value"], rel=1e-6) and a["band"] == pytest.approx(b["band"], rel=1e-6)
+                assert a["value"] == pytest.approx(b["value"], rel=1e-6)
 
 
 @need_json
