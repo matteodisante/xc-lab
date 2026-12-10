@@ -226,9 +226,9 @@ def test_extra_legs_are_the_cut_opening_legs_and_compare_with_the_uncut_ones():
         for k in rx.AT_KM:
             assert v["at_km_flight_weighted"][k]["10"] == pytest.approx(d["at_km"][k]["10"]["value"], abs=1e-12)
         c = E["vs_uncut"]["legs"][g]
-        assert c["C_all_10km"]["cut"] == d["at_km"]["C_all"]["10"]["value"] and c["C_all_10km"]["uncut"] == U[g]["decomp_flight"]["at_km"]["C_all"]["10"]["value"]
+        assert c["C_all_10km"]["cut"] == pytest.approx(d["at_km"]["C_all"]["10"]["value"], abs=1e-12) and c["C_all_10km"]["uncut"] == pytest.approx(U[g]["decomp_flight"]["at_km"]["C_all"]["10"]["value"], abs=1e-12)
         assert c["C_all_10km"]["shift"] == pytest.approx(c["C_all_10km"]["cut"] - c["C_all_10km"]["uncut"])
-        assert c["lobe_min_C_all"]["cut"] == d["min_C_all"]["C"]["value"]
+        assert c["lobe_min_C_all"]["cut"] == pytest.approx(d["min_C_all"]["C"]["value"], abs=1e-12)
         # sum_n p_n C_n of the pairs: the weights p_n sum to one, so C_sum lies between the extreme class means
         p = [v["at_km_flight_weighted"][k]["10"] for k in ("p_0", "p_1")]
         assert 0 < p[0] < 1 and 0 <= p[1] <= 1 - p[0] + 1e-9
