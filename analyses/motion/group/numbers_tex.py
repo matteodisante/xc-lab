@@ -31,6 +31,9 @@ UKM = {"1000": "One", "2930": "Three", "10000": "Ten"}  # memory lags (m) -> km 
 DIG = "Zero One Two Three Four Five Six Seven Eight Nine".split()
 MACROS = {}  # name -> {"value": float, "dec": int, "key": str}
 V4_FILE, EQ_FILE, SUM_FILE = "relief80_groups_v4.json", "relief80_groups_equal.json", "relief80_groups_summary.json"
+V5_FILE = "relief80_groups_v5_class.json"  # ITT gaps by opening class (v5_class.py)
+KEY_OBJ = "flight"
+CLS_ALL = {"pooled": "All", "open": "Open", "between": "Btw", "returned": "Ret"}
 RUN_WORD = {"q0.1": "q", "q0.05": "qZeroZeroFive", "q0.2": "qZeroTwo"}  # the primary run has no tag in the names; the contact checks do
 
 
@@ -318,9 +321,40 @@ def memory_and_turnbacks():
             put(name("Tb", "N", "A", L, tt), b["counts"]["turnbacks_A"], 0, f"{f}/counts/turnbacks_A")
 
 
+def itt_by_class():
+    """ITT gap by opening class of the parent flight (v5_class.py): class shares of G and A windows, distance from the take-off at the window start, gap within class (A reweighted on position x hour),
+    gap with the distance quintile added to the weights (`Dist`), with the class added (`Class`, a sensitivity), turn-back ratio G / A within class."""
+    if not (SRC / V5_FILE).exists():
+        return
+    V = J(V5_FILE)
+    for L in Ls({k: v for k, v in V.items() if k != "params"}):
+        for t, tt in TERR.items():
+            r = V[L][t]
+            f = f"{V5_FILE}:{L}/{t}"
+            for p, pp in (("G", "G"), ("A", "A"), ("A_w", "AW"), ("G-A", "GminusA"), ("G-A_w", "GminusAW")):
+                for c, cc in CLS.items():
+                    if c in r["shares"][p]:
+                        putq(name("ClsShare", pp, cc, L, tt), r["shares"][p][c], 1, f"{f}/shares/{p}/{c}", scale=100)
+                putq(name("ClsDistKm", pp, L, tt), r["dist_km"][p], 1, f"{f}/dist_km/{p}")
+            for c, cc in CLS_ALL.items():
+                g = r["gap"][c]
+                if g and "key" in g:
+                    putq(name("ClsGap", cc, L, tt), g["key"][KEY_OBJ]["w"]["gap"], 3, f"{f}/gap/{c}/key/flight/w/gap")
+                    put(name("ClsNFlights", cc, L, tt), g["counts"]["flights"], 0, f"{f}/gap/{c}/counts/flights")
+                tb = r["turnbacks"][c]
+                if tb and all(np.isfinite(tb["w"]["ratio_G_over_A"]["band"])):  # too few flights (lowland between / returned): the ratio has no band, so no number
+                    putq(name("ClsTbRatio", cc, L, tt), tb["w"]["ratio_G_over_A"], 2, f"{f}/turnbacks/{c}/w/ratio_G_over_A")
+            for key, kk in (("gap_dist", "Dist"), ("gap_class", "Class")):
+                g = r[key]
+                if g and "key" in g:
+                    putq(name("ClsGap", kk, L, tt), g["key"][KEY_OBJ]["w"]["gap"], 3, f"{f}/{key}/key/flight/w/gap")
+                    e = g["ess_A_reweighted"]["flights"]
+                    put(name("ClsEssFlights", kk, L, tt), e["point"], 0, f"{f}/{key}/ess_A_reweighted/flights/point")
+
+
 def build():
     MACROS.clear()
-    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks):
+    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class):
         f()
     return MACROS
 

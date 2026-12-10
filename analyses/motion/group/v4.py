@@ -86,7 +86,9 @@ def draw_matrix(pilot, date, n_boot=N_BOOT):
 
 
 def edges_of(x, k):
-    """The k - 1 inner quantile edges of x (k equal-share classes)."""
+    """The k - 1 inner quantile edges of x (k equal-share classes); k = a sequence of edges (a categorical variable, e.g. the opening class code 0, 1, 2 with edges 0.5, 1.5) is returned as it is."""
+    if np.ndim(k):
+        return np.asarray(k, float)
     return np.quantile(x, np.linspace(0, 1, k + 1)[1:-1])
 
 
@@ -102,8 +104,9 @@ def make_bins(var_ref, var_oth, spec):
     for name, k in spec:
         e = edges_of(var_ref[name], k)
         edges[name] = e.tolist()
-        ref, oth = ref * k + classify(var_ref[name], e), oth * k + classify(var_oth[name], e)
-        nbins *= k
+        n = len(e) + 1
+        ref, oth = ref * n + classify(var_ref[name], e), oth * n + classify(var_oth[name], e)
+        nbins *= n
     return ref, oth, nbins, edges
 
 
