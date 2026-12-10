@@ -97,7 +97,7 @@ def figure_v2(res, min_n=MIN_N):
     for ci, c in enumerate(rcb.CELLS):
         a.text(ci * 3.2 + 0.8, -0.2, lab[c], ha="center", va="top", fontsize=9, transform=a.get_xaxis_transform())
     a.set_ylabel("share of the 20 km after the turn\nwithin 1 km of the 20 km before")
-    a.set_title(f"(a) retracing index of the returning turn-backs (n = turn-backs; hollow: n < {min_n})", fontsize=9)
+    a.set_title("a", loc="left", fontsize=9, fontweight="bold")  # the caption says the rest (referee round 2, item 46)
     a.legend(fontsize=7, loc="upper left", ncol=2)
     a.set_ylim(0, 0.8)
     a.set_xlim(-0.6, 3 * 3.2 + 2.2)
@@ -119,7 +119,7 @@ def figure_v2(res, min_n=MIN_N):
     b.set_yticks([0.05, 0.1, 0.2, 0.5, 1.0], ["0.05", "0.1", "0.2", "0.5", "1"])
     b.set_xlabel("x = x1 = x2 (km)")
     b.set_ylabel("-C(x, x): heading before vs after the turn")
-    b.set_title("(b) heading reversal at equal distance (dashed: detector null)", fontsize=9)
+    b.set_title("b", loc="left", fontsize=9, fontweight="bold")
     b.legend(fontsize=7)
     fig.tight_layout()
     FIG.mkdir(exist_ok=True)

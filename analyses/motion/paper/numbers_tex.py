@@ -364,6 +364,17 @@ def referee_misc():
     put("FirstSeason", M["seasons"]["first_full_season"], 0, f"{f}:seasons/first_full_season")
     put("LastSeason", M["seasons"]["last_year"], 0, f"{f}:seasons/last_year")
     put("FlightsBeforeFirstSeason", M["seasons"]["flights_before_2004"], 0, f"{f}:seasons/flights_before_2004")
+    for t, T_ in (("all", "All"), ("lowland", "LL"), ("low mountains", "LM"), ("high mountains", "HM")):
+        u = M["units"][t]
+        put(name("BootPilots", T_), u["pilots"], 0, f"{f}:units/{t}/pilots")
+        put(name("BootDays", T_), u["days"], 0, f"{f}:units/{t}/days (an undated flight is its own day)")
+    sc, pc = M["flow"]["selection_counts"], M["flow"]["profile_counts"]
+    for k, K in (("catalogue", "Catalogue"), ("declared open", "Declared"), ("pre-processed", "Preprocessed"), ("logger up to 5 s", "LoggerFive"), ("labelled by the refit", "Labelled")):
+        put(name("NFlow", K), sc[k], 0, f"{f}:flow/selection_counts/{k}")
+    for k, K in (("lowland", "LL"), ("low mountains", "LM"), ("high mountains", "HM"), ("mixed", "Mixed"), ("unknown", "Unknown")):
+        put(name("NFlowProfile", K), pc[k], 0, f"{f}:flow/profile_counts/{k}")
+    put("NFlowProfiled", sum(pc.values()), 0, f"{f}:flow/profile_counts (sum)")
+    put("NFlowClassified", sum(pc[k] for k in ("lowland", "low mountains", "high mountains")), 0, f"{f}:flow/profile_counts (lowland + low + high)")
     A = JL("bootstrap_audit.json")["quantities"]
     qn = {"alpha_HM_open": ("AlphaHMOpen", 4), "rate_HM_open": ("RateHMOpen", 3), "rate_LL_open": ("RateLLOpen", 3), "GA_peak_HM": ("GroupPeakHM", 4)}
     for q, (Q, dec) in qn.items():
@@ -422,7 +433,7 @@ def rates_and_legs():
             for key, KK in (("C_all", "CAll"), ("C_0", "CZero"), ("C_1", "COne"), ("p_0", "PZero")):
                 a = d["at_km"][key].get("10")
                 if a and a["value"] is not None:
-                    put(name(KK, K, "TenKm", tt), a["value"], 2, f"{f}/at_km/{key}/10", a["band"], 100 if key == "p_0" else 1)
+                    put(name(KK, K, "TenKm", tt), a["value"], 0 if key == "p_0" else 2, f"{f}/at_km/{key}/10", a["band"], 100 if key == "p_0" else 1)  # p_0 in whole percent (referee item 51)
             m = d["min_C_all"]
             if m and m.get("C"):
                 put(name("CMin", K, tt), m["C"]["value"], 2, f"{f}/min_C_all/C", m["C"]["band"])
@@ -473,6 +484,9 @@ def retrace():
             for part, P in (("data", "Data"), ("null", "Null"), ("diff", "Diff")):
                 q = e["C_10_10"][part]
                 put(name("CrossTen", P, K, cc), q[0], 2, f"{f}/C_10_10/{part}", q[1])
+            q = e.get("null_A", {}).get("tol1")  # rotated null: the segment after the turn-back turned about it by a uniform random angle (mean of 4 draws)
+            if q:
+                put(name("RetraceOneRot", K, cc), q[0], 2, f"{f}/null_A/tol1 (rotated null)", q[1])
     for c, cc in reg.items():  # the version of the v2 file (lowland rows with the 20 km on both sides)
         for k, K in (("all", "All"), ("returned", "Ret")):
             e = V2["lowland"].get(f"{c}|{k}|return")
@@ -505,6 +519,17 @@ def retrace():
         for k, K in (("own500", "Own"), ("same_day500", "SameDay"), ("other_day500", "OtherDay"), ("null500", "Rotated"),
                      ("diff_own500_minus_same_day500", "OwnMinusSameDay"), ("diff_own500_minus_other_day500", "OwnMinusOtherDay")):
             put(name("Thermal", K, cc), s_[k][0], 1, f"{f}/{k} (percent points)", s_[k][1], 100)
+    # the same shares on the return climbs that lie inside the corridor (within 1 km of the outward route), which removes the advantage of the own climbs lying on the route
+    # (relief80dep_thermals.json, referee round 2, item 25)
+    TH = J("relief80dep_thermals.json")["cells"]
+    for c, cc in reg.items():
+        e = TH.get(c, {}).get("matched")  # the density-matched set of the Thermal macros above
+        if not e:
+            continue
+        f = f"relief80dep_thermals.json:cells/{c}/matched"
+        for k, K in (("own_in500", "OwnIn"), ("same_day_in500", "SameDayIn"), ("diff_own_in500_minus_same_day_in500", "OwnMinusSameDayIn")):
+            if k in e:
+                put(name("Thermal", K, cc), e[k][0], 1, f"{f}/{k} (percent points)", e[k][1], 100)
 
 
 def wind():
@@ -533,6 +558,27 @@ def wind():
     g = A["controls"]["cells"]["LL"]["open"]["40-80km"]
     put("WindRandomFallLL", g["0-2"]["n_rate_per_100km"]["value"] / g[">4"]["n_rate_per_100km"]["value"], 0, "relief80_wind_air.json:controls/cells/LL/open/40-80km: n_rate(0-2) / n_rate(>4)")
     put("WindGroundFallLL", g["0-2"]["g_rate_per_100km"]["value"] / g[">4"]["g_rate_per_100km"]["value"], 0, "relief80_wind_air.json:controls/cells/LL/open/40-80km: g_rate(0-2) / g_rate(>4)")
+    # referee round 2 (items 1-4, 45): the noise control per class, the covered open flights in both frames, the relief contrast of C(10 km)
+    for tt in ("LL", "LM", "HM"):
+        c = A["controls"]["cells"][tt]["open"]["40-80km"]
+        for k, K in list(cn.items()) + [("covered", "Cov")]:
+            if k in c:
+                put(name("WindNoise", K, tt), c[k]["p_rate_per_100km"]["value"], 2, f"relief80_wind_air.json:controls/cells/{tt}/open/40-80km/{k}/p_rate_per_100km", c[k]["p_rate_per_100km"]["band"])
+                put(name("WindAirCtl", K, tt), c[k]["a_rate_per_100km"]["value"], 2, f"relief80_wind_air.json:controls/cells/{tt}/open/40-80km/{k}/a_rate_per_100km", c[k]["a_rate_per_100km"]["band"])
+        rise = [100 * (c[k]["p_rate_per_100km"]["value"] / c[k]["a_rate_per_100km"]["value"] - 1) for k in cn if k in c]
+        put(name("WindNoiseRiseMin", tt), min(rise), 0, f"min over wind classes of 100 (p_rate / a_rate - 1), controls/cells/{tt}/open/40-80km (percent)")
+        put(name("WindNoiseRiseMax", tt), max(rise), 0, f"max over wind classes of 100 (p_rate / a_rate - 1), controls/cells/{tt}/open/40-80km (percent)")
+        v = A["cells"][tt]["open"]["40-80km"]["covered"]
+        for st, S_ in (("g_C_10km", "GroundCTen"), ("a_C_10km", "AirCTen"), ("g_C_30km", "GroundCThreeZero"), ("a_C_30km", "AirCThreeZero")):
+            put(name("WindCov", S_, tt), v[st]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/covered/{st}", v[st]["band"])
+    for st, S_ in (("g_C_10km", "Ground"), ("a_C_10km", "Air")):
+        put(name("WindCovContrast", S_), A["cells"]["LL"]["open"]["40-80km"]["covered"][st]["value"] - A["cells"]["HM"]["open"]["40-80km"]["covered"][st]["value"], 2,
+            f"relief80_wind_air.json:cells/LL - HM/open/40-80km/covered/{st}")
+    for tt in ("LL", "LM"):
+        rr = A["returned_ground_rates"][tt]["40-80km"]
+        putq(name("WindRetGround", "Calm", tt), rr["0-2"], 1, f"relief80_wind_air.json:returned_ground_rates/{tt}/40-80km/0-2")
+        top = [k for k in cn if k in rr and rr[k]["flights"] >= 30][-1]  # the windiest class shown (30 flights or more)
+        putq(name("WindRetGround", "Top", tt), rr[top], 1, f"relief80_wind_air.json:returned_ground_rates/{tt}/40-80km/{top} (windiest class with >= 30 flights)")
     rr = A["returned_ground_rates"]["HM"]["40-80km"]
     for k, K in cn.items():
         if k in rr:

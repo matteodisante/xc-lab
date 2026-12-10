@@ -176,7 +176,7 @@ def split_terrain_v2():
         ax.set(xscale="log", xlabel=figures.AXIS_TAU, title=LABEL[t])
         ax.title.set_color("black")
         if j == 0:
-            ax.set_ylabel(r"$-\ln\alpha^*$ (absolute)")
+            ax.set_ylabel(r"$-\ln\alpha^*$")
             ax.legend(frameon=False, loc="upper left", fontsize=6)
         else:
             plt.setp(ax.get_yticklabels(), visible=False)

@@ -3,6 +3,9 @@
   plains_hills   Hammond class counts of populations.parquet (n1 plains, n2 hills, n3 low mountains, n4 high mountains; n0 and n5 are not relief): flights with at least 80% of their
                  classified fixes (n1 .. n4) over plains, over hills; median hill share of the flights of the lowland class (profile_80 = lowland)
   seasons        the flights of the relief80 cache (flights.parquet: the population of the paper): first and last season, flights before 2004, share of flights from 2012 on
+  units          pilots and calendar days of the cache per terrain and in all (the N_P and N_D of the bootstrap; a flight without a date is its own day, as relief80_common.Boot)
+  flow           the flight counts at each filter: selection_counts.json of the population build (catalogue .. labelled) and the terrain profiles of
+                 unified/out/relief80/flown.json (lowland, low, high, mixed, unknown) (referee round 2, item 18)
 
 Output: out/freeze/relief80dep_referee_misc.json (counts, no bootstrap).
 
@@ -10,6 +13,7 @@ Output: out/freeze/relief80dep_referee_misc.json (counts, no bootstrap).
 """
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -38,8 +42,28 @@ def seasons(f):
             "share_from_2012": float((y >= 2012).mean())}
 
 
+def units(f):
+    """Distinct pilots and calendar days per terrain (profile_80) and over all flights; an undated flight is its own day."""
+    d = f["date"].fillna("").astype(str)
+    d = d.where(~d.isin(["", "nan"]), "flight " + f["flight_id"].astype(str))
+    out = {"all": {"flights": int(len(f)), "pilots": int(f["pilot"].nunique()), "days": int(d.nunique())}}
+    for t, g in f.groupby("profile_80"):
+        out[t] = {"flights": int(len(g)), "pilots": int(g["pilot"].nunique()), "days": int(d[g.index].nunique())}
+    return out
+
+
+SELECTION_COUNTS = Path("/Volumes/SSD_DATA/xc-lab/populations/hammond200_purity/selection_counts.json")
+FLOWN = Path(__file__).parents[1] / "unified" / "out" / "relief80" / "flown.json"
+
+
+def flow():
+    return {"selection_counts": json.loads(SELECTION_COUNTS.read_text()), "profile_counts": json.loads(FLOWN.read_text())["profile_counts"],
+            "sources": [str(SELECTION_COUNTS), "analyses/motion/unified/out/relief80/flown.json:profile_counts"]}
+
+
 def main():
-    res = {"plains_hills": plains_hills(pd.read_parquet(rb.POPULATIONS)), "seasons": seasons(rc.load_flights(with_profile90=False))}
+    f = rc.load_flights(with_profile90=False)
+    res = {"plains_hills": plains_hills(pd.read_parquet(rb.POPULATIONS)), "seasons": seasons(f), "units": units(f), "flow": flow()}
     OUT.write_text(json.dumps(res, indent=1))
     print(json.dumps(res))
 
