@@ -378,7 +378,7 @@ partner has covered the whole past window $[t-D,t]$, and an alone window $\A_D$ 
 rule itself looks 2~min ahead, because a partner may pass the same point up to 2~min later. And an alone window also
 needs its stretch not to be called group, a condition that carries the duration rule; the number of windows this
 removes is counted for the near-miss design (\num{\GrpNearUntouchedOldGHM} high-mountain windows over the supported
-cells) but not yet for the past-only design \open{PASTSTRETCH: alone windows removed by the stretch condition, per cell}.
+cells). In the past-only design it removes few: in high mountains at $L=2000$~s, \num{\GrpPastUntouchedOldGOneZeroTwoZeroZeroZeroHM} windows for a 10-min past (\GrpPastUntouchedOldGShareOneZeroTwoZeroZeroZeroHM\% of the alone windows) and \num{\GrpPastUntouchedOldGThreeEightTwoZeroZeroZeroHM} for a past of $\tau^*$ (every cell in the frozen JSON).
 
 \paragraph*{Fixed follow-up.} Windows start every 5~min from $D$ after departure and run their full length $L$ whatever
 happens; no window is dropped because the group ends. This is the intention-to-treat principle of trials: the label at
@@ -728,8 +728,9 @@ least 80\% of its classified points; mixed flights are left out. Motion starts a
 around take-off. The opening $\rho=d_{\mathrm{land}}/d_{\max}$ (landing distance over the farthest distance from
 take-off) calls a flight open for $\rho>0.8$ and returned for $\rho<0.2$.
 \emph{Counts.} The group pipeline has \num{\GrpNFlightsDepartureSum} flights with a departure, against \num{\NFlightsAll}
-in the companion paper and \num{\GrpNFlightsManifest} in its flight manifest; the few flights of difference are to be
-reconciled \open{FLIGHTS: reconcile the three counts}.
+in the companion paper and \num{\GrpNFlightsManifest} in its flight manifest; the manifest lists the flights with a departure; 12 of them have no kept piece with a glide (absent from the
+companion paper) and 7 have no recorded start time (never seen by the group identification). None of these 19
+flights enters the windows analysed here.
 \Why The same flights and terrain classes as the motion paper make the relief contrast a valid yardstick.
 
 \Method{m:phases}{Phases and route}
@@ -771,7 +772,7 @@ lag.
 \Method{m:past}{Past-only label}
 \emph{How} (\texttt{v6\_past.py}). $\G_D$: one pair interval with a single partner covers $[t-D,t]$. $\A_D$: no interval
 of the pilot overlaps $[t-D,t]$, and the stretch label at $t$ is not $\G$; this last condition carries the duration rule
-\open{PASTSTRETCH}. Windows start at least $D$ after departure. The variant \emph{union} accepts a chain of partners that
+and removes at most \GrpPastUntouchedOldGShareOneZeroTwoZeroZeroZeroHM\% of the alone windows (high mountains, 10-min past, $L=2000$~s). Windows start at least $D$ after departure. The variant \emph{union} accepts a chain of partners that
 covers the past together. Agreement with the stretch label: \gv{PastAgreeOldGThreeEightFourZeroZeroZeroHM}\% of $\G_D$
 windows are also stretch-$\G$ at $D=\TauStarMin$~min, \gv{PastAgreeOldGOneZeroTwoZeroZeroZeroHM}\% at $D=10$~min in
 high mountains; the rest are contacts that later stop.
@@ -952,11 +953,10 @@ bands.}\label{f:past}
 
 \begin{figure}[h]\centering
 \IncFig{0.75\textwidth}{itt_windows}
-\caption{Designs 1 and 2 along the lag, per terrain, $L=1000$, 2000, 4000~s. Top: design~2 (stretch label, every window
-followed for $L$), $\A$ weighted on landing-scaled position $\times$ hour (solid) and unweighted (dashed). Bottom:
-design~1, windows kept inside their stretch, weighted on position $\times$ stretch length $\times$ hour (solid) and
-position only (dashed); no $L=4000$~s. 95\% bands. \open{FIGS2: up to six curves per panel; redraw with the weighted
-curves only}}\label{f:designs}
+\caption{Designs 1 and 2 along the lag: rows $L=1000$, 2000, 4000~s, columns terrain. In each panel the
+weighted group--alone gap of design~2 (stretch label, every window followed for $L$; $\A$ weighted on landing-scaled
+position $\times$ hour) and of design~1 (windows kept inside their stretch, weighted on position $\times$ stretch
+length $\times$ hour; no $L=4000$~s). Unweighted and position-only variants are in the frozen JSON. 95\% bands.}\label{f:designs}
 \end{figure}
 
 \begin{figure}[h]\centering
