@@ -302,7 +302,7 @@ def analyse(u, c, lo, hi, win=None):
             continue
         pr = predict(u, c, j, fname, forms[fname])
         preds[fname] = pr
-        rng = {"alpha_inf": [pr["alpha_inf"]], "I_inf_km": [pr["I_inf_km"]], "crossover_km": [pr["crossover_km"]], "param": [None]}
+        rng = {"alpha_inf": [pr["alpha_inf"]], "I_inf_km": [pr["I_inf_km"]], "crossover_km": [pr["crossover_km"]], "param": [{"exp": forms["exp"]["ell"], "power": forms["power"]["beta"], "plateau": forms["plateau"]["C_inf"] if forms["plateau"] else None}[fname]]}
         for k in ("lo", "hi"):
             fe = fit_forms(u, ec[k], i0, j) if np.all(ec[k][i0:j + 1] > 0) else None
             if fe is None or fe[fname] is None:

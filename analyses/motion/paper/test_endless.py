@@ -214,6 +214,7 @@ def test_choice_regime_and_alpha_inf_follow_the_fitted_forms(res):
                 assert p["alpha_inf"] == pytest.approx(1 - p["param"] / 2 if p["param"] < 1 else 0.5)
             if name == "plateau":
                 assert p["alpha_inf"] == 1.0 and p["D_route_km"] is None and 0 <= p["param"] < 1
+            assert p["param_band"][0] - 1e-9 <= p["param"] <= p["param_band"][1] + 1e-9
             lo, hi = p["alpha_inf_band"]
             assert lo - 1e-9 <= p["alpha_inf"] <= hi + 1e-9
         assert r["verdict"] in r["predictions"]
