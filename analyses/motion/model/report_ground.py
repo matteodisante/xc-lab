@@ -312,7 +312,7 @@ def show(res):
             for n, r in res["runs"][k]["rows"].items():
                 if r["group"] == g:
                     mb = r["model_band"]
-                    print(f"  {g:11s} {n:34s} model {r['model'] if r['model'] is None else round(r['model'], 3)} {[round(x, 3) for x in mb] if mb else ''} data {round(r['data'], 3)} {[round(x, 3) for x in r['data_band']] if r['data_band'] else ''} "
+                    print(f"  {g:11s} {n:34s} model {r['model'] if r['model'] is None else round(r['model'], 3)} {[round(x, 3) for x in mb] if mb else ''} data {r['data'] if r['data'] is None else round(r['data'], 3)} {[round(x, 3) for x in r['data_band']] if r['data_band'] else ''} "
                           f"measure {r['measure'] if r['measure'] is None else round(r['measure'], 3)} inside {r['inside_data_band']} overlap {r['bands_overlap']} close {r['close']}")
 
 
