@@ -41,6 +41,7 @@ from analyses.motion.unified import turnbacks as tb
 HERE = Path(__file__).parent
 CACHE = Path("/Volumes/SSD_DATA/xc-lab/motion/model/air_legs_dep3km")
 OUT = HERE / "out" / ("freeze" if fz.FREEZE else "")
+SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")  # copy of the frozen JSON and draws of the model inputs
 FRAMES = ("g", "a")
 TERRAINS = ("LL", "LM", "HM")
 CLASSES = ("open", "returned")
@@ -283,6 +284,10 @@ def analysis(n_boot=None):
         arrays[f"cos_draws/{'/'.join(c)}/{f}"], arrays[f"hist_draws/{'/'.join(c)}/{f}"] = dd["mean_cos"], dd["hist"]
     np.savez_compressed(OUT / "air_legs_draws.npz", **arrays)
     (OUT / "air_legs.json").write_text(json.dumps(res, indent=1))
+    if fz.FREEZE:  # out/ is git-ignored and a worktree is temporary: the frozen files also go to the shared disk
+        SHARED.mkdir(parents=True, exist_ok=True)
+        for name in ("air_legs.json", "air_legs_draws.npz"):
+            (SHARED / name).write_bytes((OUT / name).read_bytes())
     print(OUT / "air_legs.json")
     return res
 

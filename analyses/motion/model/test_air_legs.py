@@ -13,6 +13,8 @@ from analyses.motion.paper import wind_air as wa
 from analyses.motion.paper import wind_terrain as wt
 
 JSON = al.HERE / "out" / "freeze" / "air_legs.json"
+if not JSON.exists():
+    JSON = al.SHARED / "air_legs.json"  # the shared copy written by the freeze run (out/ is git-ignored)
 MOTION_JSON = Path(os.environ.get("XC_MOTION_OUT", "/Users/matteodisante/local_master_thesis/xc-lab/analyses/motion/paper/out/freeze")) / "relief80_wind_air.json"
 need_json = pytest.mark.skipif(not JSON.exists(), reason="run the analysis stage under XC_FREEZE=1")
 need_cache = pytest.mark.skipif(not (al.CACHE.exists() and wa.AIR_ROUTE.exists() and len(list(al.CACHE.glob("chunk_*.npz"))) > 300), reason="needs the disks and the finished build")
@@ -143,6 +145,23 @@ def test_rate_and_leg_counts_recomputed_from_the_cache(J):
             ok = d[f"L_after_{f}"].to_numpy()[i] > 0
             assert c["legs"]["n_events"] == d[f"n_tb_{f}"].to_numpy()[i][ok].sum()  # a leg ends at each turn-back
             assert c["legs"]["n_censored"] == ok.sum()  # the last leg of every flight with a route after the departure
+
+
+@need_json
+def test_draws_file_gives_the_bands_of_the_json(J):
+    """air_legs_draws.npz (the per-draw inputs of the model) reproduces the quoted bands: percentiles 2.5 and 97.5 of the rate, of S at every bin, and the data cosine as draw 0."""
+    z = np.load(JSON.parent / "air_legs_draws.npz")
+    for name in ("LL/open/all", "HM/open/all", "LM/returned/all"):
+        for f in al.FRAMES:
+            c = J["cells"][name][f]
+            assert np.percentile(z[f"rate_draws/{name}/{f}"], [2.5, 97.5]) == pytest.approx(c["rate_per_100km"]["band"])
+            S = z[f"S_draws/{name}/{f}"]
+            assert S.shape == (1000, len(c["legs"]["x_km"]))
+            lo, hi = np.nanpercentile(S, [2.5, 97.5], axis=0)
+            assert lo == pytest.approx(c["legs"]["S"]["band"][0]) and hi == pytest.approx(c["legs"]["S"]["band"][1])
+            cos = z[f"cos_draws/{name}/{f}"]
+            assert len(cos) == 1001 and cos[0] == pytest.approx(c["pairs"]["reversal"]["mean_cos"]["value"])
+            assert np.nanpercentile(cos[1:], [2.5, 97.5]) == pytest.approx(c["pairs"]["reversal"]["mean_cos"]["band"])
 
 
 @need_json
