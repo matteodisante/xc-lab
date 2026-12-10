@@ -11,11 +11,6 @@
 \usepackage{hyperref}
 \input{palette}
 \input{motion_numbers}
-% TODO-FREEZE: fallbacks for the wind-scale calibration k* (deciding_wind_calibration.json:cells/A_open_40-80km/<tt>/all/k_star)
-% until the freeze rerun writes \AirCalK<tt> into motion_numbers.tex; \providecommand leaves the frozen macros untouched.
-\providecommand{\AirCalKLL}{1.099}\providecommand{\AirCalKLLLo}{1.079}\providecommand{\AirCalKLLHi}{1.119}
-\providecommand{\AirCalKLM}{1.057}\providecommand{\AirCalKLMLo}{1.029}\providecommand{\AirCalKLMHi}{1.083}
-\providecommand{\AirCalKHM}{0.899}\providecommand{\AirCalKHMLo}{0.868}\providecommand{\AirCalKHMHi}{0.929}
 \usepackage{tikz}
 \usetikzlibrary{calc,shapes.geometric,arrows.meta,decorations.pathreplacing}
 \setcounter{secnumdepth}{2}
@@ -57,17 +52,18 @@ route, and a turn-back a reversal of at least $120^\circ$. Over the ground open 
 from take-off, turn back \RateTbOpenHM{} times per 100~km and open lowland routes \RateTbOpenLL. The gap mixes relief with
 wind, since the drift of the windy lowland straightens its routes. On calm days, when the drift is small, open
 high-mountain routes still turn back \WindRatioCalmHM{} times as often as lowland ones over the ground. With the wind
-read from the pilots' own climbs removed, the ratio in the air lies between about 0.9 and 1.8 depending on how the wind
-estimate is calibrated, so we report the air frame as a sensitivity range.
-% 1.8 = \WindScaleRatioNomHM (nominal); 0.9 interpolated at k* per terrain + 0.1 (decisions.md, "Wind calibration").
-% TODO-FREEZE: quote \AirCalRatioHM once the freeze writes it.
+read from the pilots' own climbs, calibrated per terrain and removed, high-mountain routes still turn back
+\AirCalRatioHM{} times as often as lowland ones through the air, a ratio that moves with the wind calibration.
 The glide rhythm is nearly the same on every
 terrain (\GlidesPerHourLL--\GlidesPerHourHM{} glides per hour). Written as a route run by a clock of glides and breaks,
 open flights lose persistence in the route term, which grows with relief, while the clock term stays small. At 2.6~h
 high-mountain flights as a whole spread more slowly than diffusion ($\alpha^*=\AlphaFlightNineThreeFiveZeroHM$), and
 open flights stay at \AlphaOpenNineThreeFiveZeroLL--\AlphaOpenNineThreeFiveZeroHM. The gap follows the share of flights
 that come home, \ShareRetLL\% in the lowland and \ShareRetHM\% in high mountains, and these fall below one half only on
-the way back. That share mixes tasks, scoring and relief, and its causes are open. Open high-mountain routes run within
+the way back. That share mixes tasks, scoring and relief, and its causes are open. Their return climbs lie within
+500~m of an outward climb \ThermalReuseDataHM\% of the time in high mountains, against \ThermalReuseCorridorNullHM\%
+with the outward climbs moved along the same corridor, and as often near other pilots' climbs of the day: the climbs
+return to places shared by the pilots of that day. Open high-mountain routes run within
 250~m of a main crest line for \CrestMatchReal\% of their length, against \CrestMatchNullRot\% for the same routes turned
 in place. Across the three reliefs the clock changes little while the route and the share of flights that come home
 change, and three tools carry over to other movers: split tracks by their outcome only with the way out measured, count
@@ -123,9 +119,10 @@ kept, 0 forgotten, negative reversed. \LL, \LM, \HM: lowland, low mountains, hig
 
 We find that some parts of the motion change with relief and others do not. The glide rhythm is nearly the same
 everywhere, and the route term carries the terrain contrast of open flights. Mountain routes turn back more often over
-the ground, also on calm days, when the wind's drift is small, and lie along crest lines; through the air the size of
-the turn-back contrast depends on how the wind estimate is calibrated. At long lags the pooled gap follows the share of
-flights that come home, whose way back retraces the way out.
+the ground, also on calm days, when the wind's drift is small, and lie along crest lines; through the air, with the
+wind calibrated per terrain, high mountains keep a smaller excess over the lowland, whose size moves with the
+calibration. At long lags the pooled gap follows the share of flights that come home, whose way back retraces the way
+out and climbs again at places where pilots of the same day climbed.
 
 Paraglider climbs have served as probes of convection over elevation classes that carry the same names as ours, defined
 differently~\cite{hernandez2026}. Stork transport has been split into its sources~\cite{vilk2022}, and free-ranging
@@ -153,7 +150,6 @@ the time axis (Sec.~\ref{s:asym}), within a flight and, as an extrapolation, bey
 The first question is how differently flights spread over the three reliefs. We compute $\alpha^*$ on a chained MSD. Each step from one lag to the next is taken on the same pieces of track, so long,
 fast and straight flights that enter at long lags do not raise $\alpha^*$ (\ref{m:alpha}, Fig.~\ref{f:chain};
 \ref{s:pooledchained}). Bands are 95\% intervals of a bootstrap over pilots, days and take-off sites (\ref{m:boot}).
-% TODO-FREEZE: the macros still carry pilot x day bands; the release freeze reruns them with pilot x day x take-off site.
 
 The archive of the French distance cup (CFD) gives \num{\NFlightsAll} declared flights with a cleaned track and a
 departure (Fig.~\ref{f:map}): \num{\NFlightsLL} in the lowland (\LL), \num{\NFlightsLM} in low mountains (\LM) and
@@ -222,15 +218,15 @@ The fall happens on the way back. Cut at the farthest point, the way out of retu
 The way back takes $\alpha^*$ below $\frac12$ because of how it runs. A way back that retraces the way out has headings
 opposite to those of the way out a distance $u$ earlier, so $C(u)<0$. By Eq.~(\ref{e:msdc}), $d\MSD/ds=2I(s)$: once
 $C<0$ the integral $I(s)$ falls below its mean over $[0,s]$, the MSD grows more slowly than $s$, and $\alpha^*<\frac12$.
-The data show the retrace (Fig.~\ref{f:comeback}). After a returning turn-back the heading reverses on every terrain
-more than in the detector null, whose legs retrace by construction. In the Alps the share of the 20~km of way back within
-1~km of the way out exceeds that null by \vb{RetraceOneDiffAllAlps}; low mountains give $+$\vb{RetraceOneDiffAllLM} and
-the Pyrenees $+$\vb{RetraceOneDiffAllPyr}, while the lowland, with few returning turn-backs, shows none
-(\RetraceOneDataAllLL{} against \RetraceOneNullAllLL). The way back keeps to the corridor of the way out without
-mirroring it: at most about \MirrorFractionmirror\% of Alpine returns follow it point by point (\ref{s:comeback}).
-Return climbs lie near the pilot's own outward climbs as often as near other pilots' climbs of that day (difference
-\vb{ThermalOwnMinusSameDayAlps} points); with no null that keeps the corridor, this reuse stays a description
-(\ref{s:thermals}).
+The data show the retrace (Fig.~\ref{f:comeback}). After a returning turn-back the heading reverses in the mountains
+more than in the detector null, whose legs retrace by construction; in the lowland data and null are not
+distinguishable. In the Alps the share of the 20~km of way back within 1~km of the way out exceeds that null by
+\vb{RetraceOneDiffAllAlps}. In low mountains ($+$\vb{RetraceOneDiffAllLM}) and the Pyrenees
+($+$\vb{RetraceOneDiffAllPyr}) the excess is smaller, with bands that reach 0, and the lowland, with few returning
+turn-backs, shows none (\RetraceOneDataAllLL{} against \RetraceOneNullAllLL). The way back keeps to the corridor of the
+way out without mirroring it: at most about \MirrorFractionmirror\% of Alpine returns follow it point by point
+(\ref{s:comeback}).
+
 
 The pooled \HM{} value is carried by the \ShareComeHomeHM\% of flights that come back fully or part way. Returned flights
 alone are \ShareRetLL, \ShareRetLM{} and \ShareRetHM\% of each terrain. Why more mountain flights come home is open:
@@ -246,6 +242,19 @@ Returned flights also go far (\ref{s:range}). At 50~km from take-off the share o
 high-mountain flights reach it in \vb{ReachShareFiveZeroKmRetHM}. Coming home explains the pooled gap; it leaves open why
 open flights, which do not come home, are still ordered by relief.
 
+\emph{Also found: the way back climbs where the day's climbs were.} We count the climbs of the 20~km after a returning
+turn-back that lie within 500~m of a climb of the 20~km before it (\ref{m:thermal}, Fig.~\ref{f:thermalsch}). In high
+mountains they are \vb{ThermalReuseDataHM}\% (Fig.~\ref{f:thermal}a). Moving every outward climb 2--10~km along the
+same way out keeps the corridor and loses the place; it gives \vb{ThermalReuseCorridorNullHM}\%, an excess of
+\vb{ThermalReuseDataMinusCorridorNullHM} points for the place. Rotating the way back, which leaves the corridor, gives
+\ThermalRotatedAlps\% in the Alps. Other pilots' climbs of the same day show the same excess
+(\vb{ThermalReuseSameDayHM}\% against \vb{ThermalReuseSameDayCorridorNullHM}\% when moved; Fig.~\ref{f:thermal}b), and
+those of other days reach \vb{ThermalReuseOtherDayHM}\%. The excess is a place shared by the pilots of that day,
+consistent with thermal sources fixed by the relief, with no sign of a personal memory. In low mountains and the
+lowland data and corridor null are not distinguishable (\vb{ThermalReuseDataMinusCorridorNullLM} and
+\vb{ThermalReuseDataMinusCorridorNullLL} points; \ThermalReuseNTbLL{} returning turn-backs in the lowland;
+\ref{s:thermals}).
+
 \begin{figure*}[t]\centering
 \IncFig{0.88\textwidth}{below_half_v2}
 \caption{Returned flights fall below $\frac12$ on the way back, open flights stay high. (a) $\alpha^*(\tau)$ of open
@@ -259,6 +268,19 @@ bands.}\label{f:half}
 returning turn-back within 1~km of the 20~km before, per terrain, range and class: data (circles) and detector null,
 whose legs retrace by construction (squares). (b) Reversal of the heading $-C(x,x)$, data (solid) and null (dashed),
 log scale. 95\% bands.}\label{f:comeback}
+\end{figure*}
+\begin{figure}[t]\centering
+\resizebox{\linewidth}{!}{\input{tikz/thermal_reuse}}
+\caption{Thermal reuse and its nulls, sketches (\ref{m:thermal}): (a) a return climb within 500~m of an outward climb is
+reused (filled); (b) corridor null, outward climbs moved 2--10~km along the way out; (c) rotated null, the way back
+turned about the turn-back.}\label{f:thermalsch}
+\end{figure}
+\begin{figure*}[t]\centering
+\IncFig{0.75\textwidth}{thermal_reuse}
+\caption{In high mountains the climbs of the way back return to places where climbs of the way out, and of other pilots
+that day, sat. Share of return climbs within 500~m of a climb of each set, per terrain and range: (a) own outward climbs,
+the same moved 2--10~km along the way out (corridor null) and the way back rotated (rotated null); (b) other pilots'
+climbs of the same day, the same moved, and climbs of other days. 95\% bands.}\label{f:thermal}
 \end{figure*}
 
 % =====================================================================================
@@ -357,15 +379,16 @@ mountains it is \WindRatioCalmLM, with a band that reaches 1. The ground \LL{} r
 calm to windy days. The evidence that relief adds turn-backs beyond the wind's drift is therefore the ground ratio of
 open routes and, on calm days, \WindRatioCalmHM.
 
-Removing the drift does not give a firmer number. At the nominal wind estimate the air rates show no trend with the
-wind, with a ratio of \WindAirRatioHM{} at the winds of \HM, but that ratio rests on the scale of the estimate. The scale
-that makes the glide airspeed independent of heading is \AirCalKLL, \AirCalKLM{} and \AirCalKHM{} times the nominal
-wind in \LL, \LM{} and \HM{} (\ref{m:wind}); with the wind scaled per terrain the air ratio falls to about 1.2, and to
-about 0.9 if speed-to-fly biases the calibration by 0.1.
-% TODO-FREEZE: "about 1.2" and "about 0.9" are interpolated (deciding_wind_calibration.json); replace by \vb{AirCalRatioHM}.
-We report the air frame as a sensitivity range, a ratio between about 0.9 and \WindScaleRatioNomHM{}
-(Table~\ref{t:windscale}). Every air-frame number below, the legs, their correlation and the endless flight, carries
-the same range.
+Removing the drift gives a smaller ratio, and one that rests on the scale of the wind estimate. At the nominal wind
+estimate the air rates show no trend with the wind, with a ratio of \WindAirRatioHM{} at the winds of \HM. The scale
+that makes the glide airspeed independent of heading is \vb{AirCalKLL}, \vb{AirCalKLM} and \vb{AirCalKHM} times the
+nominal wind in \LL, \LM{} and \HM{} (\ref{m:wind}). With the wind scaled per terrain, open \HM{} routes turn back
+\vb{AirCalRatioHM} times as often as \LL{} ones through the air, a band that excludes 1, and \LM{} is not
+distinguishable from \LL{} (\vb{AirCalRatioLM}). Speed-to-fly biases the calibrated scale down, and a larger scale
+lowers the ratio: at a common scale of 1.2 it is \vb{WindScaleRatioUpHM} (Table~\ref{t:windscale}). The air frame thus
+confirms the sign of the \HM{} excess at the calibrated scale and bounds its size; the claim rests first on the ground
+and calm-day ratios. Every air-frame number below, the legs, their correlation and the endless flight, carries the same
+calibration.
 
 Mountain routes also bend more between turn-backs (Fig.~\ref{f:opening}b; \ref{s:memsplit}). Open $C(10~\text{km})$ is
 \vb{CAllOpenTenKmLL}, \vb{CAllOpenTenKmLM} and \vb{CAllOpenTenKmHM}. At 10~km no turn-back lies between
@@ -458,7 +481,9 @@ Across the three reliefs the parts of the motion change unequally. The clock, th
 little. The route changes: open mountain routes turn back more often over the ground, also on calm days, and in high
 mountains they run along crest lines, with a heading memory on open routes similar to that of the crest paths. The share
 of flights that come home changes, and through a way back that retraces the way out it carries the long-time gap of all
-flights. Within a flight no class settles at diffusion, and the air frame bounds the role of the wind without fixing it.
+flights; in high mountains its climbs return to places that the pilots of that day share. Within a flight no class
+settles at diffusion. Through the air, with the wind calibrated, high mountains keep a smaller excess of turn-backs whose
+size rests on the calibration.
 
 Foragers, migrating birds and active particles among obstacles are also tracked across structured landscapes. The tools
 below are known, and we apply them to one large data set across landscapes.
@@ -469,8 +494,8 @@ way out of returned flights keeps \AlphaOutwardRetTwoSevenSixZeroLL--\AlphaOutwa
 (Sec.~\ref{s:home}), and $\alpha^*<\frac12$ is homing, a bounded motion~\cite{fleming2014}.
 
 Movement in flows is read in the frame of the medium~\cite{chapman2011,safi2013,treep2016}. Here that frame was the weak
-step: 10--20\% on the scale of the wind estimate moved the air ratio of turn-backs between about 0.9 and 1.8
-(Sec.~\ref{s:turns}). For any carried mover: estimate the drift from its own slow phases, calibrate the scale so that the
+step: scaling the wind estimate by 0.8 to 1.2 moved the air ratio of turn-backs from \WindScaleRatioDownHM{} to
+\WindScaleRatioUpHM{} (Sec.~\ref{s:turns}); the scale calibrated per terrain gives \AirCalRatioHM. For any carried mover: estimate the drift from its own slow phases, calibrate the scale so that the
 speed through the medium does not depend on heading, count reversals in that frame and with the drift turned to a random
 direction, and let a drift-free measure, here calm days, carry the claim when the result moves with the scale.
 
@@ -487,13 +512,15 @@ ground the leg tail is not decided. A pooled exponent mixes
 terrains and kinds of flight, so it depends on where the flights were made.
 
 Thermal sources are largely predicted by fixed features of the ground~\cite{scacco2019}, and valley and slope winds can
-line them up along a corridor~\cite{whiteman2000}. The data do not test this. The reuse of climbs shows no sign of a
-memory of the pilot's own way out.
+line them up along a corridor~\cite{whiteman2000}. In high mountains the way back climbs at the places of the way out
+more than the corridor alone gives, and as often at other pilots' places of that day as at the pilot's own: what
+returns is the place, shared by the day's pilots, with no sign of a personal memory. That is consistent with sources
+fixed by the relief; which slopes and winds set them is not tested here.
 
 The flights are declared flights from one country, and the score shapes the course. Wind and relief co-vary. The wind is
 read from the climbs and calibrated per terrain only up to the speed-to-fly bias; in high mountains the climb drift may
-differ from the flow along slopes. The air ratio spans about 0.9 to 1.8, and the turn-back result rests on the ground
-and calm-day ratios (\ref{s:air}). The phase
+differ from the flow along slopes. The air ratio is \AirCalRatioHM{} at the calibrated scale and falls with a larger
+one, so the turn-back result rests first on the ground and calm-day ratios (\ref{s:air}). The phase
 model counts its windows in fixes, so for loggers slower than 1~Hz they are longer in time, and the logger mix by terrain
 is not controlled. $\rho$ has no scale, and the rate order of between and returned flights depends on the class rule
 (\ref{s:between}). Group and solo flights are pooled; the companion paper bounds the effect of company. The regime beyond
@@ -644,12 +671,10 @@ calibrated on synthetic ways back (Fig.~\ref{f:corridor}).
 
 \Method{m:thermal}{Thermal reuse}
 The share of return climbs within 500~m of the pilot's own outward climbs, of other pilots' climbs that day, of climbs of
-other days and of a rotated set, with corridors matched in climb density (Fig.~\ref{f:thermalsch}).
+other days and of a rotated set, with corridors matched in climb density (Fig.~\ref{f:thermalsch}). The corridor null
+moves each outward climb 2--10~km along the way out, keeping its offset from the route; data minus that null measures
+the place, own minus same day a personal memory.
 
-\begin{figure}[t]\centering
-\resizebox{0.9\linewidth}{!}{\input{tikz/thermal_reuse}}
-\caption{Thermal reuse and its sets (\ref{m:thermal}).}\label{f:thermalsch}
-\end{figure}
 
 \Method{m:wind}{Wind and air frame}
 Over whole turns of a climb the displacement relative to the air is close to zero, so the climb's ground drift gives
@@ -755,11 +780,12 @@ $p_0(u)$ and $C_0(u)$ of open flights per terrain.
 Share reaching a distance, range growth and first-passage times.
 \Supp{s:air}{Air frame}
 Rates and $C(10~\text{km})$ per wind class, controls, wind scaling (Table~\ref{t:windscale}) and the per-terrain
-calibration: pooled ratio about 1.2 at $k^*$, about 0.9 at $k^*+0.1$, \WindScaleRatioNomHM{} at the nominal wind.
+calibration: air rates at $k^*$ and the pooled ratio, \AirCalRatioHM{} for \HM{} and \AirCalRatioLM{} for \LM{} over
+\LL, against \WindScaleRatioNomHM{} at the nominal wind.
 \Supp{s:comeback}{How a route comes back}
 Retrace, cross-memory and mirror tests.
 \Supp{s:thermals}{Thermal reuse}
-Return climbs against own, same-day, other-day and rotated climbs per region.
+Return climbs against own, same-day, other-day, corridor-shifted and rotated climbs per region.
 \Supp{s:legcorr}{Legs on either side of a turn-back}
 Correlations of successive legs and $I_\infty$.
 \Supp{s:targets}{Ingredients and targets for models}
