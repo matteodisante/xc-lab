@@ -29,24 +29,25 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import comeback as cb
 from analyses.motion.paper import relief80dep_rest as rest
 from analyses.motion.paper import run_comeback as rcb
 from analyses.motion.unified import relief80_common as rc
 
 HERE = Path(__file__).parent
-OUTD = HERE / "out"
+OUTD = fz.out("x.json").parent
 CUT_JSON = OUTD / "relief80dep_comeback.json"
 THERM_JSON = OUTD / "relief80dep_thermals.json"
 OUT = OUTD / "relief80dep_comeback_v2.json"
-FIG = HERE / "figures"
+FIG = fz.FIGURES
 MIN_N = 50  # cells with fewer turn-backs are drawn hollow
 MIRROR_N = 3000
 MIRROR_REGION = "high mountains/alps"
 GRID_M = 500.0
 LAT_SD_M, LAT_CORR_M = 1000.0, 5000.0
 BLOCK_M = 2000.0
-N_BOOT = 200
+N_BOOT = fz.nboot(200)
 SEED = 20261210
 NX = len(cb.X_KM)
 DIAG = [i * NX + i for i in range(NX)]
@@ -55,7 +56,7 @@ ADJ = [i * NX + j for i in range(NX) for j in range(NX) if abs(i - j) == 1]
 
 
 def band(x):
-    return [float(np.nanpercentile(x, 5)), float(np.nanpercentile(x, 95))]
+    return [float(np.nanpercentile(x, fz.PCT[0])), float(np.nanpercentile(x, fz.PCT[1]))]
 
 
 def d_of_c(C, cols=OFF):

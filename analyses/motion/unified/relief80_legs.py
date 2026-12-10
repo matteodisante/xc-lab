@@ -24,6 +24,7 @@ import time
 
 import numpy as np
 
+from analyses.motion import freeze as fz
 from analyses.motion.model import noturn_memory as nm
 from analyses.motion.model import turn_decomp as td
 from analyses.motion.unified import relief80_common as rc
@@ -33,8 +34,8 @@ NL, NCL, NLC = nm.NL, td.NCL, len(td.KS_COH)
 LEG_CLASSES = td.CLASSES_KM  # ((10, 20), (20, 40), (40, 80), (80, 160))
 ROUTE_CLASSES = rc.LENGTH_CLASSES_KM
 KM_AT = (3, 5, 10, 20, 30, 45, 65, 100, 150)
-N_BOOT = nm.N_BOOT
-BAND = (5, 95)
+N_BOOT = fz.nboot(nm.N_BOOT)
+BAND = fz.PCT
 _STATE = {"minf": nm.MIN_FLIGHTS}
 CELLS = rc.CACHE.parent  # weighted sums per cell (1 + n_boot draws), for the real-minus-null comparison
 

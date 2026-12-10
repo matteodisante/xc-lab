@@ -12,9 +12,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 
-N_DRAW = 300
+N_DRAW = fz.nboot(300)
 
 
 def wmedian(x, w):
@@ -31,7 +32,7 @@ def median_band(x, flight, tw):
     for b in range(N_DRAW):
         w = tw.w(b)[f]
         d[b] = x[min(np.searchsorted(np.cumsum(w), 0.5 * w.sum()), len(x) - 1)] if w.sum() > 0 else np.nan
-    return float(np.median(x)), [float(np.nanpercentile(d, 5)), float(np.nanpercentile(d, 95))]
+    return float(np.median(x)), [float(np.nanpercentile(d, fz.PCT[0])), float(np.nanpercentile(d, fz.PCT[1]))]
 
 
 def main():

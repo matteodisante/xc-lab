@@ -15,13 +15,14 @@ import glob
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import run_relief80 as rb
 from common import populations as pop
 
 CLASSES = {1: "plains", 2: "hills", 3: "low mountains", 4: "high mountains"}
 PURITIES = (0.6, 0.7, 0.8, 0.9, 0.95)
-N_BOOT = 300
+N_BOOT = fz.nboot(300)
 
 
 def one_cache(folder, terrain, cls):
@@ -62,7 +63,7 @@ def build():
 
 
 def band(v):
-    return [float(np.nanpercentile(v, 5)), float(np.nanpercentile(v, 95))]
+    return [float(np.nanpercentile(v, fz.PCT[0])), float(np.nanpercentile(v, fz.PCT[1]))]
 
 
 def rate_with_band(tb, km, mask, tw):

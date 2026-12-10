@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import pieces, run_objects as ro, selection, sums
 from analyses.motion.decomposition.objects import piece_objects
 from analyses.motion.model import noturn_memory as nm
@@ -44,7 +45,7 @@ from analyses.motion.unified import relief80_legs as rl
 assert selection.MODE == "relief80" and selection.DEP == "", "run with MOTION_POPULATION=relief80 and no MOTION_DEPARTURE (the cuts are made here)"
 HERE = Path(__file__).parent
 ROOT = opening.EXTRA / "departure_radius_sample"
-OUT = HERE / "out" / "relief80_departure_radius.json"
+OUT = fz.out("relief80_departure_radius.json")
 RADII_KM = (3, 5, 10)
 EVERY = st.EVERY  # 5: every 5th chunk, 20% of the flights
 CLASSES = ("open", "returned")
@@ -231,7 +232,7 @@ def stage_alpha():
     takeoff = cat.drop_duplicates("flight_id").assign(flight_id=lambda d: d["flight_id"].astype(np.int64)).set_index("flight_id")["takeoff"]
     labels = opening_alpha.class_labels()
     for r in RADII_KM:
-        out = ROOT / f"alpha_R{r}km"
+        out = ROOT / f"alpha_R{r}km{'_freeze' if fz.FREEZE else ''}"
         out.mkdir(exist_ok=True)
         files = sorted(folder(r).glob("chunk_*.npz"))
         for t in TERR:
@@ -251,7 +252,7 @@ def stage_legs():
     files = rc.chunk_files()
     ins = deps["in_sample"].to_numpy()
     for r in RADII_KM:
-        f = ROOT / f"legs_R{r}km.npz"
+        f = ROOT / f"legs_R{r}km{'_freeze' if fz.FREEZE else ''}.npz"
         if f.exists():
             continue
         sdep = np.full(len(table), np.nan)
@@ -266,7 +267,7 @@ def stage_legs():
 
 def legs_summary(r):
     """{terrain/class: {n_flights, C10 {value, band}}} from the cells of radius r."""
-    z = np.load(ROOT / f"legs_R{r}km.npz")
+    z = np.load(ROOT / f"legs_R{r}km{'_freeze' if fz.FREEZE else ''}.npz")
     cells = {k: z[k] for k in z.files}
     out = {}
     for t in rc.TERRAINS:
@@ -299,7 +300,7 @@ def two_way_share(dep, mask, tw):
     for b in range(tw.n_boot):
         w = tw.w(b)[mask]
         sh[b] = (w @ d) / (w @ m)
-    return float(d.mean()), float(np.percentile(sh, 5)), float(np.percentile(sh, 95))
+    return float(d.mean()), float(np.percentile(sh, fz.PCT[0])), float(np.percentile(sh, fz.PCT[1]))
 
 
 def per_radius_rates(deps, events, fl, ops):
@@ -338,7 +339,7 @@ def alpha_quotes(r):
     out = {}
     for t in TERR:
         for c in CLASSES:
-            dec = json.loads((ROOT / f"alpha_R{r}km" / f"{t}_{c}.json").read_text())
+            dec = json.loads((ROOT / f"alpha_R{r}km{'_freeze' if fz.FREEZE else ''}" / f"{t}_{c}.json").read_text())
             a = st.alpha_block(dec)
             out[f"{opening_alpha.LONG[t]}/{c}"] = {"alpha_1000": none_if_nan(a["1000"]), "alpha_9350": none_if_nan(a["9350"]), "flights": a["flights_total"]}
     return out

@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import run_relief80 as rb
 
 CACHE = rb.CACHE
@@ -22,7 +23,7 @@ SHORT = {"lowland": "LL", "low mountains": "LM", "high mountains": "HM"}
 OPEN_TYPES = ("Dist libre", "Dist 1 pt", "Dist 2 pts", "Dist 3 pts")
 CLOSED_TYPES = ("triangle", "triangle FAI", "Aller-Retour", "Quadrilatère")
 LENGTH_CLASSES_KM = ((20, 40), (40, 80), (80, 160), (160, 320))
-N_BOOT = 1000
+N_BOOT = 1000  # the number freeze (XC_FREEZE=1, analyses/motion/freeze.py): 1000 draws, 95% bands
 SEED = 20261209
 
 
@@ -102,13 +103,13 @@ class TwoWay:
 
 
 def boot_rate(count, length_m, mask, tw, n_boot=None):
-    """(rate, lo, hi): total count / total length per 100 km of the flights `mask` and the 90% band of the two-way bootstrap `tw` (TwoWay)."""
+    """(rate, lo, hi): total count / total length per 100 km of the flights `mask` and the band (90%; 95% under XC_FREEZE) of the two-way bootstrap `tw` (TwoWay)."""
     c, L = np.asarray(count, float)[mask], np.asarray(length_m, float)[mask]
     r = np.empty(n_boot or tw.n_boot)
     for b in range(len(r)):
         w = tw.w(b)[mask]
         r[b] = rate100(w @ c, w @ L)
-    return float(rate100(c.sum(), L.sum())), float(np.percentile(r, 5)), float(np.percentile(r, 95))
+    return float(rate100(c.sum(), L.sum())), float(np.percentile(r, fz.PCT[0])), float(np.percentile(r, fz.PCT[1]))
 
 
 def boot_rate_flights(count, length_m, n_boot=N_BOOT, seed=SEED):
@@ -119,7 +120,7 @@ def boot_rate_flights(count, length_m, n_boot=N_BOOT, seed=SEED):
     for b in range(n_boot):
         i = rng.integers(0, len(c), len(c))
         r[b] = rate100(c[i].sum(), L[i].sum())
-    return float(rate100(c.sum(), L.sum())), float(np.percentile(r, 5)), float(np.percentile(r, 95))
+    return float(rate100(c.sum(), L.sum())), float(np.percentile(r, fz.PCT[0])), float(np.percentile(r, fz.PCT[1]))
 
 
 def write_json(name, obj):

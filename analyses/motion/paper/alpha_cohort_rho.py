@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import selection
 from analyses.motion.paper import departure as dp
 from analyses.motion.paper import opening, summary
@@ -32,16 +33,16 @@ from analyses.motion.paper import opening_alpha as oa
 
 assert selection.DEP == "dep3km", "run with MOTION_DEPARTURE=dep3km"
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80dep_cohort_rho.json"
-HEADLINE = HERE / "out" / "relief80dep_opening.json"
-HOURS = (3, 2)
+OUT = fz.out("relief80dep_cohort_rho.json")
+HEADLINE = fz.out("relief80dep_opening.json")
+HOURS = (3,) if fz.FREEZE else (3, 2)  # the outline quotes the 3 h cohort only
 LAGS_QUOTED = (1000, 2760, 9350)
 OBJECTS = summary.OBJECTS
 MIN_FLIGHTS = 100  # aggregate.MIN_FLIGHTS: flights a lag must keep
 
 
 def folder(h):
-    return opening.EXTRA / f"opening_decomposition_dep3km_cohort{h}h"
+    return opening.EXTRA / f"opening_decomposition_dep3km{'_freeze' if fz.FREEZE else ''}_cohort{h}h"
 
 
 def cohort_labels(h):

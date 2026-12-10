@@ -17,6 +17,7 @@ import time
 import numpy as np
 from scipy import ndimage
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import turnbacks as tbm
 from common import populations as pop
@@ -24,7 +25,7 @@ from common import populations as pop
 NULL_PER_TB = 10
 EDGE_KM = 10.0
 SHARE_KM = (5.0, 10.0)
-N_DRAW = 200
+N_DRAW = fz.nboot(200)
 SEED = rc.SEED + 5
 
 
@@ -111,9 +112,9 @@ def compare(flight, null, dist, Wall):
             dr[b] = wquantile(d, np.cumsum(w), 0.5) / 1e3
             for km in SHARE_KM:
                 sh[km][b] = float(w @ inds[km]) / tot
-        out["median_band"] = [float(np.nanpercentile(dr, 5)), float(np.nanpercentile(dr, 95))]
+        out["median_band"] = [float(np.nanpercentile(dr, fz.PCT[0])), float(np.nanpercentile(dr, fz.PCT[1]))]
         for km in SHARE_KM:
-            out[f"share_within_{km:g}km"] = {"value": float(inds[km].mean()) if len(d) else None, "band": [float(np.nanpercentile(sh[km], 5)), float(np.nanpercentile(sh[km], 95))]}
+            out[f"share_within_{km:g}km"] = {"value": float(inds[km].mean()) if len(d) else None, "band": [float(np.nanpercentile(sh[km], fz.PCT[0])), float(np.nanpercentile(sh[km], fz.PCT[1]))]}
         res[lab] = out
     return res
 

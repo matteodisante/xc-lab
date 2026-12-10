@@ -35,7 +35,7 @@ STAGES = {  # stage: (module, json written, subsets, extra args)
 
 def out_json(stage, subset):
     module, base, name, _ = STAGES[stage]
-    return Path(base) / ("relief80" + os.environ.get("MOTION_DEPARTURE", "")) / subset.replace("/", "_") / name  # as selection.out_dir in relief80 mode (the driver itself runs in the default mode)
+    return Path(base) / ("relief80" + os.environ.get("MOTION_DEPARTURE", "") + ("_freeze" if os.environ.get("XC_FREEZE") == "1" else "")) / subset.replace("/", "_") / name  # as selection.out_dir in relief80 mode (the driver itself runs in the default mode)
 
 
 def command(module, subset, gb, extra=()):

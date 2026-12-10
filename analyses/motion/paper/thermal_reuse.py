@@ -28,11 +28,12 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
+from analyses.motion import freeze as fz
 from analyses.motion.model import noturn_memory as nm
 from analyses.motion.paper import comeback as cb
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80_thermals.json"
+OUT = fz.out("relief80_thermals.json")
 FIG = HERE / "figures"
 CACHE = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra/thermal_reuse_span20_corr1km_r500-1000_sub10")
 EVENTS = "/Volumes/SSD_DATA/xc-lab/motion/relief80/turnbacks_events.parquet"
@@ -43,7 +44,7 @@ R_M = cb.TH_R_M  # 500 m, 1 km
 N_SUB = 10  # density-matched subsamples per turn-back and pool
 N_ROT = cb.N_ROT
 CELLS = ("lowland", "low mountains", "high mountains/alps", "high mountains/pyrenees")
-N_BOOT = 200
+N_BOOT = fz.nboot(200)
 SETS = ("matched", "other_day_matched", "all")
 # per turn-back columns
 COLS = ["n_before", "n_after", "own500", "own1000", "rot500", "rot1000", "n_in", "own_in500", "own_in1000"]
@@ -276,7 +277,7 @@ def build_rows(workers, limit):
 # --- step 3: aggregation -----------------------------------------------------------------------------------------------------------------------
 
 def band(x):
-    return [float(np.nanpercentile(x, 5)), float(np.nanpercentile(x, 95))]
+    return [float(np.nanpercentile(x, fz.PCT[0])), float(np.nanpercentile(x, fz.PCT[1]))]
 
 
 def masks(X):

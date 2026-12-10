@@ -18,15 +18,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 
 HERE = Path(__file__).parent
 R_DEP_M = 3000.0
 TABLE = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra/departure_3km.parquet")
 RHO = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra/opening_rho02_08.parquet")
-OUT_TB = HERE / "out" / "relief80_departure_turnbacks.json"
-OUT_DUR = HERE / "out" / "relief80_departure_durations.json"
-N_BOOT = 200
+OUT_TB = fz.out("relief80_departure_turnbacks.json")
+OUT_DUR = fz.out("relief80_departure_durations.json")
+N_BOOT = fz.nboot(200)
 TERRAIN_SHORT = {"lowland": "lowland", "low mountains": "low", "high mountains": "high"}
 PHASES = ("glide", "search", "climb", "break")
 
@@ -193,7 +194,7 @@ def km_median(durations, censored, cell, n_cells, draws):
     for a in range(0, len(draws), fit.CHUNK):
         w = draws[a:a + fit.CHUNK].astype(float)
         boots.append(fit.quantile(v, fit.km((E.T @ w.T).T, (C.T @ w.T).T), 0.5))
-    lo, hi = twoway.band(point, np.concatenate(boots))  # the band of the summary: value -+ Z sd with the pilot x block variance of twoway.py
+    lo, hi = twoway.band(point, np.concatenate(boots))  # the band of the summary: value -+ Z sd with the pilot x block variance of twoway.py (percentiles under XC_FREEZE)
     return point, [float(lo), float(hi)]
 
 
@@ -208,7 +209,12 @@ def phase_medians(t, n_boot=N_BOOT):
         t[k] = np.unique(t[k].to_numpy(), return_inverse=True)[1].ravel().astype(np.int32)
     sets, cells = fit.phase_sets(t)
     nb = int(t["block"].max()) + 1
-    draws = twoway.counts(cells // nb, cells % nb, np.random.default_rng(twoway.SEED), n_boot)
+    day = None
+    if fz.FREEZE:  # pigeonhole pilot x day: the day of a (pilot, block) cell is that of its phases (blocks nest in days)
+        key = t["pilot"].to_numpy(np.int64) * nb + t["block"].to_numpy()
+        d = twoway.day_codes(t["date"].to_numpy(), t["flight_id"].to_numpy())
+        day = pd.Series(d, index=key).groupby(level=0).first().reindex(cells).to_numpy()
+    draws = twoway.counts(cells // nb, cells % nb, np.random.default_rng(twoway.SEED), n_boot, day=day)
     out = {}
     for name in PHASES:
         (de, ce), (dc, cc) = sets[name]
@@ -226,6 +232,9 @@ def durations(tab):
 
     cols = ["flight_id", "kind", "cls", "duration", "censored", "t_start", "pilot", "block"]
     t = pd.read_parquet(phases.CACHE / phases.NAME / "phases.parquet", columns=cols)
+    if fz.FREEZE:  # the pigeonhole draws calendar days: the date of every phase from the flight table
+        dates = rc.load_flights(with_profile90=False).drop_duplicates("flight_id").set_index("flight_id")["date"]
+        t["date"] = t["flight_id"].map(dates).fillna("").astype(str).to_numpy()
     order = np.argsort(tab["flight_id"].to_numpy())
     ids = tab["flight_id"].to_numpy()[order]
     row = np.searchsorted(ids, t["flight_id"].to_numpy())

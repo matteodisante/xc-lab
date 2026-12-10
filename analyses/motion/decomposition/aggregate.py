@@ -36,6 +36,7 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import selection, sums, twoway
 from analyses.motion.decomposition.objects import OBJECTS
 from analyses.motion.decomposition.run_objects import CACHE, NAME
@@ -88,6 +89,13 @@ def cells(meta, block):
     """The cell of every piece, and the dense pilot and block code of every cell."""
     pilot = np.unique(meta["pilot"], return_inverse=True)[1]
     return twoway.cell_codes(pilot, np.unique(block, return_inverse=True)[1])
+
+
+def cell_days(meta, cell):
+    """The calendar-day code of every cell of the pieces of `meta` (cell of each piece; -1: left out): the day of its first piece, a flight without a date being
+    its own day (twoway.day_codes). Blocks nest in days, so a cell lies in one day; under XC_FREEZE the pigeonhole draws pilots and these days."""
+    day = twoway.day_codes(meta["date"], meta["flight_id"])
+    return twoway.cell_first(cell, day)
 
 
 def cells_inside(meta, block, inside):
@@ -290,7 +298,7 @@ def aggregate(files, takeoff, size=twoway.N_BOOT, min_flights=MIN_FLIGHTS, cohor
     cell = np.full(len(keep), -1)
     cell[keep] = kept_cell
     cohort_cells = np.unique(kept_cell[meta["T"] >= cohort_s])
-    counts = twoway.counts(pilot, blk, np.random.default_rng(twoway.SEED), size)
+    counts = twoway.counts(pilot, blk, np.random.default_rng(twoway.SEED), size, day=cell_days(meta, kept_cell) if fz.FREEZE else None)
     M, Mc, hist, pieces, flights = stream(files, cell, cohort_cells, cohort_s, support)
     R, Rc = weighted(counts, M, Mc, cohort_cells)
     n_cells = M.shape[0]

@@ -27,13 +27,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import departure as dp
 from analyses.motion.paper import relief80dep_chunks as ch
 from analyses.motion.paper import run_extra as rex
 from analyses.motion.unified import relief80_common as rc
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80dep_same_pilots_rho.json"
+OUT = fz.out("relief80dep_same_pilots_rho.json")
 STATS = ("rate_per_100km", "C_10km", "C_30km")
 MIN_PER_TERRAIN = rex.MIN_PER_TERRAIN
 PAIRS = rex.PAIRS

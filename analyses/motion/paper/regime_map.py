@@ -24,14 +24,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import Normalize
 
+from analyses.motion import freeze as fz
 from analyses.motion import figstyle as fs
 from common import palette
 
 HERE = Path(__file__).parent
-OPENING = HERE / "out" / "relief80dep_opening.json"
-SUMMARY = HERE / "out" / "relief80dep_summary.json"
-OUT = HERE / "out" / "regime_map.json"
-FIGURES = HERE / "figures"
+OPENING = fz.out("relief80dep_opening.json")
+SUMMARY = fz.out("relief80dep_summary.json")
+OUT = fz.out("regime_map.json")
+FIGURES = fz.FIGURES
 TERRAINS = ("lowland", "low mountains", "high mountains")
 SHORT = {"lowland": "lowland", "low mountains": "low", "high mountains": "high"}
 CLASSES = ("open", "returned")

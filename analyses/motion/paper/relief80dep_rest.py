@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.model import noturn_memory as nm
 from analyses.motion.paper import comeback as cb
 from analyses.motion.paper import departure as dp
@@ -41,7 +42,9 @@ from analyses.motion.unified import relief80_legs as rl
 from analyses.motion.unified import turnbacks as tbm
 
 HERE = Path(__file__).parent
-OUTD = HERE / "out"
+OUTD = fz.out("x.json").parent
+LABD = HERE / "out"  # the lab (uncut, 90%) outputs that the merge sets beside the cut ones
+FZ = "_freeze" if fz.FREEZE else ""  # the freeze has its own cells (bootstrap draws): the come-back and thermal row caches have none
 SAME = OUTD / "relief80dep_same_pilots.json"
 NULL = OUTD / "relief80dep_null_compare.json"
 BACK = OUTD / "relief80dep_comeback.json"
@@ -133,7 +136,7 @@ def batch_cut(files):
 
 
 def build_cells(null, workers):
-    out = CELLS / f"legs_cells_{'null' if null else 'legs'}_dep3km.npz"
+    out = CELLS / f"legs_cells_{'null' if null else 'legs'}_dep3km{FZ}.npz"
     if out.exists():
         return
     table = rc.load_flights(with_profile90=False)
@@ -186,9 +189,9 @@ def stage_null(workers):
     ch.use_cut_cache()  # the cells of the cut routes; the uncut cells are read from their files
     build_cells(False, workers)
     build_cells(True, workers)
-    cut = null_groups(load_cells(CELLS / "legs_cells_legs_dep3km.npz"), load_cells(CELLS / "legs_cells_null_dep3km.npz"))
+    cut = null_groups(load_cells(CELLS / f"legs_cells_legs_dep3km{FZ}.npz"), load_cells(CELLS / f"legs_cells_null_dep3km{FZ}.npz"))
     unc = null_groups(load_cells(rc.CACHE.parent / "legs_cells_legs.npz"), load_cells(rc.CACHE.parent / "legs_cells_null.npz"))
-    dump(NULL, {"cut": cut, "uncut": unc, "params": {"null": "legs re-joined with random-sign headings, same detector; two-way bootstrap, 200 draws, 90% band", "groups": NULL_GROUPS}})
+    dump(NULL, {"cut": cut, "uncut": unc, "params": {"null": "legs re-joined with random-sign headings, same detector; two-way bootstrap, pilots x days, " + f"{rc.N_BOOT if fz.FREEZE else 200} draws, {fz.LEVEL}% band", "groups": NULL_GROUPS}})
 
 
 # ------------------------------------------------------------------------------------------------ come-back and thermals
@@ -256,7 +259,7 @@ def pair(u, c):
 
 
 def same_block():
-    cut, unc = json.loads(SAME.read_text())["pairs"], json.loads((OUTD / "relief80_extra.json").read_text())["same_pilots"]["pairs"]
+    cut, unc = json.loads(SAME.read_text())["pairs"], json.loads((LABD / "relief80_extra.json").read_text())["same_pilots"]["pairs"]
     out = {}
     for k in cut:
         if not k.startswith("open/"):
@@ -287,7 +290,7 @@ def null_block():
 
 
 def back_block():
-    cut, unc = json.loads(BACK.read_text())["cells"], json.loads((OUTD / "relief80_comeback.json").read_text())["cells"]
+    cut, unc = json.loads(BACK.read_text())["cells"], json.loads((LABD / "relief80_comeback.json").read_text())["cells"]
     out = {}
     for c in rcb.CELLS:
         for k in ("all", "returned", "open"):
@@ -303,7 +306,7 @@ def back_block():
 
 
 def thermal_block():
-    cut, unc = json.loads(THERM.read_text())["cells"], json.loads((OUTD / "relief80_thermals.json").read_text())["cells"]
+    cut, unc = json.loads(THERM.read_text())["cells"], json.loads((LABD / "relief80_thermals.json").read_text())["cells"]
     out = {}
     for c in tr.CELLS:
         e = {"n_turnbacks": {"uncut": unc[c]["matched"]["n_turnbacks"], "cut": cut[c]["matched"]["n_turnbacks"]}}
@@ -321,7 +324,7 @@ def selection_block():
 
 def stage_merge():
     res = {"params": {"cut": "routes (and pieces) after departure, first exit beyond 3 km from the first fix (departure_3km.parquet); uncut = the whole flight, as the earlier outputs",
-                      "band": "90%, two-way bootstrap pilots x days (same_pilots 1000 draws, null 200, come-back 200, thermals 200)",
+                      "band": f"{fz.LEVEL}% for the cut numbers, two-way bootstrap pilots x days ({'1000 draws' if fz.FREEZE else 'same_pilots 1000 draws, null 200, come-back 200, thermals 200'}); the uncut numbers are the lab 90%",
                       "files": {"same_pilots": SAME.name, "null": NULL.name, "comeback": BACK.name, "thermals": THERM.name, "selection": SELECTION.name}},
            "same_pilots": same_block(), "detector_null": null_block(), "comeback": back_block(), "thermal_reuse": thermal_block()}
     sel = selection_block()

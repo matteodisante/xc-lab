@@ -9,6 +9,7 @@ back (r < RET), 90% band of 1000 flight draws; and the same per length class (LE
 
 import numpy as np
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 
 MIN_L_KM = 20.0
@@ -26,7 +27,7 @@ def ratio_stats(r, seed):
         x = r[rng.integers(0, n, n)]
         for k, f in stats.items():
             draws[k][b] = f(x)
-    out = {k: {"value": float(f(r)), "band": [float(np.percentile(draws[k], 5)), float(np.percentile(draws[k], 95))]} for k, f in stats.items()}
+    out = {k: {"value": float(f(r)), "band": [float(np.percentile(draws[k], fz.PCT[0])), float(np.percentile(draws[k], fz.PCT[1]))]} for k, f in stats.items()}
     h, _ = np.histogram(r, bins=20, range=(0, 1.0))
     out.update(n=int(n), hist=h.tolist(), share_above_1=float((r > 1).mean()))
     return out

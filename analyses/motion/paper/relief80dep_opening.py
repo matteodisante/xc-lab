@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import selection
 from analyses.motion.paper import departure as dp
 from analyses.motion.paper import opening
@@ -32,12 +33,13 @@ from analyses.motion.unified import relief80_common as rc
 
 assert selection.DEP == "dep3km", "run with MOTION_DEPARTURE=dep3km"
 HERE = Path(__file__).parent
-FOLDER = opening.EXTRA / "opening_decomposition_dep3km"
-CELLS = opening.EXTRA / "opening_legs_cells_dep3km.npz"
-ALPHA_JSON = HERE / "out" / "relief80dep_opening_alpha.json"
-LEGS_JSON = HERE / "out" / "relief80dep_opening_legs.json"
-RATES_JSON = HERE / "out" / "relief80dep_opening_rates.json"
-OUT = HERE / "out" / "relief80dep_opening.json"
+FZ = "_freeze" if fz.FREEZE else ""  # the number freeze (XC_FREEZE=1) has its own caches: bootstrap draws differ
+FOLDER = opening.EXTRA / f"opening_decomposition_dep3km{FZ}"
+CELLS = opening.EXTRA / f"opening_legs_cells_dep3km{FZ}.npz"
+ALPHA_JSON = fz.out("relief80dep_opening_alpha.json")
+LEGS_JSON = fz.out("relief80dep_opening_legs.json")
+RATES_JSON = fz.out("relief80dep_opening_rates.json")
+OUT = fz.out("relief80dep_opening.json")
 
 
 def stage_alpha():

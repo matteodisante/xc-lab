@@ -18,11 +18,12 @@ import json
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import relief80dep_extra as rx
 from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import relief80_flown as rf
 
-OUT = rx.HERE / "out" / "relief80dep_extra_v2.json"
+OUT = fz.out("relief80dep_extra_v2.json")
 GROUPS = ("all", "rho_open", "rho_returned")
 
 
@@ -42,7 +43,7 @@ def ratio_block(fl, tw):
             w = tw.w(i)
             d[i] = (w[a] @ tb[a, c] / (w[a] @ km[a, c])) / (w[b] @ tb[b, c] / (w[b] @ km[b, c])) if (w[a] @ km[a, c]) > 0 and (w[b] @ tb[b, c]) > 0 else np.nan
         pt = (tb[a, c].sum() / km[a, c].sum()) / (tb[b, c].sum() / km[b, c].sum())
-        out["ratio_returned_over_open"][name] = {"value": float(pt), "band": [float(x) for x in np.nanpercentile(d, [5, 95])]}
+        out["ratio_returned_over_open"][name] = {"value": float(pt), "band": [float(x) for x in np.nanpercentile(d, list(fz.PCT))]}
         for g, m in (("rho_open", mo), ("rho_returned", mr)):
             out["km_share"][g][name] = float(km[m, c].sum() / km[m].sum())
     for g, m in (("rho_open", mo), ("rho_returned", mr)):

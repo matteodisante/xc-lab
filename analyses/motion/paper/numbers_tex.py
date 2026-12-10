@@ -1,0 +1,473 @@
+"""story/motion_numbers.tex: every number the outline of the motion paper quotes from the freeze outputs, as one LaTeX macro each.
+
+Reads analyses/motion/paper/out/freeze/*.json (run_freeze.sh: pigeonhole bootstrap pilot x calendar day, 1000 draws, 95% percentile bands) and writes one
+\\newcommand per number: the value (\\AlphaFlightSixZeroLL), and where the outline quotes a band its ends (\\AlphaFlightSixZeroLLLo, ...Hi). The prose and the full paper take
+numbers only from these macros. Names are words (LaTeX macro names have no digits: a lag of 60 s is SixZero); suffixes LL, LM, HM are the terrains, Open, Ret (returned),
+Btw (between), All the opening classes, Alps and Pyr the regions. Each macro carries a comment with the JSON file and key it comes from. Rounding is that of the outline
+(the decimals of each entry below); a percent is written without the sign (89 for 89\\%); a negative number is \\ensuremath{-0.28}.
+
+    common/memguard.sh 1 uv run python -m analyses.motion.paper.numbers_tex          # writes story/motion_numbers.tex
+    NUMBERS_SRC=<folder> ...                                                           # another folder of JSONs (development against the lab outputs)
+"""
+
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).parent
+SRC = Path(os.environ.get("NUMBERS_SRC", HERE / "out" / "freeze"))
+OUT_TEX = HERE.parents[2] / "story" / "motion_numbers.tex"
+TERR = {"lowland": "LL", "low mountains": "LM", "high mountains": "HM"}
+TSHORT = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}  # summary keys -> names
+SUMMARY_KEY = {"LL": "lowland", "LM": "low", "HM": "high"}
+CLS = {"open": "Open", "returned": "Ret", "between": "Btw", "all": "All"}
+DIG = "Zero One Two Three Four Five Six Seven Eight Nine".split()
+MACROS = {}  # name -> {"value": float, "dec": int, "key": str}
+
+
+def words(x):
+    """CamelCase of a name part: digits spelled out (60 -> SixZero), letters kept, anything else dropped."""
+    s = ""
+    for ch in str(x):
+        s += DIG[int(ch)] if ch.isdigit() else ch if ch.isalpha() else ""
+    return s
+
+
+def name(*parts):
+    return "".join(words(p) for p in parts)
+
+
+_CACHE = {}
+
+
+def J(file):
+    if file not in _CACHE:
+        _CACHE[file] = json.loads((SRC / file).read_text())
+    return _CACHE[file]
+
+
+def fmt(v, dec):
+    s = f"{abs(v):.{dec}f}"
+    return f"\\ensuremath{{-{s}}}" if v < 0 and float(s) != 0 else s
+
+
+def put(nm, v, dec, key, band=None, scale=1.0):
+    """One macro for the value (times `scale`, 100 for a percent) and, with `band`=[lo, hi], two more (Lo, Hi). None values are skipped (and reported by the test)."""
+    if v is None or (isinstance(v, float) and not np.isfinite(v)):
+        return
+    MACROS[nm] = {"value": float(v) * scale, "dec": dec, "key": key}
+    if band is not None and band[0] is not None and band[1] is not None:
+        MACROS[nm + "Lo"] = {"value": float(band[0]) * scale, "dec": dec, "key": key + " [band lo]"}
+        MACROS[nm + "Hi"] = {"value": float(band[1]) * scale, "dec": dec, "key": key + " [band hi]"}
+
+
+def vb(q):
+    """(value, band) of {"value", "band"} or [value, band]."""
+    if q is None:
+        return None, None
+    if isinstance(q, dict):
+        return q["value"], q["band"]
+    return q[0], q[1]
+
+
+def putq(nm, q, dec, key, band=True, scale=1.0):
+    v, b = vb(q)
+    put(nm, v, dec, key, b if band else None, scale)
+
+
+# --------------------------------------------------------------------------------------------------------------- sections
+def populations():
+    S, O, R = J("relief80dep_summary.json"), J("relief80dep_opening.json"), J("relief80dep_same_pilots_rho.json")
+    f = "relief80dep_summary.json:populations"
+    pop = S["populations"]
+    put("NFlightsAll", sum(pop[k]["flights"] for k in ("lowland", "low", "high")), 0, f + " (sum of the three terrains)")
+    for t, s in SUMMARY_KEY.items():
+        put(name("NFlights", t), pop[s]["flights"], 0, f"{f}/{s}/flights")
+    put("NFlightsAlps", pop["high/alps"]["flights"], 0, f + "/high/alps/flights")
+    put("NFlightsPyr", pop["high/pyrenees"]["flights"], 0, f + "/high/pyrenees/flights")
+    put("NFlightsDepartureTotal", R["params"]["flights"], 0, "relief80dep_same_pilots_rho.json:params/flights")
+    put("NFlightsWithDeparture", R["params"]["flights_with_departure"], 0, "relief80dep_same_pilots_rho.json:params/flights_with_departure")
+    put("ShareWithDeparture", R["params"]["flights_with_departure"] / R["params"]["flights"], 1, "flights_with_departure / flights (same_pilots_rho params)", scale=100)
+    bt = O["counts"]["by_terrain"]
+    for t, tt in TERR.items():
+        c = bt[t]
+        for k, K in CLS.items():
+            put(name("N", K, "Flights", tt), c[k], 0, f"relief80dep_opening.json:counts/by_terrain/{t}/{k}")
+            if k != "all":
+                put(name("Share", K, tt), c[k] / c["all"], 0, f"relief80dep_opening.json:counts/by_terrain/{t}/{k} / all", scale=100)
+        put(name("ShareComeHome", tt), (c["returned"] + c["between"]) / c["all"], 0, f"relief80dep_opening.json:counts/by_terrain/{t}: (returned + between) / all", scale=100)
+    ct = O["counts"]["crosstab_cfd"]
+    for t, tt in TERR.items():
+        a = ct[t]["agreement"]
+        put(name("CfdClosedLabelGivenRet", tt), a["closed_label_given_returned"], 0, f"relief80dep_opening.json:counts/crosstab_cfd/{t}/agreement/closed_label_given_returned", scale=100)
+        put(name("CfdOpenLabelGivenOpen", tt), a["open_label_given_open"], 0, f"relief80dep_opening.json:counts/crosstab_cfd/{t}/agreement/open_label_given_open", scale=100)
+        put(name("RetGivenCfdClosed", tt), a["returned_given_closed_label"], 0, f"relief80dep_opening.json:counts/crosstab_cfd/{t}/agreement/returned_given_closed_label", scale=100)
+        put(name("OpenGivenCfdOpen", tt), a["open_given_open_label"], 0, f"relief80dep_opening.json:counts/crosstab_cfd/{t}/agreement/open_given_open_label", scale=100)
+        put(name("CfdClosedNotRet", tt), 1 - a["returned_given_closed_label"], 0, f"1 - returned_given_closed_label ({t})", scale=100)
+        put(name("CfdOpenNotOpen", tt), 1 - a["open_given_open_label"], 0, f"1 - open_given_open_label ({t})", scale=100)
+
+
+def alpha_terrain():
+    """alpha* of the flight per terrain and region at the quoted lags, the terms of -ln alpha*, the memory fits, the clock."""
+    S = J("relief80dep_summary.json")
+    for t, s in SUMMARY_KEY.items():
+        T = S["terrains"][s]
+        f = f"relief80dep_summary.json:terrains/{s}"
+        for obj, O in (("flight", "Flight"), ("route", "Route"), ("clock", "Clock")):
+            for lag in ("60", "1000", "9350", "longest"):
+                a = T["alpha"]["at"][obj][lag]
+                put(name("Alpha", O, "Lag" if lag == "longest" else lag, t), a["value"], 3, f"{f}/alpha/at/{obj}/{lag}", a["band"])
+                if lag == "longest" and obj == "flight":
+                    put(name("LongestLag", t), a["lag"], 0, f"{f}/alpha/at/flight/longest/lag")
+        for term, K in (("topology", "Topology"), ("dynamics", "Intermittency"), ("breaks", "Breaks"), ("composition", "Factorization"), ("flight", "TotalLn")):
+            for lag in ("1000", "9350"):
+                a = T["terms"]["at"][term][lag]
+                put(name("Term", K, lag, t), a["value"], 3, f"{f}/terms/at/{term}/{lag}", a["band"])
+        for lag in ("1000", "9350"):  # table cell: breaks + factorization error
+            put(name("Term", "BreaksPlusFact", lag, t), T["terms"]["at"]["breaks"][lag]["value"] + T["terms"]["at"]["composition"][lag]["value"], 3, f"{f}/terms/at/breaks + composition/{lag}")
+        # the lags where the clock exceeds the route (topology), beyond the lags of the breaks
+        lags = T["alpha"]["lags"]
+        top, dyn = T["terms"]["series"]["topology"]["value"], T["terms"]["series"]["dynamics"]["value"]
+        hit = [l for l, a, b in zip(lags, top, dyn) if a is not None and b is not None and l > 60 and b > a]
+        if hit:
+            put(name("ClockAboveRouteFrom", t), min(hit), 0, f"{f}/terms/series dynamics > topology, first lag above 60 s")
+            put(name("ClockAboveRouteTo", t), max(hit), 0, f"{f}/terms/series dynamics > topology, last lag")
+        fin = [l for l, a in zip(lags, T["terms"]["series"]["flight"]["value"]) if a is not None]
+        put(name("LastLagLnDefined", t), max(fin), 0, f"{f}/terms/series/flight: last lag with alpha* > 0")
+        # clock
+        Q = T["clock"]["quantities"]
+        for q, K, d, sc in (("rate_glide", "GlidesPerHour", 1, 1), ("share_climb", "ShareClimb", 0, 100), ("share_glide", "ShareGlide", 0, 100), ("speed", "MeanSpeed", 1, 1)):
+            putq(name(K, t), Q[q], d, f"relief80dep_summary.json:terrains/{s}/clock/quantities/{q}", band=False, scale=sc)
+        # memory: C at the lags, pooled fits
+        for km, a in T["memory"]["at"].items():
+            put(name("CPooled", km, "Km", t), a["value"], 2, f"{f}/memory/at/{km}", a["band"])
+        r = T["memory"]["regime"]
+        put(name("EllExp", t), r["ell_m"] / 1e3, 1, f"{f}/memory/regime/ell_m (km)")
+        put(name("BetaPower", t), r["beta"], 2, f"{f}/memory/regime/beta")
+        put(name("AlphaLimitPower", t), 1 - r["beta"] / 2, 2, f"1 - beta / 2 ({s})")
+    for reg, rr, short in (("high/alps", "Alps", "Alps"), ("high/pyrenees", "Pyr", "Pyr")):
+        T = S["regions"][reg]
+        f = f"relief80dep_summary.json:regions/{reg}"
+        for lag in ("60", "1000", "9350"):
+            a = T["alpha"]["at"]["flight"][lag]
+            put(name("Alpha", "Flight", lag, short), a["value"], 3, f"{f}/alpha/at/flight/{lag}", a["band"])
+        for km, a in T["memory"]["at"].items():
+            put(name("CPooled", km, "Km", short), a["value"], 2, f"{f}/memory/at/{km}", a["band"])
+        put(name("EllExp", short), T["memory"]["regime"]["ell_m"] / 1e3, 1, f"{f}/memory/regime/ell_m (km)")
+    # factorization error bounds quoted as "at most": largest |composition| at 1000 s and 9350 s over the terrains
+    for lag in ("1000", "9350"):
+        m = max(abs(S["terrains"][s]["terms"]["at"]["composition"][lag]["value"]) for s in SUMMARY_KEY.values())
+        put(name("FactMax", lag), m, 3, f"max over terrains of |terms/at/composition/{lag}|")
+        mb = max(abs(S["terrains"][s]["terms"]["at"]["breaks"][lag]["value"]) for s in SUMMARY_KEY.values())
+        put(name("BreaksMax", lag), mb, 3, f"max over terrains of |terms/at/breaks/{lag}|")
+
+
+def classes():
+    """alpha*, terms and shares per terrain x opening class; the 3 h cohort."""
+    O, C = J("relief80dep_opening.json")["alpha"], J("relief80dep_cohort_rho.json")
+    for t, tt in TERR.items():
+        for k, K in CLS.items():
+            if k == "all":
+                continue
+            c = O[f"{t}/{k}"]
+            f = f"relief80dep_opening.json:alpha/{t}/{k}"
+            for lag in ("60", "1000", "9350", "longest"):
+                a = c["alpha"]["flight"][lag]
+                if a:
+                    put(name("Alpha", K, "Lag" if lag == "longest" else lag, tt), a["value"], 3, f"{f}/alpha/flight/{lag}", a["band"])
+            for term, TK in (("topology", "Topology"), ("dynamics", "Intermittency"), ("breaks", "Breaks"), ("composition", "Factorization"), ("flight", "TotalLn")):
+                for lag in ("1000", "9350"):
+                    a = c["terms"][term][lag]
+                    if a:
+                        put(name("Term", K, TK, lag, tt), a["value"], 3, f"{f}/terms/{term}/{lag}", a["band"])
+            for lag in ("1000", "9350"):
+                b, cmp_ = c["terms"]["breaks"][lag], c["terms"]["composition"][lag]
+                if b and cmp_:
+                    put(name("Term", K, "BreaksPlusFact", lag, tt), b["value"] + cmp_["value"], 3, f"{f}/terms/breaks + composition/{lag}")
+            sh = c["shares"]["topology_share"]["9350"]
+            if sh:
+                put(name("ShareTopology", K, tt), sh["value"], 0, f"{f}/shares/topology_share/9350", sh["band"], scale=100)
+            lags, s = c["lags"], c["alpha_series"]["flight"]
+            if 2760 in lags:
+                i = lags.index(2760)
+                put(name("Alpha", K, 2760, tt), s["value"][i], 2, f"{f}/alpha_series/flight at lag 2760", [s["band"][0][i], s["band"][1][i]])
+            put(name("BelowHalfLag", K, tt), c["flight_below_half_lag_s"], 0, f"{f}/flight_below_half_lag_s")
+            if c["flight_below_half_lag_s"]:
+                put(name("BelowHalfMin", K, tt), c["flight_below_half_lag_s"] / 60, 0, f"{f}/flight_below_half_lag_s / 60")
+    # cohort of flights lasting at least 3 h after departure
+    for t, tt in TERR.items():
+        for k, K in (("open", "Open"), ("returned", "Ret")):
+            c = C["cohort_3h"]["cells"].get(f"{t}/{k}")
+            if not c or c.get("status") != "ok":
+                continue
+            for lag in ("1000", "2760", "9350"):
+                a = c["alpha"]["flight"].get(lag)
+                if a:
+                    put(name("CohortAlpha", K, lag, tt), a["value"], 2, f"relief80dep_cohort_rho.json:cohort_3h/{t}/{k}/alpha/flight/{lag}", a["band"])
+    # headline (all flights of the class) at 2760 s from the alpha series, for the cohort comparison
+    for t, tt in TERR.items():
+        h = C["headline"][f"{t}/returned"]["alpha"]["flight"].get("2760")
+        if h:
+            put(name("HeadAlpha", "Ret", 2760, tt), h["value"], 2, f"relief80dep_cohort_rho.json:headline/{t}/returned/alpha/flight/2760", h["band"])
+
+
+def rates_and_legs():
+    O = J("relief80dep_opening.json")
+    for t, tt in TERR.items():
+        for k, K in CLS.items():
+            r = O["rate_per_100km"].get(f"{t}/{k}")
+            if r:
+                put(name("RateTb", K, tt), r["per_100km"], 2, f"relief80dep_opening.json:rate_per_100km/{t}/{k}/per_100km", r["band90"])
+                put(name("ShareWithTb", K, tt), r["share_with_turnback"], 0, f"relief80dep_opening.json:rate_per_100km/{t}/{k}/share_with_turnback", scale=100)
+    G = O["legs"]["groups"]
+    for t, tt in TERR.items():
+        for k, K in CLS.items():
+            g = G.get(f"{t}/{k}")
+            if not g:
+                continue
+            d = g["decomp_flight"]
+            f = f"relief80dep_opening.json:legs/groups/{t}/{k}/decomp_flight"
+            for key, KK in (("C_all", "CAll"), ("C_0", "CZero"), ("C_1", "COne"), ("p_0", "PZero")):
+                a = d["at_km"][key].get("10")
+                if a and a["value"] is not None:
+                    put(name(KK, K, "TenKm", tt), a["value"], 2, f"{f}/at_km/{key}/10", a["band"], 100 if key == "p_0" else 1)
+            m = d["min_C_all"]
+            if m and m.get("C"):
+                put(name("CMin", K, tt), m["C"]["value"], 2, f"{f}/min_C_all/C", m["C"]["band"])
+                put(name("CMinAtKm", K, tt), m["u_m"] / 1e3, 0, f"{f}/min_C_all/u_m (km)")
+            fz = d["first_nonpositive_u_m"]["C_all"]
+            if fz and fz["value"] is not None:
+                put(name("CFirstNonPositiveKm", K, tt), fz["value"] / 1e3, 0, f"{f}/first_nonpositive_u_m/C_all (km)", [fz["band"][0] / 1e3, fz["band"][1] / 1e3] if fz["band"][0] is not None else None)
+    # the two ways to lose memory: giving open HM routes the lowland's C_0 (or p_0)
+    h, l = G["high mountains/open"]["decomp_flight"]["at_km"], G["lowland/open"]["decomp_flight"]["at_km"]
+    v = lambda d, k: d[k]["10"]["value"]
+    gap = v(l, "C_all") - v(h, "C_all")
+    c_a = v(h, "p_0") * v(l, "C_0") + (v(h, "C_all") - v(h, "p_0") * v(h, "C_0"))
+    rest = (v(h, "C_all") - v(h, "p_0") * v(h, "C_0")) / (1 - v(h, "p_0"))
+    c_b = v(l, "p_0") * v(h, "C_0") + (1 - v(l, "p_0")) * rest
+    put("GapClosedByC", (c_a - v(h, "C_all")) / gap, 0, "(p_0 C_0[LL] + rest - C[HM]) / (C[LL] - C[HM]), open flights at 10 km", scale=100)
+    put("GapClosedByP", (c_b - v(h, "C_all")) / gap, 0, "(p_0[LL] C_0[HM] + (1 - p_0[LL]) rest[HM] - C[HM]) / (C[LL] - C[HM]), open flights at 10 km", scale=100)
+
+
+def flown():
+    E, V = J("relief80dep_extra.json"), J("relief80dep_extra_v2.json")["flown_rho"]
+    for grp, G in (("all", "All"), ("rho_open", "Open"), ("rho_returned", "Ret")):
+        for cl, C in (("plains", "Plains"), ("hills", "Hills"), ("low mountains", "LowMtn"), ("high mountains", "HighMtn")):
+            r = V["per_100km_by_class"][grp].get(cl)
+            if r:
+                put(name("RateRelief", G, C), r["per_100km"], 2, f"relief80dep_extra_v2.json:flown_rho/per_100km_by_class/{grp}/{cl}/per_100km", r["band90"])
+    for cl, C in (("plains", "Plains"), ("hills", "Hills"), ("low mountains", "LowMtn"), ("high mountains", "HighMtn")):
+        r = V["ratio_returned_over_open"].get(cl)
+        if r:
+            putq(name("RatioRetOpenRelief", C), r, 2, f"relief80dep_extra_v2.json:flown_rho/ratio_returned_over_open/{cl}")
+
+
+def retrace():
+    """Come-back: retrace index, heading reversal, mirror test, thermal reuse."""
+    CB = J("relief80dep_comeback.json")["cells"]
+    V2 = J("relief80dep_comeback_v2.json")
+    reg = {"lowland": "LL", "low mountains": "LM", "high mountains/alps": "Alps", "high mountains/pyrenees": "Pyr"}
+    for c, cc in reg.items():
+        for k, K in (("all", "All"), ("returned", "Ret"), ("open", "Open")):
+            e = CB.get(f"{c}|{k}|return")
+            if not e:
+                continue
+            f = f"relief80dep_comeback.json:cells/{c}|{k}|return"
+            put(name("NReturnTb", K, cc), e["n_kept"], 0, f"{f}/n_kept")
+            for s, S in (("idx1", "RetraceOne"), ("idx3", "RetraceThree")):
+                for part, P in (("data", "Data"), ("null", "Null"), ("diff", "Diff")):
+                    q = e[s][part]
+                    put(name(S, P, K, cc), q[0], 2, f"{f}/{s}/{part}", q[1])
+            for part, P in (("data", "Data"), ("null", "Null"), ("diff", "Diff")):
+                q = e["C_10_10"][part]
+                put(name("CrossTen", P, K, cc), q[0], 2, f"{f}/C_10_10/{part}", q[1])
+    for c, cc in reg.items():  # the version of the v2 file (lowland rows with the 20 km on both sides)
+        for k, K in (("all", "All"), ("returned", "Ret")):
+            e = V2["lowland"].get(f"{c}|{k}|return")
+            if not e:
+                continue
+            f = f"relief80dep_comeback_v2.json:lowland/{c}|{k}|return"
+            put(name("V", "NReturnTb", K, cc), e["n_kept"], 0, f"{f}/n_kept")
+            q = e["idx1"]["diff"]
+            put(name("V", "RetraceOneDiff", K, cc), q[0], 2, f"{f}/idx1/diff", q[1])
+            q = e["C_10_10"]["data"]
+            put(name("V", "CrossTenData", K, cc), q[0], 2, f"{f}/C_10_10/data", q[1])
+            q = e["C_10_10"]["null"]
+            put(name("V", "CrossTenNull", K, cc), q[0], 2, f"{f}/C_10_10/null", q[1])
+    M = V2["mirror"]
+    for d, D in (("mirror", "Mirror"), ("mirror_lat", "MirrorLat"), ("mirror_white", "MirrorWhite"), ("corridor", "Corridor")):
+        v, b = M["synthetic"][d]["D"]
+        put(name("SynthD", D), v, 2, f"relief80dep_comeback_v2.json:mirror/synthetic/{d}/D", b)
+    for c, cc in reg.items():
+        e = M["real_and_null"][c]
+        put(name("DiagMinusOffDiff", cc), e["D"]["diff"][0], 3, f"relief80dep_comeback_v2.json:mirror/real_and_null/{c}/D/diff", e["D"]["diff"][1])
+        put(name("NMirrorTb", cc), e["n_data"], 0, f"relief80dep_comeback_v2.json:mirror/real_and_null/{c}/n_data")
+    for k, v in M["mirror_fraction_bound"].items():
+        if k.startswith("f_max"):
+            put(name("MirrorFraction", k[5:]), v, 0, f"relief80dep_comeback_v2.json:mirror/mirror_fraction_bound/{k}", scale=100)
+    # thermal reuse (the corridor-matched set): own way out, same-day and other-day flights of the corridor, rotated null
+    for c, cc in reg.items():
+        s_ = V2["thermal"][c]["matched"]
+        f = f"relief80dep_comeback_v2.json:thermal/{c}/matched"
+        put(name("ThermalNTb", cc), s_["n_turnbacks"], 0, f"{f}/n_turnbacks")
+        for k, K in (("own500", "Own"), ("same_day500", "SameDay"), ("other_day500", "OtherDay"), ("null500", "Rotated"),
+                     ("diff_own500_minus_same_day500", "OwnMinusSameDay"), ("diff_own500_minus_other_day500", "OwnMinusOtherDay")):
+            put(name("Thermal", K, cc), s_[k][0], 1, f"{f}/{k} (percent points)", s_[k][1], 100)
+
+
+def wind():
+    W, A = J("relief80_wind.json"), J("relief80_wind_air.json")
+    cn = {"0-2": "Calm", "2-3": "Two", "3-4": "Three", ">4": "Four"}
+    for tt in ("LL", "LM", "HM"):
+        c = W["cells"][tt]["open"]["40-80km"]
+        for i, (k, K) in enumerate((("0", "Calm"), ("1", "Two"), ("2", "Three"), ("3", "Four"))):
+            if k in c:
+                put(name("WindGround", K, tt), c[k]["rate_per_100km"]["value"], 2, f"relief80_wind.json:cells/{tt}/open/40-80km/{k}/rate_per_100km", c[k]["rate_per_100km"]["band"])
+        a = A["cells"][tt]["open"]["40-80km"]
+        for k, K in cn.items():
+            if k in a:
+                put(name("WindG", K, tt), a[k]["g_rate_per_100km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/g_rate_per_100km", a[k]["g_rate_per_100km"]["band"])
+                put(name("WindAir", K, tt), a[k]["a_rate_per_100km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/a_rate_per_100km", a[k]["a_rate_per_100km"]["band"])
+                put(name("WindGC", K, tt), a[k]["g_C_10km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/g_C_10km", a[k]["g_C_10km"]["band"])
+                put(name("WindAirC", K, tt), a[k]["a_C_10km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/a_C_10km", a[k]["a_C_10km"]["band"])
+        lo, hi = [a[k]["a_rate_per_100km"]["value"] for k in cn if k in a], None
+        put(name("WindAirMin", tt), min(lo), 1, f"min over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km")
+        put(name("WindAirMax", tt), max(lo), 1, f"max over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km")
+    for tt in ("LM", "HM"):
+        r = W["ratios_vs_lowland"][tt]["open"]["40-80km"]["per_class"]["0-2"]["rate_ratio"]
+        putq(name("WindRatioCalm", tt), r, 1, f"relief80_wind.json:ratios_vs_lowland/{tt}/open/40-80km/per_class/0-2/rate_ratio")
+    r = A["ratios_vs_lowland"]["HM"]["open"]["40-80km"]["at_HM_wind"]["a_rate_per_100km"]
+    putq("WindAirRatioHM", r, 2, "relief80_wind_air.json:ratios_vs_lowland/HM/open/40-80km/at_HM_wind/a_rate_per_100km")
+    g = A["controls"]["cells"]["LL"]["open"]["40-80km"]
+    put("WindRandomFallLL", g["0-2"]["n_rate_per_100km"]["value"] / g[">4"]["n_rate_per_100km"]["value"], 0, "relief80_wind_air.json:controls/cells/LL/open/40-80km: n_rate(0-2) / n_rate(>4)")
+    put("WindGroundFallLL", g["0-2"]["g_rate_per_100km"]["value"] / g[">4"]["g_rate_per_100km"]["value"], 0, "relief80_wind_air.json:controls/cells/LL/open/40-80km: g_rate(0-2) / g_rate(>4)")
+    rr = A["returned_ground_rates"]["HM"]["40-80km"]
+    for k, K in cn.items():
+        if k in rr:
+            putq(name("WindRetGround", K, "HM"), rr[k], 1, f"relief80_wind_air.json:returned_ground_rates/HM/40-80km/{k}")
+
+
+def first_passage():
+    F = J("relief80_fpt_rho.json")["cells"]
+    for t, tt in TERR.items():
+        for k, K in (("open", "Open"), ("returned", "Ret")):
+            c = F.get(f"{t}/{k}")
+            if not c:
+                continue
+            f = f"relief80_fpt_rho.json:cells/{t}/{k}"
+            for r in ("10", "50"):
+                if r in c["plateau"]:
+                    putq(name("ReachShare", r, "Km", K, tt), c["plateau"][r], 2, f"{f}/plateau/{r}")
+                if r in c["median_s"] and c["median_s"][r]["value"] is not None:
+                    put(name("ReachMedianH", r, "Km", K, tt), c["median_s"][r]["value"] / 3600, 1, f"{f}/median_s/{r} (h)", [x / 3600 for x in c["median_s"][r]["band"]])
+            put(name("NReach", "Fifty", "Km", K, tt), c["n_reach"].get("50"), 0, f"{f}/n_reach/50")
+    lo, ho = F["lowland/open"]["plateau"]["50"]["value"], F["high mountains/open"]["plateau"]["50"]["value"]
+    put("ReachRatioLLHM", lo / ho, 1, "plateau/50 of lowland/open over high mountains/open")
+    put("ReachRetOverOpenHM", F["high mountains/returned"]["plateau"]["50"]["value"] / ho, 2, "plateau/50 of high mountains returned over open")
+
+
+def regime_and_departure():
+    R = J("regime_map.json")
+    for t, tt in TERR.items():
+        x = R["crossovers"][t]
+        f = f"regime_map.json:crossovers/{t}"
+        put(name("CycleMin", tt), x["cycle_s"] / 60, 0, f"{f}/cycle_s / 60")
+        put(name("SpacingKm", tt), x["spacing_km"], 0, f"{f}/spacing_km")
+        put(name("SpacingH", tt), x["spacing_s"] / 3600, 1, f"{f}/spacing_s / 3600")
+        put(name("FlightH", tt), x["flight_s"] / 3600, 1, f"{f}/flight_s / 3600")
+        put(name("SpeedMs", tt), x["speed_ms"], 1, f"{f}/speed_ms")
+    for row, v in R["rows"].items():
+        t, k = row.split("/")
+        if v["half_edge_s"]:
+            put(name("HalfCrossMin", CLS[k], TERR[t]), v["half_edge_s"] / 60, 0, f"regime_map.json:rows/{row}/half_edge_s / 60")
+        put(name("RegimeLastLagH", CLS[k], TERR[t]), v["last_lag_s"] / 3600, 1, f"regime_map.json:rows/{row}/last_lag_s / 3600")
+    D = J("relief80_departure.json")
+    for t, tt in TERR.items():
+        d = D["time"][t]
+        put(name("MedianDepartureMin", tt), d["median_t_dep_s"] / 60, 0, f"relief80_departure.json:time/{t}/median_t_dep_s / 60")
+        tb = D["turnbacks"][SUMMARY_KEY[tt]]
+        f = f"relief80_departure.json:turnbacks/{SUMMARY_KEY[tt]}"
+        putq(name("RateTbBefore", tt), tb["rate_before_departure"], 2, f"{f}/rate_before_departure")
+        putq(name("RateTbAfter", tt), tb["rate_after_departure"], 2, f"{f}/rate_after_departure")
+        put(name("RateTbWhole", tt), tb["rate_all"]["without_cut"], 2, f"{f}/rate_all/without_cut", tb["rate_all"]["band_without_cut"])
+        put(name("ShareTbBefore", tt), tb["share_turnbacks_before"], 0, f"{f}/share_turnbacks_before", scale=100)
+        put(name("ShareKmBefore", tt), tb["share_km_before"], 0, f"{f}/share_km_before", scale=100)
+
+
+def same_pilots():
+    P = J("relief80dep_same_pilots_rho.json")["pairs"]
+    pairs = {"lowland|low mountains": "LLLM", "low mountains|high mountains": "LMHM", "lowland|high mountains": "LLHM"}
+    for p, pp in pairs.items():
+        e = P[p]
+        f = f"relief80dep_same_pilots_rho.json:pairs/{p}"
+        put(name("SamePilots", pp), e["pilots_same"], 0, f"{f}/pilots_same")
+        r = e["stats"]["rate_per_100km"]
+        put(name("SameRateA", pp), r["same_A"]["value"], 2, f"{f}/stats/rate_per_100km/same_A", r["same_A"]["band"])
+        put(name("SameRateB", pp), r["same_B"]["value"], 2, f"{f}/stats/rate_per_100km/same_B", r["same_B"]["band"])
+        putq(name("SameRatioSame", pp), r["ratio_same"], 1, f"{f}/stats/rate_per_100km/ratio_same")
+        putq(name("SameRatioAll", pp), r["ratio_all"], 1, f"{f}/stats/rate_per_100km/ratio_all")
+        put(name("SameShareMore", pp), r["paired"]["share_B_greater"], 0, f"{f}/stats/rate_per_100km/paired/share_B_greater", scale=100)
+        for km in ("10", "30"):
+            c = e["stats"][f"C_{km}km"]
+            putq(name("SameCDiffSame", km, pp), c["diff_same"], 2, f"{f}/stats/C_{km}km/diff_same")
+            putq(name("SameCDiffAll", km, pp), c["diff_all"], 2, f"{f}/stats/C_{km}km/diff_all")
+
+
+def detector_null():
+    N = J("relief80dep_null_compare.json")["cut"]
+    for g, gg in (("lowland", "LL"), ("low mountains", "LM"), ("high mountains", "HM"), ("all", "All")):
+        if g not in N:
+            continue
+        a = N[g]["at_km"]["C_1"]["10"]
+        put(name("COneReal", "TenKm", gg), a["real"]["value"] if isinstance(a["real"], dict) else a["real"], 2, f"relief80dep_null_compare.json:cut/{g}/at_km/C_1/10/real", a["real"]["band"] if isinstance(a["real"], dict) else None)
+        put(name("COneNull", "TenKm", gg), a["null"]["value"] if isinstance(a["null"], dict) else a["null"], 2, f"relief80dep_null_compare.json:cut/{g}/at_km/C_1/10/null", a["null"]["band"] if isinstance(a["null"], dict) else None)
+
+
+def radius():
+    R = J("relief80_departure_radius.json")
+    cls = {"open": "Open", "returned": "Ret"}
+    short = {"lowland": "LL", "low mountains": "LM", "high mountains": "HM"}
+    for km, cells in R["radii"].items():
+        for cell, e in cells.items():
+            t, k = cell.split("/")
+            nm = name(km, "Km", cls[k], short[t])
+            f = f"relief80_departure_radius.json:radii/{km}/{cell}"
+            for lag in ("1000", "9350"):
+                a = e[f"alpha_{lag}"]
+                if a:
+                    put(name("RadAlpha", lag, nm), a["value"], 2, f"{f}/alpha_{lag}", a["band"])
+            tb = e["turnbacks_per_100km"]
+            put(name("RadRateTb", nm), tb["per_100km"], 2, f"{f}/turnbacks_per_100km/per_100km", tb["band90"])
+            c = e["C10"]
+            put(name("RadCTen", nm), c["value"], 2, f"{f}/C10", c["band"])
+    for km, kk in R["tb_terrain_ratios"].items():
+        for k, v in kk.items():
+            for r, x in v.items():
+                put(name("RadTbRatio", km, "Km", cls[k], r.replace("_over_", "Over")), x, 1, f"relief80_departure_radius.json:tb_terrain_ratios/{km}/{k}/{r}")
+
+
+def build():
+    MACROS.clear()
+    for f in (populations, alpha_terrain, classes, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius):
+        f()
+    return MACROS
+
+
+def render():
+    lines = ["% story/motion_numbers.tex: generated by analyses/motion/paper/numbers_tex.py from analyses/motion/paper/out/freeze/*.json. Do not edit by hand.",
+             "% Freeze: pigeonhole bootstrap pilot x calendar day, 1000 draws, 95% percentile bands. One macro per number; ...Lo / ...Hi are the band ends. Percents carry no sign.", ""]
+    for nm, m in sorted(MACROS.items()):
+        lines.append(f"\\newcommand{{\\{nm}}}{{{fmt(m['value'], m['dec'])}}} % {m['key']}")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    build()
+    OUT_TEX.write_text(render())
+    print(f"{len(MACROS)} macros -> {OUT_TEX}")
+
+
+if __name__ == "__main__":
+    main()

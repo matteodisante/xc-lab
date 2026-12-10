@@ -46,7 +46,7 @@ TERRAIN_SHORT = {"lowland": "lowland", "low mountains": "low", "high mountains":
 DEP = os.environ.get("MOTION_DEPARTURE", "")
 assert DEP in ("", "dep3km"), f"MOTION_DEPARTURE must be empty or dep3km, not {DEP!r}"
 assert not DEP or MODE == "relief80", "MOTION_DEPARTURE needs MOTION_POPULATION=relief80"
-OUT_MODE = MODE + DEP  # the name of the out/ folder of a part
+OUT_MODE = MODE + DEP + ("_freeze" if os.environ.get("XC_FREEZE") == "1" else "")  # the name of the out/ folder of a part (the number freeze has its own: analyses/motion/freeze.py)
 
 DECLARED_OPEN = {"Dist libre", "Dist 1 pt", "Dist 2 pts", "Dist 3 pts"}  # as groups/openflights.py
 MAX_DT_S = 5.0  # why: the refit labels loggers up to 5 s (cubic spline to 1 s)

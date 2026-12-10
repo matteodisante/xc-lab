@@ -23,13 +23,14 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import turnbacks as tbm
 
 RESUME_DEG = 60.0
 COS_R = np.cos(np.deg2rad(RESUME_DEG))
 STEP_M = 250.0
-N_BOOT = 500
+N_BOOT = fz.nboot(500)
 
 
 def outcomes(cs, cx, cy, tb_s, W=tbm.W_M, step=STEP_M):
@@ -121,7 +122,7 @@ def two_way(table_flights):
 
 
 def band(v):
-    return [float(np.nanpercentile(v, 5)), float(np.nanpercentile(v, 95))]
+    return [float(np.nanpercentile(v, fz.PCT[0])), float(np.nanpercentile(v, fz.PCT[1]))]
 
 
 def agg_block(F, mask, W):

@@ -23,6 +23,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion import figstyle as fs
 from analyses.motion.paper import extra_features as ef
 from analyses.motion.paper import opening
@@ -32,8 +33,8 @@ from common import palette
 
 HERE = Path(__file__).parent
 TIMES = HERE / "out" / "first_passage_rho_T.parquet"
-OUT = HERE / "out" / "relief80_fpt_rho.json"
-FIGURES = HERE / "figures"
+OUT = fz.out("relief80_fpt_rho.json")
+FIGURES = fz.FIGURES
 R_KM = (3, 5, 10, 20, 30, 50, 75, 100, 150, 200)
 CLASSES = ("open", "returned")
 TERRAINS = rc.TERRAINS

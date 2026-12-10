@@ -23,12 +23,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import extra_features as ef
 from analyses.motion.paper import launch
 from analyses.motion.unified import relief80_common as rc
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80_extra.json"
+OUT = fz.out("relief80_extra.json")
 WIND = Path("/Volumes/SSD_DATA/xc-lab/motion/lowland/wind_climb60_win60/chunks")
 EVENTS = launch.EVENTS
 TERRAINS = rc.TERRAINS
@@ -47,7 +48,7 @@ PAIRS = (("lowland", "low mountains"), ("low mountains", "high mountains"), ("lo
 def band(draws, value=None):
     """{"value", "band": [lo, hi]} of the draws along axis 0 (5th and 95th percentiles); value = the point estimate."""
     d = np.asarray(draws, float)
-    lo, hi = np.nanpercentile(d, [5, 95], axis=0)
+    lo, hi = np.nanpercentile(d, list(fz.PCT), axis=0)
     return {"value": None if value is None else value, "band": [lo, hi]}
 
 

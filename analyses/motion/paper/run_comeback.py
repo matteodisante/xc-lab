@@ -16,18 +16,19 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import comeback as cb
 from analyses.motion.unified import relief80_common as rc
 
 HERE = cb.Path(__file__).parent
-OUT = HERE / "out" / "relief80_comeback.json"
+OUT = fz.out("relief80_comeback.json")
 FIG = HERE / "figures"
 EVENTS = "/Volumes/SSD_DATA/xc-lab/motion/relief80/turnbacks_events.parquet"
 OPENING = "/Volumes/SSD_DATA/xc-lab/motion/relief80_extra/opening_rho02_08.parquet"
 CELLS = ("lowland", "low mountains", "high mountains/alps", "high mountains/pyrenees")
 CLASSES = ("all", "returned", "open")
 OUTCOMES = ("all", "return")  # turn-back outcome of the events table (data rows only); null rows are always `all`
-N_BOOT = 200
+N_BOOT = fz.nboot(200)
 
 
 def cell_of(fl):
@@ -76,7 +77,7 @@ def groups(fl, op, rows, outcome):
 
 
 def band(x):
-    return [float(np.nanpercentile(x, 5)), float(np.nanpercentile(x, 95))]
+    return [float(np.nanpercentile(x, fz.PCT[0])), float(np.nanpercentile(x, fz.PCT[1]))]
 
 
 def aggregate(n_boot=N_BOOT):

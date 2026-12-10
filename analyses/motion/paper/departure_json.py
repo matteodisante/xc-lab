@@ -22,11 +22,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import departure as dp
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80_departure.json"
-OUT_SAMPLE = HERE / "out" / "relief80_departure_sample.json"
+OUT = fz.out("relief80_departure.json")
+OUT_SAMPLE = fz.out("relief80_departure_sample.json")
 MOTION = HERE.parent
 LAG = 9350  # s; the lag of the headline alpha* (2.6 h)
 SUBSETS = tuple(f"{t}/all/{oc}" if oc else t for t in ("lowland", "low", "high") for oc in (None, "open", "closed"))
@@ -122,16 +123,26 @@ def validate_departure(tab):
             "duration_diff_median_s": float((m["duration"] - m["duration_coarse"]).abs().median())}
 
 
-def build(sample):
+def build(sample, light=False):
+    """The JSON of the module. `light` (the number freeze, XC_FREEZE=1): only the time to departure and the turn-back rates before / after the cut; the uncut-against-cut alpha*
+    split and durations need the uncut aggregates and the 20% sample, which the freeze does not rerun."""
     tab = pd.read_parquet(dp.TABLE)
-    full = full_values()
+    full = None if light else full_values()
     tb = json.loads(dp.OUT_TB.read_text())
-    du = json.loads(dp.OUT_DUR.read_text())
+    du = None if light else json.loads(dp.OUT_DUR.read_text())
     res = {"definition": "departure = first time the route is at least 3 km (straight line) from the take-off; cross-country = flight after departure; a flight that never gets 3 km away "
                          "has no cross-country and leaves the cut populations",
-           "time": dp.summary_time(tab), "sample_validation": validate_departure(tab),
+           "time": dp.summary_time(tab), "sample_validation": None if light else validate_departure(tab),
            "alpha_split": {}, "durations": {}, "turnbacks": {}}
     for s in SUBSETS:
+        key = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}[s.split("/")[0]] + (("/" + s.split("/")[2]) if "/" in s else "")
+        if light:
+            t = tb[key]
+            res["turnbacks"][s] = {"rate_all": entry(t["rate_all"], t["rate_all_band"], t["rate_after"] - t["rate_all"]),
+                                   "rate_before_departure": {"value": t["rate_before"], "band": t["rate_before_band"], "turnbacks": t["turnbacks_before"], "km": t["km_before"]},
+                                   "rate_after_departure": {"value": t["rate_after"], "band": t["rate_after_band"], "turnbacks": t["turnbacks_after"], "km": t["km_after"]},
+                                   "share_turnbacks_before": t["share_turnbacks_before"], "share_km_before": t["share_km_before"]}
+            continue
         unc, dep, cut = sample["uncut"][s], sample["uncut_dep"][s], sample["cut"][s]
         r = {"sample_flights": {"uncut": unc["counts"]["flights"], "cut": cut["counts"]["flights"]}, "flights_at_lag_cut": cut["flights_at_lag"], "flights_at_lag_uncut": unc["flights_at_lag"],
              "metrics": {}}
@@ -151,6 +162,8 @@ def build(sample):
                                "rate_before_departure": {"value": t["rate_before"], "band": t["rate_before_band"], "turnbacks": t["turnbacks_before"], "km": t["km_before"]},
                                "rate_after_departure": {"value": t["rate_after"], "band": t["rate_after_band"], "turnbacks": t["turnbacks_after"], "km": t["km_after"]},
                                "share_turnbacks_before": t["share_turnbacks_before"], "share_km_before": t["share_km_before"]}
+    if light:
+        return res
     # headline verdicts
     res["verdicts"] = {"alpha_split": {s: {k: v["verdict"] for k, v in r["metrics"].items()} for s, r in res["alpha_split"].items()},
                        "durations": {s: {k: v["verdict"] for k, v in r.items()} for s, r in res["durations"].items()}}
@@ -162,8 +175,8 @@ def main():
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--reuse", action="store_true", help="read out/relief80_departure_sample.json instead of aggregating the sample caches again")
     a = p.parse_args()
-    sample = json.loads(OUT_SAMPLE.read_text()) if a.reuse else sample_aggregates(a.workers)
-    res = build(sample)
+    sample = None if fz.FREEZE else json.loads(OUT_SAMPLE.read_text()) if a.reuse else sample_aggregates(a.workers)
+    res = build(sample, light=fz.FREEZE)
     OUT.write_text(json.dumps(res, indent=1))
     print(OUT)
 

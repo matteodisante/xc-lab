@@ -34,6 +34,7 @@ import pandas as pd
 from scipy.signal import find_peaks
 
 from analyses.motion import figstyle as fs
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import aggregate, selection, twoway
 from analyses.motion.decomposition.figures import BAND_ALPHA, OBJ, at_guide, curve
 from analyses.motion.model import corr
@@ -41,7 +42,7 @@ from analyses.motion.model.run_model import CACHE, NAME
 
 OUT = Path(__file__).parent / "out" / "full"
 FIGURES = Path(__file__).parents[1] / "story" / "figures"
-N_BOOT = 200  # draws of each one-way bootstrap; why: the bands of this step (the 1000 of step 1 cost five times more)
+N_BOOT = fz.nboot(200)  # draws of each one-way bootstrap; why: the bands of this step (the 1000 of step 1 cost five times more)
 SUPPORT, MIN_FLIGHTS = aggregate.SUPPORT, aggregate.MIN_FLIGHTS  # as step 1
 TAIL_START = 0.5  # C below this starts the tail; why: user, where the memory is half gone
 LIMIT_KM = 70  # km; the figure of C(u) ends here: beyond, C is not positive and has no place on a log axis
@@ -248,7 +249,8 @@ def _aggregate_all(files, takeoff, size, subset=None):
     inside = selection.in_subset(meta["range"], subset) if subset else np.ones(len(meta["flight_id"]), bool)
     block, _ = aggregate.fill_blocks(meta, takeoff)
     cell, pilot, blk = aggregate.cells_inside(meta, block, inside)
-    counts = twoway.counts(pilot, blk, np.random.default_rng(twoway.SEED), size)
+    day = aggregate.cell_days({k: v[inside] for k, v in meta.items()}, cell[inside]) if fz.FREEZE else None
+    counts = twoway.counts(pilot, blk, np.random.default_rng(twoway.SEED), size, day=day)
     ks = corr.KS
 
     M, flights = stream(files, cell, route_columns)

@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import extra_features as ef
 from analyses.motion.paper import wind_terrain as wt
 from analyses.motion.unified import relief80_common as rc
@@ -32,12 +33,12 @@ from analyses.motion.unified import turnbacks as tb
 
 HERE = Path(__file__).parent
 AIR_ROUTE = wt.EXTRA / "wind_airframe_route_dep3km"
-OUT = HERE / "out" / "relief80_wind_air.json"
+OUT = fz.out("relief80_wind_air.json")
 U_KM = (2, 5, 10, 20, 30)
 FRAMES = ("g", "a")  # ground, air
 COHORT_KM = {"40-80km": (40e3, 80e3), "all": (0.0, np.inf)}  # of the route after departure, ground frame
 TERRAINS = ("LL", "LM", "HM")
-N_BOOT = 200
+N_BOOT = fz.nboot(200)
 SUPPORT = wt.SUPPORT
 MIN_FLIGHTS = wt.MIN_FLIGHTS
 WINDOW_S = wt.WINDOW_S
@@ -324,7 +325,7 @@ def draw_stats(S, cells, tw, rows, n_boot):
 def pband(draws, value):
     d = np.asarray(draws, float)
     d = d[np.isfinite(d)]
-    return {"value": wt.num(value), "band": [float(np.percentile(d, 5)), float(np.percentile(d, 95))] if len(d) else [None, None]}
+    return {"value": wt.num(value), "band": [float(np.percentile(d, fz.PCT[0])), float(np.percentile(d, fz.PCT[1]))] if len(d) else [None, None]}
 
 
 def contrast(kind, a, b):

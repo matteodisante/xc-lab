@@ -20,20 +20,21 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.unified import relief80_common as rc
 
 HERE = Path(__file__).parent
 EXTRA = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra")
 TABLE = EXTRA / "opening_rho02_08.parquet"
-LEGS_JSON = HERE / "out" / "relief80_opening_legs.json"
-ALPHA_JSON = HERE / "out" / "relief80_opening_alpha.json"
-RATES_JSON = HERE / "out" / "relief80_opening_rates.json"
-OUT = HERE / "out" / "relief80_opening.json"
+LEGS_JSON = fz.out("relief80_opening_legs.json")
+ALPHA_JSON = fz.out("relief80_opening_alpha.json")
+RATES_JSON = fz.out("relief80_opening_rates.json")
+OUT = fz.out("relief80_opening.json")
 LOW, HIGH = 0.2, 0.8
 CLASSES = ("returned", "between", "open")
 TERRAINS = rc.TERRAINS  # lowland, low mountains, high mountains
 SHORT = {"lowland": "lowland", "low mountains": "low", "high mountains": "high"}
-N_BOOT = 200
+N_BOOT = fz.nboot(200)
 SEED = rc.SEED
 
 

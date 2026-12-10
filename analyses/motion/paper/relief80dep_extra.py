@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import departure as dp
 from analyses.motion.paper import opening
 from analyses.motion.paper import summary as sm
@@ -36,9 +37,9 @@ from analyses.motion.unified import relief80_legs as rl
 from common import populations as pop
 
 HERE = Path(__file__).parent
-OUT = HERE / "out" / "relief80dep_extra.json"
-LEGS_CUT = HERE / "out" / "relief80dep_opening_legs.json"
-LEGS_UNCUT = HERE / "out" / "relief80_opening_legs.json"
+OUT = fz.out("relief80dep_extra.json")
+LEGS_CUT = fz.out("relief80dep_opening_legs.json")
+LEGS_UNCUT = HERE / "out" / "relief80_opening_legs.json"  # lab (uncut, 90%) numbers: the freeze reruns only the cut ones
 FLOWN = opening.EXTRA / "flown_dep3km.parquet"
 KM = "10"  # the lag of the headline comparison
 AT_KM = ("C_all", "C_sum", "C_pred", "C_0", "C_1", "C_2", "C_3p", "p_0", "p_1")
@@ -177,7 +178,7 @@ def regions_terms():
     out = {}
     for reg in ("high/alps", "high/pyrenees"):
         out[reg] = {}
-        for mode, folder in (("uncut", "relief80"), ("cut", "relief80dep3km")):
+        for mode, folder in (("uncut", "relief80"), ("cut", sm.selection.OUT_MODE)):  # OUT_MODE: relief80dep3km, relief80dep3km_freeze under XC_FREEZE
             dec = json.loads((HERE.parent / "decomposition" / "out" / folder / reg.replace("/", "_") / "decomposition.json").read_text())
             lags = dec["chain"]["lags"]
             out[reg][mode] = {"flights": dec["counts"]["flights"], "longest_lag_s": lags[-1],

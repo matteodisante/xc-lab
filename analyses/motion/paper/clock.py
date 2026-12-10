@@ -3,7 +3,7 @@
 From the phases of durations/phases.py (glide = a `transition` run, climb, search) and the pieces of the decomposition cache (T, L).
 Per flight: T = the time of its kept pieces, rate of a phase = its count per hour of T, share of a phase = its summed duration over the
 summed duration of the three phases (the durations carry the logger interval, so the three add up to a little over T), speed = route length
-over T. The estimate is the mean over the flights; the band is the 90% interval of the pilot, block and cell bootstraps of the pieces (twoway.counts):
+over T. The estimate is the mean over the flights; the band is the 90% interval of the pilot, block and cell bootstraps of the pieces (twoway.counts; the 95% pigeonhole pilot x day percentile band under XC_FREEZE):
 a draw weights the (pilot, block) cells and the flights of a cell are summed, so every flight keeps weight one.
 
     common/memguard.sh 3 uv run python -m analyses.motion.paper.clock [--subset high/all/closed ...]    # out/clock/<subset>.json
@@ -17,20 +17,21 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import aggregate, selection, twoway
 from analyses.motion.decomposition.run_objects import CACHE as STEP1
 from analyses.motion.decomposition.run_objects import NAME as STEP1_NAME
 from analyses.motion.durations import phases
 
-OUT = Path(__file__).parent / "out" / ("clock_" + selection.DEP if selection.DEP else "clock")  # MOTION_DEPARTURE=dep3km: the run cut at departure
+OUT = fz.out("x.json").parent / ("clock_" + selection.DEP if selection.DEP else "clock")  # MOTION_DEPARTURE=dep3km: the run cut at departure
 KINDS = ("glide", "search", "climb")
-N_BOOT = 200
+N_BOOT = fz.nboot(200)
 QUANTITIES = ([f"rate_{k}" for k in KINDS] + [f"share_{k}" for k in KINDS] + ["speed", "time_h"])
 
 
 def read_pieces(folder):
     """flight_id, piece, range, T, L, n_glides of every piece of a decomposition cache folder."""
-    cols = ("flight_id", "piece", "range", "T", "L", "n_glides")
+    cols = ("flight_id", "piece", "range", "T", "L", "n_glides", "date")
     parts = []
     for f in sorted(Path(folder).glob("chunk_*.npz")):
         with np.load(f) as z:
@@ -50,6 +51,8 @@ def flight_table(pieces, ph):
         f[f"d_{k}"] = n[("sum", k)].reindex(f.index).fillna(0)
     who = ph.groupby("flight_id")[["pilot", "block"]].first()
     f = f.join(who, how="inner")
+    if "date" in pieces.columns:  # the pigeonhole freeze draws calendar days
+        f["date"] = pieces.groupby("flight_id")["date"].first().reindex(f.index)
     return f.reset_index()
 
 
@@ -73,7 +76,8 @@ def stats(f, size=N_BOOT, seed=twoway.SEED):
     n_cells = cell.max() + 1
     cnt = np.bincount(cell, minlength=n_cells).astype(float)
     sums = np.stack([np.bincount(cell, d[q].to_numpy(), minlength=n_cells) for q in QUANTITIES], 1)  # (cells, quantities)
-    w = np.vstack([np.ones((1, n_cells)), twoway.counts(pilot, blk, np.random.default_rng(seed), size).astype(float)])
+    day = twoway.cell_first(cell, twoway.day_codes(f["date"].to_numpy(), f["flight_id"].to_numpy())) if fz.FREEZE else None
+    w = np.vstack([np.ones((1, n_cells)), twoway.counts(pilot, blk, np.random.default_rng(seed), size, day=day).astype(float)])
     boot = (w @ sums) / (w @ cnt)[:, None]
     out = {}
     for j, q in enumerate(QUANTITIES):

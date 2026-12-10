@@ -25,13 +25,14 @@ from pathlib import Path
 
 import numpy as np
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import selection
 from analyses.motion.model import autocorr, corr
 from analyses.motion.paper import run_relief80 as rr
 
 HERE = Path(__file__).parent
 DEP = selection.DEP  # MOTION_DEPARTURE=dep3km: the run cut at departure, to relief80dep_summary.json
-OUT = HERE / "out" / ("relief80dep_summary.json" if DEP else "relief80_summary.json")
+OUT = fz.out("relief80dep_summary.json" if DEP else "relief80_summary.json")
 MOTION = HERE.parent
 LAGS_S = (60, 1000, 9350)  # s; the lags the outline quotes, plus the longest of each population
 KM = (1, 10, 30, 60)  # km; the lags of C the outline quotes
@@ -44,6 +45,8 @@ TERRAIN_NAME = {"lowland": "lowland", "low": "low mountains", "high": "high moun
 
 def load(part, subset, name):
     path = MOTION / part / "out" / selection.OUT_MODE / (subset.replace("/", "_") if subset else "all") / name
+    if not path.exists() and fz.FREEZE:  # durations and the asymptotic tails are not bootstrapped again in the freeze: the lab run
+        path = MOTION / part / "out" / selection.OUT_MODE.replace("_freeze", "") / (subset.replace("/", "_") if subset else "all") / name
     return json.loads(path.read_text()) if path.exists() else None
 
 
@@ -119,7 +122,7 @@ def memory_block(ac):
 
 
 def clock_block(name):
-    path = HERE / "out" / ("clock_" + DEP if DEP else "clock") / (name.replace("/", "_") + ".json")
+    path = fz.out("x.json").parent / ("clock_" + DEP if DEP else "clock") / (name.replace("/", "_") + ".json")
     return json.loads(path.read_text()) if path.exists() else None
 
 
@@ -196,7 +199,7 @@ def build():
                        "memory": memory_block(ac), "clock": clock_block(t), "durations": duration_block(d) if d else None,
                        "asymptotic": asymptotic_block(a, dec) if a and "semi" in a else None,
                        "dropped": dec["dropped"]}
-    cohort = HERE / "out" / ("cohort_" + DEP + ".json" if DEP else "cohort.json")
+    cohort = HERE / "out" / ("cohort_" + DEP + ".json" if DEP else "cohort.json")  # fixed-length cohorts are not rerun in the freeze (uncut check): the lab file
     res = {"params": {"lags_s": LAGS_S, "km": KM, "break_tol": autocorr.BREAK_TOL, "population": "relief80 (profile_80), every declared flight" + (", each flight cut at its departure (3 km from the first fix)" if DEP else ""),
                       "source": selection.POPULATIONS.name, "departure": DEP or None},
            "terrains": terrains,

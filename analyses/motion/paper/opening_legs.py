@@ -15,6 +15,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.model import noturn_memory as nm
 from analyses.motion.paper import opening
 from analyses.motion.unified import relief80_common as rc
@@ -88,7 +89,7 @@ def main():
             np.savez_compressed(CELLS, **cells)
     print(f"{len(cells)} cells, {time.time() - t0:.0f} s", flush=True)
     cellcol = np.array((table["profile_80"] + "|" + table["region"] + "|" + table["opening_class"]).tolist())
-    out = {"groups": {}, "params": {"n_boot": opening.N_BOOT, "seed": nm.SEED, "bootstrap": "two-way, pilots x days", "band": [5, 95],
+    out = {"groups": {}, "params": {"n_boot": opening.N_BOOT, "seed": nm.SEED, "bootstrap": "two-way, pilots x days", "band": list(fz.PCT),
                                     "rho_low": opening.LOW, "rho_high": opening.HIGH, "route_classes_km": rl.ROUTE_CLASSES, "chunks": a.chunks or "all"}}
     for name, pred in groups().items():
         sums = rl.group_sums(cells, pred)

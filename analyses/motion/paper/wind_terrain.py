@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.paper import departure as dep
 from analyses.motion.paper import extra_features as ef
 from analyses.motion.unified import relief80_common as rc
@@ -34,9 +35,9 @@ HERE = Path(__file__).parent
 EXTRA = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra")
 CACHE_WIND = EXTRA / "wind_climb60_win60"
 EVENTS = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80/turnbacks_events.parquet")
-OUT = HERE / "out" / "relief80_wind.json"
-AIR_JSON = HERE / "out" / "relief80_wind_air.json"
-FIG = HERE / "figures"
+OUT = fz.out("relief80_wind.json")
+AIR_JSON = fz.out("relief80_wind_air.json")
+FIG = fz.FIGURES
 CHUNK = 100
 WIND_CLASSES = ((0, 2), (2, 3), (3, 4), (4, np.inf))
 CLASS_NAMES = ("0-2", "2-3", "3-4", ">4")
@@ -46,7 +47,7 @@ COHORTS = {"40-80km": (40e3, 80e3), "all": (0.0, np.inf)}
 COURSES = ("open", "returned")  # rho > 0.8 / rho < 0.2
 SUPPORT = 0.8  # a flight enters C(u) when its route is >= u / SUPPORT long (as run_extra)
 MIN_FLIGHTS = 30  # a cell with fewer flights is not reported
-N_BOOT = 200
+N_BOOT = fz.nboot(200)
 U_KM = (2, 5, 10, 20, 30)
 H_M = ef.H_M
 TERRAIN_KEYS = ("LL", "LM", "HM", "HM-Alps", "HM-Pyr")
@@ -261,7 +262,7 @@ def band(draws, value=None):
     d = np.where(np.isfinite(d), d, np.nan)  # an empty class in a draw (0 / 0, x / 0) is not a value
     if not np.isfinite(d).any():
         return {"value": value, "band": [None, None]}
-    lo, hi = np.nanpercentile(d, [5, 95])
+    lo, hi = np.nanpercentile(d, list(fz.PCT))
     return {"value": value, "band": [float(lo), float(hi)]}
 
 
@@ -525,9 +526,9 @@ def air_json(t, air, tw, n_boot):
                 n_, c_ = sums[f]
                 pt[f] = n_[idx].sum(0) / np.maximum(c_[idx].sum(0), 1)
                 dr[f] = np.stack([(w[idx] @ n_[idx]) / np.maximum(w[idx] @ c_[idx], 1e-12) for w in w_all])
-                cell[names[f]] = {"value": pt[f].tolist(), "band": [np.percentile(dr[f], 5, axis=0).tolist(), np.percentile(dr[f], 95, axis=0).tolist()]}
+                cell[names[f]] = {"value": pt[f].tolist(), "band": [np.percentile(dr[f], fz.PCT[0], axis=0).tolist(), np.percentile(dr[f], fz.PCT[1], axis=0).tolist()]}
             for a_, b_, nm in (("a", "g", "air_minus_ground_glides"), ("n", "g", "null_minus_ground_glides"), ("p", "a", "noisy_minus_air_glides"), ("g", "r", "ground_glides_minus_route")):
-                cell[nm] = {"value": (pt[a_] - pt[b_]).tolist(), "band": [np.percentile(dr[a_] - dr[b_], 5, axis=0).tolist(), np.percentile(dr[a_] - dr[b_], 95, axis=0).tolist()]}
+                cell[nm] = {"value": (pt[a_] - pt[b_]).tolist(), "band": [np.percentile(dr[a_] - dr[b_], fz.PCT[0], axis=0).tolist(), np.percentile(dr[a_] - dr[b_], fz.PCT[1], axis=0).tolist()]}
             res[g] = cell
         out["terrains"][terr] = res
     return out
