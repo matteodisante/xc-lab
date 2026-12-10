@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from analyses.motion import figstyle
+from analyses.motion import freeze as fz
 from analyses.motion.paper import departure as dp
 from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import relief80_figures as rf
@@ -152,6 +153,7 @@ def main():
     fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(OUT / "turnback_gallery_v2_slide.pdf")
     plt.close(fig)
+    fz.stamp(info, "relief80, routes after the departure cut (dep3km): the turn-back gallery", bootstrap="none (real routes drawn)")
     json.dump(info, open(OUT.parent / "gallery_v2.json", "w"), indent=1)
     print(json.dumps(info, indent=1))
 

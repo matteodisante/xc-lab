@@ -259,13 +259,13 @@ def analysis(n_boot):
     fz.out("deciding_detector_sens.json").write_text(json.dumps(out_d, indent=1))
     # take-off site bootstrap of the turn-back rates (default air and ground variants)
     names = [f"a1_W{W0:g}_T{THR0:g}", f"g1_W{W0:g}_T{THR0:g}"]
-    out_t = {"definition": "air and ground turn-back rates of the open 40-80 km flights, HM/LL ratio, with three bootstrap schemes: pilots x days (frozen), take-off site x days, pilots x take-off site "
+    out_t = {"definition": "air and ground turn-back rates of the open 40-80 km flights, HM/LL ratio, with three bootstrap schemes: pilots x days (the two-factor scheme of the earlier freeze, the baseline of this comparison), take-off site x days, pilots x take-off site "
                            f"(sites = clusters of take-offs within {dc.SITE_KM:g} km)", "schemes": {}}
     for sch, tws in dc.schemes(t, n_boot).items():
         b, _ = analyse(df, t, tws, names, n_boot)
         out_t["schemes"][sch] = {"factors": list(tws.sizes), **{n: {"rate": b[n]["rate"], "ratio": b[n]["ratio"]} for n in names}}
     fz.stamp(out_t, "relief80, dep3km, open flights 40-80 km with a wind estimate: take-off site bootstrap, turn-back rates",
-             factors=["scheme comparison, each two-factor: pilot x day, site x day, pilot x site"])
+             rewrite=False, scheme_comparison=True, factors=["scheme comparison, each two-factor: pilot x day, site x day, pilot x site"])
     fz.out("deciding_takeoff_rate.json").write_text(json.dumps(out_t, indent=1))
     print("done")
 

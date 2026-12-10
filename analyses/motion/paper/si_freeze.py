@@ -298,28 +298,41 @@ def departure_radius():
 
 # ----------------------------------------------------------------------------------------------------------------------------- thermal reuse, same pilots
 def thermal_reuse(sname="matched"):
+    """Share of the return climbs within 500 m of a climb of a set, per terrain and range (relief80dep_thermals.json, set `matched`), 95% bands. Panel a: the pilot's own outward climbs, the same
+    climbs shifted along the track (corridor-keeping null) and the return climbs rotated about the turn-back (rotation null). Panel b: other pilots' climbs of the same day in the corridor,
+    the same shifted along the track, and the climbs of other days."""
     res = load("relief80dep_thermals.json")
     cells = ("lowland", "low mountains", "high mountains/alps", "high mountains/pyrenees")
     tc = {"lowland": COLOR["lowland"], "low mountains": COLOR["low"], "high mountains/alps": COLOR["high"], "high mountains/pyrenees": COLOR["high"]}
-    lab = {"lowland": "lowland", "low mountains": "low", "high mountains/alps": "high/Alps", "high mountains/pyrenees": "high/Pyr."}
-    kinds = [("own", "o", "own way out"), ("same_day", "s", "same-day corridor"), ("other_day", "D", "other-day corridor"), ("null", "^", "geometric null")]
-    fig, ax = plt.subplots(figsize=(5.6, 3.7))
-    out = {}
-    for ci, c in enumerate(cells):
-        e = res["cells"][c][sname]
-        out[c] = {"n_turnbacks": e["n_turnbacks"]}
-        for ki, (k, mk, lb) in enumerate(kinds):
-            v, (lo, hi) = e[f"{k}500"]
-            out[c][f"{k}500"] = [v, [lo, hi]]
-            ax.errorbar(ci * 5 + ki, v, [[v - lo], [hi - v]], fmt=mk, color=tc[c] if k != "null" else "w", mfc=tc[c] if k != "null" else "w", mec="k" if k != "null" else "0.3", ecolor="k", capsize=2, ms=6,
-                        label=lb if ci == 0 else None)
-    ax.set_xticks([ci * 5 + 1.5 for ci in range(len(cells))], [f"{lab[c]}\n(n={res['cells'][c][sname]['n_turnbacks']})" for c in cells])
-    ax.set_ylabel("share of the return climbs within 500 m\nof a climb of the set")
-    ax.set_ylim(0, None)
-    ax.legend(fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, frameon=False)
-    fig.tight_layout()
+    lab = {"lowland": "lowland", "low mountains": "low mtn.", "high mountains/alps": "Alps", "high mountains/pyrenees": "Pyr."}
+    panels = [
+        ("a", "the pilot's own way out", [("own", "o", "data: own outward climbs", "data"), ("shift_own", "s", "corridor null: outward climbs shifted along the track", "null"),
+                                         ("null", "^", "rotation null: return climbs rotated", "rot")]),
+        ("b", "other pilots", [("same_day", "o", "same day, same corridor", "data"), ("shift_same_day", "s", "same day, shifted along the track", "null"),
+                               ("other_day", "D", "other days, same corridor", "data")])]
+    off = (-0.24, 0, 0.24)
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.9), sharey=True, gridspec_kw=dict(wspace=0.06))
+    out = {c: {"n_turnbacks": res["cells"][c][sname]["n_turnbacks"]} for c in cells}
+    for ax, (letter, title, kinds) in zip(axes, panels):
+        for ci, c in enumerate(cells):
+            e = res["cells"][c][sname]
+            for (k, mk, lb, role), dx in zip(kinds, off):
+                v, (lo, hi) = e[f"{k}500"]
+                out[c][f"{k}500"] = [v, [lo, hi]]
+                fc = {"data": tc[c], "null": "white", "rot": "0.78"}[role]
+                ax.errorbar(ci + dx, 100 * v, [[100 * (v - lo)], [100 * (hi - v)]], fmt=mk, mfc=fc, mec="k", mew=0.6, ecolor="k", elinewidth=0.8, capsize=1.8, ms=5.5)
+        ax.set_xticks(range(len(cells)), [f"{lab[c]}\n$n$={res['cells'][c][sname]['n_turnbacks']}" for c in cells], fontsize=7)
+        ax.set_xlim(-0.55, len(cells) - 0.45)
+        ax.set_title(title, fontsize=8, pad=14)
+        fs.letter(ax, letter, x=-0.02 if letter == "b" else -0.14, y=1.02)
+        ax.legend(handles=[Line2D([], [], marker=mk, ls="", mfc={"data": "0.45", "null": "white", "rot": "0.78"}[role], mec="k", mew=0.6, ms=5, label=lb) for _, mk, lb, role in kinds],
+                  frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.0), fontsize=6.5, handletextpad=0.2, borderaxespad=0.1, labelspacing=0.25)
+    axes[0].set_ylabel("return climbs within 500 m\nof a climb of the set (%)")
+    axes[0].set_ylim(0, 36)
     save(fig, "thermal_reuse")
     return out
+
+
 
 
 def same_pilots():

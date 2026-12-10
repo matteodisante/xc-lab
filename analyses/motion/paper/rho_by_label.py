@@ -129,7 +129,7 @@ def draw(res, name="rho_by_label"):
 
 def main():
     res = compute(population())
-    OUT.write_text(json.dumps(res, indent=1))
+    OUT.write_text(json.dumps(fz.stamp(res, res["params"]["population"], n_boot=res["params"]["n_boot"]), indent=1))
     draw(res)
     for t, r in res["terrains"].items():
         print(t, r["n_closed"], r["n_open"], r["closed_not_returned"], r["open_not_open"])

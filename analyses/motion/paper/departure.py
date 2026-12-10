@@ -280,7 +280,7 @@ def main():
     assert len(t) > 0
     if a.turnbacks:
         ev = pd.read_parquet(rc.CACHE.parent / "turnbacks_events.parquet", columns=["flight_id", "t_since_start_s"])
-        OUT_TB.write_text(json.dumps(turnback_rates(t, ev)))
+        OUT_TB.write_text(json.dumps(fz.stamp(turnback_rates(t, ev), "relief80, routes before and after the departure cut (dep3km): turn-back rates")))
         print(OUT_TB)
     if a.durations:
         OUT_DUR.write_text(json.dumps(durations(t)))

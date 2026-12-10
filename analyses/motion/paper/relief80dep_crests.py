@@ -470,7 +470,7 @@ def make_json():
             out["memory"]["routes_n"], out["memory"]["paths_n"] = fl[:nk].tolist(), enter_p[:nk].tolist()
             out["memory"]["paths_by_range"] = n_paths
     out["seconds"], out["peak_rss_mb"] = time.time() - t0, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20
-    OUT.write_text(json.dumps(out, indent=1))
+    OUT.write_text(json.dumps(fz.stamp(out, "relief80, high-mountain routes after the departure cut (dep3km) against the crest network"), indent=1))
     print(f"{OUT}: {out['seconds']:.0f} s, peak {out['peak_rss_mb']:.0f} MB", flush=True)
 
 

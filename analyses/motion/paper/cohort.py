@@ -57,7 +57,8 @@ def run(cache=None, terrains=TERRAINS, subsets=None):
 def main():
     assert selection.MODE == "relief80", "run with MOTION_POPULATION=relief80"
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(run(), indent=1))
+    res = run()
+    OUT.write_text(json.dumps(fz.stamp(res, res["params"]["population"], n_boot=res["params"]["n_boot"]), indent=1))
     print(OUT)
 
 

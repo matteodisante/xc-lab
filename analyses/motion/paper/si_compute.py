@@ -47,6 +47,7 @@ N_BOOT = fz.nboot(200)
 
 
 def dump(path, obj):
+    fz.stamp(obj, "relief80, routes after the departure cut (dep3km)", n_boot=N_BOOT)
     path.write_text(json.dumps(json.loads(json.dumps(obj, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))), indent=1)
                     .replace("NaN", "null"))
     print("->", path, flush=True)

@@ -86,7 +86,7 @@ def rates_after(t, events, n_boot=opening.N_BOOT):
 def stage_rates():
     t = pd.read_parquet(dp.TABLE)
     ev = pd.read_parquet(rc.CACHE.parent / "turnbacks_events.parquet", columns=["flight_id", "t_since_start_s"])
-    RATES_JSON.write_text(json.dumps(rates_after(t, ev), indent=1))
+    RATES_JSON.write_text(json.dumps(fz.stamp(rates_after(t, ev), "relief80, routes after the departure cut (dep3km): turn-back rates per terrain x opening class"), indent=1))
 
 
 def stage_merge():
@@ -94,13 +94,17 @@ def stage_merge():
     d = pd.read_parquet(opening.TABLE)
     assert (d["flight_id"].to_numpy() == t["flight_id"].to_numpy()).all()
     d = d[t["t_dep"].notna().to_numpy()]
-    res = {"counts": opening.counts(d), "rho_hist": opening.rho_histogram(d), "rate_per_100km": json.loads(RATES_JSON.read_text()),
+    rates = json.loads(RATES_JSON.read_text())
+    rates.pop("params", None)  # the provenance of the stage file; the merged file has its own
+    res = {"counts": opening.counts(d), "rho_hist": opening.rho_histogram(d), "rate_per_100km": rates,
            "params": {"low": opening.LOW, "high": opening.HIGH, "n_boot": opening.N_BOOT, "seed": opening.SEED, "bootstrap": fz.label("two-way, pilots x days, 90% band"),
                       "rho": "chord / dmax_m of the whole flight", "table": str(opening.TABLE), "departure_table": str(dp.TABLE), "cut": "flights from departure (3 km from the first fix) on",
                       "rate_per_100km": "turn-backs at t >= t_dep per 100 km of route after s_dep, flights with a departure"}}
     for key, path in (("legs", LEGS_JSON), ("alpha", ALPHA_JSON)):
         if path.exists():
             res[key] = json.loads(path.read_text())
+            if key == "alpha":
+                res[key].pop("params", None)  # keyed by terrain / class: the provenance stays in the stage file and in the merged params
     fz.stamp(res, "relief80, routes after the departure cut (dep3km)")
     OUT.write_text(json.dumps(res, indent=1))
 

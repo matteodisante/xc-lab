@@ -124,6 +124,9 @@ def load_parts():
 
 
 def save_parts(p):
+    if "params" not in p:  # the duration and t_return entries are the three-factor freeze; the take-off entries compare two-factor schemes, named in their keys (pilot_day, site_day, pilot_site)
+        p["params"] = fz.stamp({}, "relief80, dep3km, returned flights and take-off comparison (deciding_alpha.py parts)", rewrite=False, factors=["pilot", "day", "site"], site_km=fz.SITE_KM,
+                               site_snap_m=fz.SNAP_M, takeoff_entries="keys takeoff/*: each scheme is two-factor (pilot_day, site_day, pilot_site), as in deciding_takeoff_cluster.json")["params"]
     PARTS.write_text(json.dumps(p))
 
 

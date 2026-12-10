@@ -9,7 +9,7 @@ alpha_terrain.pdf  alpha*(tau) of all flights per terrain, 95% bands
 alpha_class.pdf    alpha*(tau) of open (solid) and returned (dashed) flights per terrain, 95% bands
 same_pilots.pdf    open-flight turn-back rate ratio B/A for the same pilots and for all pilots, three terrain pairs
 retrace.pdf        retrace index of returning turn-backs (1 km tolerance), data against detector null
-thermals.pdf       share of way-back climbs within 500 m of a way-out climb: own, same-day, other-day, rotated null
+thermals.pdf       share of return climbs within 500 m of a climb of a set (a: own outward climbs, corridor null, rotation null; b: same day, same day shifted, other days)
 rho_hist.pdf       histogram of the opening rho per terrain
 c_route.pdf        heading memory C(u) of the route, open (solid) and returned (dashed) flights per terrain
 wind.pdf           open flights of 40-80 km: turn-backs per 100 km by the day's wind, over the ground and through the air
@@ -154,30 +154,31 @@ def retrace():
 
 
 def thermals():
-    d = load("relief80dep_comeback_v2.json")["thermal"]
-    places = [("low mountains", T["low"], "low mountains"), ("high mountains/alps", T["high"], "Alps"),
-              ("high mountains/pyrenees", palette.REGION["pyrenees"], "Pyrenees")]
-    kinds = [("own500", "o", "own way out"), ("same_day500", "s", "other flights, same day"),
-             ("other_day500", "D", "other flights, other day"), ("null500", "^", "rotated way back (null)")]
-    fig, ax = plt.subplots(figsize=(6.6, 3.0))
-    w = 0.19
-    for i, (p, col, lab) in enumerate(places):
-        m = d[p]["matched"]
-        for j, (k, mk, _) in enumerate(kinds):
-            v, (lo, hi) = m[k]
-            x = i + (j - 1.5) * w
-            fc = "white" if k == "null500" else col
-            ax.errorbar(x, 100 * v, yerr=[[100 * (v - lo)], [100 * (hi - v)]], fmt=mk, color=col if k != "null500" else NULL,
-                        mfc=fc, mec="black" if k != "null500" else NULL, mew=0.7, ms=9, capsize=3, lw=1.4)
-    ax.set_xticks(range(len(places)), [lab for *_, lab in places])
-    ax.set_ylabel("way-back climbs near\na way-out climb (%)")
-    ax.set_ylim(0, 27)
-    hs = [plt.Line2D([], [], color="#777777", marker=mk, mfc=("white" if k == "null500" else "#777777"), mec="black", ls="", ms=8)
-          for k, mk, _ in kinds]
-    ax.legend(hs, [lab for *_, lab in kinds], frameon=False, loc="upper left", ncol=2, fontsize=SIZE - 1.5)
-    ax.set_xlim(-0.5, len(places) - 0.5)
+    """Return climbs within 500 m of a climb of a set (relief80dep_thermals.json, set matched), 95% bands. a: own outward climbs, the same shifted along the track (corridor null), return climbs
+    rotated (rotation null). b: other pilots of the same day, the same shifted, other days."""
+    d = load("relief80dep_thermals.json")["cells"]
+    places = [("low mountains", T["low"], "low mtn."), ("high mountains/alps", T["high"], "Alps"), ("high mountains/pyrenees", T["high"], "Pyr.")]
+    panels = [("own way out", [("own500", "o", "data", "data"), ("shift_own500", "s", "corridor null", "null"), ("null500", "^", "rotation null", "rot")]),
+              ("other pilots", [("same_day500", "o", "same day", "data"), ("shift_same_day500", "s", "same day, shifted", "null"), ("other_day500", "D", "other days", "data")])]
+    fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.4), sharey=True, gridspec_kw=dict(wspace=0.08))
+    off = (-0.25, 0, 0.25)
+    for ax, (title, kinds) in zip(axes, panels):
+        for i, (p, col, lab) in enumerate(places):
+            m = d[p]["matched"]
+            for (k, mk, _, role), dx in zip(kinds, off):
+                v, (lo, hi) = m[k]
+                fc = {"data": col, "null": "white", "rot": "#c8c8c8"}[role]
+                ax.errorbar(i + dx, 100 * v, yerr=[[100 * (v - lo)], [100 * (hi - v)]], fmt=mk, mfc=fc, mec="black", mew=0.8, ecolor="black", elinewidth=1.1, ms=9, capsize=3)
+        ax.set_xticks(range(len(places)), [f"{lab}\nn={d[p]['matched']['n_turnbacks']}" for p, _, lab in places])
+        ax.set_xlim(-0.55, len(places) - 0.45)
+        ax.set_title(title, fontsize=SIZE)
+        ax.legend([plt.Line2D([], [], marker=mk, mfc={"data": "#777777", "null": "white", "rot": "#c8c8c8"}[role], mec="black", ls="", ms=8) for _, mk, _, role in kinds],
+                  [lb for _, _, lb, _ in kinds], frameon=False, loc="upper left", fontsize=SIZE - 1.5, handletextpad=0.2)
+    axes[0].set_ylabel("return climbs near\na climb of the set (%)")
+    axes[0].set_ylim(0, 32)
     fig.savefig(HERE / "thermals_slide.pdf")
     plt.close(fig)
+
 
 
 def rho_hist():

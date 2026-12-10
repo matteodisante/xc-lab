@@ -65,7 +65,7 @@ def returned_duration(parts):
 def takeoff(parts):
     from analyses.motion.paper import deciding_alpha as da
     rate = json.loads((F / "deciding_takeoff_rate.json").read_text())
-    out = {"definition": "bands of headline numbers under three bootstrap schemes: pilots x days (frozen), take-off site x days, pilots x take-off site (sites: take-offs within 2 km, single linkage); "
+    out = {"definition": "bands of headline numbers under three bootstrap schemes: pilots x days (the two-factor scheme of the earlier freeze, the baseline of this comparison), take-off site x days, pilots x take-off site (sites: take-offs within 2 km, single linkage); "
                          "alpha* at 9350 s, 95% percentile bands; width_ratio = band width / width under pilots x days", "alpha": {}, "air_turnback_rate": {}}
     for name, (_, _, macro) in da.TARGETS.items():
         base = parts[f"takeoff/{name}/pilot_day"]["alpha"]["9350"]
@@ -88,7 +88,7 @@ def main():
     r = fz.stamp(returned_duration(parts), "relief80, dep3km, returned flights: duration and t_return cohorts")
     (F / "deciding_returned_duration.json").write_text(json.dumps(r, indent=1))
     t = fz.stamp(takeoff(parts), "relief80, dep3km: take-off site bootstrap of four headline numbers",
-                 factors=["scheme comparison, each two-factor: pilot x day, site x day, pilot x site"])
+                 rewrite=False, scheme_comparison=True, factors=["scheme comparison, each two-factor: pilot x day, site x day, pilot x site"])
     (F / "deciding_takeoff_cluster.json").write_text(json.dumps(t, indent=1))
     print("done")
 

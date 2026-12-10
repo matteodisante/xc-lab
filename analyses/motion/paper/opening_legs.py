@@ -108,7 +108,7 @@ def main():
             print(f"{name}: {r['n_flights']} flights, lobe min {d['min_C_all']['C']['value']:.3f} at {d['min_C_all']['u_m'] / 1e3:.0f} km", flush=True)
     if not a.chunks:
         OUT.parent.mkdir(exist_ok=True)
-        OUT.write_text(json.dumps(clean(out)))
+        OUT.write_text(json.dumps(clean(fz.stamp(out, "relief80, legs and route cohorts of the opening classes"))))
 
 
 if __name__ == "__main__":

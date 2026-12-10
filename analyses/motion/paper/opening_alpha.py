@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from analyses.motion import freeze as fz
 from analyses.motion.decomposition import aggregate as agg
 from analyses.motion.decomposition import selection
 from analyses.motion.paper import opening, summary
@@ -101,7 +102,7 @@ def main():
             if f.exists():
                 out[f"{LONG[t]}/{c}"] = quotes(json.loads(f.read_text()))
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(out, indent=1))
+    OUT.write_text(json.dumps(fz.stamp(out, "relief80, alpha* of the opening classes (the per-subset aggregates of this folder)"), indent=1))
 
 
 if __name__ == "__main__":

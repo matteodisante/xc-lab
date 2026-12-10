@@ -506,6 +506,7 @@ def main(names=None):
     for n in names:
         res.update(FIGS[n]())
         print("drawn", n, flush=True)
+    fz.stamp(res, res["params"]["population"], bootstrap="none (every number is read from a frozen JSON, with its band)")
     OUT.write_text(json.dumps(res, indent=1))
 
 

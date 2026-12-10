@@ -14,6 +14,7 @@ once for all flights of flights_meta.parquet and cached on SSD_DISANTE (`site_ta
 """
 
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -68,6 +69,34 @@ def out(name):
 def label(text):
     """`text` with '90%' replaced by the band level of the run (docstrings of params say 90%)."""
     return text.replace("90%", f"{LEVEL}%")
+
+
+SITE_TAIL = " x take-off sites"
+_TWO_WAY_PILOTS = re.compile(r"two-way(?: pigeonhole| bootstrap)*,?\s*(?=\(?pilots? x)", re.I)
+_TWO_WAY_BARE = re.compile(r"two-way(?: pigeonhole)?(?: bootstrap)?", re.I)
+_PILOTS_DAYS = re.compile(r"\b(pilots? x (?:calendar )?days?\b)(?! x (?:take-off|site))", re.I)
+STALE = re.compile(r"two-way|\bpilots? x (?:calendar )?days?\b(?! x (?:take-off|site))", re.I)  # a two-factor description of the bootstrap (stale in a three-factor run)
+
+
+def relabel_text(text):
+    """A bootstrap description that names two factors (`two-way`, `pilots x days`, `pilots x calendar days`, `pilot x day`) rewritten for the three-factor freeze (pilots x days x take-off
+    sites); the text is returned unchanged outside the freeze or when the site factor is off."""
+    if not (FREEZE and "site" in FACTORS):
+        return text
+    s = _TWO_WAY_PILOTS.sub("pigeonhole bootstrap, ", text)
+    s = _TWO_WAY_BARE.sub("pigeonhole bootstrap over pilots x days" + SITE_TAIL, s)
+    return _PILOTS_DAYS.sub(lambda m: m.group(1) + SITE_TAIL, s)
+
+
+def relabel(obj):
+    """`relabel_text` on every string of a JSON-like object (dict keys are left alone); returns a new object."""
+    if isinstance(obj, str):
+        return relabel_text(obj)
+    if isinstance(obj, dict):
+        return {k: relabel(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [relabel(v) for v in obj]
+    return obj
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -225,7 +254,7 @@ class Pigeon3:
         return (self.M[0][i][self.codes[0]] * self.M[1][i][self.codes[1]] * self.M[2][i][self.codes[2]]).astype(np.float64)
 
 
-def stamp(res, population, n_boot=None, departure="env", **extra):
+def stamp(res, population, n_boot=None, departure="env", rewrite=True, **extra):
     """Put the provenance record into `res["params"]` (made if missing; a key already there stays): level (0.95 under the freeze, 0.9 in the lab), n_boot (N_FREEZE under the freeze,
     else `n_boot`, omitted if None), population (text) and departure ("dep3km" from MOTION_DEPARTURE, None for the uncut runs: pass departure=None). `extra` keys (e.g. bootstrap="none") are added the same way. Also git_sha and git_dirty of the code tree (see `provenance`; a dirty tree refuses under the freeze). Returns `res`."""
     p = res.setdefault("params", {})
@@ -247,4 +276,8 @@ def stamp(res, population, n_boot=None, departure="env", **extra):
         raise RuntimeError("freeze refused: no flight manifest (python -m analyses.motion.manifest writes paper/out/freeze/manifest_flights.txt)")
     if sha is not None:
         p.setdefault("flights_manifest_sha256", sha)  # sha256 of the sorted flight ids of motion's population: motion and groups ran on the same flights
+    if rewrite:  # two-factor descriptions of the bootstrap in the texts of a three-factor run (`rewrite=False` for a file that compares schemes on purpose); in place
+        new = relabel(res)
+        res.clear()
+        res.update(new)
     return res

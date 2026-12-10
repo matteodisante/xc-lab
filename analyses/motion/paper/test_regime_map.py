@@ -40,7 +40,7 @@ def test_edges_are_geometric_midpoints():
 
 @needs_data
 def test_json_matches_sources():
-    R = rm.build()
+    R = rm.build(write=False)
     S, O = json.loads(rm.SUMMARY.read_text()), json.loads(rm.OPENING.read_text())
     for t in rm.TERRAINS:
         k = S["terrains"][rm.SHORT[t]]
@@ -70,7 +70,7 @@ def test_json_matches_sources():
 
 @needs_data
 def test_quoted_numbers_of_the_outline():
-    R = rm.build()
+    R = rm.build(write=False)
     x = R["crossovers"]
     assert all(7.5 < x[t]["cycle_s"] / 60 < 8.6 for t in rm.TERRAINS)  # one clock cycle, about 8 min
     assert x["high mountains"]["spacing_km"] == pytest.approx(44, abs=0.5) and x["high mountains"]["spacing_s"] / 3600 == pytest.approx(1.9, abs=0.05)

@@ -105,14 +105,15 @@ def rows(S, O):
     return out, until
 
 
-def build():
+def build(write=True):
     S, O = json.loads(SUMMARY.read_text()), json.loads(OPENING.read_text())
     r, until = rows(S, O)
     res = {"breaks_until_s": until, "rows": r, "crossovers": crossovers(S, O),
            "rules": {"colour": f"alpha*(tau) of the flight on a fixed {CMAP} scale {ALPHA_RANGE[0]} .. {ALPHA_RANGE[1]} (lower values clipped)", "edge": "alpha* = 1/2, first fall after the breaks lags, interpolated on log lag",
                      "breaks_max_s": BREAKS_MAX_S, "support": "last lag with >= 100 flights (the chain of the decomposition)"}}
     fz.stamp(res, "relief80, routes after the departure cut (dep3km); read from the frozen summary and opening JSONs", bootstrap="none (the quotes are those of the sources)")
-    OUT.write_text(json.dumps(res, indent=1))
+    if write:  # the tests build without overwriting the frozen file (their environment is the two-factor one)
+        OUT.write_text(json.dumps(res, indent=1))
     return res
 
 

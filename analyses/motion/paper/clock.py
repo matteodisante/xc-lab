@@ -104,7 +104,7 @@ def main():
     from analyses.motion.paper import run_relief80 as rr
     OUT.mkdir(parents=True, exist_ok=True)
     for s in args.subset or (rr.MAIN + rr.ROBUST):
-        r = run(s)
+        r = fz.stamp(run(s), "relief80, phase clock of the pieces after the departure cut (dep3km)" if selection.DEP else "relief80, phase clock of whole flights", n_boot=N_BOOT)
         (OUT / (s.replace("/", "_") + ".json")).write_text(json.dumps(r))
         c = r["counts"]
         print(f"{s}: {c['flights']} flights, glide share {r['quantities']['share_glide']['value']:.3f}, {r['seconds']:.0f} s", flush=True)
