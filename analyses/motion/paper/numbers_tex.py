@@ -24,6 +24,7 @@ TSHORT = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"
 SUMMARY_KEY = {"LL": "lowland", "LM": "low", "HM": "high"}
 CLS = {"open": "Open", "returned": "Ret", "between": "Btw", "all": "All"}
 DIG = "Zero One Two Three Four Five Six Seven Eight Nine".split()
+FACT_LARGE = 0.01  # |factorization error| in -ln alpha* that counts as large (see alpha_terrain)
 MACROS = {}  # name -> {"value": float, "dec": int, "key": str}
 
 
@@ -46,6 +47,11 @@ def J(file):
     if file not in _CACHE:
         _CACHE[file] = json.loads((SRC / file).read_text())
     return _CACHE[file]
+
+
+def JL(file):
+    """A lab (uncut, 90% band) output of paper/out/, for the numbers that have no frozen source: their macro names carry `Uncut`."""
+    return json.loads((HERE / "out" / file).read_text())
 
 
 def fmt(v, dec):
@@ -134,8 +140,18 @@ def alpha_terrain():
         if hit:
             put(name("ClockAboveRouteFrom", t), min(hit), 0, f"{f}/terms/series dynamics > topology, first lag above 60 s")
             put(name("ClockAboveRouteTo", t), max(hit), 0, f"{f}/terms/series dynamics > topology, last lag")
-        fin = [l for l, a in zip(lags, T["terms"]["series"]["flight"]["value"]) if a is not None]
-        put(name("LastLagLnDefined", t), max(fin), 0, f"{f}/terms/series/flight: last lag with alpha* > 0")
+        # -ln alpha* is defined where the pooled alpha* of the flight is > 0 (the series holds NaN beyond): the last such lag with a finite split
+        fin = [l for l, a, b in zip(lags, T["alpha"]["series"]["flight"]["value"], T["terms"]["series"]["flight"]["value"]) if a is not None and b is not None and np.isfinite(a) and np.isfinite(b) and a > 0]
+        put(name("LastLagLnDefined", t), max(fin), 0, f"{f}: last lag with the pooled alpha*(flight) > 0 and the split (terms/series/flight) finite")
+        # the factorization error is "large" from the first lag, after the lag of its positive maximum, where it is below -FACT_LARGE in -ln alpha*
+        # (FACT_LARGE = 0.01, half of its early positive maximum 0.02; the late error is negative: the product of the route and clock terms overshoots)
+        comp = T["terms"]["series"]["composition"]["value"]
+        pos = [(c, l) for l, c in zip(lags, comp) if c is not None and np.isfinite(c)]
+        if pos:
+            peak_lag = max(pos)[1]
+            late = [l for c, l in pos if l > peak_lag and c < -FACT_LARGE]
+            if late:
+                put(name("FactLargeFrom", t), min(late), 0, f"{f}/terms/series/composition: first lag after its positive maximum (lag {peak_lag}) where it is < -{FACT_LARGE}")
         # clock
         Q = T["clock"]["quantities"]
         for q, K, d, sc in (("rate_glide", "GlidesPerHour", 1, 1), ("share_climb", "ShareClimb", 0, 100), ("share_glide", "ShareGlide", 0, 100), ("speed", "MeanSpeed", 1, 1)):
@@ -211,6 +227,25 @@ def classes():
         h = C["headline"][f"{t}/returned"]["alpha"]["flight"].get("2760")
         if h:
             put(name("HeadAlpha", "Ret", 2760, tt), h["value"], 2, f"relief80dep_cohort_rho.json:headline/{t}/returned/alpha/flight/2760", h["band"])
+
+
+def selection():
+    """Test 'before the farthest point' (relief80dep_selection.py, frozen 95%): alpha* of the way out (departure to the farthest fix) and of the whole flight, per class, at 2760 s
+    (key '3000' of the JSON: the nearest lag of the 3000 s target). Thin cells (lowland and low mountains returned) on all flights, the others on the 20% sample of the chunks."""
+    S = J("relief80dep_selection.json")["alpha"]
+    for t, tt in TERR.items():
+        for k, K in (("returned", "Ret"), ("open", "Open")):
+            c = S[f"{t}/{k}"]["cut"]
+            for w, W_ in (("outward", "Outward"), ("whole", "SelWhole")):
+                a = c[w]["3000"]
+                put(name("Alpha", W_, K, 2760, tt), a["value"], 2, f"relief80dep_selection.json:alpha/{t}/{k}/cut/{w}/3000 (lag {a['lag']}; {c['basis']})", a["band"])
+
+
+def uncut_checks():
+    """Numbers whose only source is a lab (uncut) output: median angle of a turn-back (out/relief80_turns.json:angle, every detected turn-back of the whole flights)."""
+    A = JL("relief80_turns.json")["angle"]
+    for t, tt in TERR.items():
+        put(name("MedianTbAngleUncut", tt), A[t]["median_deg"], 0, f"out/relief80_turns.json:angle/{t}/median_deg (uncut lab file, degrees)")
 
 
 def rates_and_legs():
@@ -318,26 +353,26 @@ def retrace():
 
 
 def wind():
+    """The wind section takes every rate and C from relief80_wind_air.json: open flights whose ground route AFTER DEPARTURE is 40-80 km (and that have a wind estimate), the
+    cohort of the text. relief80_wind.json cuts the cohort on the whole-route length L_c (uncut: before departure included), which gives 1.15 instead of 1.01 per 100 km in the
+    calm lowland; its cells are no longer quoted here (only the coverage and the glide airspeed check)."""
     W, A = J("relief80_wind.json"), J("relief80_wind_air.json")
     cn = {"0-2": "Calm", "2-3": "Two", "3-4": "Three", ">4": "Four"}
     for tt in ("LL", "LM", "HM"):
-        c = W["cells"][tt]["open"]["40-80km"]
-        for i, (k, K) in enumerate((("0", "Calm"), ("1", "Two"), ("2", "Three"), ("3", "Four"))):
-            if k in c:
-                put(name("WindGround", K, tt), c[k]["rate_per_100km"]["value"], 2, f"relief80_wind.json:cells/{tt}/open/40-80km/{k}/rate_per_100km", c[k]["rate_per_100km"]["band"])
         a = A["cells"][tt]["open"]["40-80km"]
         for k, K in cn.items():
             if k in a:
+                put(name("WindGround", K, tt), a[k]["g_rate_per_100km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/g_rate_per_100km", a[k]["g_rate_per_100km"]["band"])
                 put(name("WindG", K, tt), a[k]["g_rate_per_100km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/g_rate_per_100km", a[k]["g_rate_per_100km"]["band"])
                 put(name("WindAir", K, tt), a[k]["a_rate_per_100km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/a_rate_per_100km", a[k]["a_rate_per_100km"]["band"])
                 put(name("WindGC", K, tt), a[k]["g_C_10km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/g_C_10km", a[k]["g_C_10km"]["band"])
                 put(name("WindAirC", K, tt), a[k]["a_C_10km"]["value"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/a_C_10km", a[k]["a_C_10km"]["band"])
-        lo, hi = [a[k]["a_rate_per_100km"]["value"] for k in cn if k in a], None
+        lo = [a[k]["a_rate_per_100km"]["value"] for k in cn if k in a]
         put(name("WindAirMin", tt), min(lo), 1, f"min over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km")
         put(name("WindAirMax", tt), max(lo), 1, f"max over wind classes of cells/{tt}/open/40-80km/*/a_rate_per_100km")
     for tt in ("LM", "HM"):
-        r = W["ratios_vs_lowland"][tt]["open"]["40-80km"]["per_class"]["0-2"]["rate_ratio"]
-        putq(name("WindRatioCalm", tt), r, 1, f"relief80_wind.json:ratios_vs_lowland/{tt}/open/40-80km/per_class/0-2/rate_ratio")
+        r = A["ratios_vs_lowland"][tt]["open"]["40-80km"]["per_class"]["0-2"]["g_rate_per_100km"]
+        putq(name("WindRatioCalm", tt), r, 1, f"relief80_wind_air.json:ratios_vs_lowland/{tt}/open/40-80km/per_class/0-2/g_rate_per_100km")
     r = A["ratios_vs_lowland"]["HM"]["open"]["40-80km"]["at_HM_wind"]["a_rate_per_100km"]
     putq("WindAirRatioHM", r, 2, "relief80_wind_air.json:ratios_vs_lowland/HM/open/40-80km/at_HM_wind/a_rate_per_100km")
     g = A["controls"]["cells"]["LL"]["open"]["40-80km"]
@@ -347,6 +382,14 @@ def wind():
     for k, K in cn.items():
         if k in rr:
             putq(name("WindRetGround", K, "HM"), rr[k], 1, f"relief80_wind_air.json:returned_ground_rates/HM/40-80km/{k}")
+    # coverage of the wind estimate (relief80_wind.json: share of the flights of the terrain with a wind; open of any length, and open with a whole-route length of 40-80 km)
+    for tt in ("LL", "LM", "HM"):
+        for k, K in (("open", "Open"), ("open_40-80km", "OpenCohort")):
+            c = W["coverage"][tt][k]
+            put(name("WindCoverage", K, tt), c["share"], 1, f"relief80_wind.json:coverage/{tt}/{k}/share" + (" (cohort cut on the whole-route length L_c, as the file)" if "40" in k else ""), scale=100)
+    # glide airspeed after removing the wind (median over the flights of the covered cells, m/s): the check of the climb-drift wind
+    for tt in ("LL", "LM", "HM"):
+        put(name("WindAirspeed", tt), W["air_frame"]["terrains"][tt]["covered"]["median_speed_air_ms"], 1, f"relief80_wind.json:air_frame/terrains/{tt}/covered/median_speed_air_ms")
 
 
 def first_passage():
@@ -363,6 +406,8 @@ def first_passage():
                 if r in c["median_s"] and c["median_s"][r]["value"] is not None:
                     put(name("ReachMedianH", r, "Km", K, tt), c["median_s"][r]["value"] / 3600, 1, f"{f}/median_s/{r} (h)", [x / 3600 for x in c["median_s"][r]["band"]])
             put(name("NReach", "Fifty", "Km", K, tt), c["n_reach"].get("50"), 0, f"{f}/n_reach/50")
+            ends = [int(r) for r, n in c["n_reach"].items() if n >= J("relief80_fpt_rho.json")["min_reach"]]  # the figure draws a curve up to the last radius reached by at least min_reach flights
+            put(name("ReachEndKm", K, tt), max(ends), 0, f"{f}/n_reach: last radius (km) reached by >= min_reach ({J('relief80_fpt_rho.json')['min_reach']}) flights, as the end of the curve in the figure")
     lo, ho = F["lowland/open"]["plateau"]["50"]["value"], F["high mountains/open"]["plateau"]["50"]["value"]
     put("ReachRatioLLHM", lo / ho, 1, "plateau/50 of lowland/open over high mountains/open")
     put("ReachRetOverOpenHM", F["high mountains/returned"]["plateau"]["50"]["value"] / ho, 2, "plateau/50 of high mountains returned over open")
@@ -450,7 +495,7 @@ def radius():
 
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius):
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius):
         f()
     return MACROS
 

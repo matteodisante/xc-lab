@@ -1,16 +1,17 @@
 """alpha_terrain_dep, split_terrain_dep and opening_dep (figures/, pdf + png): the figures of the motion paper (figures.py, opening_figure.py, same style) drawn from the
 flights cut at departure (out/relief80dep_summary.json, out/relief80dep_opening.json).
 
-    MEMGUARD_OFF=1 uv run python -m analyses.motion.paper.relief80dep_figures
+    MEMGUARD_OFF=1 [XC_FREEZE=1] uv run python -m analyses.motion.paper.relief80dep_figures
 """
 
 import json
 
 from analyses.motion import figstyle as fs
+from analyses.motion import freeze as fz
 from analyses.motion.paper import figures, opening_figure
 
-SUMMARY = figures.HERE / "out" / "relief80dep_summary.json"
-OPENING = figures.HERE / "out" / "relief80dep_opening.json"
+SUMMARY = fz.out("relief80dep_summary.json")
+OPENING = fz.out("relief80dep_opening.json")
 SUFFIX = "_dep"
 
 

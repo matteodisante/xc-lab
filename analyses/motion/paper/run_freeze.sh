@@ -4,7 +4,7 @@
 # the per-subset aggregators go to decomposition/out/relief80dep3km_freeze/ and model/out/relief80dep3km_freeze/. Caches that carry no bootstrap are reused
 # (route chunks, climbs, come-back rows); caches of weighted sums get a `_freeze` name. Then numbers_tex.py writes story/motion_numbers.tex.
 #
-#   analyses/motion/paper/run_freeze.sh [step ...]       steps: agg autocorr clock summary opening extra rest wind misc regime radius    (default: all, in this order; regime needs summary and opening)
+#   analyses/motion/paper/run_freeze.sh [step ...]       steps: agg autocorr clock summary opening extra selection rest wind misc regime radius figures    (default: all, in this order; regime needs summary and opening)
 #
 # One job at a time, each within 2.8 GB (memguard).
 set -e
@@ -15,7 +15,7 @@ mkdir -p $LOG
 M="uv run python -m"
 G=common/memguard.sh
 SUBS=lowland,low,high,high/alps,high/pyrenees
-steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(agg autocorr clock summary opening extra rest wind misc regime radius)
+steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(agg autocorr clock summary opening extra selection rest wind misc regime radius figures)
 for s in "${steps[@]}"; do
   echo "== $s $(date +%H:%M:%S)"
   case $s in
@@ -30,6 +30,8 @@ for s in "${steps[@]}"; do
               $G 2.8 $M analyses.motion.paper.alpha_cohort_rho > $LOG/cohort_rho.log 2>&1 ;;
     extra)    $G 2.8 $M analyses.motion.paper.relief80dep_extra > $LOG/extra.log 2>&1
               $G 2.8 $M analyses.motion.paper.flown_rho > $LOG/extra_v2.log 2>&1 ;;
+    selection) $G 2.8 $M analyses.motion.paper.relief80dep_selection --stage alpha > $LOG/selection_alpha.log 2>&1
+              $G 1.5 $M analyses.motion.paper.relief80dep_selection --stage json > $LOG/selection_json.log 2>&1 ;;
     rest)     for st in same null back thermal; do $G 2.8 $M analyses.motion.paper.relief80dep_rest --stage $st --workers 2 > $LOG/rest_$st.log 2>&1; done
               $G 2.8 $M analyses.motion.paper.relief80dep_rest --stage merge > $LOG/rest_merge.log 2>&1
               $G 2.8 $M analyses.motion.paper.comeback_v2 > $LOG/comeback_v2.log 2>&1 ;;
@@ -42,6 +44,8 @@ for s in "${steps[@]}"; do
     radius)   env -u MOTION_DEPARTURE $G 2.8 $M analyses.motion.paper.departure_radius --stage alpha > $LOG/radius_alpha.log 2>&1
               env -u MOTION_DEPARTURE $G 2.8 $M analyses.motion.paper.departure_radius --stage legs > $LOG/radius_legs.log 2>&1
               env -u MOTION_DEPARTURE $G 1.5 $M analyses.motion.paper.departure_radius --stage json > $LOG/radius_json.log 2>&1 ;;
+    figures)  $G 1.5 $M analyses.motion.paper.relief80dep_figures > $LOG/figures.log 2>&1
+              $G 1.5 $M analyses.motion.paper.wind_terrain --stage figure >> $LOG/figures.log 2>&1 ;;
     regime)   $G 1.5 $M analyses.motion.paper.regime_map > $LOG/regime_map.log 2>&1 ;;
     *) echo "unknown step $s"; exit 1 ;;
   esac

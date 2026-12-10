@@ -550,16 +550,22 @@ def figure(cohort="40-80km"):
     label = {"LL": "lowland", "LM": "low mountains", "HM": "high mountains"}
     AIRJ = json.loads(AIR_JSON.read_text()) if AIR_JSON.exists() else None
     fig, axes = plt.subplots(1, 3 if AIRJ else 2, figsize=(fs.TEXT_WIDTH_IN * (1.25 if AIRJ else 0.85), 2.6), gridspec_kw=dict(wspace=0.38))
+    # (a), (b): the cohort of panel c when relief80_wind_air.json exists (40-80 km of ground route after departure, ground frame: g_rate_per_100km, g_C_10km), else the whole-route cohort of relief80_wind.json
+    src = {"rate_per_100km": "g_rate_per_100km", "C_10km": "g_C_10km"}
     for ax, stat, yl in ((axes[0], "rate_per_100km", "turn-backs per 100 km"), (axes[1], "C_10km", "C(10 km)")):
         for terr in ("LL", "LM", "HM"):
             for course, ls in zip(COURSES, ("-", "--")):
-                cl = J["cells"].get(terr, {}).get(course, {}).get(cohort, {})
-                use = [k for k in range(len(CLASS_NAMES)) if str(k) in cl and cl[str(k)]["flights"] >= MIN_FLIGHTS and cl[str(k)][stat]["band"][0] is not None]
+                if AIRJ:
+                    cl = {str(k): c for k, c in enumerate(AIRJ["cells"].get(terr, {}).get(course, {}).get(cohort, {}).get(n) for n in CLASS_NAMES) if c}
+                    stat_ = src[stat]
+                else:
+                    cl, stat_ = J["cells"].get(terr, {}).get(course, {}).get(cohort, {}), stat
+                use = [k for k in range(len(CLASS_NAMES)) if str(k) in cl and cl[str(k)]["flights"] >= MIN_FLIGHTS and cl[str(k)][stat_]["band"][0] is not None]
                 if not use:
                     continue
-                v = np.array([cl[str(k)][stat]["value"] for k in use], float)
-                lo = np.array([cl[str(k)][stat]["band"][0] for k in use], float)
-                hi = np.array([cl[str(k)][stat]["band"][1] for k in use], float)
+                v = np.array([cl[str(k)][stat_]["value"] for k in use], float)
+                lo = np.array([cl[str(k)][stat_]["band"][0] for k in use], float)
+                hi = np.array([cl[str(k)][stat_]["band"][1] for k in use], float)
                 col = palette.TERRAIN[key[terr]]
                 ax.fill_between(use, lo, hi, color=col, alpha=0.25, lw=0)
                 ax.plot(use, v, color=col, ls=ls, lw=fs.LW + 0.4, marker="o", ms=3)

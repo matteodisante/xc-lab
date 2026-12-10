@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from analyses.motion.decomposition import run_objects as ro, selection
+from analyses.motion import freeze as fz
 from analyses.motion.paper import departure as dp
 from analyses.motion.paper import opening, opening_alpha
 from analyses.motion.paper import run_dep3km as rd
@@ -42,8 +43,9 @@ HERE = Path(__file__).parent
 EXTRA = opening.EXTRA
 PIECES = EXTRA / f"outward_dmax_dep3km_pieces_{ro.NAME}"
 PIECES_LOW = EXTRA / f"outward_dmax_dep3km_pieces_{ro.NAME}_lowland-low_returned-between_all_flights"
-WHOLE_LOW = EXTRA / "opening_decomposition_dep3km"
-OUT = HERE / "out" / "relief80dep_selection.json"
+FZ = "_freeze" if fz.FREEZE else ""  # the number freeze (XC_FREEZE=1) has its own result folders (bootstrap draws differ); the pieces are shared
+WHOLE_LOW = EXTRA / f"opening_decomposition_dep3km{FZ}"
+OUT = fz.out("relief80dep_selection.json")
 UNCUT = HERE / "out" / "relief80_selection.json"
 EVERY = st.EVERY
 TERR, CLASSES, LONG = st.TERR, st.CLASSES, st.LONG
@@ -115,9 +117,9 @@ def stage_alpha():
     cat = pd.read_csv(selection.PARA / "catalog/catalog.csv", usecols=["flight_id", "takeoff"], dtype=str)
     takeoff = cat.drop_duplicates("flight_id").assign(flight_id=lambda d: d["flight_id"].astype(np.int64)).set_index("flight_id")["takeoff"]
     labels = opening_alpha.class_labels()
-    runs = [(PIECES_LOW / "opening_decomposition", sorted(PIECES_LOW.glob("chunk_*.npz")), ("lowland", "low"), ("returned", "between")),
-            (PIECES / "opening_decomposition", st.sample_files(PIECES), TERR, CLASSES),
-            (PIECES / "opening_decomposition_whole_sample", st.sample_files(ro.CACHE / ro.NAME), TERR, CLASSES)]
+    runs = [(PIECES_LOW / f"opening_decomposition{FZ}", sorted(PIECES_LOW.glob("chunk_*.npz")), ("lowland", "low"), ("returned", "between")),
+            (PIECES / f"opening_decomposition{FZ}", st.sample_files(PIECES), TERR, CLASSES),
+            (PIECES / f"opening_decomposition_whole_sample{FZ}", st.sample_files(ro.CACHE / ro.NAME), TERR, CLASSES)]
     for folder, chunks, terrains, classes in runs:
         if not chunks:
             continue
@@ -135,8 +137,8 @@ def stage_alpha():
 def alpha_files(t, c):
     """(whole json, outward json, basis) of one terrain x class, as selection_tests.alpha_files but on the cut caches."""
     if t == "high" or c == "open":
-        return PIECES / "opening_decomposition_whole_sample" / f"{t}_{c}.json", PIECES / "opening_decomposition" / f"{t}_{c}.json", "20% sample (every 5th chunk)"
-    return WHOLE_LOW / f"{t}_{c}.json", PIECES_LOW / "opening_decomposition" / f"{t}_{c}.json", "all flights"
+        return PIECES / f"opening_decomposition_whole_sample{FZ}" / f"{t}_{c}.json", PIECES / f"opening_decomposition{FZ}" / f"{t}_{c}.json", "20% sample (every 5th chunk)"
+    return WHOLE_LOW / f"{t}_{c}.json", PIECES_LOW / f"opening_decomposition{FZ}" / f"{t}_{c}.json", "all flights"
 
 
 def stage_json():

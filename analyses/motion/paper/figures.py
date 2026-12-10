@@ -16,11 +16,12 @@ import numpy as np
 from matplotlib.colors import ListedColormap
 
 from analyses.motion import figstyle as fs
+from analyses.motion import freeze as fz
 from common import palette
 
 HERE = Path(__file__).parent
 SUMMARY = HERE / "out" / "relief80_summary.json"
-FIGURES = HERE / "figures"
+FIGURES = fz.FIGURES  # paper/figures, or paper/out/freeze/figures under XC_FREEZE=1
 TERRAINS = ("lowland", "low", "high")
 COLOR = palette.TERRAIN
 LABEL = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}

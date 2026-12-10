@@ -14,11 +14,12 @@ import numpy as np
 from matplotlib.lines import Line2D
 
 from analyses.motion import figstyle as fs
+from analyses.motion import freeze as fz
 from analyses.motion.paper import opening
 from common import palette
 
 HERE = Path(__file__).parent
-FIGURES = HERE / "figures"
+FIGURES = fz.FIGURES  # paper/figures, or paper/out/freeze/figures under XC_FREEZE=1
 COLOR = palette.TERRAIN
 LABEL = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
 LONG = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
