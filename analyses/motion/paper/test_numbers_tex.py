@@ -353,3 +353,72 @@ def test_air_leg_macros_equal_the_json(built):
         assert built[f"AirLegSEndAir{tt}"]["value"] < built[f"AirLegSEndGround{tt}"]["value"]
         assert built[f"AirLegPowerShareAir{tt}"]["value"] < 50
         assert built[f"AirLegSpearmanAir{tt}Hi"]["value"] < 0
+
+
+# ----------------------------------------------------------------------------------------------------------- deciding tests (judges v7)
+DECIDING_THERE = all((nt.SRC / f"deciding_{k}.json").exists() for k in ("wind_scale", "detector_sens", "returned_duration", "takeoff_cluster", "crest_match"))
+needs_deciding = pytest.mark.skipif(not DECIDING_THERE, reason="deciding_*.json not in out/freeze/")
+
+
+@needs_deciding
+def test_wind_scale_macros_equal_the_json(built):
+    W = nt.J("deciding_wind_scale.json")["scales"]
+    for s, S in nt.SCALES.items():
+        for tt in ("LL", "LM", "HM"):
+            q = W[s]["rate"][tt]["covered"]
+            assert _band(built, f"WindScaleRate{S}{tt}") == (q["value"], q["band"][0], q["band"][1])
+        q = W[s]["ratio"]["HM/LL"]["covered"]
+        assert _band(built, f"WindScaleRatio{S}HM") == (q["value"], q["band"][0], q["band"][1])
+    # the nominal scale is the frozen air rate; the pooled air ratio is above 1 at x0.8 and x1.0 and below 1 at x1.2
+    assert built["WindScaleRateNomLL"]["value"] == pytest.approx(1.7309685396388856)
+    assert built["WindScaleRatioDownHMLo"]["value"] > 1 and built["WindScaleRatioNomHMLo"]["value"] > 1 and built["WindScaleRatioUpHMHi"]["value"] < 1
+
+
+@needs_deciding
+def test_detector_sensitivity_macros_equal_the_json(built):
+    V = nt.J("deciding_detector_sens.json")["variants"]
+    assert len(V) == 10
+    for v in V.values():
+        F = {"g": "Ground", "a": "Air"}[v["frame"]]
+        tag = nt.name(F, "W", int(v["chord_m"]), "T", int(v["thr_deg"]))
+        q = v["ratio"]["HM/LL"]["covered"]
+        assert _band(built, f"DetSensRatio{tag}") == (q["value"], q["band"][0], q["band"][1])
+        assert built[f"DetSensRateGroundWThreeZeroZeroZeroTOneTwoZeroHM"]["value"] > 0
+    # the order LL < LM < HM holds in >= 99.8% of the draws of every variant; the air HM/LL bands stay above 1
+    assert built["DetSensOrderMin"]["value"] >= 99.8 and built["DetSensAirRatioBandMin"]["value"] > 1
+    assert 1.4 < built["DetSensAirRatioMin"]["value"] <= built["DetSensAirRatioMax"]["value"] < 2.0
+
+
+@needs_deciding
+def test_returned_duration_macros_equal_the_json(built):
+    R = nt.J("deciding_returned_duration.json")
+    for c, C in (("2-3h", "TwoThree"), ("3-4h", "ThreeFour"), ("4-6h", "FourSix")):
+        for tt in ("LL", "LM", "HM"):
+            q = R["duration"][c][tt]["alpha_2760"]
+            assert _band(built, f"RetDurAlpha{C}{tt}") == (q["value"], q["band"][0], q["band"][1])
+    x = [R["treturn"][c][tt]["below_half_over_t_return"]["value"] for c in R["treturn"] for tt in ("LL", "LM", "HM")]
+    assert built["RetCrossOverTReturnMin"]["value"] == min(x) and built["RetCrossOverTReturnMax"]["value"] == max(x)
+    assert 0.6 < min(x) and max(x) < 1.0
+
+
+@needs_deciding
+def test_takeoff_cluster_macros_equal_the_json(built):
+    T = nt.J("deciding_takeoff_cluster.json")
+    h = T["alpha"]["headline_HM"]["site_day"]
+    assert _band(built, "TakeoffSiteAlphaFlightHM") == (h["value"], h["band"][0], h["band"][1])
+    assert built["NTakeoffSitesHM"]["value"] == h["sites_or_pilots"] and built["TakeoffWidthRatioHeadHM"]["value"] == h["width_ratio"]
+    # wider bands, and the contrasts survive: HM flights below 1/2 at 2.6 h, air HM/LL above 1
+    assert 1.0 < built["TakeoffWidthRatioMin"]["value"] < built["TakeoffWidthRatioMax"]["value"] == pytest.approx(h["width_ratio"])
+    assert built["TakeoffSiteAlphaFlightHMHi"]["value"] < 0.5 and built["TakeoffSiteAirRatioHMLo"]["value"] > 1
+
+
+@needs_deciding
+def test_crest_match_macros_equal_the_json(built):
+    D = nt.J("deciding_crest_match.json")
+    a = D["a_crest_share"]["pilot_day_site"]["within"]
+    for k, K in (("real", "Real"), ("null_rotated", "NullRot"), ("excess_over_rotated", "ExcessRot")):
+        q = a[k]
+        assert _band(built, f"CrestMatch{K}") == pytest.approx((100 * q["value"], 100 * q["band"][0], 100 * q["band"][1]))
+    # (a) passes: excess over the in-place null >= 10 points, band above 0; (b) the two ranges' crest paths are not distinguishable at 3 km
+    assert built["CrestMatchExcessRot"]["value"] >= 10 and built["CrestMatchExcessRotLo"]["value"] > 0
+    assert built["CrestMatchPathsDiffThreeKmLo"]["value"] < 0 < built["CrestMatchPathsDiffThreeKmHi"]["value"]

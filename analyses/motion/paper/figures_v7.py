@@ -11,8 +11,10 @@ figures in out/freeze/figures/ under new names (the old ones stay):
   memory_split_v2        open flights: (a) p_0(u), (b) C_0(u), one curve per terrain.
   comeback_matrix_v2     (a) C(x1, x2) of Alpine returning turn-backs, (b) the detector null, (c) retrace excess by distance after the turn-back.
   endless_flight_v2      I(u) of open, returned and all flights per terrain, bars at u* where I crosses 0.
+  returned_duration      returned flights (deciding_returned_duration.json): (a) alpha* at 2760 s per duration cohort and terrain; (b) the lag where alpha* falls below 1/2
+                         against the median time of the farthest point, per t_return cohort and terrain.
 
-    common/memguard.sh 2 uv run python -m analyses.motion.paper.figures_v7 [alpha half split memsplit comeback endless]
+    common/memguard.sh 2 uv run python -m analyses.motion.paper.figures_v7 [alpha half split memsplit comeback endless retdur]
 """
 
 import json
@@ -336,7 +338,41 @@ def endless_v2():
     save(fig, "endless_flight_v2")
 
 
-STEPS = {"alpha": alpha_v3, "half": half_v2, "split": split_v3, "memsplit": memsplit_v2, "comeback": comeback_v2, "endless": endless_v2}
+# ------------------------------------------------------------------------------------------------------------------- returned flights by duration
+def returned_duration():
+    R = load("deciding_returned_duration.json")
+    TT = {"lowland": "LL", "low": "LM", "high": "HM"}
+    fig, (a, b) = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 2.5), gridspec_kw={"wspace": 0.32})
+    coh = ("2-3h", "3-4h", "4-6h")
+    for j, t in enumerate(TERRAINS):
+        for i, c in enumerate(coh):
+            q = R["duration"][c][TT[t]]["alpha_2760"]
+            dot(a, i + (j - 1) * 0.15, q["value"], q["band"][0], q["band"][1], COLOR[t])
+        for q in R["treturn"].values():
+            q = q[TT[t]]
+            y = q["below_half_lag_s"]
+            hi = y["latest_band"] if y["latest_band"] is not None else y["value"]
+            dot(b, q["median_t_return_s"] / 60, y["value"] / 60, y["earliest_band"] / 60, hi / 60, COLOR[t])
+    a.axhline(0.5, color=fs.GUIDE, lw=0.6, ls="--", zorder=0)
+    a.set(xticks=range(3), xticklabels=["2-3 h", "3-4 h", "4-6 h"], xlim=(-0.5, 2.5), ylim=(0.4, 0.9), xlabel="duration after departure",
+          ylabel=r"$\alpha^*$ at 2760 s")
+    x = np.array([40.0, 180.0])
+    b.plot(x, x, color=fs.GUIDE, lw=0.6, ls="--", zorder=0)
+    b.fill_between(x, 0.7 * x, 0.9 * x, color="0.5", alpha=0.12, lw=0, zorder=0)
+    b.text(150, 150 * 1.03, r"lag $=t_\mathrm{return}$", fontsize=6, color="#777777", ha="right", va="bottom")
+    b.text(175, 0.8 * 175, r"0.7–0.9 $t_\mathrm{return}$", fontsize=6, color="#777777", ha="right", va="top")
+    b.set(xlim=(40, 180), ylim=(20, 180), xlabel=r"median time of the farthest point $t_\mathrm{return}$ (min)",
+          ylabel=r"lag where $\alpha^*<\frac{1}{2}$ (min)")
+    h = [Line2D([], [], color=COLOR[t], marker="o", mec="black", mew=0.6, ls="", ms=5, label=LONG[t]) for t in TERRAINS]
+    a.legend(handles=h, frameon=False, fontsize=LEG, loc="upper left")
+    a.set_title("returned flights by duration", fontsize=7.5)
+    b.set_title(r"returned flights by $t_\mathrm{return}$", fontsize=7.5)
+    fs.letter(a, "a", x=-0.2)
+    fs.letter(b, "b", x=-0.2)
+    save(fig, "returned_duration")
+
+
+STEPS = {"retdur": returned_duration, "alpha": alpha_v3, "half": half_v2, "split": split_v3, "memsplit": memsplit_v2, "comeback": comeback_v2, "endless": endless_v2}
 
 
 def main():

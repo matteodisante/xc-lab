@@ -969,9 +969,91 @@ def between_variant():
             put(name("NAbs", K, tt), c["n_flights"], 0, f"{g}/n_flights")
 
 
+# --------------------------------------------------------------------------------------------------------------- deciding tests (judges v7)
+SCALES = {"a0.8": "Down", "a1": "Nom", "a1.2": "Up"}  # wind multiplied by 0.8 / 1.0 / 1.2
+
+
+def deciding_wind_scale():
+    """Air-frame turn-back rate of open 40-80 km flights with every wind scaled by 0.8 / 1.0 / 1.2 (deciding_wind_scale.json): rates per terrain, HM/LL pooled over the wind
+    classes (covered) and standardised at the winds of HM. Names WindScale<Rate|Ratio|RatioStd><Down|Nom|Up><terrain>."""
+    W = J("deciding_wind_scale.json")["scales"]
+    f = "deciding_wind_scale.json:scales"
+    for s, S in SCALES.items():
+        for tt in ("LL", "LM", "HM"):
+            putq(name("WindScaleRate", S, tt), W[s]["rate"][tt]["covered"], 2, f"{f}/{s}/rate/{tt}/covered")
+        putq(name("WindScaleRatio", S, "HM"), W[s]["ratio"]["HM/LL"]["covered"], 2, f"{f}/{s}/ratio/HM/LL/covered")
+        putq(name("WindScaleRatioStd", S, "HM"), W[s]["ratio"]["HM/LL"]["at_HM_wind"], 2, f"{f}/{s}/ratio/HM/LL/at_HM_wind")
+
+
+def deciding_detector_sens():
+    """Turn-back rates of open 40-80 km flights with a wind estimate, ground and air (scale 1), chord W 1.5 / 3 / 6 km and threshold 100 / 120 / 140 deg (deciding_detector_sens.json).
+    Per variant DetSens<Rate|Ratio|Order><Ground|Air>W<chord m>T<deg>[terrain]; summaries DetSensOrderMin (percent of draws with LL < LM < HM, worst variant), DetSensAirRatioMin/Max
+    (air HM/LL) and DetSensAirRatioBandMin (lowest lower band end of the air HM/LL)."""
+    V = J("deciding_detector_sens.json")["variants"]
+    f = "deciding_detector_sens.json:variants"
+    air = []
+    for k, v in V.items():
+        F = {"g": "Ground", "a": "Air"}[v["frame"]]
+        tag = (F, "W", int(v["chord_m"]), "T", int(v["thr_deg"]))
+        for tt in ("LL", "LM", "HM"):
+            putq(name("DetSensRate", *tag, tt), v["rate"][tt]["covered"], 2, f"{f}/{k}/rate/{tt}/covered")
+        r = v["ratio"]["HM/LL"]["covered"]
+        putq(name("DetSensRatio", *tag), r, 2 if F == "Air" else 1, f"{f}/{k}/ratio/HM/LL/covered")
+        put(name("DetSensOrder", *tag), v["order_LL<LM<HM_share_of_draws"], 1, f"{f}/{k}/order_LL<LM<HM_share_of_draws (percent)", scale=100)
+        if F == "Air":
+            air.append(r)
+    put("DetSensOrderMin", min(v["order_LL<LM<HM_share_of_draws"] for v in V.values()), 1, f"min over {f}/*/order_LL<LM<HM_share_of_draws (percent)", scale=100)
+    put("DetSensAirRatioMin", min(r["value"] for r in air), 1, f"min over the air variants of {f}/*/ratio/HM/LL/covered")
+    put("DetSensAirRatioMax", max(r["value"] for r in air), 1, f"max over the air variants of {f}/*/ratio/HM/LL/covered")
+    put("DetSensAirRatioBandMin", min(r["band"][0] for r in air), 2, f"min over the air variants of {f}/*/ratio/HM/LL/covered [band lo]")
+
+
+def deciding_returned_duration():
+    """Returned flights by duration and by the time of their farthest point (deciding_returned_duration.json): alpha* at 2760 s per duration cohort (RetDurAlpha<cohort><terrain>), and the
+    range over t_return cohorts and terrains of the lag where alpha* falls below 1/2 in units of t_return (RetCrossOverTReturnMin/Max)."""
+    R = J("deciding_returned_duration.json")
+    f = "deciding_returned_duration.json"
+    for c, C in (("2-3h", "TwoThree"), ("3-4h", "ThreeFour"), ("4-6h", "FourSix")):
+        for tt in ("LL", "LM", "HM"):
+            putq(name("RetDurAlpha", C, tt), R["duration"][c][tt]["alpha_2760"], 2, f"{f}:duration/{c}/{tt}/alpha_2760")
+    x = [R["treturn"][c][tt]["below_half_over_t_return"]["value"] for c in R["treturn"] for tt in ("LL", "LM", "HM")]
+    put("RetCrossOverTReturnMin", min(x), 1, f"min over {f}:treturn/*/*/below_half_over_t_return/value")
+    put("RetCrossOverTReturnMax", max(x), 1, f"max over {f}:treturn/*/*/below_half_over_t_return/value")
+
+
+def deciding_takeoff_cluster():
+    """Bands with take-off sites as a factor (deciding_takeoff_cluster.json; sites = take-offs within 2 km): the range of the width ratio to pilot x day over the site x day and pilot x site
+    schemes (TakeoffWidthRatioMin/Max), the widest case (alpha* of all HM flights at 9350 s), its site x day band, the air HM/LL rate ratio under site x day, and the HM site count."""
+    T = J("deciding_takeoff_cluster.json")
+    f = "deciding_takeoff_cluster.json"
+    w = [q[s]["width_ratio"] for q in T["alpha"].values() for s in ("site_day", "pilot_site")]
+    w += [T["air_turnback_rate"][s][k]["width_ratio"] for s in ("site_day", "pilot_site") for k in ("HM_rate", "LL_rate", "HM/LL")]
+    put("TakeoffWidthRatioMin", min(w), 1, f"min over {f}:alpha/*/<site_day|pilot_site>/width_ratio and air_turnback_rate/<site_day|pilot_site>/*/width_ratio")
+    put("TakeoffWidthRatioMax", max(w), 1, f"max over {f}:alpha/*/<site_day|pilot_site>/width_ratio and air_turnback_rate/<site_day|pilot_site>/*/width_ratio")
+    h = T["alpha"]["headline_HM"]["site_day"]
+    put("TakeoffWidthRatioHeadHM", h["width_ratio"], 1, f"{f}:alpha/headline_HM/site_day/width_ratio")
+    putq("TakeoffSiteAlphaFlightHM", h, 2, f"{f}:alpha/headline_HM/site_day")
+    put("NTakeoffSitesHM", h["sites_or_pilots"], 0, f"{f}:alpha/headline_HM/site_day/sites_or_pilots")
+    putq("TakeoffSiteAirRatioHM", T["air_turnback_rate"]["site_day"]["HM/LL"], 2, f"{f}:air_turnback_rate/site_day/HM/LL")
+
+
+def deciding_crest_match():
+    """Crest match (deciding_crest_match.json), bands pilots x days x take-off sites: share of open HM route length within 250 m of a main crest, real, turned in place (rotated) and turned and
+    moved (moved), and the excess of real over each null (percent, CrestMatch...); the crest-path C at 3 km, Alps minus Pyrenees, and the Pyrenean route minus crest-path C at 3 km."""
+    D = J("deciding_crest_match.json")
+    f = "deciding_crest_match.json"
+    a = D["a_crest_share"]["pilot_day_site"]["within"]
+    for k, K in (("real", "Real"), ("null_rotated", "NullRot"), ("null_moved", "NullMoved"), ("excess_over_rotated", "ExcessRot"), ("excess_over_moved", "ExcessMoved")):
+        putq(name("CrestMatch", K), a[k], 1, f"{f}:a_crest_share/pilot_day_site/within/{k} (percent)", scale=100)
+    b = D["b_memory"]
+    putq("CrestMatchPathsDiffThreeKm", b["alps_minus_pyrenees"]["3000"]["paths"], 2, f"{f}:b_memory/alps_minus_pyrenees/3000/paths")
+    putq("CrestMatchRouteDiffPyrThreeKm", b["per_range"]["pyrenees"]["3000"]["diff"], 2, f"{f}:b_memory/per_range/pyrenees/3000/diff")
+
+
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra, regions_terms, air_legs):
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra, regions_terms, air_legs,
+              deciding_wind_scale, deciding_detector_sens, deciding_returned_duration, deciding_takeoff_cluster, deciding_crest_match):
         f()
     return MACROS
 
