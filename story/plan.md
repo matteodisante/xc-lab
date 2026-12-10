@@ -701,3 +701,23 @@ Deferred, on purpose:
 13. Crowded panels (Matteo, 2026-12-10, SI figures): at most 3-4 curves per panel; terrains or classes beyond that go
     to small multiples with shared axes, or to the JSON. After the fix agent finishes, one agent audits every figure
     of the four products (main and SI) and redraws the crowded ones; I look at each.
+
+## Rules for every paper (motion, groups, model), gathered 2026-12-10
+
+Matteo's points of the day, written once so that groups and model start with them (the procedure above says when
+each is checked):
+- Every result is shown (figure, table, or number with its band) or dropped; figures carry the messages; one figure
+  per result section.
+- Panels: at most 3-4 curves; more go to small multiples or to the JSON. SI held to the main-text standard.
+- Every method gets a schematic unless it is a plain count or threshold; methods explained so they are understood.
+- Words calibrated to the numbers: overlapping bands are "not distinguishable"; causal verbs only with a design.
+- Titles state the message in one sentence that holds on all the data the paper covers, and claim no cause the
+  design cannot support.
+- Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
+- Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
+- Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
+  and farthest point).
+- When a variable from the metadata is replaced by one we compute (CFD label → rho), say why and show it (figure).
+- Asymptotic statements: say what is measured and what is extrapolated, from which ingredients, under which
+  assumptions (clock with finite mean, stationarity), and keep class definitions that use the outcome out of it.
+- Same flights, same definitions and same shared numbers across the three papers (manifest + shared macros).
