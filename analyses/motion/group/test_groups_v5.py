@@ -296,7 +296,7 @@ def test_team_itt_sets_partition_the_flights_and_all_is_the_headline(world):
                 if "test6_memory" in world["v4"] else True
             for s in ("without", "only"):
                 q = e[s]["turnback_ratio"]
-                assert q["band"][0] <= q["value"] <= q["band"][1]
+                assert q["band"][0] <= q["value"] and (np.isnan(q["band"][1]) or q["value"] <= q["band"][1])  # NaN upper end: ratio unbounded in some draws
 
 
 @pytest.mark.skipif(not (TEAM_JSON.exists() and CACHES_OK), reason="team_proxy_itt.json or caches not built")

@@ -66,15 +66,17 @@ def fmt(v, dec):
 
 
 def put(nm, v, dec, key, band=None, scale=1.0):
-    """One macro for the value (times `scale`, 100 for a percent) and, with `band`=[lo, hi], two more (Lo, Hi). None and NaN are skipped; a name used twice is an error."""
+    """One macro for the value (times `scale`, 100 for a percent) and, with `band`=[lo, hi], two more (Lo, Hi). None and NaN are skipped, and so is a band end that is not finite; a name used twice is an error."""
     if v is None or (isinstance(v, float) and not np.isfinite(v)):
         return
     for n in (nm, nm + "Lo", nm + "Hi"):
         assert n not in MACROS, f"macro {n} defined twice"
     MACROS[nm] = {"value": float(v) * scale, "dec": dec, "key": key}
-    if band is not None and band[0] is not None and band[1] is not None:
-        MACROS[nm + "Lo"] = {"value": float(band[0]) * scale, "dec": dec, "key": key + " [band lo]"}
-        MACROS[nm + "Hi"] = {"value": float(band[1]) * scale, "dec": dec, "key": key + " [band hi]"}
+    if band is not None:  # a band end that is None or not finite (a ratio whose denominator is 0 in some draws has no upper end) gets no macro
+        if band[0] is not None and np.isfinite(band[0]):
+            MACROS[nm + "Lo"] = {"value": float(band[0]) * scale, "dec": dec, "key": key + " [band lo]"}
+        if band[1] is not None and np.isfinite(band[1]):
+            MACROS[nm + "Hi"] = {"value": float(band[1]) * scale, "dec": dec, "key": key + " [band hi]"}
 
 
 def putq(nm, q, dec, key, band=True, scale=1.0):
