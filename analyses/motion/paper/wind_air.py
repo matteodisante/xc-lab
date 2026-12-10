@@ -9,7 +9,7 @@ C(u) tangent sums of the cut route (500 m resampling, lags 2, 5, 10, 20, 30 km);
 
 Stage `calibrated` (2026-12-10): the same air route of the open flights of 40-80 km after departure with the wind multiplied by k* of the flight's terrain (the glide-airspeed
 calibration of deciding_wind_calibration.json: LL 1.099, LM 1.057, HM 0.899), cache AIR_CAL/<k*>/chunk_<a>.parquet with n_after_c and L_after_c; `analysis` adds it as the key "calibrated".
-Stage `calibrated_f` (speed-to-fly sensitivity, F_SPEED = 0.1, 0.2, 0.3): the same with the scale k* (1 + f) per terrain; `analysis` adds the keys calibrated_f0.1 ... to calibrated/rate and calibrated/ratios.
+Stage `calibrated_f` (speed-to-fly sensitivity, F_SPEED = 0.1 ... 0.5): the same with the scale k* (1 + f) per terrain; `analysis` adds the keys calibrated_f0.1 ... to calibrated/rate and calibrated/ratios.
 
 Stage `build`: cache AIR_ROUTE = relief80_extra/wind_airframe_route_dep3km/chunk_<a>.parquet (one row per flight of the cohort: open or returned, with departure and a wind estimate;
 resumable; <a> = first row group of the chunk of `unified/run_turnbacks`). Stage `controls`: cache AIR_CTRL (null: wind of the same speed, random direction per flight; noisy: real wind + N(0, 1 m/s) per window) for the open 40-80 km flights; `analysis` adds them to the JSON under
@@ -197,7 +197,8 @@ def run_build(workers, limit=None):
 AIR_CTRL = wt.EXTRA / "wind_airframe_route_dep3km_controls"
 AIR_CAL = wt.EXTRA / "wind_airframe_route_dep3km_calibrated"
 CAL_JSON = "deciding_wind_calibration.json"
-F_SPEED = (0.1, 0.2, 0.3)  # speed-to-fly bias scenarios: the true wind scale is k* (1 + f) per terrain (the bias can only raise it; f in [0, 0.3], deciding_wind_calibration.speed_to_fly_f)
+F_SPEED = (0.1, 0.2, 0.3, 0.4, 0.5)  # speed-to-fly bias scenarios: the true wind scale is k* (1 + f) per terrain (the bias can only raise it; deciding_wind_calibration.speed_to_fly_f gives f = 0.52 at a climb of 1 m/s,
+# 0.47 at 0.5, 0.39 at 1.5, 0.05 at 2 m/s, as an ADDITIVE shift of the scale, k_true = k* + f; here the relative form k* (1 + f), which differs by a factor k* of 0.9-1.1)
 
 
 def f_tag(f):

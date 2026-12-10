@@ -1073,7 +1073,7 @@ def air_calibrated():
     """The air frame with the wind scaled by k* of the flight's terrain (relief80_wind_air.json:calibrated; k* from deciding_wind_calibration.json, cohort A, all wind classes): k* per terrain
     (AirCalK<terrain>, with the band of the glide-airspeed calibration), open turn-back rate in the air per 100 km (AirCalRate<terrain>) against the nominal wind on the same flights
     (AirNomRate<terrain>), and the ratios to lowland, covered (AirCalRatio<LM|HM>, AirNomRatio<LM|HM>) and standardised at the wind classes of HM (AirCalRatioStd<LM|HM>, AirNomRatioStd<LM|HM>). Speed-to-fly sensitivity: the
-    same at the scale k* (1 + f), f = 0.1, 0.2, 0.3, with the suffix FOne, FTwo, FThree (AirCalKLLFOne, AirCalRateHMFTwo, AirCalRatioHMFThree, ...)."""
+    same at the scale k* (1 + f), f = 0.1 ... 0.5, with the suffix FOne ... FFive (AirCalKLLFOne, AirCalRateHMFTwo, AirCalRatioHMFThree, ...)."""
     C = J("relief80_wind_air.json")["calibrated"]
     K = J("deciding_wind_calibration.json")["cells"]["A_open_40-80km"]
     f = "relief80_wind_air.json:calibrated"
@@ -1086,10 +1086,10 @@ def air_calibrated():
             r = C["ratios"][s][f"{tt}/LL"]
             putq(name("Air" + S + "Ratio", tt), r["covered"], 2, f"{f}/ratios/{s}/{tt}/LL/covered")
             putq(name("Air" + S + "RatioStd", tt), r["at_HM_wind"], 2, f"{f}/ratios/{s}/{tt}/LL/at_HM_wind")
-    # speed-to-fly sensitivity (referee attack): the wind scale k* (1 + f) per terrain, f = 0.1, 0.2, 0.3 (suffix FOne, FTwo, FThree); the scale (AirCalKF..), the rate and the ratios
+    # speed-to-fly sensitivity (referee attack): the wind scale k* (1 + f) per terrain, f = 0.1 ... 0.5 (suffix FOne, FTwo, FThree, FFour, FFive); the scale (AirCalKF..), the rate and the ratios
     # (AirCalRate<terrain>F.., AirCalRatio<LM|HM>F.., AirCalRatioStd<LM|HM>F..), same cohort, flights and draws as the calibrated ones
     for tag, sc in C.get("speed_to_fly_scales", {}).items():
-        w = {0.1: "One", 0.2: "Two", 0.3: "Three"}[sc["f"]]
+        w = {0.1: "One", 0.2: "Two", 0.3: "Three", 0.4: "Four", 0.5: "Five"}[sc["f"]]
         for tt in ("LL", "LM", "HM"):
             put(name("AirCalK", tt, "F", w), sc["scales"][tt], 3, f"{f}/speed_to_fly_scales/{tag}/scales/{tt}")
             putq(name("AirCalRate", tt, "F", w), C["rate"][tag][tt]["covered"], 2, f"{f}/rate/{tag}/{tt}/covered")

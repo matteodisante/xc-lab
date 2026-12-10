@@ -454,7 +454,7 @@ def _has_speed_to_fly():
 def test_air_speed_to_fly_macros_equal_the_json(built):
     C = nt.J("relief80_wind_air.json")["calibrated"]
     K = nt.J("deciding_wind_calibration.json")["cells"]["A_open_40-80km"]
-    for tag, w, f in (("calibrated_f0.1", "One", 0.1), ("calibrated_f0.2", "Two", 0.2), ("calibrated_f0.3", "Three", 0.3)):
+    for tag, w, f in (("calibrated_f0.1", "One", 0.1), ("calibrated_f0.2", "Two", 0.2), ("calibrated_f0.3", "Three", 0.3), ("calibrated_f0.4", "Four", 0.4), ("calibrated_f0.5", "Five", 0.5)):
         assert C["speed_to_fly_scales"][tag]["f"] == f
         for tt in ("LL", "LM", "HM"):
             assert built[f"AirCalK{tt}F{w}"]["value"] == pytest.approx(K[tt]["all"]["k_star"]["value"] * (1 + f), abs=6e-4)  # three decimals
