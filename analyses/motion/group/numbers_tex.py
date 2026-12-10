@@ -646,9 +646,92 @@ def counts_to_check():
                     put(nm + words("Share"), c["n_dropped"] / c["n"] if c["n"] else None, 1, f"{f}/n_dropped / n", scale=100)
 
 
+DEC_FILE = "relief80_groups_decisive.json"  # decisive tests of the groups paper (decisive.py): past-only eligibility, known-null look-ahead designs, same-draw differences, near-miss from the past, yardstick
+DEC_VARIANT = {"ref": "Ref", "nopair": "NoPair", "afc": "AfterFirstContact", "lag240": "LabelLagTwoFourZero"}
+DEC_DESIGN = {"d1": "DesignOne", "d2": "DesignTwo", "d1c": "DesignOneContained"}
+DEC_FRAME = {"old": "Frozen", "real_tstar": "RealTauStar", "real_t20": "RealTwenty", "plc_tstar": "PlaceboTauStar", "plc_t20": "PlaceboTwenty", "near_tstar": "NearTauStar", "near_t20": "NearTwenty"}
+DEC_NEAR = {"near_all": "All", "near_past": "PastOnly"}
+DEC_PAIR = {"LLminusHM": "LLHM", "LLminusLM": "LLLM"}
+
+
+def _dec_cell(parts, c, f):
+    """Gap (3 decimals, band) and counts of one comparison of the decisive JSON; `parts` = name parts after the quantity (..., L, terrain); a cell with no estimate (too few flights) gets only its counts."""
+    if not c or not c.get("counts"):
+        return
+    pre, rest = parts[0], parts[1:]
+    put(name(pre, "NFlights", *rest), c["counts"]["flights"], 0, f"{f}/counts/flights")
+    put(name(pre, "NG", *rest), c["counts"]["G_windows"], 0, f"{f}/counts/G_windows")
+    put(name(pre, "NA", *rest), c["counts"]["A_windows"], 0, f"{f}/counts/A_windows")
+    if c.get("gap"):
+        putq(name(pre, "Gap", *rest), c["gap"], 3, f"{f}/gap")
+
+
+def decisive():
+    """decisive.py: GrpDecPast (past-only variants), GrpDecKnownNull (designs 1 contained and 2 on real / placebo / near-miss contacts), GrpDecDesignOne (design 1 on the common draws), GrpDecDiff (look-ahead
+    minus past-only on the same draws), GrpDecNear (near-miss label from all offsets / the past only), GrpReliefContrast (alpha* LL - HM and LL - LM at the reading lags), GrpDec...OverContrast (ratios, %)."""
+    if not (SRC / DEC_FILE).exists():
+        return
+    R = J(DEC_FILE)
+    for L in Ls(R.get("t1", {})):
+        for t, tt in TERR.items():
+            for var, vv in DEC_VARIANT.items():
+                for Ds, c in R["t1"][L].get(t, {}).get(var, {}).items():
+                    _dec_cell(("DecPast" + vv, int(float(Ds) / 60), L, tt), c, f"{DEC_FILE}:t1/{L}/{t}/{var}/{Ds}")
+    for L in Ls(R.get("t2", {})):
+        for t, tt in TERR.items():
+            for des, per in R["t2"][L].get(t, {}).items():
+                for fr, c in per.items():
+                    _dec_cell(("DecKnownNull" + DEC_DESIGN[des] + DEC_FRAME[fr], L, tt), c, f"{DEC_FILE}:t2/{L}/{t}/{des}/{fr}")
+    for L in Ls(R.get("t3", {})):
+        for t, tt in TERR.items():
+            c3 = R["t3"][L].get(t, {})
+            _dec_cell(("DecDesignOne", L, tt), c3.get("d1"), f"{DEC_FILE}:t3/{L}/{t}/d1")
+            for k, per in c3.items():
+                if "_minus_past" not in k:
+                    continue
+                look, var = k.split("_minus_past")
+                vv = DEC_VARIANT[var.lstrip("_") or "ref"]
+                for Ds, q in per.items():
+                    nm = name("DecDiff", DEC_DESIGN[look] + "MinusPast" + vv, int(float(Ds) / 60), L, tt)
+                    putq(nm, q, 3, f"{DEC_FILE}:t3/{L}/{t}/{k}/{Ds}")
+                    put(nm + words("SharePositive"), q["share_draws_positive"], 0, f"{DEC_FILE}:t3/{L}/{t}/{k}/{Ds}/share_draws_positive", scale=100)
+                    puts(nm + words("ExcludesZero"), "yes" if q["excludes_zero"] else "no", f"{DEC_FILE}:t3/{L}/{t}/{k}/{Ds}/excludes_zero")
+    for L in Ls(R.get("t4", {})):
+        for t, tt in TERR.items():
+            for kind, per_d in R["t4"][L].get(t, {}).items():
+                for Ds, per in per_d.items():
+                    for comp, c in per.items():
+                        _dec_cell(("DecNear" + DEC_NEAR[kind] + comp, int(float(Ds) / 60), L, tt), c, f"{DEC_FILE}:t4/{L}/{t}/{kind}/{Ds}/{comp}")
+    Y = R.get("t5")
+    if Y:
+        for lag, per in Y["contrast"].items():
+            for pair, q in per.items():
+                putq(name("ReliefContrastAtLag", lag, DEC_PAIR[pair]), q, 3, f"{DEC_FILE}:t5/contrast/{lag}/{pair}")
+        for L, lag in {"1000": "710", "2000": "1500", "4000": "2760"}.items():
+            for pair, q in Y["contrast"][lag].items():
+                putq(name("ReliefContrastAtReadLag", L, DEC_PAIR[pair]), q, 3, f"{DEC_FILE}:t5/contrast/{lag}/{pair} (reading lag of L = {L} s)")
+        for L, per in Y["ratio"].items():
+            for t, tt in TERR.items():
+                node = per.get(t, {})
+                for Ds, d in node.get("past_upper_over_contrast", {}).items():
+                    for pair, v in d.items():
+                        if pair == "at_1000_s":
+                            for p2, v2 in v.items():
+                                put(name("DecPastUpperOverContrastAtThousand", DEC_PAIR[p2], int(float(Ds) / 60), L, tt), v2, 0, f"{DEC_FILE}:t5/ratio/{L}/{t}/past_upper_over_contrast/{Ds}/at_1000_s/{p2}", scale=100)
+                        else:
+                            put(name("DecPastUpperOverContrast", DEC_PAIR[pair], int(float(Ds) / 60), L, tt), v, 0, f"{DEC_FILE}:t5/ratio/{L}/{t}/past_upper_over_contrast/{Ds}/{pair}", scale=100)
+                for look in ("d1", "d2"):
+                    for pair, v in node.get(f"{look}_abs_over_contrast", {}).items():
+                        if pair == "at_1000_s":
+                            for p2, v2 in v.items():
+                                put(name("DecAbsOverContrastAtThousand", DEC_DESIGN[look], DEC_PAIR[p2], L, tt), v2, 0, f"{DEC_FILE}:t5/ratio/{L}/{t}/{look}_abs_over_contrast/at_1000_s/{p2}", scale=100)
+                        else:
+                            put(name("DecAbsOverContrast", DEC_DESIGN[look], DEC_PAIR[pair], L, tt), v, 0, f"{DEC_FILE}:t5/ratio/{L}/{t}/{look}_abs_over_contrast/{pair}", scale=100)
+
+
 def build():
     MACROS.clear()
-    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt, past, near, cell_counts, near_verdicts, counts_to_check):
+    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt, past, near, decisive, cell_counts, near_verdicts, counts_to_check):
         f()
     return MACROS
 
@@ -658,7 +741,7 @@ def render():
     lines = ["% story/groups_numbers.tex: generated by analyses/motion/group/numbers_tex.py from analyses/motion/group/out/freeze/*.json. Do not edit by hand.",
              "% Source JSONs: relief80_groups_v4.json (ITT tests 1-6), relief80_groups_equal.json (equal windows), relief80_groups_summary.json (S/A/G description, clock of the whole stretches),",
              "% relief80_groups_v5_class.json (by opening class), relief80_groups_v6_past.json (past-only label), relief80_groups_v6_near.json (near-miss), relief80/team_proxy_itt.json (team proxy),",
-             "% relief80_groups_dropped.json (start points dropped by the survival rule).",
+             "% relief80_groups_dropped.json (start points dropped by the survival rule), relief80_groups_decisive.json (decisive tests, decisive.py).",
              f"% Freeze (XC_FREEZE=1, analyses/motion/freeze.py, run_freeze.sh): pigeonhole bootstrap over {factors} (recorded in params/factors of the JSONs), 1000 draws, 95% percentile bands. One macro per number; ...Lo / ...Hi are the band ends.",
              "% ITT = intent-to-treat windows; Gap = alpha*_G - alpha*_A of the flight at 0.8 L; W = A reweighted to G (position x hour), Raw = not reweighted. Percents carry no sign.",
              "% GrpCells...: counts of cells whose 95% band excludes the null (0, or 1 for a ratio) with the cell lists (text macros); NEdge = a band end within 0.001 of the null.", ""]
