@@ -602,6 +602,10 @@ A step starts only when the one before is closed. Commit at the end of each step
    slides (body with the key messages, appendix with methods and details). Layout check on each
    (common/check_layout.sh + rendered pages: no overflow, no overlap, figures readable). Last: a cross-product
    consistency check (same claims, same numbers, same method wording).
+6. **Claim calibration** (added 2026-12-10 after Matteo caught "the clock beats alike"): on the outline and again on
+   every derived product, an auditor checks every qualitative or causal word (alike, same, never, all, only, most,
+   explains, sets ...) against the numbers and bands: overlapping bands are "not distinguishable", never "the same";
+   causal words need a design that supports them. Every non-calibrated sentence is reworded before release.
 
 Groups specifics: near-miss placebo closes the two open points; check that the groups code uses the motion flights
 (279 without a coarse departure dropped), rerun the freeze if not; then steps 2-5.
