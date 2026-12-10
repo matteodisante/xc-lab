@@ -748,3 +748,16 @@ each is checked):
     pairs are independent, so no confinement without a tether to take-off over many pairs. Sentence for the paper:
     "Open flights turn back with independent leg lengths; returned and between flights pair each way out with a
     way back of similar length." Way-out vs way-back including the censored last leg is an artefact: not used.
+
+## Groups near-miss placebo (2026-12-10, out/freeze/relief80_groups_v6_near.json; tests and figure being fixed)
+
+Weighted flight alpha* gap at lag 0.8 L, HM (G = past contact, P = same place 20-60 min apart, A = neither):
+L=1000 D=10: GA +0.010 [0.007, 0.013], PA +0.008 [0.003, 0.014], GP +0.000 [-0.003, 0.004] → place.
+L=2000 D=10: GA +0.007, PA -0.002, GP +0.005 [0.000, 0.011].
+L=4000 D=10: GA +0.013 [0.006, 0.020], PA +0.002 [-0.010, 0.015], GP +0.013 [0.004, 0.023]; D=20: GP +0.018 [-0.001, 0.035].
+D=38.1: P too rare (≈50-70 flights). LL: no support; LM: unresolved (P rare).
+Reading: in high mountains the short-scale gain (17 min) is shared place; over the next hour a small company gain
+remains, alpha* +0.01 to +0.02 (about 2% of alpha*), consistent across L = 2000-4000 and D = 10-20 but at the edge
+of the bands in single cells. The groups paper states it as a bound (company changes alpha* by at most about 0.02
+in high mountains, nothing measurable elsewhere) and shows the place/company split. Title: "Company barely changes
+the routes of soaring flights" (panel to confirm).
