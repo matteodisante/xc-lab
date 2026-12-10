@@ -1,6 +1,6 @@
 """story/groups_numbers.tex: every number the groups paper may quote from the freeze outputs, as one LaTeX macro each.
 
-Reads analyses/motion/group/out/freeze/*.json (run_freeze.sh: XC_FREEZE=1, pigeonhole bootstrap pilot x calendar day, 1000 draws, 95% percentile bands) and writes one
+Reads analyses/motion/group/out/freeze/*.json (run_freeze.sh: XC_FREEZE=1, pigeonhole bootstrap pilot x calendar day x take-off site, 1000 draws, 95% percentile bands) and writes one
 \\newcommand per number: the value (\\GrpItGapWTwoZeroZeroZeroHM) and, where the paper quotes a band, its ends (...Lo, ...Hi). The texts take numbers only from these macros.
 Same style as paper/numbers_tex.py: names are CamelCase words (LaTeX macro names have no digits: L = 2000 s is TwoZeroZeroZero), every name starts with Grp so that the file can be
 loaded with story/motion_numbers.tex; terrains LL, LM, HM (lowland, low mountains, high mountains); populations S (solo flights), A (alone time of flights with a group), G (group time).
@@ -453,20 +453,215 @@ def near():
         put(name("Near", "NCellsPAPlace", tt), v["n_PA_reproduces_GA_and_GP_none"], 0, f"{NEAR_FILE}:verdict/{t}/n_PA_reproduces_GA_and_GP_none")
 
 
+# --------------------------------------------------------------------------------------------------------------- counts of cells whose band excludes the null
+EDGE = 0.001  # a band end this close to the null (0, or 1 for a ratio) is flagged: the rounding to three decimals hides it
+DROP_FILE = "relief80_groups_dropped.json"  # windows dropped by the survival rule (itt_dropped.py)
+
+
+def puts(nm, text, key):
+    """One macro that holds a text (a cell list), not a number."""
+    assert nm not in MACROS, f"macro {nm} defined twice"
+    MACROS[nm] = {"text": text, "key": key}
+
+
+def dmin(Ds):
+    """The past D in minutes as a word: 600 -> 10, 2285 -> 38.1."""
+    return f"{round(float(Ds) / 60, 1):g}"
+
+
+def side(q, null=0.0):
+    """+1 if the whole band is above `null`, -1 if below, 0 if it holds `null`, None if the band is not finite."""
+    if q is None or not np.all(np.isfinite(q["band"])):
+        return None
+    lo, hi = q["band"]
+    return 1 if lo > null else -1 if hi < null else 0
+
+
+def near_null(q, null=0.0, eps=EDGE):
+    """True if a band end is within `eps` of `null`, on either side."""
+    return q is not None and bool(np.all(np.isfinite(q["band"])) and min(abs(q["band"][0] - null), abs(q["band"][1] - null)) < eps)
+
+
+def tally(prefix, cells, key, null=0.0):
+    """Counts of the cells {label: quote} whose 95% band excludes `null`: `prefix`NCells (cells with a band), NExcl, NExclPos (band above null), NExclNeg (below), NEdge (a band end within EDGE of the
+    null) and the texts ExclList and EdgeList (the cells, by label). Prefix is a full macro name, e.g. name("Cells", "Past", "HM")."""
+    sides = {lab: side(q, null) for lab, q in cells.items()}
+    sides = {lab: s for lab, s in sides.items() if s is not None}
+    exc = [lab for lab, s in sides.items() if s != 0]
+    edge = [lab for lab in sides if near_null(cells[lab], null)]
+    put(prefix + "NCells", len(sides), 0, key + " (cells with a finite band)")
+    put(prefix + "NExcl", len(exc), 0, key + " (cells whose band excludes " + f"{null:g})")
+    put(prefix + "NExclPos", sum(s > 0 for s in sides.values()), 0, key + f" (band above {null:g})")
+    put(prefix + "NExclNeg", sum(s < 0 for s in sides.values()), 0, key + f" (band below {null:g})")
+    put(prefix + "NEdge", len(edge), 0, key + f" (a band end within {EDGE} of {null:g})")
+    puts(prefix + "ExclList", "; ".join(exc) or "none", key + " (labels of the cells that exclude the null)")
+    puts(prefix + "EdgeList", "; ".join(edge) or "none", key + f" (labels of the cells with a band end within {EDGE} of the null)")
+
+
+def _past_alpha(c):
+    a = c["alpha"].get("full")
+    return a["key"][KEY_OBJ]["w"]["gap"] if a and a.get("key") else None
+
+
+def _past_mem(c):
+    m = (c["memory"].get("full") or {}).get("2930")
+    return m["gap_w"] if m else None
+
+
+def _past_tb(c):
+    b = c["turnbacks"].get("full")
+    return b["w"]["ratio_G_over_A"] if b and "w" in b else None
+
+
+def cell_counts():
+    """For each design and terrain: how many cells have a 95% band that excludes the null (0 for a gap, 1 for a turn-back ratio), out of how many, which cells, and which sit within 0.001 of it.
+    Designs: Eq (design 1: equal windows, paired, position-weighted `Pos` and raw `Raw`), ItW (design 2: ITT windows labelled by the stretch at t, weighted) over L; Past (design 3: past-only label, `full`
+    weights) over D x L for alpha*, heading memory at 3 km (`Mem`) and turn-backs (`Tb`), and per D; Near (near-miss comparisons GA, PA, GP) over the cells of the file, for the same three metrics."""
+    E, V = J(EQ_FILE)["results"], J(V4_FILE)["test1_itt"]["q0.1"]
+    for t, tt in TERR.items():
+        for gname, nn in (("paired_w G-A", "EqPos"), ("paired G-A", "EqRaw")):
+            cells = {}
+            for L in Ls(E):
+                g = E[L][t]["gap"].get(gname)
+                if g and g["flight"]["at_0.8_L"]:
+                    cells[f"L = {L} s"] = {"value": g["flight"]["at_0.8_L"]["value"], "band": g["flight"]["at_0.8_L"]["band"]}
+            tally(name("Cells", nn, tt), cells, f"{EQ_FILE}:results/L/{t}/gap/{gname}/flight/at_0.8_L")
+        cells = {f"L = {L} s": V[L][t]["key"]["flight"]["w"]["gap"] for L in Ls(V) if V[L][t]}
+        tally(name("Cells", "ItW", tt), cells, f"{V4_FILE}:test1_itt/q0.1/L/{t}/key/flight/w/gap")
+    if (SRC / V6_FILE).exists():
+        P = J(V6_FILE)
+        for t, tt in TERR.items():
+            metrics = {"": _past_alpha, "Mem": _past_mem, "Tb": _past_tb}
+            for mm, fn in metrics.items():
+                null = 1.0 if mm == "Tb" else 0.0
+                all_cells, by_d = {}, {}
+                for L in Ls({k: v for k, v in P.items() if k != "params"}):
+                    for Ds, per in P[L][t].items():
+                        q = fn(per["real"])
+                        lab = f"D = {dmin(Ds)} min, L = {L} s"
+                        all_cells[lab] = q
+                        by_d.setdefault(int(float(Ds) / 60), {})[f"L = {L} s"] = q
+                f = f"{V6_FILE}:L/{t}/D/real/" + ("alpha/full/key/flight/w/gap" if mm == "" else "memory/full/2930/gap_w" if mm == "Mem" else "turnbacks/full/w/ratio_G_over_A")
+                tally(name("Cells", "Past", mm, tt), {k: v for k, v in all_cells.items() if v}, f, null)
+                for dd, cells in by_d.items():
+                    tally(name("Cells", "Past", mm, dd, tt), {k: v for k, v in cells.items() if v}, f, null)
+    if (SRC / NEAR_FILE).exists():
+        P = J(NEAR_FILE)
+        for t, tt in TERR.items():
+            for k in ("GA", "PA", "GP"):
+                for mm, ky in (("", "alpha_gap"), ("Mem", "C_gap_3km"), ("Tb", "tb_ratio")):
+                    cells = {}
+                    for L in Ls({a: b for a, b in P.items() if a not in ("params", "verdict")}):
+                        for Ds, per in P[L][t].items():
+                            q = near_metrics(per[k]).get(ky)
+                            if q:
+                                cells[f"D = {dmin(Ds)} min, L = {L} s"] = q
+                    tally(name("Cells", "Near", k, mm, tt), cells, f"{NEAR_FILE}:L/{t}/D/{k}/" + ("alpha" if mm == "" else "memory/2930" if mm == "Mem" else "turnbacks") , 1.0 if mm == "Tb" else 0.0)
+
+
+def near_metrics(c):
+    """The three decision metrics of a near-miss comparison {alpha_gap, C_gap_3km, tb_ratio} as quotes (as v6_near.metrics, without importing it)."""
+    if not c or not c.get("alpha") or not c["alpha"].get("key"):
+        return {}
+    out = {"alpha_gap": c["alpha"]["key"][KEY_OBJ]["w"]["gap"]}
+    m = (c.get("memory") or {}).get("2930")
+    out["C_gap_3km"] = m["gap_w"] if m else None
+    tb = c.get("turnbacks")
+    out["tb_ratio"] = tb["w"]["ratio_G_over_A"] if tb and "w" in tb else None
+    return out
+
+
+def near_verdicts():
+    """The pre-set rule of v6_near.py per terrain (`verdict` of the JSON): cells with support, cells where G - P shows a gain (company), cells where P - A reproduces the gain with none in G - P (place),
+    the verdict word, the cells listed by D and L, and the number of company cells per D and per metric."""
+    if not (SRC / NEAR_FILE).exists():
+        return
+    P = J(NEAR_FILE)
+    for t, tt in TERR.items():
+        v = P["verdict"][t]
+        f = f"{NEAR_FILE}:verdict/{t}"
+        puts(name("Near", "Verdict", tt), v["verdict"], f"{f}/verdict")
+        company, place, support, per_metric = [], [], [], {"alpha_gap": 0, "C_gap_3km": 0, "tb_ratio": 0}
+        by_d = {int(float(Ds) / 60): 0 for Ds in sorted({c.split("/")[1] for c in v["cells_with_support"]}, key=float)}
+        for cell in v["cells_with_support"]:
+            L, Ds = cell.split("/")
+            d = P[L][t][Ds]["decision"]
+            lab = f"D = {dmin(Ds)} min, L = {L} s"
+            support.append(lab)
+            if d["GP_shows_gain"]:
+                company.append(lab)
+                by_d[int(float(Ds) / 60)] += 1
+            if set(d["PA_gain_metrics"]) & set(d["GA_gain_metrics"]) and not d["GP_shows_gain"]:
+                place.append(lab)
+            for m in per_metric:
+                per_metric[m] += bool(d["flags"]["GP"].get(m))
+        puts(name("Near", "SupportList", tt), "; ".join(support) or "none", f"{f}/cells_with_support")
+        puts(name("Near", "CompanyList", tt), "; ".join(company) or "none", f"{f}/cells_with_support where decision/GP_shows_gain")
+        puts(name("Near", "PlaceList", tt), "; ".join(place) or "none", f"{f}/cells_with_support where PA reproduces GA and GP shows none")
+        for dd, n in by_d.items():
+            put(name("Near", "NCompany", dd, tt), n, 0, f"{f}: cells of D = {dd} min where G - P shows a gain")
+        for m, mm in (("alpha_gap", "Alpha"), ("C_gap_3km", "Mem"), ("tb_ratio", "Tb")):
+            put(name("Near", "NCompany", mm, tt), per_metric[m], 0, f"{f}: supported cells where G - P shows a gain in {m}")
+        e = [P[c.split("/")[0]][t][c.split("/")[1]].get("excluded_by_old_label") for c in v["cells_with_support"]]
+        if e and all(e):
+            put(name("Near", "UntouchedOldG", tt), sum(x["untouched_but_old_label_G"] for x in e), 0, f"{f}: sum over the supported cells of excluded_by_old_label/untouched_but_old_label_G")
+
+
+def counts_to_check():
+    """Counts the paper types by hand: the flights of the three terrains against the total of the companion paper, the manifest, the memory at 3 km of A (the paper's % of the memory gain),
+    the windows kept out of A_past by the stretch label, and the windows the survival rule drops (itt_dropped.py)."""
+    S = J(SUM_FILE)
+    tot = sum(S["departure"][t]["flights"] for t in TERR)
+    put("GrpNFlightsDepartureSum", tot, 0, f"{SUM_FILE}:departure/*/flights (sum of the three terrains)")
+    man = HERE.parent / "paper" / "out" / "freeze" / "manifest_flights.txt"
+    if man.exists():
+        put("GrpNFlightsManifest", len(man.read_text().split()), 0, "analyses/motion/paper/out/freeze/manifest_flights.txt (number of ids)")
+    put("GrpNFlightsWithGroupTimeSum", sum(S["counts"][t]["G"]["flights"] for t in TERR), 0, f"{SUM_FILE}:counts/*/G/flights (sum of the three terrains)")
+    if (SRC / V6_FILE).exists():
+        P = J(V6_FILE)
+        for L in Ls({k: v for k, v in P.items() if k != "params"}):
+            for t, tt in TERR.items():
+                for Ds, per in P[L][t].items():
+                    dd = int(float(Ds) / 60)
+                    a = per["real"].get("agreement") or {}
+                    f = f"{V6_FILE}:{L}/{t}/{Ds}/real"
+                    if "untouched_but_old_label_G" in a:
+                        put(name("PastUntouchedOldG", dd, L, tt), a["untouched_but_old_label_G"], 0, f"{f}/agreement/untouched_but_old_label_G")
+                        put(name("PastUntouchedOldGShare", dd, L, tt), a["untouched_but_old_label_G"] / (a["untouched_but_old_label_G"] + per["real"]["counts"]["A_windows_before_pairing"]), 1,
+                            f"{f}/agreement/untouched_but_old_label_G / (that + counts/A_windows_before_pairing)", scale=100)
+                    m = per["real"]["memory"].get("full")
+                    if m and m.get("2930"):
+                        putq(name("PastMemCA", "ThreeKm", dd, L, tt), m["2930"]["C_A_w"], 3, f"{f}/memory/full/2930/C_A_w")
+    if (SRC / DROP_FILE).exists():
+        D = J(DROP_FILE)
+        for L in Ls({k: v for k, v in D.items() if k != "params"}):
+            for t, tt in TERR.items():
+                for lab, c in D[L][t].items():
+                    f = f"{DROP_FILE}:{L}/{t}/{lab}"
+                    nm = name("Drop", lab, L, tt)
+                    put(nm + words("N"), c["n"], 0, f"{f}/n")
+                    put(nm + words("NDropped"), c["n_dropped"], 0, f"{f}/n_dropped")
+                    put(nm + words("Share"), c["n_dropped"] / c["n"] if c["n"] else None, 1, f"{f}/n_dropped / n", scale=100)
+
+
 def build():
     MACROS.clear()
-    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt, past, near):
+    for f in (populations, clock_whole, itt, terrain_contrasts, old_design, carryover, clock, memory_and_turnbacks, itt_by_class, team_itt, past, near, cell_counts, near_verdicts, counts_to_check):
         f()
     return MACROS
 
 
 def render():
+    factors = " x ".join(J(V4_FILE)["params"].get("factors") or ["(not recorded)"])
     lines = ["% story/groups_numbers.tex: generated by analyses/motion/group/numbers_tex.py from analyses/motion/group/out/freeze/*.json. Do not edit by hand.",
-             "% Source JSONs: relief80_groups_v4.json (ITT tests 1-6), relief80_groups_equal.json (equal windows), relief80_groups_summary.json (S/A/G description, clock of the whole stretches).",
-             "% Freeze (XC_FREEZE=1, analyses/motion/freeze.py, run_freeze.sh): pigeonhole bootstrap pilot x calendar day, 1000 draws, 95% percentile bands. One macro per number; ...Lo / ...Hi are the band ends.",
-             "% ITT = intent-to-treat windows; Gap = alpha*_G - alpha*_A of the flight at 0.8 L; W = A reweighted to G (position x hour), Raw = not reweighted. Percents carry no sign.", ""]
+             "% Source JSONs: relief80_groups_v4.json (ITT tests 1-6), relief80_groups_equal.json (equal windows), relief80_groups_summary.json (S/A/G description, clock of the whole stretches),",
+             "% relief80_groups_v5_class.json (by opening class), relief80_groups_v6_past.json (past-only label), relief80_groups_v6_near.json (near-miss), relief80/team_proxy_itt.json (team proxy),",
+             "% relief80_groups_dropped.json (start points dropped by the survival rule).",
+             f"% Freeze (XC_FREEZE=1, analyses/motion/freeze.py, run_freeze.sh): pigeonhole bootstrap over {factors} (recorded in params/factors of the JSONs), 1000 draws, 95% percentile bands. One macro per number; ...Lo / ...Hi are the band ends.",
+             "% ITT = intent-to-treat windows; Gap = alpha*_G - alpha*_A of the flight at 0.8 L; W = A reweighted to G (position x hour), Raw = not reweighted. Percents carry no sign.",
+             "% GrpCells...: counts of cells whose 95% band excludes the null (0, or 1 for a ratio) with the cell lists (text macros); NEdge = a band end within 0.001 of the null.", ""]
     for nm, m in sorted(MACROS.items()):
-        lines.append(f"\\newcommand{{\\{nm}}}{{{fmt(m['value'], m['dec'])}}} % {m['key']}")
+        lines.append(f"\\newcommand{{\\{nm}}}{{{m['text'] if 'text' in m else fmt(m['value'], m['dec'])}}} % {m['key']}")
     return "\n".join(lines) + "\n"
 
 

@@ -138,3 +138,106 @@ def test_the_macro_file_compiles_in_a_minimal_document(tmp_path, built):
     r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "t.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout[-1500:]
     assert (tmp_path / "t.pdf").exists()
+
+
+# --- counts of cells whose band excludes the null ------------------------------------------------------------------------------------------------
+
+def q(value, lo, hi):
+    return {"value": value, "band": [lo, hi]}
+
+
+def test_side_and_edge_of_a_band():
+    assert nt.side(q(0.01, 0.002, 0.02)) == 1 and nt.side(q(-0.01, -0.02, -0.002)) == -1 and nt.side(q(0.0, -0.01, 0.01)) == 0
+    assert nt.side(q(0.8, 0.7, 0.95), 1.0) == -1 and nt.side(q(0.8, 0.7, 1.05), 1.0) == 0
+    assert nt.side(q(0.0, float("nan"), 1.0)) is None and nt.side(None) is None
+    assert nt.near_null(q(0.007, 0.0005, 0.015)) and not nt.near_null(q(0.007, 0.002, 0.015)) and nt.near_null(q(0.0, -0.0004, 0.02))
+    assert nt.near_null(q(0.9, 0.8, 0.9995), 1.0) and not nt.near_null(q(0.9, 0.8, 0.95), 1.0)
+
+
+def test_tally_counts_lists_and_flags_the_edges():
+    nt.MACROS.clear()
+    cells = {"D = 10 min, L = 1000 s": q(0.007, 0.005, 0.009), "D = 20 min, L = 1000 s": q(0.007, 0.0005, 0.015), "D = 10 min, L = 2000 s": q(0.0, -0.01, 0.01),
+             "D = 20 min, L = 2000 s": q(-0.01, -0.02, -0.004), "bad": q(0, float("nan"), 1)}
+    nt.tally("GrpX", cells, "k")
+    v = {k: m.get("value", m.get("text")) for k, m in nt.MACROS.items()}
+    assert (v["GrpXNCells"], v["GrpXNExcl"], v["GrpXNExclPos"], v["GrpXNExclNeg"], v["GrpXNEdge"]) == (4, 3, 2, 1, 1)
+    assert v["GrpXExclList"] == "D = 10 min, L = 1000 s; D = 20 min, L = 1000 s; D = 20 min, L = 2000 s" and v["GrpXEdgeList"] == "D = 20 min, L = 1000 s"
+    nt.MACROS.clear()
+    nt.tally("GrpY", {"a": q(0.0, -1, 1)}, "k")
+    assert nt.MACROS["GrpYExclList"]["text"] == "none" and nt.MACROS["GrpYEdgeList"]["text"] == "none"
+    nt.MACROS.clear()
+
+
+def test_a_text_macro_is_rendered_as_it_is_and_cannot_be_defined_twice():
+    nt.MACROS.clear()
+    nt.puts("GrpT", "D = 10 min; L = 2000 s", "k")
+    assert "\\newcommand{\\GrpT}{D = 10 min; L = 2000 s} % k" in nt.render()
+    with pytest.raises(AssertionError):
+        nt.puts("GrpT", "x", "k")
+    nt.MACROS.clear()
+
+
+def test_minutes_word_of_a_past():
+    assert [nt.dmin(d) for d in ("600", "1200", "2285", 600)] == ["10", "20", "38.1", "10"]
+
+
+@needs_freeze
+def test_cell_counts_equal_an_independent_recount_of_the_jsons(built):
+    P = json.loads((nt.SRC / nt.V6_FILE).read_text())
+    N = json.loads((nt.SRC / nt.NEAR_FILE).read_text())
+    for t, tt in nt.TERR.items():
+        n = ex = 0
+        edge = 0
+        for L in [k for k in P if k != "params"]:
+            for D, per in P[L][t].items():
+                lo, hi = per["real"]["alpha"]["full"]["key"]["flight"]["w"]["gap"]["band"]
+                n += 1
+                ex += (lo > 0) or (hi < 0)
+                edge += min(abs(lo), abs(hi)) < 0.001
+        assert (built[f"GrpCellsPast{tt}NCells"]["value"], built[f"GrpCellsPast{tt}NExcl"]["value"], built[f"GrpCellsPast{tt}NEdge"]["value"]) == (n, ex, edge)
+        v = N["verdict"][t]
+        assert built[f"GrpNear{'NCells'}{tt}"]["value"] == v["n_cells"] == len(v["cells_with_support"])
+        assert built[f"GrpNearNCellsGPGain{tt}"]["value"] == v["n_GP_gain"]
+        assert built[f"GrpNearVerdict{tt}"]["text"] == v["verdict"]
+        listed = built[f"GrpNearCompanyList{tt}"]["text"]
+        assert (0 if listed == "none" else len(listed.split("; "))) == v["n_GP_gain"]
+        assert sum(m["value"] for k, m in built.items() if k.startswith("GrpNearNCompany") and k.endswith(tt) and any(w in k for w in ("OneZero", "TwoZero", "ThreeEight"))) == v["n_GP_gain"]
+    # the number of company cells of every metric is at most the number of company cells' supported cells
+    hm = built["GrpNearNCompanyAlphaHM"]["value"]
+    assert hm <= built["GrpNearNCellsHM"]["value"]
+
+
+@needs_freeze
+def test_every_cell_of_the_edge_list_is_within_a_thousandth_of_the_null(built):
+    P = json.loads((nt.SRC / nt.V6_FILE).read_text())
+    listed = built["GrpCellsPastHMEdgeList"]["text"]
+    for lab in [] if listed == "none" else listed.split("; "):
+        d, L = lab.replace("D = ", "").replace(" min", "").replace("L = ", "").replace(" s", "").split(", ")
+        Ds = next(k for k in P[L]["high"] if nt.dmin(k) == d)
+        lo, hi = P[L]["high"][Ds]["real"]["alpha"]["full"]["key"]["flight"]["w"]["gap"]["band"]
+        assert min(abs(lo), abs(hi)) < 0.001
+
+
+@needs_freeze
+@pytest.mark.skipif(not (nt.SRC / nt.DROP_FILE).exists(), reason="itt_dropped.py not run")
+def test_the_dropped_window_macros_are_the_counts_of_the_json(built):
+    D = json.loads((nt.SRC / nt.DROP_FILE).read_text())
+    for L in [k for k in D if k != "params"]:
+        for t, tt in nt.TERR.items():
+            for lab, c in D[L][t].items():
+                nm = nt.name("Drop", lab, L, tt)
+                assert built[nm + "N"]["value"] == c["n"] and built[nm + "NDropped"]["value"] == c["n_dropped"]
+                if c["n"]:
+                    assert built[nm + "Share"]["value"] == pytest.approx(100 * c["n_dropped"] / c["n"])
+                    assert 0 <= c["n_dropped"] <= c["n"]
+            # a window of 4000 s needs more of the flight than one of 1000 s: more start points are dropped
+    for t, tt in nt.TERR.items():
+        for lab in D["1000"][t]:
+            assert D["1000"][t][lab]["n_dropped"] <= D["2000"][t][lab]["n_dropped"] <= D["4000"][t][lab]["n_dropped"]
+
+
+@needs_freeze
+def test_flights_of_the_three_terrains_are_summed_and_the_stamp_records_the_factors(built):
+    S = json.loads((nt.SRC / nt.SUM_FILE).read_text())
+    assert built["GrpNFlightsDepartureSum"]["value"] == sum(S["departure"][t]["flights"] for t in nt.TERR)
+    assert nt.render().count("pigeonhole bootstrap over") == 1

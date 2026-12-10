@@ -6,7 +6,7 @@
 # The extra ITT length L = 4000 s has its own cache (ITT_LS=4000, step `itt4000`); v4.py reads it when XC_ITT4000=1 (set here if the cache is complete).
 #
 #   analyses/motion/group/run_freeze.sh [step ...]       steps: itt4000 team clock summary equal v4 figures numbers    (default: all, in this order)
-#   Run by name after the defaults (2026-12-10, rerun on motion's flight set): figures2 (the outline's figures), teamitt (team_proxy --itt), v5 (v5_class.py), past (v6_past.py + figures_v6), near (v6_near.py). The old JSONs must be deleted first: v6_past, v6_near skip the cells already in them.
+#   Run by name after the defaults (2026-12-10, rerun on motion's flight set): figures2 (the outline's figures), dropped (itt_dropped.py), teamitt (team_proxy --itt), v5 (v5_class.py), past (v6_past.py + figures_v6), near (v6_near.py). The old JSONs must be deleted first: v6_past, v6_near skip the cells already in them.
 #   Past-only label (referee point 1; not in the default list, run by name, after itt4000): placebo (contacts of the time-shifted null pairs, with times, ~40 min, 4 workers) past (v6_past.py + figures_v6.py)
 #
 # One job at a time (itt4000 uses 3 workers), each within 4 GB (memguard) except v4 (see MEM_V4).
@@ -49,6 +49,9 @@ for s in "${steps[@]}"; do
               $G 1.5 $M $G_PKG.figures_v4 > $LOG/figures_v4.log 2>&1
               $G 1.5 $M $G_PKG.figures_equal >> $LOG/figures_v4.log 2>&1 ;;
     numbers)  $G 1.5 $M $G_PKG.numbers_tex > $LOG/numbers.log 2>&1 ;;
+    dropped)  $G 4 $M $G_PKG.itt_dropped --stage candidates --workers 3 > $LOG/dropped.log 2>&1   # start points dropped by the survival rule: candidates (cache on SSD_DATA), then the counts
+              if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
+              $G 6 $M $G_PKG.itt_dropped --stage count >> $LOG/dropped.log 2>&1 ;;
     figures2) for f in figures_outline figures_near figures_v5; do $G 1.5 $M $G_PKG.$f >> $LOG/figures2.log 2>&1; done ;;  # design_ladder + bounds_forest, near_miss, itt_by_class
     v5)       if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
               $G 6 $M $G_PKG.v5_class > $LOG/v5_class.log 2>&1 ;;
