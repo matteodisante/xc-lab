@@ -495,3 +495,9 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - A−S is the cut: with S* windows matched in length and position, A−S* at 3000 s is 0.011 (LM), 0.013 (HM) against 0.051 and 0.123. Drop the A−S "surprise".
 - G−A* (A windows matched to G): peak +0.001 LL, +0.004 LM (band spans 0), +0.010 [0.008, 0.012] HM at 580 s; negative at long lags. But A* windows come from longer A stretches (A*−A = +0.03): the control is biased against G. Truth between +0.010 and +0.027 in HM.
 - Deciding test launched: equal-length windows for both G and A (and A, S), cut from natural stretches >= L, same flights first; L = 1000, 2000, 4000 s.
+
+## Motion judges round 2 (2026-12-10)
+
+- Critic + reader (fresh Opus) and a Sonnet number check on v4. Agreed and fixed in v5 text: thermal "own memory" was own vs other-day (own = same-day: no own memory); returned rates not flat with wind; reversed heading is generic to returns (lowland −0.52 vs −0.25), mountains add closeness; split and Table t:order per rho class (open HM topology 0.154 of 0.171; open LL clock > route at 1000 s); C_n for open flights (bending legs close ~half of the HM–LL gap at 10 km, p_0 ~a third); hierarchy with coming home at first order; abstract leads with the mix and open values; fpt Take scoped to open flights; 15 number mismatches.
+- Running (deciding tests): same pilots by rho on the headline pipeline + survivorship cohorts + per-point rate for open flights + continuous regime map; come-back redraw from the cut run + synthetic mirror + thermal same-day by region; wind route/turn-backs in the air frame; bootstrap audit (one method for three papers); departure radius 3/5/10 km.
+- Not taken (scope, noted as limits): independent wind source (reanalysis); task/airspace data for why pilots come home; site as a third cluster unless the audit says >20% wider.
