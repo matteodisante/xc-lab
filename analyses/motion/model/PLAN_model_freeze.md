@@ -39,5 +39,11 @@ Pass rule for all: the model value (one run of all real flights) lies inside the
 - Every output JSON gets `fz.stamp` (git SHA, level, n_boot, seed, rung, inputs file hash); a test per quoted number.
 
 ## 4. Expected cost
-- Done in phase A: air-frame build 82,835 flights = 11 min wall, 3 workers, 0.4 GB each; analysis (1000 draws) see report.
-- Phase B per full-population run: ~0.15 CPU-s per flight (measured: piece sums 71 ms, flight_vector 9 ms, detector ~10 ms; comeback and first passage not measured) = ~5 CPU-h = ~1.3 h wall on 4 workers, 0.5 GB each. Ladder (12 runs) on a 1/3 stratified subsample = ~20 CPU-h = ~5 h wall; M5-E and M5-P on all flights = ~2.6 h wall. First step of B: benchmark 500 flights per terrain and fix the subsample size.
+- Phase A (measured): air-frame build of 82,835 flights 13 min wall, 3 workers, ~0.4 GB each; analysis with 1000 draws 3 min, 0.3 GB.
+- Phase B per full-population run: ~0.15 CPU-s per flight (measured on a synthetic 2 h flight: piece sums 71 ms, flight_vector 9 ms, detector ~10 ms; comeback and first passage not measured) = ~5 CPU-h = ~1.3 h wall on 4 workers, ~0.5 GB each. Ladder (12 runs) on a 1/3 stratified subsample = ~20 CPU-h = ~5 h wall; M5-E and M5-P on all flights = ~2.6 h wall. Missing inputs (v_s, C_0 air, eta) ~1 h wall. First step of B: benchmark 500 flights per terrain and fix the subsample size.
+
+## 5. Phase A results that change the outline (`air_legs.json`, 95% bands)
+- Air legs prefer the exponential tail: share of draws preferring the power law, open LL / LM / HM, 9% / 10% / 0.1% in the air against 44% / 40% / 61% on the ground (same flights); S at the end of the window 0.33 / 0.21 / 0.07 (158, 126, 158 km).
+- Consecutive air legs of open flights are NOT independent: lag-one Spearman -0.31 [-0.42,-0.18] / -0.13 [-0.25,-0.01] / -0.12 [-0.17,-0.07] (ground: 0.01 / 0.05 / -0.02, bands contain 0). The renewal G of the outline assumes i.i.d. legs: M2 is run twice, i.i.d. and with the measured lag-one pairing (resampling leg k+1 by the rank of leg k), before any claim.
+- Air turn-back rate (open, per 100 km): 1.62 / 2.24 / 2.95 (ground 0.12 / 0.95 / 2.23); mean cos of the air reversal -0.85 / -0.84 / -0.85 (ground -0.86 / -0.89 / -0.90).
+- Outline items that cannot be computed as written: (a) "inputs re-measured on each draw, one Monte Carlo per draw" = 1000 runs of 126k flights, replaced by 30 draws; (b) T3, T4, T11 macros have no band (point values), band taken from the JSON; (c) C_0 in the air and v_s do not exist yet; (d) T9/T10 wind classes of the data come from estimated climb winds, the model uses the true input wind.
