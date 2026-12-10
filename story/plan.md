@@ -674,3 +674,7 @@ Deferred, on purpose:
    the exponent: cite Metzler & Klafter 2000, Zaburdaev, Denisov & Klafter 2015, Cox renewal theory). Second assumption:
    route and clock independent (rolled-clock test, factorization error small at long lags). This replaces the
    unsupported sentence "the toll of the clock must fade at long lags".
+10. Wind method (Matteo, 2026-12-10): M:wind already explains the climb-drift estimate; add a schematic (a circling
+    climb drifting downwind, ground displacement over whole turns = wind x duration) and one limit sentence (wind at
+    climb height, hourly mean; estimate errors bias the air frame low, so the drift's share of the plateau is an upper
+    bound).
