@@ -235,7 +235,7 @@ def estimates(S):
     return {"k_star": ks, "k_star_extrapolated": fl, "k_star_updown": ku, "slope_at_1": at_one(b), "up_minus_down_at_1": at_one(ud), "n_blocks": float(S[0, 0])}
 
 
-def speed_to_fly_f(climb=2.0, polar=((8.6, 1.00), (10.6, 1.20), (14.4, 2.00)), winds=(2.0, 3.0, 4.0, 5.0)):
+def speed_to_fly_f(climb=1.0, polar=((8.6, 1.00), (10.6, 1.20), (14.4, 2.00)), winds=(2.0, 3.0, 4.0)):
     """Extra airspeed (m/s) of the MacCready optimum per m/s of headwind, for a quadratic paraglider polar sink(v) through `polar` points (v m/s, sink m/s; an EN-B wing: minimum sink ~31 km/h,
     trim 38 km/h at L/D 8.8, full bar 52 km/h at L/D 7.2; Flybubble speed-to-fly basics and the wing manuals give these values to within 10%) and a mean climb of `climb` m/s in the next thermal.
     MacCready: for a wind component w along the glide (positive = headwind) the final-glide-to-climb speed minimises (sink(v) + climb) / (v - w) (the polar shifted by the wind: Reichmann,
@@ -298,7 +298,7 @@ def analysis(n_boot):
                     cell["airspeed_by_cos_bin_at_k1"] = {"bin_edges": BINS.tolist(), "mean_airspeed": (bsum[1] / bsum[0]).tolist(), "blocks": bsum[0].tolist()}
                 res["cells"].setdefault(sname, {}).setdefault(tn, {})[cn] = cell
     res["speed_to_fly"] = speed_to_fly_f()
-    res["speed_to_fly_climb_sensitivity"] = {f"climb_{c:g}": speed_to_fly_f(climb=c)["f"] for c in (1.0, 2.0, 3.0)}
+    res["speed_to_fly_climb_sensitivity"] = {f"climb_{c:g}": speed_to_fly_f(climb=c)["f"] for c in (0.5, 1.0, 1.5, 2.0)}
     fz.stamp(res, "relief80, dep3km: wind calibration from glide airspeed", n_boot=n_boot)
     fz.out("deciding_wind_calibration.json").write_text(json.dumps(res, indent=1))
     return res

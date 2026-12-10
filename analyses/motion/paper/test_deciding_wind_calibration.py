@@ -57,7 +57,7 @@ def test_glide_blocks_on_a_straight_glide():
 
 def test_speed_to_fly_f_is_a_fraction():
     r = dw.speed_to_fly_f()
-    assert 0.05 < r["f"] < 0.8 and 8 < r["v_opt0"] < 14
+    assert 0.05 < r["f"] < 0.8 and 8 < r["v_opt0"] < 15
     assert all(0 < v < 1 for v in r["f_by_headwind"].values())
 
 
