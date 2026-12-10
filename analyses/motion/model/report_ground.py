@@ -106,7 +106,7 @@ def contrasts(rows, metrics_draws=None):
     out = {}
     for p in CONTRAST:
         a, b = rows.get(p + "LL"), rows.get(p + "HM")
-        if not a or not b or a["model"] is None or b["model"] is None:
+        if not a or not b or None in (a["model"], b["model"], a["data"], b["data"]):
             continue
         f = (lambda x, y: float(np.log(y / x))) if p in LOGRATIO else (lambda x, y: float((y - x) * SCALE.get(p, 1.0)))
         try:
