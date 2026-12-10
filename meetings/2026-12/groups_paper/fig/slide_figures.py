@@ -6,8 +6,8 @@ three panels and at most three series per panel, so each reads at a glance on a 
     common/memguard.sh 1 uv run python meetings/2026-12/groups_paper/fig/slide_figures.py
     FIG_SRC=<folder of the frozen JSONs> ...   (default: analyses/motion/group/out/freeze of the repository, or of the main checkout if run from a worktree)
 
-design_ladder_slide.pdf  the high-mountain gap under five designs at L = 2000 and 4000 s (as figures_outline.design_ladder)
-bounds_forest_slide.pdf  the past-only gap in % of alpha* per terrain (three panels), rows L, D = 38.1 min filled and 10 min open (as figures_outline.bounds_forest)
+design_ladder_slide.pdf  the high-mountain gap under five designs at L = 2000 and 4000 s (as figures_outline.design_ladder); no legend: the slide's footnote gives light/dark L, grey strip and dotted line
+bounds_forest_slide.pdf  the past-only gap in % of alpha* per terrain (three panels), rows L, D = 38.1 min filled and 10 min open, dotted line = relief contrast (as figures_outline.bounds_forest; no legend, the slide's footnote gives it)
 near_miss_slide.pdf      high mountains: gap G-A, P-A and G-P at the key lag, rows L, one panel per past D = 10 and 20 min (the paper figure draws the curves along the lag; the key-lag
                          values are the ones the text quotes, \\NrG{..}). Both panels and all three series of the paper figure are kept.
 """
@@ -103,7 +103,7 @@ def design_ladder():
     relief, b = a["lowland"] - a["high"], bound(P, "high", TAU_STAR)
     shade = {2000: 0.6, 4000: 1.0}
     with big():
-        fig, ax = plt.subplots(figsize=(6.0, 2.5))
+        fig, ax = plt.subplots(figsize=(6.0, 2.1))
         ax.axvspan(-b, b, color="#B8B8B8", alpha=0.35, lw=0, zorder=0)
         ax.axvline(0, color="0.4", lw=0.7, zorder=1)
         ax.axvline(relief, color="k", lw=1.2, ls=(0, (2, 2)), zorder=1)
@@ -117,9 +117,6 @@ def design_ladder():
         ax.set(xlim=(-0.035, 0.15), ylim=(-0.55, len(rows) - 0.45), xlabel=r"$\alpha^*_G-\alpha^*_A$ (high mountains)")
         ax.set_xticks([0, 0.05, 0.10, 0.15], ["0", "0.05", "0.10", "0.15"])
         ax.tick_params(axis="y", length=0)
-        handles = [Line2D([], [], marker="o", ls="", ms=5, color=tint(palette.GAP["G-A"], shade[L]), label=f"$L$ = {L} s") for L in Ls]
-        handles += [plt.Rectangle((0, 0), 1, 1, color="#B8B8B8", alpha=0.35, lw=0, label="past-only bound"), Line2D([], [], color="k", ls=(0, (2, 2)), lw=1.2, label="relief contrast")]
-        ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.35, 1.0), ncol=4, frameon=False, handletextpad=0.2, columnspacing=0.8, fontsize=SIZE - 2)
         fig.savefig(HERE / "design_ladder_slide.pdf", bbox_inches="tight")
         plt.close(fig)
 
@@ -130,7 +127,7 @@ def bounds_forest():
     relief_pct = 100 * (a["lowland"] - a["high"]) / a["high"]
     Ls = (1000, 2000, 4000)
     with big():
-        fig, axes = plt.subplots(1, 3, figsize=(6.0, 2.6), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.12, top=0.75, bottom=0.22, left=0.14, right=0.99))
+        fig, axes = plt.subplots(1, 3, figsize=(6.0, 2.1), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.12, top=0.86, bottom=0.27, left=0.14, right=0.99))
         for ax, t in zip(axes, TERR):
             color = tint(palette.TERRAIN[t], 1.0) if t != "lowland" else "#4f9a3a"
             ax.axvline(0, color="0.4", lw=0.7, zorder=1)
@@ -148,10 +145,7 @@ def bounds_forest():
             ax.tick_params(axis="y", length=0)
         axes[0].set_yticks([-i for i in range(len(Ls))], [str(L) for L in Ls])
         axes[0].set_ylabel("$L$ (s)")
-        fig.supxlabel(r"gap $\alpha^*_G-\alpha^*_A$ (% of $\alpha^*$ of the terrain)", fontsize=SIZE, y=-0.04)
-        handles = [Line2D([], [], marker="o", ls="", ms=5, mfc="0.3", mec="0.3", color="0.3", label="$D$ = 38.1 min"), Line2D([], [], marker="o", ls="", ms=5, mfc="white", mec="0.3", color="0.3", label="$D$ = 10 min"),
-                   Line2D([], [], color="k", ls=(0, (2, 2)), lw=1.2, label="relief contrast")]
-        fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, handletextpad=0.2, columnspacing=0.9, bbox_to_anchor=(0.55, 1.0), fontsize=SIZE - 2)
+        fig.supxlabel(r"gap $\alpha^*_G-\alpha^*_A$ (% of $\alpha^*$ of the terrain)", fontsize=SIZE, y=-0.06)
         fig.savefig(HERE / "bounds_forest_slide.pdf", bbox_inches="tight")
         plt.close(fig)
 
@@ -162,7 +156,7 @@ def near_miss():
     Ls = [int(L) for L in res["params"]["Ls"]]
     series = (("GA", palette.GAP["G-A"], "G $-$ A"), ("PA", "#52514e", "P $-$ A"), ("GP", "#2a78d6", "G $-$ P"))
     with big():
-        fig, axes = plt.subplots(1, len(Ds), figsize=(6.0, 2.7), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.12, top=0.76, bottom=0.24, left=0.14, right=0.99))
+        fig, axes = plt.subplots(1, len(Ds), figsize=(6.0, 2.4), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.12, top=0.74, bottom=0.25, left=0.14, right=0.99))
         for ax, D in zip(axes, Ds):
             ax.axvline(0, color="0.4", lw=0.7, zorder=1)
             for i, L in enumerate(Ls):
