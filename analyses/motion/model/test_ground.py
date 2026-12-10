@@ -70,3 +70,11 @@ def test_ground_inputs_are_sane_for_the_three_terrains():
         assert t["legS"][0] == 1.0 and np.all(np.diff(t["legS"]) <= 1e-12) and np.all(np.diff(t["legx"]) > 0)
         assert t["q_T"] == pytest.approx(1 - M[f"ShareOpen{code}"] / 100)
         assert P[sm.S_END] == t["legS"][-1] and P[sm.X_END] == t["legx"][-1] and P[sm.TAIL_P] > 0
+
+
+def test_open_vs_all_pairs_the_two_runs_by_observable():
+    row = lambda m: {"group": "test", "kind": "diff", "model": m, "data": 0.5, "measure": m - 0.5}
+    runs = {"g4": {"rows": {"AlphaFlightNineThreeFiveZeroLL": row(0.9)}}, "g4_open": {"rows": {"AlphaFlightNineThreeFiveZeroLL": row(0.95)}}}
+    out = rg.open_vs_all(runs)["AlphaFlightNineThreeFiveZeroLL"]
+    assert out["all_outward"] == 0.9 and out["open_only"] == 0.95 and out["measure_open"] == pytest.approx(0.45)
+    assert rg.open_vs_all({"g4": runs["g4"]}) is None

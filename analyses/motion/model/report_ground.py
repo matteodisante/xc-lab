@@ -88,7 +88,7 @@ def rows_of(metrics, band):
                 n = p + code
                 if n not in metrics:
                     continue
-                v, lo, hi = nb.band(n)
+                v, lo, hi = nb.band(n) if n in nb.macros() else (None, None, None)
                 m = metrics[n] if np.isfinite(metrics[n]) else None
                 mb = band.get(n)
                 row = {"group": g, "kind": kind(p), "model": m, "data": v, "data_band": [lo, hi] if lo is not None else None, "model_band": mb,
@@ -169,6 +169,8 @@ def build():
         res["contrast_phaseB"] = contrasts(res["runs"]["M5"]["rows"], drawsB["draws"] if drawsB else None)
         res["alpha_curves_phaseB"] = alpha_curves("M5_full")
     res["inputs"] = inputs_table()
+    res["open_vs_all_outward"] = open_vs_all(res["runs"])
+    res["surrogate"] = surrogate_summary()
     res["params"] = {"n_boot": 0, "level": None, "runs": {k: r["params"].get("git_sha") for k, r in runs.items()}}
     fz.stamp(res, "relief80, flights with a departure, simulated once each (ground frame, phase C; phase B for comparison)", n_boot=0)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -198,6 +200,38 @@ def effects(runs):
             if abs(shift) > max(CLOSE[row["kind"]], w):
                 o[n] = {"group": row["group"], "g4": b["measure"], "without": row["measure"], "shift": shift}
         out[ing] = o
+    return out
+
+
+def open_vs_all(runs):
+    """g4 (inputs of the outward part of all flights) against g4_open (inputs of the open flights only): per observable the two model values and the data."""
+    if "g4" not in runs or "g4_open" not in runs:
+        return None
+    a, b = runs["g4"]["rows"], runs["g4_open"]["rows"]
+    return {n: {"group": a[n]["group"], "kind": a[n]["kind"], "all_outward": a[n]["model"], "open_only": b[n]["model"], "data": a[n]["data"], "measure_all": a[n]["measure"], "measure_open": b[n]["measure"]} for n in a if n in b}
+
+
+def surrogate_summary():
+    """alpha*(tau) of all flights on the real tracks and with the way home replaced (surrogate.json): per terrain the value at 9350 s and the lowest value over the lags up to 9350 s with at least 100 * frac
+    flights, each with its 95% band, whether the bands of real and surrogate overlap at 9350 s, and the macro of the data."""
+    d = read("surrogate")
+    if d is None:
+        return None
+    M = nb.macros()
+    out = {"frac": d["params"]["frac"]}
+    for code, t in d["terrains"].items():
+        row = {"pieces": t["pieces"], "flights": t["flights"], "nonopen_flights": t["nonopen_flights"], "data_macro_9350": M.get(f"AlphaFlightNineThreeFiveZero{code}")}
+        for k in ("real", "surrogate"):
+            lags, a, f = np.array(t[k]["lags"]), np.array(t[k]["alpha"]), np.array(t[k]["flights_at_lag"])
+            lo, hi = np.array(t[k]["band"][0]), np.array(t[k]["band"][1])
+            ok = (lags <= 9350) & (f >= 100 * d["params"]["frac"])
+            i = int(np.nanargmin(np.where(ok, a, np.inf)))
+            j = int(np.flatnonzero(lags == 9350)[0])
+            row[k] = {"alpha_9350": float(a[j]), "band_9350": [float(lo[j]), float(hi[j])], "min_alpha": float(a[i]), "min_lag": int(lags[i]), "min_band": [float(lo[i]), float(hi[i])],
+                      "lags_below_half": [int(x) for x in lags[ok & (a < 0.5)]], "flights_at_9350": int(f[j])}
+        r, s_ = row["real"]["band_9350"], row["surrogate"]["band_9350"]
+        row["bands_overlap_9350"] = bool(r[0] <= s_[1] and s_[0] <= r[1])
+        out[code] = row
     return out
 
 
@@ -244,6 +278,13 @@ def tex_lines(res):
             for key in ("model", "data"):
                 if (s := fmt(c[key])) is not None:
                     rows.append((f"MG{WORD[k]}Contrast{p}{key.capitalize()}", s, f"targets_ground.json:contrast/{p}/{key}"))
+    for code, c in (res.get("surrogate") or {}).items():
+        if code == "frac":
+            continue
+        for k, w in (("real", "Real"), ("surrogate", "Surr")):
+            rows.append((f"MGSurr{w}Alpha{code}", fmt(c[k]["alpha_9350"]), f"targets_ground.json:surrogate/{code}/{k}/alpha_9350"))
+            rows.append((f"MGSurr{w}Alpha{code}Lo", fmt(c[k]["band_9350"][0]), f"targets_ground.json:surrogate/{code}/{k}/band_9350"))
+            rows.append((f"MGSurr{w}Alpha{code}Hi", fmt(c[k]["band_9350"][1]), f"targets_ground.json:surrogate/{code}/{k}/band_9350"))
     for ing, o in res.get("effects_of_ingredients", {}).items():
         rows.append((f"MGBreaks{ing.capitalize()}", str(len(o)), f"targets_ground.json:effects_of_ingredients/{ing} (count of observables)"))
     for code, c in (res["inputs"] or {}).items():
