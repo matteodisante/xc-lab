@@ -167,7 +167,7 @@ def test_pooled_sums_count_the_pieces_that_enter_each_lag_and_sum_their_msd(tmp_
 
 @needs("relief80dep_pooled_vs_chained.json")
 def test_pooled_and_chained_alpha_agree_at_short_lags_and_split_at_long_ones():
-    R = J("relief80dep_pooled_vs_chained.json")
+    R = {t: r for t, r in J("relief80dep_pooled_vs_chained.json").items() if t != "params"}
     for t, r in R.items():
         assert r["msd_first_lag"]["pooled"] == pytest.approx(r["msd_first_lag"]["chained"], rel=1e-9)  # the chain starts from the pooled mean of the first lag
         lags, a, b = np.array(r["lags"]), np.array(r["chained"]["value"]), np.array(r["pooled"]["value"])

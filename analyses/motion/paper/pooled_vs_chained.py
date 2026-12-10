@@ -142,6 +142,7 @@ if __name__ == "__main__":
         for t in TERRAINS:
             res[t] = one(t)
             print(t, res[t]["max_abs_diff"], flush=True)
-        OUT.write_text(json.dumps(res))
-        print("->", OUT)
+    res = fz.stamp(res, "relief80 flights with a departure (dep3km), chained and pooled MSD", departure="dep3km")
+    OUT.write_text(json.dumps(res))
+    print("->", OUT)
     figure(res)

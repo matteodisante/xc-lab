@@ -492,7 +492,7 @@ def main(names=None):
     fs.apply(8)
     names = names or list(FIGS)
     res = json.loads(OUT.read_text()) if OUT.exists() else {}
-    res["params"] = {"level": fz.LEVEL / 100, "n_boot": fz.N_FREEZE, "population": "relief80, route after the departure cut (dep3km) unless a source says otherwise"}
+    res["params"] = {"level": fz.LEVEL / 100, "n_boot": fz.N_FREEZE, "population": "relief80, route after the departure cut (dep3km) unless a source says otherwise", "departure": "dep3km"}
     for n in names:
         res.update(FIGS[n]())
         print("drawn", n, flush=True)

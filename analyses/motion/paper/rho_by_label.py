@@ -91,7 +91,7 @@ def compute(d, n_boot=fz.nboot(200)):
             "hist_closed": hist_shares(x.loc[cl, "rho"]), "hist_open": hist_shares(x.loc[~cl, "rho"]),
             "closed_not_returned": {"value": nr, "band": [nr_lo, nr_hi]}, "open_not_open": {"value": no, "band": [no_lo, no_hi]}}
     res["params"] = {"level": fz.LEVEL / 100, "n_boot": n_boot, "population": f"flights with a departure of {opening.TABLE.name}, rho defined",
-                     "departure": str(dp.TABLE), "bins": 0.05, "low": LOW, "high": HIGH, "seed": opening.SEED,
+                     "departure": "dep3km", "departure_table": str(dp.TABLE), "bins": 0.05, "low": LOW, "high": HIGH, "seed": opening.SEED,
                      "bootstrap": f"pigeonhole pilots x days, {fz.LEVEL}% percentile band",
                      "closed_not_returned": f"share of CFD-closed flights with rho >= {LOW}", "open_not_open": f"share of CFD-open flights with rho <= {HIGH}"}
     return res
