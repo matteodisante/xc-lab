@@ -125,8 +125,8 @@ def summary():
         if d is None:
             continue
         cur = d["curves"]
-        res["cells"][key] = {"flights": nf, "u_m": d["u_m"], "C_all": cur["C_all"]["value"], "C_0": cur["C_0"]["value"], "p_0": cur["p_0"]["value"], "n_turnbacks": d["n_turnbacks"],
-                             "C_0_at_km": {str(k): (d["at_km"]["C_0"][str(k)] or {}).get("value") for k in KM_AT}, "C_all_at_km": {str(k): (d["at_km"]["C_all"][str(k)] or {}).get("value") for k in (3, 10)},
+        res["cells"][key] = {"flights": nf, "u_m": d["u_m"], "C_all": cur["C_all"]["value"], "C_0": cur["C_0"]["value"], "p_0": cur["p_0"]["value"], "n_turnbacks": d["n_turnbacks"], "mean_cos_turnback": d["m"]["value"],
+                             "C_0_at_km": {str(k): (float(np.interp(k * 1e3, d["u_m"], cur["C_0"]["value"])) if k * 1e3 <= d["u_m"][-1] else None) for k in KM_AT}, "C_all_at_km": {str(k): (d["at_km"]["C_all"][str(k)] or {}).get("value") for k in (3, 10)},
                              "min_C_all": d["min_C_all"]["C"]["value"]}
     res["params"] = {"n_boot": 0, "level": None, "min_flights": MIN_FLIGHTS, "h_m": nm.H_M, "bootstrap": "none (point curves, inputs for the simulator calibration)"}
     fz.stamp(res, "relief80, routes after the departure cut (dep3km), open and returned flights with a wind estimate, ground and air frame", n_boot=0)
