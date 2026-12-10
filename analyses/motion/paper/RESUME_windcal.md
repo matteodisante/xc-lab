@@ -12,3 +12,4 @@ Prefix of every command: `PYTHONPATH=. XC_FREEZE=1 MOTION_POPULATION=relief80 MO
 
 ## STATUS
 - 2026-12-10 16:30: code committed (2ec7e6c), build started in the background (4 workers, 359 chunks, 35808 flights: cohort A 10808 + 25000 random others), log in the session scratchpad. Re-run the same build command to resume (finished chunks are skipped). After the build: commit, then `--stage analysis`, then the tests.
+- 2026-12-10 17:15: DONE. Build finished (359 chunks), analysis run (1000 draws) -> out/freeze/deciding_wind_calibration.json, 9 tests pass. Nothing running. Nothing to resume.
