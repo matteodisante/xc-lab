@@ -258,6 +258,35 @@ def speed_to_fly_f(climb=1.0, polar=((8.6, 1.00), (10.6, 1.20), (14.4, 2.00)), w
 
 
 # ------------------------------------------------------------------------------------------------------------ 4. analysis
+def rate_at(rates, s):
+    """Air-frame rate at wind scale s by log-linear interpolation of the rates at the tested scales {0.8: r, 1.0: r, 1.2: r} (np.interp clamps outside; a scale outside 0.8-1.2 is extrapolated linearly in log)."""
+    xs = np.array(sorted(rates))
+    ys = np.log([rates[x] for x in xs])
+    if s < xs[0] or s > xs[-1]:
+        i = (0, 1) if s < xs[0] else (-2, -1)
+        return float(np.exp(ys[i[0]] + (ys[i[1]] - ys[i[0]]) / (xs[i[1]] - xs[i[0]]) * (s - xs[i[0]])))
+    return float(np.exp(np.interp(s, xs, ys)))
+
+
+def ratio_at_scales(res, scale_json="deciding_wind_scale.json"):
+    """HM/LL covered air-frame turn-back ratio if every terrain had its own wind scale: HM at its k* and LL at its k* (cohort A, all wind classes), by interpolating the per-terrain covered rates
+    of deciding_wind_scale.json (scales 0.8, 1.0, 1.2; the common-scale ratios are 3.59 / 1.81 / 0.90). Scenarios: scale 1 everywhere; k* of each terrain; k* + f (f = the speed-to-fly extra
+    airspeed per m/s of headwind, so the true scale is k* + f) for f = 0.1; LL at the ends of its k* band with HM at its k*. An approximation: the rates are interpolated, not recomputed."""
+    j = json.loads((fz.PAPER_OUT / "freeze" / scale_json).read_text())
+    rate = {tn: {s: j["scales"][n]["rate"][tn]["covered"]["value"] for s, n in ((0.8, "a0.8"), (1.0, "a1"), (1.2, "a1.2"))} for tn in ("LL", "LM", "HM")}
+    kc = res["cells"]["A_open_40-80km"]
+    kLL, kHM = kc["LL"]["all"]["k_star"], kc["HM"]["all"]["k_star"]
+
+    def r(a, b):
+        return rate_at(rate["HM"], b) / rate_at(rate["LL"], a)
+    return {"definition": ratio_at_scales.__doc__.split("\n")[0], "covered_rates_by_common_scale": {tn: {str(s): v for s, v in d.items()} for tn, d in rate.items()},
+            "k_star_LL": kLL["value"], "k_star_HM": kHM["value"],
+            "HM/LL": {"scale_1_everywhere": r(1.0, 1.0), "k_star_each_terrain": r(kLL["value"], kHM["value"]),
+                      "k_star_plus_0.1_each_terrain": r(kLL["value"] + 0.1, kHM["value"] + 0.1),
+                      "LL_at_k_star_band_low_HM_at_k_star": r(kLL["band"][0], kHM["value"]), "LL_at_k_star_band_high_HM_at_k_star": r(kLL["band"][1], kHM["value"]),
+                      "LL_only_at_k_star": r(kLL["value"], 1.0), "HM_only_at_k_star": r(1.0, kHM["value"])}}
+
+
 def analysis(n_boot):
     from analyses.motion.paper import wind_air as wa  # noqa: F401  (import check)
     t, w, wind, A = setup()
@@ -297,6 +326,7 @@ def analysis(n_boot):
                 with np.errstate(divide="ignore", invalid="ignore"):
                     cell["airspeed_by_cos_bin_at_k1"] = {"bin_edges": BINS.tolist(), "mean_airspeed": (bsum[1] / bsum[0]).tolist(), "blocks": bsum[0].tolist()}
                 res["cells"].setdefault(sname, {}).setdefault(tn, {})[cn] = cell
+    res["turnback_ratio_at_calibrated_scale"] = ratio_at_scales(res)
     res["speed_to_fly"] = speed_to_fly_f()
     res["speed_to_fly_climb_sensitivity"] = {f"climb_{c:g}": speed_to_fly_f(climb=c)["f"] for c in (0.5, 1.0, 1.5, 2.0)}
     fz.stamp(res, "relief80, dep3km: wind calibration from glide airspeed", n_boot=n_boot)

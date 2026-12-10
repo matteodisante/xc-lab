@@ -69,3 +69,38 @@ def test_json_if_present():
     c = j["cells"]["A_open_40-80km"]["pooled"]["all"]
     assert c["flights"] > 1000 and c["k_star"]["band"][0] <= c["k_star"]["value"] <= c["k_star"]["band"][1]
     assert 0.4 < c["k_star"]["value"] < 1.6
+
+
+def test_rate_at_interpolates_and_extrapolates():
+    r = {0.8: 1.0, 1.0: 2.0, 1.2: 4.0}
+    assert abs(dw.rate_at(r, 1.0) - 2.0) < 1e-9 and abs(dw.rate_at(r, 0.9) - 2 ** 0.5) < 1e-9
+    assert abs(dw.rate_at(r, 1.3) - 4 * 2 ** 0.5) < 1e-9  # log-linear extrapolation
+
+
+def test_cache_bins_agree_with_sums():
+    if not dw.CACHE.exists() or not list(dw.CACHE.glob("chunk_*.parquet")):
+        pytest.skip("no cache")
+    c = dw.read_cache().head(200)
+    i = int(np.argmin(np.abs(dw.KS - 1.0)))
+    n1 = c[f"s0_{i}" if False else f"s{0}_{i}"].to_numpy()
+    assert np.allclose(c[[f"bn{j}" for j in range(6)]].sum(axis=1).to_numpy(), n1)
+    # up / down counts never exceed the blocks
+    assert (c[f"s5_{i}"] + c[f"s7_{i}"] <= c[f"s0_{i}"] + 1e-9).all()
+
+
+def test_json_numbers_consistent():
+    p = fz.PAPER_OUT / "freeze" / "deciding_wind_calibration.json"
+    if not p.exists():
+        pytest.skip("run the analysis stage first")
+    j = json.loads(p.read_text())
+    for sname, d in j["cells"].items():
+        for tn, d2 in d.items():
+            for cn, c in d2.items():
+                lo, hi = c["k_star"]["band"]
+                assert lo <= c["k_star"]["value"] <= hi, (sname, tn, cn)
+                assert c["blocks"] > 1000 and 0.4 < c["k_star"]["value"] < 1.6
+                assert np.sign(c["slope_at_1"]["value"]) == np.sign(c["k_star"]["value"] - 1) or abs(c["k_star"]["value"] - 1) < 0.02
+    r = j["turnback_ratio_at_calibrated_scale"]
+    w = json.loads((fz.PAPER_OUT / "freeze" / "deciding_wind_scale.json").read_text())["summary"]
+    assert abs(r["HM/LL"]["scale_1_everywhere"] - w["x1"]["HM/LL_covered"]["value"]) < 1e-9
+    assert j["params"]["n_boot"] == 1000
