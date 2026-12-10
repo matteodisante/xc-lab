@@ -167,7 +167,7 @@ def panel_memory(ax, mem, mem_open):
             ax.plot([x], [v], "o", color=col, ms=3.5, zorder=3)
             vals[name][x] = v
     for x in (3.0, 10.0):
-        ax.axvline(x, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
+        ax.plot([x, x], [-0.05, 1.0], color=fs.GUIDE, lw=0.6, ls=":", zorder=0)  # up to the top tick only: the legend sits above
     ax.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
     ax.set(xlabel="distance along the line u (km)", ylabel="C(u)", xlim=(0, u[-1]), ylim=(-0.05, 1.55), yticks=[0, 0.5, 1.0])  # headroom for the legend
     h, _ = ax.get_legend_handles_labels()
