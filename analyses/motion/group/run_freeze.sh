@@ -20,13 +20,25 @@ G=common/memguard.sh
 MEM_V4=${MEM_V4:-6}
 G_PKG=analyses.motion.group
 steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(itt4000 team clock summary equal v4 figures numbers)
+# Resume (2026-12-10): `run_freeze.sh resume` runs only the steps whose frozen JSON is not complete (v4: key test6_memory; v5, past, near: all three L keys; past and near also skip the cells already in the JSON).
+OUTF=analyses/motion/group/out/freeze
+complete() { [ -f "$OUTF/$1" ] && grep -q "$2" "$OUTF/$1"; }
+if [ "${steps[0]}" = resume ]; then
+  steps=()
+  complete relief80_groups_v4.json '"test6_memory"' || steps+=(v4)
+  complete relief80_groups_v5_class.json '"4000": {"lowland"' || { rm -f "$OUTF/relief80_groups_v5_class.json"; steps+=(v5); }
+  complete relief80_groups_v6_past.json '"4000": {"lowland"' || steps+=(past)
+  complete relief80_groups_v6_near.json '"4000": {"lowland"' || steps+=(near)
+  echo "resume: ${steps[*]:-nothing to do}"
+fi
 ITT4000=$(ls -d /Volumes/SSD_DATA/xc-lab/motion/relief80/group/itt_*_step300_L4000 2>/dev/null | head -1)
 for s in "${steps[@]}"; do
   echo "== $s $(date +%H:%M:%S)"
   case $s in
     itt4000)  ITT_LS=4000 $G 4 $M $G_PKG.itt_windows --stage windows --workers 3 > $LOG/itt4000.log 2>&1 ;;
     team)     $G 2 $M $G_PKG.team_proxy > $LOG/team.log 2>&1 ;;
-    teamitt)  $G 4 $M $G_PKG.team_proxy --itt > $LOG/team_itt.log 2>&1 ;;
+    teamitt)  if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
+              $G 4 $M $G_PKG.team_proxy --itt > $LOG/team_itt.log 2>&1 ;;
     clock)    for t in lowland low high; do $G 3 $M $G_PKG.clock_sag --subset $t > $LOG/clock_$t.log 2>&1; done ;;
     summary)  $G 3 $M $G_PKG.summary_sag > $LOG/summary.log 2>&1 ;;
     equal)    $G 4 $M $G_PKG.equal_windows --stage analyze > $LOG/equal.log 2>&1
