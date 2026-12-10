@@ -169,8 +169,9 @@ def test_duration_cohort_ge3h_equals_the_frozen_cohort():
     for t in da.TERR:
         key = f"duration/3-infh/{t}"
         if key in parts and "alpha" in parts[key]:
-            r = ref[f"{da.LONG[t]}/returned"]["alpha"]["flight"]["2760"]
+            r = ref["cells"][f"{da.LONG[t]}/returned"]["alpha"]["flight"]["2760"]
             assert parts[key]["alpha"]["2760"]["value"] == pytest.approx(r["value"], abs=1e-9), key
+            assert parts[key]["alpha"]["2760"]["band"] == pytest.approx(r["band"], abs=1e-9), key
 
 
 # ------------------------------------------------------------------------------------------------------ crests
