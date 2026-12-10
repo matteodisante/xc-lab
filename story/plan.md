@@ -519,3 +519,9 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 
 - Same route and detector as the headline, minus the window wind drift. Open 40-80 km: air rate flat with wind (LL 1.5-1.9, LM 2.2-2.4, HM 3.1-3.7 per 100 km); ground LL falls 17x. HM/LL in air 1.96 [1.51, 2.61] at HM winds. Controls: random direction wind behaves like ground; 1 m/s noise changes nothing (adds ~15% turn-backs in LL).
 - For the model: the pilot steers an air-frame walk with terrain-set turn-back rate (about 2x HM/LL); the ground track = air walk + wind drift. This replaces any special plateau law. Bring to the model chat.
+
+## Model aligned to motion v5 (2026-12-10; edits in story/paper_model_outline.tex v3 and paper_model_minimal.tex, NOT committed: model files belong to the model chat, Matteo decides)
+
+- Decisions: start at departure; air-frame walk + measured wind (MSD_g = MSD_a + <w^2> tau^2 holds only if the air course is independent of wind direction: test it); turn-backs at random places with the measured air rate as a turning operator (declared turn points dropped); homing stage with return share q_T = 1 − open share per terrain (input, the only source of C < 0); no mirror, no thermal memory (corridor only if homing misses the retrace index); bending legs first order, clock second; groups a stated perturbation; ladder M0-M5 + leave-one-out; no fitting on targets.
+- Open limits: lowland returned way out less straight than open (0.82 vs 0.98); LM open plateau above the filtered walk; Alpine corridor if homing misses it.
+- Next for the model chat: the \todo computations listed in the outline (air-frame C_0/p_0, eta law, simulations by terrain and class, ablation).
