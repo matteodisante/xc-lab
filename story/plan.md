@@ -569,3 +569,12 @@ Rule: every result in the paper is shown (figure, table, or number with its 95% 
 5. Methods split in two (Matteo, 2026-12-10): m:ranges, how the Alps and Pyrenees mountain areas are built (IGN DEM 25 m → 1 km cells, slope and local relief, UNEP-WCMC/Kapos mountain criteria, holes filled, largest piece; macros crests_macros, deck motion_story "Data · The mountain area"); m:crest, how crests are extracted (drainage divides, divide distance d_d, height HR, segments → crest paths) with the schematics of meetings/2026-12/motion_story/tikz/crest_*.
 6. Asymptotic regime per terrain stated in one place, with its justification from the measured C(u) (Sec. s:asym already does it; check every terrain has: limit alpha*, the reason, the scale where it is reached or why it cannot be measured).
 7. Layout: every compile followed by common/check_layout.sh; deck vbox overflows (8 frames, up to 8.7 pt) to trim.
+8. Provenance audit (2026-12-10, two agents; macros regenerate identically, spot checks match). Text fixes for the writer, all four products:
+   - "Mountain values stay within their bands" after the cut is wrong for the LM turn-back rate (3.02 → 2.71, outside); say alpha* stays within, the LM rate drops.
+   - M:dep: two cut points, same flights: time measures (alpha*, MSD, clock, split, regime) cut at the raw-fix crossing, path measures (route, turn-backs, rho, C(u)) at the coarse-route crossing; a flight enters only with both (279 dropped). Same wording in all four products.
+   - Drop the dagger/(uncut)/"earlier run" marks on every SI figure now frozen; rewrite f:same (no end-to-start panel), f:selection, f:memcoh, f:axial (open/returned rows).
+   - Wind coverage: one macro on the after-departure cohort in all four products (no hand-typed 98–100%).
+   - M:memory step: 250 m for summary/legs, 500 m tangent step for wind, air frame and same pilots (one line in M:wind, M:same).
+   - M:boot: two-way draws are over all pilots and days of the relief80 table, not per subset.
+   - Crests from relief80dep_crests.json (58.2% vs 37.6% at 250 m) once verified; slides gallery → turnback_gallery_v2.
+   - Titles proposed to Matteo: motion "Mountains bend and fold the routes of soaring flights"; groups "Flying in company leaves the routes of soaring flights unchanged"; model "One kinetic model for soaring flight over plains and mountains".
