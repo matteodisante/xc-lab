@@ -153,24 +153,29 @@ def panel_share(ax, sh):
 
 
 def panel_memory(ax, mem, mem_open):
+    """C(u) of crest paths, all routes and open routes. The values at 3 and 10 km sit in the legend (one line per curve, a title says which column is which), not on the curves."""
     u = np.array(mem["u_m"]) / 1e3
     curve(ax, u, mem["paths"], C_CREST, "crest paths")
     curve(ax, u, mem["route"], C_ROUTE, "all routes")
     curve(ax, u, mem_open["route"], C_OPEN, "open routes", ls="--")
-    offsets = {  # (dx, dy) in points of the value labels at 3 and 10 km: paths, open, all
-        3.0: {"paths": (3, 6), "open": (7, -1), "all": (4, -12)},
-        10.0: {"paths": (5, -11), "open": (3, 6), "all": (4, -12)}}
+    vals = {"crest paths": {}, "all routes": {}, "open routes": {}}
     for key, a in mem["at"].items():
         x = float(key) / 1e3
         o = mem_open["at"][key]["route"]["value"]
-        pts = {"paths": (a["paths"]["value"], C_CREST), "open": (o, C_OPEN), "all": (a["route"]["value"], C_ROUTE)}
+        pts = {"crest paths": (a["paths"]["value"], C_CREST), "open routes": (o, C_OPEN), "all routes": (a["route"]["value"], C_ROUTE)}
         for name, (v, col) in pts.items():
-            ax.plot([x], [v], "o", color=col, ms=3.2, zorder=3)
-            if x in offsets:
-                ax.annotate(f"{v:.2f}", (x, v), xytext=offsets[x][name], textcoords="offset points", fontsize=7, color=col, bbox=BOX)
+            ax.plot([x], [v], "o", color=col, ms=3.5, zorder=3)
+            vals[name][x] = v
+    for x in (3.0, 10.0):
+        ax.axvline(x, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
     ax.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
-    ax.set(xlabel="distance along the line u (km)", ylabel="C(u)", xlim=(0, u[-1]), ylim=(-0.05, 1.0))
-    ax.legend(frameon=False, loc="upper right", fontsize=7, handlelength=1.8)
+    ax.set(xlabel="distance along the line u (km)", ylabel="C(u)", xlim=(0, u[-1]), ylim=(-0.05, 1.55), yticks=[0, 0.5, 1.0])  # headroom for the legend
+    h, _ = ax.get_legend_handles_labels()
+    names = ["crest paths", "all routes", "open routes"]
+    h = [h[names.index(n)] for n in names] if len(h) == 3 else h
+    labels = [f"{n}   {vals[n][3.0]:.2f}  {vals[n][10.0]:.2f}" for n in names]
+    leg = ax.legend(h, labels, frameon=False, loc="upper right", fontsize=7.5, handlelength=1.8, labelspacing=0.3, title="at 3 and 10 km (dotted)", title_fontsize=7.5, borderaxespad=0.1)
+    leg._legend_box.align = "right"
 
 
 def main():
@@ -179,8 +184,8 @@ def main():
     d, _, _ = rcr.load_cache()
     win = pick_window(d)
     routes = rebuild_routes(pick_routes(d, win), win, N_ROUTES)
-    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 3.4))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.3, 1], hspace=0.6, wspace=0.34)
+    fig = plt.figure(figsize=(6.7, 3.9))  # printed at 0.8 of the text width (408 pt): the 8 pt text stays at 8 pt
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.45, 1], height_ratios=[1, 1.35], hspace=0.6, wspace=0.4)
     a = fig.add_subplot(gs[:, 0])
     panel_map(a, win, routes, J["share"]["all"])
     b, c = fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, 1])

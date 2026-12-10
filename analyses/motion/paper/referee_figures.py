@@ -137,8 +137,8 @@ def alpha_terrain_v2():
 def opening_v2():
     """(a) histogram of rho per terrain; (b) C(u) of the open routes (semilog-y); (c) C(u) of the returned routes (linear, shows the negative lobe); 3 curves per panel."""
     S = load("relief80dep_opening.json")
-    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN * 1.1, 2.9), gridspec_kw={"wspace": 0.38, "width_ratios": [1, 1, 1]})
-    opening_figure.panel_hist(axes[0], S)
+    fig, axes = plt.subplots(1, 3, figsize=(6.4, 2.9), gridspec_kw={"wspace": 0.55, "left": 0.08, "right": 0.995, "bottom": 0.2, "top": 0.9})  # printed at 0.9 of the text width (459 pt): 8 pt text stays 8 pt
+    opening_figure.panel_hist(axes[0], S, leg=7.5, xlabel="$\\rho$ = |landing $-$ take-off|\n/ max distance")
     for ax, cl in zip(axes[1:], ("open", "returned")):
         for short in ("lowland", "low", "high"):
             d = S["legs"]["groups"][f"{LONG[short]}/{cl}"]["decomp_flight"]
@@ -148,7 +148,7 @@ def opening_v2():
             ax.fill_between(u[k], np.array(c["band"][0], float)[k], np.array(c["band"][1], float)[k], color=COLOR[short], alpha=0.25, lw=0)
             ax.plot(u[k], np.array(c["value"], float)[k], color=COLOR[short], ls=opening_figure.LS[cl], lw=fs.LW)
         ax.set(xlim=(0, 70), xlabel=r"$u$ (km)", ylabel=r"$C(u)$ of the route")
-        ax.set_title(f"{cl} routes" + (" (semilog-y)" if cl == "open" else " (linear)"), fontsize=7)
+        ax.set_title(f"{cl} routes" + (" (semilog-y)" if cl == "open" else " (linear)"), fontsize=8)
     axes[1].set(yscale="log", ylim=(0.1, 1.05), yticks=[0.1, 0.2, 0.5, 1], yticklabels=["0.1", "0.2", "0.5", "1"])
     axes[1].yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     axes[2].axhline(0, color=fs.GUIDE, lw=0.6)

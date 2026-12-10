@@ -23,6 +23,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import Normalize
+from matplotlib.transforms import ScaledTranslation
 
 from analyses.motion import freeze as fz
 from analyses.motion import figstyle as fs
@@ -41,7 +42,7 @@ HALF = 0.5
 ALPHA_RANGE = (-0.2, 1.0)  # fixed colour scale of alpha*
 CMAP = "viridis"  # sequential, perceptually uniform, colour-blind safe
 LAG_MIN_S, LAG_MAX_S = 10, 21600  # the lag axis: 10 s to 6 h
-MARK = {"cycle": ("o", "one clock cycle"), "spacing": ("^", "turn-back spacing / speed"), "flight": ("s", "mean flight duration")}
+MARK = {"cycle": ("o", "clock cycle"), "spacing": ("^", "mean turn-back spacing (arrow: off the axis)"), "flight": ("s", "mean flight duration")}
 XO_KEY = {"cycle": "cycle_s", "spacing": "spacing_s", "flight": "flight_s"}
 
 
@@ -126,8 +127,8 @@ def edges(lags):
 
 
 def draw(R):
-    fs.apply(7)
-    fig, ax = plt.subplots(figsize=(3.4, 3.0))
+    fs.apply(8)  # drawn at its printed width (0.95 of a column = 234 pt = 3.25 in): the 8 pt text prints at 8 pt
+    fig, ax = plt.subplots(figsize=(2.2, 3.5))
     cmap, norm = plt.get_cmap(CMAP), Normalize(*ALPHA_RANGE, clip=True)
     row_h, strip_h, gap = 1.0, 0.7, 0.25
     y, ytick, ylab, group = 0.0, [], [], {}
@@ -154,7 +155,12 @@ def draw(R):
         for key, (m, _) in MARK.items():
             v = xo[XO_KEY[key]]
             if LAG_MIN_S <= v <= LAG_MAX_S:
-                ax.plot([v], [-(y + strip_h / 2)], marker=m, color="k", ms=3.6, ls="none", clip_on=False)
+                ax.plot([v], [-(y + strip_h / 2)], marker=m, color="k", ms=4.6, ls="none", clip_on=False)
+            elif v > LAG_MAX_S:  # off the axis: the marker at the right end, an arrow to the edge and the value (hours) beyond it
+                yy = -(y + strip_h / 2)
+                ax.plot([LAG_MAX_S / 1.5], [yy], marker=m, color="k", ms=4.6, ls="none", clip_on=False)
+                ax.annotate("", xy=(LAG_MAX_S * 2.0, yy), xytext=(LAG_MAX_S / 1.25, yy), arrowprops=dict(arrowstyle="-|>", color="k", lw=0.9, mutation_scale=7), annotation_clip=False)
+                ax.text(LAG_MAX_S * 2.3, yy, f"{v / 3600:.0f} h", ha="left", va="center", fontsize=8)
         group[t] = (-top, -(y + strip_h))
         ax.plot([LAG_MIN_S, LAG_MAX_S], [-(y + strip_h / 2)] * 2, color=fs.GUIDE, lw=0.4, zorder=0)
         y += strip_h + gap
@@ -165,25 +171,26 @@ def draw(R):
     ax.minorticks_off()
     ax.set_yticks(ytick, ylab)
     ax.tick_params(axis="y", length=0, pad=2)
-    ax.set_xlabel(r"lag $\tau$")
+    ax.set_xlabel("lag τ")
     for s in ("left", "bottom"):
         ax.spines[s].set_visible(False)
     ax.tick_params(axis="x", length=2)
     for t, (top, bot) in group.items():
-        ax.plot([-0.215] * 2, [top - 0.05, bot + strip_h + 0.05], transform=ax.get_yaxis_transform(), color=palette.TERRAIN[SHORT[t]], lw=3, solid_capstyle="butt", clip_on=False)
-        ax.text(-0.235, (top + bot + strip_h) / 2, t, transform=ax.get_yaxis_transform(), rotation=90, ha="right", va="center", fontsize=7)
+        shift = lambda pt: ax.get_yaxis_transform() + ScaledTranslation(-pt / 72, 0, fig.dpi_scale_trans)  # offsets in points: the row names ("returned") set the distance
+        ax.plot([0, 0], [top - 0.05, bot + strip_h + 0.05], transform=shift(50), color=palette.TERRAIN[SHORT[t]], lw=3, solid_capstyle="butt", clip_on=False)
+        ax.text(0, (top + bot + strip_h) / 2, t.replace(" ", "\n"), transform=shift(55), rotation=90, ha="right", va="center", fontsize=8, linespacing=0.95)
     cax = ax.inset_axes([0.07, 1.09, 0.55, 0.035])
-    cb = fig.colorbar(plt.cm.ScalarMappable(norm=Normalize(*ALPHA_RANGE), cmap=cmap), cax=cax, orientation="horizontal", extend="min", ticks=[-0.2, 0, 0.5, 1])
-    cb.ax.set_xticklabels(["-0.2", "0", "1/2", "1"])
-    cb.ax.tick_params(length=2, labelsize=6.3, pad=1)
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=Normalize(*ALPHA_RANGE), cmap=cmap), cax=cax, orientation="horizontal", extend="min", ticks=[0, 0.5, 1])
+    cb.ax.set_xticklabels(["0", "1/2", "1"])
+    cb.ax.tick_params(length=2, labelsize=7.5, pad=1)
     cb.outline.set_linewidth(0.3)
     cb.ax.axvline(HALF, color="k", lw=1.1)
-    cax.text(-0.04, 0.5, r"$\alpha^*$", transform=cax.transAxes, ha="right", va="center", fontsize=7)
+    cax.text(-0.04, 0.5, "α*", transform=cax.transAxes, ha="right", va="center", fontsize=8)
     handles = [plt.Rectangle((0, 0), 1, 1, facecolor="white", edgecolor=palette.TERM["inside breaks"], hatch="////", lw=0, label="inside breaks"),
-               plt.Line2D([], [], color="k", lw=1.1, label=r"$\alpha^*$ falls to 1/2")]
-    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.66, 1.0), bbox_transform=ax.transAxes, ncol=1, frameon=False, fontsize=6.3, handlelength=1.2, labelspacing=0.3)
-    mk = [plt.Line2D([], [], marker=m, color="k", ls="none", ms=3.6, label=lab) for m, lab in MARK.values()]
-    fig.legend(handles=mk, loc="upper center", bbox_to_anchor=(0.5, -0.17), bbox_transform=ax.transAxes, ncol=3, frameon=False, fontsize=6.3, handletextpad=0.3, columnspacing=1.0, labelspacing=0.3)
+               plt.Line2D([], [], color="k", lw=1.1, label="α* falls to 1/2")]
+    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.66, 1.0), bbox_transform=ax.transAxes, ncol=1, frameon=False, fontsize=7.5, handlelength=1.2, labelspacing=0.3)
+    mk = [plt.Line2D([], [], marker=m, color="k", ls="none", ms=4.6, label=lab) for m, lab in MARK.values()]
+    fig.legend(handles=mk, loc="upper center", bbox_to_anchor=(0.5, -0.17), bbox_transform=ax.transAxes, ncol=1, frameon=False, fontsize=7.5, handletextpad=0.3, labelspacing=0.3)
     FIGURES.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
         fig.savefig(FIGURES / f"regime_map.{ext}", dpi=200, bbox_inches="tight")

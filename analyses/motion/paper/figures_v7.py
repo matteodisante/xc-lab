@@ -50,6 +50,26 @@ def load(name):
     return json.loads((SRC / name).read_text())
 
 
+def at_size(size):
+    """Decorator: draw the figure with every text at `size` pt (the printed size of a figure drawn at its printed width), whatever main() applied."""
+    def deco(fn):
+        def wrapped(*a, **k):
+            with plt.rc_context(fs.rc(size)):
+                return fn(*a, **k)
+        wrapped.__name__, wrapped.__doc__ = fn.__name__, fn.__doc__
+        return wrapped
+    return deco
+
+
+def plain_log_ticks(axis):
+    """Tick labels of a log axis as plain numbers (10, 100, 1k, 10k; 0.001, 0.01, ...): a mathtext 10^n prints its exponent at 70% of the text size."""
+    def f(v, _):
+        if v >= 1000:
+            return f"{v / 1000:g}k"
+        return f"{v:g}"
+    axis.set_major_formatter(matplotlib.ticker.FuncFormatter(f))
+
+
 def save(fig, name):
     FIGURES.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
@@ -113,12 +133,13 @@ def alpha_v3():
 
 
 # ------------------------------------------------------------------------------------------------------------------- which flights fall below 1/2
+@at_size(8)
 def half_v2():
     O = load("relief80dep_opening.json")["alpha"]
     Sel = load("relief80dep_selection.json")["alpha"]
     Coh = load("relief80dep_cohort_rho.json")["cohort_3h"]["cells"]
     Wk = load("relief80dep_referee_null.json")["alpha_null"]
-    fig, axes = plt.subplots(2, 3, figsize=(fs.TEXT_WIDTH_IN * 1.1, 4.4), sharex=True, sharey="row", gridspec_kw={"hspace": 0.3, "wspace": 0.08})
+    fig, axes = plt.subplots(2, 3, figsize=(6.3, 4.7), sharex=True, sharey="row", gridspec_kw={"hspace": 0.3, "wspace": 0.08, "left": 0.1, "right": 0.995, "top": 0.93, "bottom": 0.1})  # printed at 0.88 of the text width (449 pt): 8 pt text stays 8 pt
     for j, t in enumerate(TERRAINS):
         L = LONG[t]
         a, b = axes[0, j], axes[1, j]
@@ -137,32 +158,34 @@ def half_v2():
             dot(b, v["lag"] * 1.08, v["value"], v["band"][0], v["band"][1], COLOR[t], "s", True, ms=5)
         for k_, v in Wk[t]["open"].items():
             dot(b, int(k_) * 0.92, v["value"], v["band"][0], v["band"][1], WALK_GREY, "o", False, ms=5)
-        a.set_title(L, fontsize=8)
+        a.set_title(L, fontsize=8.5)
     for ax in axes.ravel():
         ax.set(xscale="log", xlim=(10, 4.5e4))
+        plain_log_ticks(ax.xaxis)
     axes[0, 0].set_ylim(-0.6, 1.05)
     axes[1, 0].set_ylim(0.55, 1.02)
     for ax in axes[1]:
         ax.set_xlabel(r"lag $\tau$ (s)")
     for ax in axes[:, 0]:
-        ax.set_ylabel(r"$\alpha^*(\tau)$")
+        ax.set_ylabel("α*(τ)")  # plain text: the mathtext superscript star would print at 5 pt
     ha = [Line2D([], [], color="0.3", ls="-", lw=1.4, label=r"open ($\rho>0.8$)"), Line2D([], [], color="0.3", ls="--", lw=1.4, label=r"returned ($\rho<0.2$)"),
           Line2D([], [], color="0.3", marker="D", mfc="white", ls="", ms=5, label="returned, way out only")]
-    axes[0, 0].legend(handles=ha, frameon=False, fontsize=LEG, loc="lower left", borderaxespad=0.2)
+    axes[0, 0].legend(handles=ha, frameon=False, fontsize=7.5, loc="lower left", borderaxespad=0.2)
     hb = [Line2D([], [], color="0.3", ls="-", lw=1.4, label="open flights"), Line2D([], [], color="0.3", marker="s", ls="", ms=5, label=r"open, lasting $\geq3$ h"),
           Line2D([], [], color=WALK_GREY, marker="o", mfc="white", ls="", ms=5, label=r"memory walk, filtered by $\rho$")]
-    axes[1, 0].legend(handles=hb, frameon=False, fontsize=LEG, loc="lower left", borderaxespad=0.2)
-    fs.letter(axes[0, 0], "a", x=-0.3, y=1.08)
-    fs.letter(axes[1, 0], "b", x=-0.3, y=1.04)
+    axes[1, 0].legend(handles=hb, frameon=False, fontsize=7.5, loc="lower left", borderaxespad=0.2)
+    fs.letter(axes[0, 0], "a", x=-0.36, y=1.06)
+    fs.letter(axes[1, 0], "b", x=-0.36, y=1.04)
     save(fig, "below_half_v2")
 
 
 # ------------------------------------------------------------------------------------------------------------------- route and clock
+@at_size(8)
 def split_v3():
     S = load("relief80dep_summary.json")
     O = load("relief80dep_opening.json")["alpha"]
-    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 4.6))
-    gs = fig.add_gridspec(2, 3, height_ratios=[1.5, 1.0], hspace=0.6, wspace=0.14)
+    fig = plt.figure(figsize=(5.85, 5.0))  # printed at 0.88 of the text width (449 pt): 8 pt text stays 8 pt
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.5, 1.0], hspace=0.62, wspace=0.14, left=0.1, right=0.995, top=0.95, bottom=0.17)
     defined = {t: set(nt.ln_defined_lags(S["terrains"][t])) for t in TERRAINS}
     first = None
     for j, t in enumerate(TERRAINS):
@@ -180,13 +203,15 @@ def split_v3():
         d = tm["series"]["composition"]
         ax.plot(lags, np.abs(np.array(d["value"], float)[ok]), color="black", lw=0.7, ls="--", label="|factorization error|")
         ax.set(xscale="log", yscale="log", xlim=(10, 2.2e4), ylim=(1e-3, 5), xlabel=r"lag $\tau$ (s)")
-        ax.set_title(LONG[t], fontsize=8)
+        ax.set_title(LONG[t], fontsize=8.5)
         ax.yaxis.set_major_locator(matplotlib.ticker.LogLocator(base=10, numticks=6))
         ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        plain_log_ticks(ax.yaxis)
+        plain_log_ticks(ax.xaxis)
         ax.grid(axis="y", which="major", color=fs.GUIDE, lw=0.3, alpha=0.6)
         if j == 0:
-            ax.set_ylabel(r"term of $-\ln\alpha^*$")
-            ax.legend(frameon=False, loc="upper left", fontsize=6.2, handlelength=1.6)
+            ax.set_ylabel("term of −ln α*")
+            ax.legend(frameon=False, loc="upper left", fontsize=7.5, handlelength=1.6, borderaxespad=0.1, labelspacing=0.3)
             fs.letter(ax, "a", x=-0.3)
         else:
             plt.setp(ax.get_yticklabels(), visible=False)
@@ -205,10 +230,11 @@ def split_v3():
     ax.invert_yaxis()
     ax.spines[["left", "bottom"]].set_visible(False)
     ax.tick_params(length=0)
-    ax.set_title("largest term at each lag, all flights", fontsize=7.5)
-    for col, lab in ((ROUTE, "route"), (CLOCK, "clock"), (BREAKS, "inside breaks")):
+    ax.set_title("largest term at each lag, all flights", fontsize=8.5)
+    plain_log_ticks(ax.xaxis)
+    for col, lab in ((ROUTE, "route"), (CLOCK, "clock"), (BREAKS, "breaks")):
         ax.bar(np.nan, np.nan, color=col, label=lab)
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.38), fontsize=6.2)
+    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.42), fontsize=7.5)
     fs.letter(ax, "b", x=-0.2, y=1.08)
     # (c) open flights: route and clock at 1000 and 9350 s
     c = fig.add_subplot(gs[1, 2])
@@ -221,9 +247,10 @@ def split_v3():
                            mfc=col if filled else "white", mec=col, mew=0.9, capsize=1.5, lw=0.8)
     c.set(yscale="log", ylim=(2e-3, 0.4), xlim=(-0.5, 2.5), xticks=range(3), xticklabels=["lowland", "low\nmount.", "high\nmount."])
     c.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-    c.set_title("open flights", fontsize=7.5)
-    c.legend(handles=[Line2D([], [], color="0.3", marker="o", mfc="white", ls="", ms=4.5, label="1000 s"),
-                      Line2D([], [], color="0.3", marker="s", ls="", ms=4.5, label="9350 s")], frameon=False, fontsize=6, loc="upper left", handletextpad=0.2)
+    plain_log_ticks(c.yaxis)
+    c.set_title("open flights", fontsize=8.5)
+    c.legend(handles=[Line2D([], [], color="0.3", marker="o", mfc="white", ls="", ms=5, label="1000 s"),
+                      Line2D([], [], color="0.3", marker="s", ls="", ms=5, label="9350 s")], frameon=False, fontsize=7.5, loc="upper left", handletextpad=0.2, borderaxespad=0.1)
     fs.letter(c, "c", x=-0.3, y=1.08)
     save(fig, "split_terrain_dep_v3")
 

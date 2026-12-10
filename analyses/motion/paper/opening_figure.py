@@ -26,7 +26,7 @@ LONG = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
 LS = {"returned": "--", "open": "-"}
 
 
-def panel_hist(ax, S):
+def panel_hist(ax, S, leg=6, xlabel=r"$\rho$ = |landing $-$ take-off| / max distance"):
     h = S["rho_hist"]
     e = np.array(h["edges"])
     x = (e[:-1] + e[1:]) / 2
@@ -35,8 +35,8 @@ def panel_hist(ax, S):
         ax.step(e, np.r_[n, n[-1]] / n.sum(), where="post", color=COLOR[short], lw=fs.LW, label=LABEL[short])
     for v in (opening.LOW, opening.HIGH):
         ax.axvline(v, color=fs.GUIDE, lw=0.6, ls=":")
-    ax.set(xlabel=r"$\rho$ = |landing $-$ take-off| / max distance", ylabel="share of flights", xlim=(0, 1))
-    ax.legend(frameon=False, fontsize=6, loc="center")
+    ax.set(xlabel=xlabel, ylabel="share of flights", xlim=(0, 1))
+    ax.legend(frameon=False, fontsize=leg, loc="center")
 
 
 def panel_c(ax, S):
