@@ -1,0 +1,80 @@
+% Macros shared by the derived products of the groups paper (outline, prose, slides): a copy of the macro block of
+% paper_groups_full.tex (00a56c8), without its figure paths, \todo and \open. Every number is a frozen macro of
+% groups_numbers.tex or motion_numbers.tex, or computed from them at compile time; load after both, with xfp and siunitx.
+\newcommand{\LL}{lowland}
+\newcommand{\LM}{low mountains}
+\newcommand{\HM}{high mountains}
+\newcommand{\MSD}{\mathrm{MSD}}
+\newcommand{\Sl}{\mathrm{S}}    % solo flights
+\newcommand{\A}{\mathrm{A}}     % alone time of flights with group time
+\newcommand{\G}{\mathrm{G}}     % group time
+\newcommand{\Pn}{\mathrm{P}}    % near miss: same place, 20-60 min apart
+% Frozen numbers: \nm{Name} the value, \bd{Name} the 95% band, \vb{Name} both; \gv, \gbd, \gvb add the Grp prefix.
+\newcommand{\nm}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\errmessage{Undefined number: #1}\fi}
+\newcommand{\bd}[1]{[\nm{#1Lo},\,\nm{#1Hi}]}
+\newcommand{\vb}[1]{\nm{#1}~\bd{#1}}
+\newcommand{\gv}[1]{\nm{Grp#1}}
+\newcommand{\gbd}[1]{\bd{Grp#1}}
+\newcommand{\gvb}[1]{\vb{Grp#1}}
+% Numbers derived from the macros (never typed): \calc{digits}{expression}; \calcp keeps trailing zeros.
+\DeclareRobustCommand{\calc}[2]{\begingroup\def\ensuremath##1{##1}\fpeval{round(#2,#1)}\endgroup}
+\DeclareRobustCommand{\calcp}[2]{\begingroup\def\ensuremath##1{##1}\edef\x{\fpeval{round(#2,#1)}}%
+  \num[round-mode=places,round-precision=#1]{\x}\endgroup}
+% Past-only design (relief80_groups_v6_past.json): #1 = D (OneZero 10 min, TwoZero 20 min, ThreeEight 38.1 min),
+% #2 = L (One, Two, Four thousand s), #3 = terrain.
+\newcommand{\PG}[3]{\gvb{PastGapFull#1#2ZeroZeroZero#3}}
+\newcommand{\PGv}[3]{\gv{PastGapFull#1#2ZeroZeroZero#3}}
+\newcommand{\PT}[3]{\gvb{PastTbRatioFull#1#2ZeroZeroZero#3}}
+\newcommand{\PL}[3]{\gvb{PastPlGapFull#1#2ZeroZeroZero#3}}
+\newcommand{\PC}[4]{\gvb{PastMemGapFull#1Km#2#3ZeroZeroZero#4}} % #1 = u (One, Three, Ten km)
+% Near-miss placebo (relief80_groups_v6_near.json), high mountains: #1 = comparison (GA, PA, GP), #2 = D, #3 = L.
+\newcommand{\NrG}[3]{\gvb{Near#1Gap#2#3ZeroZeroZeroHM}}
+\newcommand{\NrGv}[3]{\gv{Near#1Gap#2#3ZeroZeroZeroHM}}
+\newcommand{\NrT}[3]{\gvb{Near#1TbRatio#2#3ZeroZeroZeroHM}}
+\newcommand{\NrC}[3]{\gvb{Near#1MemGapThreeKm#2#3ZeroZeroZeroHM}}
+% tau* of the identification run q = 0.1 (methods/group-identification calibration; TAU_STAR_S = 2285 s in
+% analyses/motion/group/v6_past.py). A design constant, like D = 10 and 20 min.
+\newcommand{\TauStarMin}{38.1}
+% Window length L (design constant, s) in minutes; key lag of window L (#1 = One, Two, Four) in minutes, from the run.
+\newcommand{\WinMin}[1]{\calc{0}{#1/60}}
+\newcommand{\KeyMin}[1]{\calc{0}{\csname GrpItKeyLag#1ZeroZeroZeroHM\endcsname/60}}
+% Relief contrast of the motion paper: at 1000 s (near the lags of the gaps) and at 9350 s (2.6 h).
+\newcommand{\ReliefShortE}{(\AlphaFlightOneZeroZeroZeroLL-\AlphaFlightOneZeroZeroZeroHM)}
+\newcommand{\ReliefLongE}{(\AlphaFlightNineThreeFiveZeroLL-\AlphaFlightNineThreeFiveZeroHM)}
+\newcommand{\ReliefC}{\calcp{3}{\ReliefShortE}}
+\newcommand{\ReliefL}{\calcp{3}{\ReliefLongE}}
+% Bound of the past-only design at past D (#1), terrain #2: largest |band end| of the alpha* gap over L = 1000, 2000, 4000 s.
+\newcommand{\BEnd}[2]{max(abs(\csname GrpPastGapFull#1OneZeroZeroZero#2Lo\endcsname),abs(\csname GrpPastGapFull#1OneZeroZeroZero#2Hi\endcsname),%
+  abs(\csname GrpPastGapFull#1TwoZeroZeroZero#2Lo\endcsname),abs(\csname GrpPastGapFull#1TwoZeroZeroZero#2Hi\endcsname),%
+  abs(\csname GrpPastGapFull#1FourZeroZeroZero#2Lo\endcsname),abs(\csname GrpPastGapFull#1FourZeroZeroZero#2Hi\endcsname))}
+\newcommand{\BAbs}[2]{\calcp{3}{\BEnd{#1}{#2}}}
+\newcommand{\BPct}[2]{\calcp{1}{100*\BEnd{#1}{#2}/\csname AlphaFlightOneZeroZeroZero#2\endcsname}}
+\newcommand{\BRel}[2]{\calc{0}{\ReliefShortE/\BEnd{#1}{#2}}}
+% Highest upper band end of the alpha* gap at L = 2000 s over the three past windows D, terrain #1.
+\newcommand{\UpTwoE}[1]{max(\csname GrpPastGapFullThreeEightTwoZeroZeroZero#1Hi\endcsname,%
+  \csname GrpPastGapFullTwoZeroTwoZeroZeroZero#1Hi\endcsname,\csname GrpPastGapFullOneZeroTwoZeroZeroZero#1Hi\endcsname)}
+\newcommand{\UpTwo}[1]{\calcp{3}{\UpTwoE{#1}}}
+\newcommand{\UpTwoAllE}{max(\UpTwoE{LL},\UpTwoE{LM},\UpTwoE{HM})}
+\newcommand{\UpTwoMinE}{min(\UpTwoE{LL},\UpTwoE{LM},\UpTwoE{HM})}
+% Range of the point estimates at L = 2000 s over terrains and past windows.
+\newcommand{\PtTwoList}{\GrpPastGapFullThreeEightTwoZeroZeroZeroLL,\GrpPastGapFullTwoZeroTwoZeroZeroZeroLL,\GrpPastGapFullOneZeroTwoZeroZeroZeroLL,%
+  \GrpPastGapFullThreeEightTwoZeroZeroZeroLM,\GrpPastGapFullTwoZeroTwoZeroZeroZeroLM,\GrpPastGapFullOneZeroTwoZeroZeroZeroLM,%
+  \GrpPastGapFullThreeEightTwoZeroZeroZeroHM,\GrpPastGapFullTwoZeroTwoZeroZeroZeroHM,\GrpPastGapFullOneZeroTwoZeroZeroZeroHM}
+\newcommand{\PtTwoMin}{\calcp{3}{min(\PtTwoList)}}
+\newcommand{\PtTwoMax}{\calcp{3}{max(\PtTwoList)}}
+% Design 1 and design 2 effects (high mountains) as fractions of the relief contrast at 1000 s.
+\newcommand{\RelOne}{\calc{0}{\ReliefShortE/\GrpEqGapPosTwoZeroZeroZeroHM}}
+\newcommand{\RelTwo}{\calc{0}{\ReliefShortE/abs(\GrpItGapWFourZeroZeroZeroHM)}}
+\newcommand{\ShareFl}[1]{\calc{0}{100*\csname GrpNFlightsG#1\endcsname/\csname GrpNFlightsDeparture#1\endcsname}}
+% Windows dropped by the survival rule at L = 2000 s (relief80_groups_dropped.json): stretch label (design 2) and past-only labels.
+\newcommand{\DpS}[2]{\csname GrpDropStretch#1TwoZeroZeroZero#2Share\endcsname}
+\newcommand{\DpP}[3]{\csname GrpDropPast#1#2TwoZeroZeroZero#3Share\endcsname}
+\newcommand{\DropListT}[1]{\DpS{G}{#1},\DpS{A}{#1},\DpP{G}{ThreeEight}{#1},\DpP{A}{ThreeEight}{#1},\DpP{G}{TwoZero}{#1},\DpP{A}{TwoZero}{#1},%
+  \DpP{G}{OneZero}{#1},\DpP{A}{OneZero}{#1}}
+\newcommand{\DropMin}{\calcp{1}{min(\DropListT{LL},\DropListT{LM},\DropListT{HM})}}
+\newcommand{\DropMax}{\calcp{1}{max(\DropListT{LL},\DropListT{LM},\DropListT{HM})}}
+% Methods (M1, M2, ...) and Supplementary sections (S1, S2, ...): referable headings.
+\newcounter{meth}\renewcommand{\themeth}{M\arabic{meth}}
+\newcounter{supp}\renewcommand{\thesupp}{S\arabic{supp}}
+\newcommand{\Method}[2]{\refstepcounter{meth}\label{#1}\subsection*{\texorpdfstring{\themeth.\quad}{\themeth. }#2}}
+\newcommand{\Supp}[2]{\refstepcounter{supp}\label{#1}\subsection*{\texorpdfstring{\thesupp.\quad}{\thesupp. }#2}}
