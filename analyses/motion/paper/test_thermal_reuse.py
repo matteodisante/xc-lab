@@ -204,3 +204,35 @@ def test_shifted_one_short_route_none_and_deterministic():
     cs, rx, ry = route()
     assert tr.shifted_one(cs, rx, ry, 10e3, own_climbs(OUT_X, OUT_X), EMPTY, 0, 0, 0, np.random.default_rng(0)) is None
     assert shifted(own_climbs(OUT_X, OUT_X), seed=5) == shifted(own_climbs(OUT_X, OUT_X), seed=5)
+
+
+# --- frozen JSON: the corridor-keeping null ------------------------------------------------------------------------------------------------------
+
+FROZEN = Path(__file__).parent / "out" / "freeze" / "relief80dep_thermals.json"
+
+
+@pytest.mark.skipif(not FROZEN.exists(), reason="frozen thermals JSON not built")
+def test_frozen_corridor_null_terrain_blocks_are_sums_of_cells_and_bands_are_ordered():
+    d = json.loads(FROZEN.read_text())
+    if not d["params"].get("corridor_null", {}).get("shifted"):
+        pytest.skip("shift rows not built")
+    t, c = d["terrain"], d["cells"]
+    for s in ("matched", "all"):
+        assert t["HM"][s]["n_turnbacks"] == c["high mountains/alps"][s]["n_turnbacks"] + c["high mountains/pyrenees"][s]["n_turnbacks"]
+        assert t["all"][s]["n_turnbacks"] == t["LL"][s]["n_turnbacks"] + t["LM"][s]["n_turnbacks"] + t["HM"][s]["n_turnbacks"]
+        for blk in (t["LL"], t["LM"], t["HM"], t["all"], c["high mountains/alps"]):
+            for k in ("own500", "shift_own500", "shift_same_day500", "same_day500", "diff_own500_minus_shift_own500"):
+                v, (lo, hi) = blk[s][k]
+                assert lo <= hi and (lo - 1e-9 <= v <= hi + 1e-9 or k.startswith("diff"))
+    p = d["params"]
+    assert p["factors"] == ["pilot", "day", "site"] and p["n_boot"] == 1000 and p["git_dirty"] is False and p["corridor_null"]["n_shift"] == tr.N_SHIFT
+
+
+@pytest.mark.skipif(not FROZEN.exists(), reason="frozen thermals JSON not built")
+def test_frozen_shifted_null_is_between_the_rotated_null_and_the_data_in_the_mountains():
+    d = json.loads(FROZEN.read_text())
+    if not d["params"].get("corridor_null", {}).get("shifted"):
+        pytest.skip("shift rows not built")
+    e = d["terrain"]["HM"]["matched"]
+    assert e["null500"][0] < e["shift_own500"][0] < e["own500"][0]  # the corridor alone explains part of the reuse, not all of it
+    assert e["diff_own500_minus_shift_own500"][1][0] > 0
