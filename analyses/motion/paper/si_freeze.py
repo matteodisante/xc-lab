@@ -202,8 +202,10 @@ def selection():
     A = load("relief80dep_selection.json")["alpha"]
     L = load("relief80dep_opening_legs.json")["groups"]
     N = load("relief80dep_referee_null.json")
-    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 3.3), gridspec_kw={"wspace": 0.35})
-    ax = axes[0]
+    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN * 1.25, 3.1))
+    gs = fig.add_gridspec(1, 5, width_ratios=[2.0, 0.35, 1, 1, 1], wspace=0.2)
+    ax = fig.add_subplot(gs[0, 0])
+    axes = [ax]
     x, ticks, out = 0.0, [], {"alpha_2760": {}, "cohort_C20": {}}
     for t in TERRAINS:
         for c in CLASSES:
@@ -222,11 +224,12 @@ def selection():
     ax.set_xticklabels([c for _, c in ticks], rotation=45, ha="right", rotation_mode="anchor")
     ax.set(ylabel=rf"$\alpha^*$ of the flight at {lag} s", ylim=(0.4, 1.0))
     for i, t in enumerate(TERRAINS):
-        ax.text(i * 3.6 + 1, 0.405, figures.LABEL[t], ha="center", va="bottom", fontsize=6, color=COLOR[t] if t != "lowland" else "#4f8a3a")
+        ax.text(i * 3.6 + 1, 0.405, figures.LABEL[t], ha="center", va="bottom", fontsize=5.5, color=COLOR[t] if t != "lowland" else "#4f8a3a")
     ax.legend(handles=[Line2D([], [], color="0.3", marker="o", ls="", mfc="0.3", label="whole flight"), Line2D([], [], color="0.3", marker="o", ls="", mfc="white", label="before the farthest point")],
               frameon=False, fontsize=6, loc="lower right", bbox_to_anchor=(1.0, 0.07))
-    ax = axes[1]
-    for t in TERRAINS:
+    for i, t in enumerate(TERRAINS):  # (b): one panel per terrain, shared axes
+        ax = fig.add_subplot(gs[0, 2 + i], sharey=axes[1] if i else None)
+        axes.append(ax)
         col = COLOR[t]
         out["cohort_C20"][t] = {}
         for cl, ls in (("all", "--"), ("open", "-")):
@@ -238,13 +241,18 @@ def selection():
             out["cohort_C20"][t][cl] = at_u(c["C"], c["u_m"], 20)
         w = N["test2b_filtered_walk"][t]
         ax.plot(w["u_km"], w["open"]["value"], color=col, ls=":", lw=fs.LW + 0.4)
-        i = int(np.argmin(np.abs(np.array(w["u_km"]) - 20)))
-        out["cohort_C20"][t]["walk_open"] = [w["open"]["value"][i], [w["open"]["band"][0][i], w["open"]["band"][1][i]]]
-    ax.set(yscale="log", xlim=(0, 40), ylim=(0.03, 1.05), xlabel=r"$u$ (km)", ylabel=r"$C(u)$ of the route, 40-80 km routes")
-    ax.legend(handles=[Line2D([], [], color="0.3", ls="--", lw=fs.LW, label="all flights"), Line2D([], [], color="0.3", ls="-", lw=fs.LW, label=r"$\rho>0.8$"),
-                       Line2D([], [], color="0.3", ls=":", lw=fs.LW + 0.4, label=r"random walk, $\rho>0.8$")], frameon=False, fontsize=6, loc="lower left")
-    for a, l in zip(axes, "ab"):
-        fs.letter(a, l, x=-0.2)
+        k_ = int(np.argmin(np.abs(np.array(w["u_km"]) - 20)))
+        out["cohort_C20"][t]["walk_open"] = [w["open"]["value"][k_], [w["open"]["band"][0][k_], w["open"]["band"][1][k_]]]
+        ax.set(yscale="log", xlim=(0, 40), ylim=(0.03, 1.05), xlabel=r"$u$ (km)")
+        ax.set_title(figures.LABEL[t], fontsize=7)
+        if i:
+            ax.tick_params(labelleft=False)
+        else:
+            ax.set_ylabel(r"$C(u)$ of the route, 40-80 km routes")
+            ax.legend(handles=[Line2D([], [], color="0.3", ls="--", lw=fs.LW, label="all flights"), Line2D([], [], color="0.3", ls="-", lw=fs.LW, label=r"$\rho>0.8$"),
+                               Line2D([], [], color="0.3", ls=":", lw=fs.LW + 0.4, label=r"random walk, $\rho>0.8$")], frameon=False, fontsize=5.5, loc="lower left")
+    for a, l in zip(axes, "abcd"):
+        fs.letter(a, l, x=-0.2 if l in "ab" else -0.04)
     save(fig, "selection")
     return out
 
@@ -254,32 +262,36 @@ def departure_radius():
     S = load("relief80_departure_radius.json")
     radii = S["params"]["radii_km"]
     cells = ("lowland", "low mountains", "high mountains")
-    style, jit = {"open": "-", "returned": "--"}, {"open": -0.12, "returned": 0.12}
-    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 3.0), gridspec_kw={"wspace": 0.35})
+    style = {"open": "-", "returned": "--"}
+    fig, axes = plt.subplots(2, 2, figsize=(fs.TEXT_WIDTH_IN, 4.6), sharex=True, sharey="row", gridspec_kw={"wspace": 0.1, "hspace": 0.3})
     out = {}
     for ai, (get, ylabel, log) in enumerate(((lambda e: e["alpha_9350"] if e["alpha_9350"] and e["alpha_9350"]["lag"] == 9350 else None, r"$\alpha^*$ of the flight at 9350 s", False),
-                                              (lambda e: {"value": e["turnbacks_per_100km"]["per_100km"], "band": e["turnbacks_per_100km"]["band"]}, "turn-backs / 100 km after departure", True))):
+                                              (lambda e: {"value": e["turnbacks_per_100km"]["per_100km"], "band": e["turnbacks_per_100km"]["band"]}, "turn-backs / 100 km\nafter departure", True))):
         for t, cell in zip(TERRAINS, cells):
-            for c in ("open", "returned"):
+            for ci, c in enumerate(("open", "returned")):
                 xs, v, lo, hi = [], [], [], []
                 for r in radii:
                     e = S["radii"][str(r)].get(f"{cell}/{c}")
                     q = get(e) if e else None
                     if q is None or q["value"] is None:
                         continue
-                    xs.append(r + jit[c]), v.append(q["value"]), lo.append(q["band"][0]), hi.append(q["band"][1])
+                    xs.append(r), v.append(q["value"]), lo.append(q["band"][0]), hi.append(q["band"][1])
                     out.setdefault(str(r), {}).setdefault(f"{cell}/{c}", {})["alpha_9350" if ai == 0 else "rate_per_100km"] = [q["value"], list(q["band"])]
                 col = COLOR[t]
-                axes[ai].errorbar(xs, v, yerr=[[a - b for a, b in zip(v, lo)], [h - a for a, h in zip(v, hi)]], color=col, ls=style[c], lw=fs.LW, marker="o", ms=4,
-                                  mfc=col if c == "open" else "white", mec=col, capsize=0, elinewidth=0.8)
-        axes[ai].set(xlabel="departure radius (km)", ylabel=ylabel, xticks=radii)
+                axes[ai, ci].errorbar(xs, v, yerr=[[a - b for a, b in zip(v, lo)], [h - a for a, h in zip(v, hi)]], color=col, ls=style[c], lw=fs.LW, marker="o", ms=4,
+                                      mfc=col if c == "open" else "white", mec=col, capsize=0, elinewidth=0.8)
+        axes[ai, 0].set_ylabel(ylabel)
         if log:
-            axes[ai].set_yscale("log")
-    handles = [Line2D([], [], color=COLOR[t], lw=fs.LW, label=figures.LABEL[t]) for t in TERRAINS]
-    handles += [Line2D([], [], color="0.3", ls=style[c], marker="o", ms=4, mfc="0.3" if c == "open" else "white", lw=fs.LW, label=f"{c} (rho of the flight)") for c in ("open", "returned")]
-    axes[0].legend(handles=handles, frameon=False, fontsize=6, loc="center", bbox_to_anchor=(0.5, 0.57))
-    for a, l in zip(axes, "ab"):
-        fs.letter(a, l, x=-0.2)
+            axes[ai, 0].set_yscale("log")
+    for ax in axes.ravel():
+        ax.set(xticks=radii)
+    for ax in axes[1]:
+        ax.set_xlabel("departure radius (km)")
+    for ci, c in enumerate(("open", "returned")):
+        axes[0, ci].set_title(f"{c} (rho of the flight)", fontsize=7)
+    axes[0, 0].legend(handles=[Line2D([], [], color=COLOR[t], lw=fs.LW, label=figures.LABEL[t]) for t in TERRAINS], frameon=False, fontsize=6, loc="center left", bbox_to_anchor=(0.0, 0.5))
+    for a, l in zip(axes.ravel(), "abcd"):
+        fs.letter(a, l, x=-0.3 if l in "ac" else -0.05)
     save(fig, "departure_radius")
     return out
 
@@ -397,50 +409,56 @@ def legs_terrain():
 
 
 def memory_axial():
+    """Rows: route open, legs open, route returned, legs returned; columns: terrains; semilog-y, shared axes; C(u) solid and C_2(u) dotted (2 curves per panel).
+    The log-log versions of the same curves (previous layout) are in relief80dep_opening_legs.json only."""
     L = load("relief80dep_opening_legs.json")["groups"]
-    fig, ax = plt.subplots(2, 4, figsize=(7.4, 4.0))
+    fig, ax = plt.subplots(4, 3, figsize=(fs.TEXT_WIDTH_IN * 1.05, 6.6), sharex=True, sharey=True, gridspec_kw={"wspace": 0.14, "hspace": 0.3})
     out = {}
-    for r, oc in enumerate(("open", "returned")):
-        for j, (sect, lab) in enumerate((("axial_route", "route"), ("axial_legs", "legs"))):
-            for k in range(2):
-                a = ax[r, 2 * j + k]
-                for t in TERRAINS:
-                    g = L.get(f"{LONG[t]}/{oc}")
-                    if not g or not g.get(sect):
-                        continue
-                    c1 = g["decomp_flight"]["curves"]["C_all"] if sect == "axial_route" else g["legs"]["C"]
-                    u1 = g["decomp_flight"]["u_m"] if sect == "axial_route" else g["legs"]["u_m"]
-                    x, y, lo, hi = xy(c1, u1, True)
-                    a.plot(x, y, "-", color=COLOR[t], lw=1.3, label=f"C(u) {figures.LABEL[t]}" if (r, j, k) == (0, 0, 0) else None)
-                    x, y, lo, hi = xy(g[sect]["C"], g[sect]["u_m"], True)
-                    a.plot(x, y, ":", color=COLOR[t], lw=1.6, label="C_2(u)" if (t, r, j, k) == ("lowland", 0, 0, 0) else None)
-                    if k == 0:
-                        o = out.setdefault(f"{LONG[t]}/{oc}", {})
-                        o[f"C2_{lab}_10km"] = at_u(g[sect]["C"], g[sect]["u_m"], 10)
-                        o[f"C_{lab}_10km"] = at_u(c1, u1, 10)
-                legs_logy(a, k == 1)
-                a.set_title(f"{lab}, {oc}, {'log-log' if k else 'semilog-y'}", fontsize=6.5)
-                fs.letter(a, "abcdefgh"[4 * r + 2 * j + k])
-    ax[0, 0].legend(frameon=False, fontsize=5.5, loc="lower left")
-    ax[0, 0].set_ylabel("C(u) solid, C_2(u) dotted")
-    fig.tight_layout()
+    rows = [(oc, sect, lab) for oc in ("open", "returned") for sect, lab in (("axial_route", "route"), ("axial_legs", "legs"))]
+    for r, (oc, sect, lab) in enumerate(rows):
+        for j, t in enumerate(TERRAINS):
+            a = ax[r, j]
+            g = L.get(f"{LONG[t]}/{oc}")
+            if g and g.get(sect):
+                c1 = g["decomp_flight"]["curves"]["C_all"] if sect == "axial_route" else g["legs"]["C"]
+                u1 = g["decomp_flight"]["u_m"] if sect == "axial_route" else g["legs"]["u_m"]
+                x, y, lo, hi = xy(c1, u1, True)
+                a.fill_between(x, lo, hi, color=COLOR[t], alpha=0.2, lw=0)
+                a.plot(x, y, "-", color=COLOR[t], lw=1.3, label="C(u)" if (r, j) == (0, 0) else None)
+                x, y, lo, hi = xy(g[sect]["C"], g[sect]["u_m"], True)
+                a.plot(x, y, ":", color=COLOR[t], lw=1.6, label="C_2(u)" if (r, j) == (0, 0) else None)
+                o = out.setdefault(f"{LONG[t]}/{oc}", {})
+                o[f"C2_{lab}_10km"] = at_u(g[sect]["C"], g[sect]["u_m"], 10)
+                o[f"C_{lab}_10km"] = at_u(c1, u1, 10)
+            legs_logy(a, False)
+            a.set_xlabel("u (km)" if r == 3 else "")
+            a.set_xticks([0, 50, 100])
+            if j == 0:
+                a.set_ylabel(f"{lab}, {oc}\nC(u), C_2(u)", fontsize=7)
+            if r == 0:
+                a.set_title(figures.LABEL[t], fontsize=7)
+            fs.letter(a, "abcdefghijkl"[3 * r + j], x=-0.04 if j else -0.2)
+    ax[0, 0].legend(frameon=False, fontsize=6, loc="lower left")
     save(fig, "memory_axial")
     return out
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- computed by si_compute.py
 def range_growth():
+    """Rows: D, R; columns: against tau (open, returned), against s (open, returned); one curve per terrain (3 per panel), shared axes by row."""
     J = load("relief80dep_range_growth.json")
     cells = [(t, c) for t in TERRAINS for c in ("open", "returned")]
-    fig, axes = plt.subplots(2, 2, figsize=(fs.TEXT_WIDTH_IN, 5.0), gridspec_kw=dict(hspace=0.4, wspace=0.3))
+    fig, axes = plt.subplots(2, 4, figsize=(fs.TEXT_WIDTH_IN * 1.2, 4.0), sharey="row", gridspec_kw=dict(hspace=0.75, wspace=0.1))
     spec = [("D", "tau", "tau_s", r"$\tau$ (s)", "net displacement D (km)"), ("D", "s", "s_km", "s (km)", "net displacement D (km)"),
             ("R", "tau", "tau_s", r"$\tau$ (s)", "gyration radius R (km)"), ("R", "s", "s_km", "s (km)", "gyration radius R (km)")]
+    col_of = {("tau", "open"): 0, ("tau", "returned"): 1, ("s", "open"): 2, ("s", "returned"): 3}
     out = {}
     min_n, min_tau = 30, 1200
     for k, (obj, axn, key, xl, yl) in enumerate(spec):
-        ax = axes.flat[k]
+        row = 0 if obj == "D" else 1
         x = np.array(J[key], float)
         for t, course in cells:
+            ax = axes[row, col_of[(axn, course)]]
             c = J["cells"][f"{LONG[t]}/{course}"][f"{obj}_{axn}"]
             n = np.array(c["n"])
             ok = (n >= min_n) & (x >= min_tau if axn == "tau" else True)
@@ -454,20 +472,36 @@ def range_growth():
             if axn == "tau":
                 j = list(J[key]).index(10800)
                 o[f"{obj}_tau_3h"] = [c["median"]["value"][j], [c["median"]["band"][0][j], c["median"]["band"][1][j]]]
-        ax.set(xscale="log", yscale="log", xlabel=xl, ylabel=yl)
-        y0 = ax.get_ylim()[0] * 2.5
+        for course in ("open", "returned"):
+            ax = axes[row, col_of[(axn, course)]]
+            ax.set(xscale="log", yscale="log", xlabel=xl)
+            if row == 0:
+                ax.set_title(f"{course}, against {'τ' if axn == 'tau' else 's'}", fontsize=7)
+    for r_ in range(2):
+        lo_y = min(a.get_ylim()[0] for a in axes[r_])
+        hi_y = max(a.get_ylim()[1] for a in axes[r_])
+        for ax in axes[r_]:
+            ax.set_ylim(lo_y, hi_y)
+        axes[r_, 0].set_ylabel(spec[2 * r_][4])
+    for k, (obj, axn, key, xl, yl) in enumerate(spec):
+        x = np.array(J[key], float)
+        row = 0 if obj == "D" else 1
         i0 = 4 if axn == "tau" else 3
-        for slope, ls in ((1.0, "--"), (0.5, ":")):
-            ax.plot(x[i0:], y0 * (x[i0:] / x[i0]) ** slope, color=palette.REF["ballistic"], lw=0.6, ls=ls, zorder=0)
-        ax.set_ylim(bottom=ax.get_ylim()[0])
-        if axn == "tau":
-            ax.set_xticks([1200, 3600, 10800, 28800])
-            ax.set_xticklabels(["1200", "3600", "10800", "28800"])
-            ax.minorticks_off()
-        fs.letter(ax, "abcd"[k])
-    h = [Line2D([], [], color=COLOR[t], lw=fs.LW) for t in TERRAINS] + [Line2D([], [], color="k", ls=CLASS_LS[c], lw=fs.LW) for c in ("open", "returned")]
+        for course in ("open", "returned"):
+            ax = axes[row, col_of[(axn, course)]]
+            y0 = ax.get_ylim()[0] * 2.5
+            for slope, ls in ((1.0, "--"), (0.5, ":")):
+                ax.plot(x[i0:], y0 * (x[i0:] / x[i0]) ** slope, color=palette.REF["ballistic"], lw=0.6, ls=ls, zorder=0)
+            ax.set_ylim(bottom=ax.get_ylim()[0])
+            if axn == "tau":
+                ax.set_xticks([1200, 3600, 10800, 28800])
+                ax.set_xticklabels(["1200", "3600", "10800", "28800"], fontsize=6, rotation=45)
+                ax.minorticks_off()
+    for ax, l in zip(axes.ravel(), "abcdefgh"):
+        fs.letter(ax, l, x=-0.04 if l not in "ae" else -0.2)
+    h = [Line2D([], [], color=COLOR[t], lw=fs.LW) for t in TERRAINS]
     h += [Line2D([], [], color=palette.REF["ballistic"], lw=0.6, ls="--"), Line2D([], [], color=palette.REF["ballistic"], lw=0.6, ls=":")]
-    fig.legend(h, [figures.LABEL[t] for t in TERRAINS] + ["open", "returned", "slope 1", "slope 1/2"], loc="lower center", ncol=7, frameon=False, bbox_to_anchor=(0.5, -0.03))
+    fig.legend(h, [figures.LABEL[t] for t in TERRAINS] + ["slope 1", "slope 1/2"], loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, -0.1))
     save(fig, "range_growth")
     return out
 

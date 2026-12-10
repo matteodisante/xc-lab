@@ -124,10 +124,11 @@ def nan(x):
 
 
 def draw(J):
+    """Two panels (open, returned), one curve per terrain, shared axes."""
     r = np.array(J["r_km"], float)
-    fig, ax = plt.subplots(figsize=(fs.TEXT_WIDTH_IN * 0.55, 2.7))
-    for t in TERRAINS:
-        for c in CLASSES:
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN * 0.9, 2.6), sharex=True, sharey=True, gridspec_kw={"wspace": 0.08})
+    for ax, c in zip(axes, CLASSES):
+        for t in TERRAINS:
             cell = J["cells"][f"{t}/{c}"]
             v = nan([cell["plateau"][str(k)]["value"] for k in J["r_km"]])
             lo = nan([cell["plateau"][str(k)]["band"][0] for k in J["r_km"]])
@@ -135,13 +136,15 @@ def draw(J):
             ok = (np.array([cell["n_reach"][str(k)] for k in J["r_km"]]) >= J["min_reach"]) & (v > 0)
             ax.fill_between(r[ok], np.where(lo[ok] > 0, lo[ok], np.nan), hi[ok], color=COLOR[t], alpha=0.25, lw=0)
             ax.plot(r[ok], v[ok], color=COLOR[t], ls=STYLE[c], lw=fs.LW + 0.4, marker="o", ms=2.5)
-    ax.set(yscale="log", xlabel="radius r (km)", ylabel=r"share reaching r, $F_r(\infty)$", ylim=(1e-3, 1.3), xlim=(0, 205))
-    h = [plt.Line2D([], [], color=COLOR[t], lw=fs.LW + 0.4) for t in TERRAINS] + [plt.Line2D([], [], color="k", ls=STYLE[c], lw=fs.LW) for c in CLASSES]
-    ax.legend(h, list(TERRAINS) + [r"open ($\rho>0.8$)", r"returned ($\rho<0.2$)"], loc="lower left", frameon=False, fontsize=6.5)
-    fig.tight_layout()
+        ax.set(yscale="log", xlabel="radius r (km)", ylim=(1e-3, 1.3), xlim=(0, 205))
+        ax.set_title(r"open ($\rho>0.8$)" if c == "open" else r"returned ($\rho<0.2$)", fontsize=7)
+    axes[0].set_ylabel(r"share reaching r, $F_r(\infty)$")
+    axes[0].legend([plt.Line2D([], [], color=COLOR[t], lw=fs.LW + 0.4) for t in TERRAINS], list(TERRAINS), loc="lower left", frameon=False, fontsize=6.5)
+    for a_, l in zip(axes, "ab"):
+        fs.letter(a_, l, x=-0.14 if l == "a" else -0.04)
     FIGURES.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
-        fig.savefig(FIGURES / f"first_passage_rho.{ext}", dpi=200)
+        fig.savefig(FIGURES / f"first_passage_rho.{ext}", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 

@@ -169,17 +169,18 @@ def turnback_rates():
 
 # ---------------------------------------------------------------------------------------------------------------------------------- 2. memory split
 def memory_split():
+    """Rows: (a) p_0(u), (b) C_0(u), (c) C_1(u); columns: terrains; shared axes by row; 2 curves per panel (open and all flights; real routes and random-sign null)."""
     O = load("relief80dep_opening.json")["legs"]["groups"]
     N = load("relief80dep_null_curves.json")["groups"]
-    fig, axes = plt.subplots(1, 3, figsize=(TWO, 2.6), gridspec_kw={"wspace": 0.38})
+    fig, axes = plt.subplots(3, 3, figsize=(TWO, 5.6), sharex=True, sharey="row", gridspec_kw={"wspace": 0.1, "hspace": 0.25})
     out = {"p0_open_10km": {}, "C0_open_10km": {}, "p0_all_10km": {}, "C0_all_10km": {}, "C1_real_10km": {}, "C1_null_10km": {}}
     km = 1e3
-    for t in TERRAINS:
+    for j, t in enumerate(TERRAINS):
         for cl, ls, lw in (("open", "-", fs.LW), ("all", "--", 1.0)):
             g = O[f"{LONG[t]}/{cl}"]["decomp_flight"]
             u = np.array(g["u_m"]) / km
             k = u <= 40
-            for ax, key in ((axes[0], "p_0"), (axes[1], "C_0")):
+            for ax, key in ((axes[0, j], "p_0"), (axes[1, j], "C_0")):
                 c = g["curves"][key]
                 band_curve(ax, u[k], arr(c["value"])[k], arr(c["band"][0])[k], arr(c["band"][1])[k], COLOR[t], ls, lw, alpha=0.18 if cl == "open" else 0.0)
             at = g["at_km"]
@@ -190,25 +191,28 @@ def memory_split():
         k = u <= 40
         for which, ls, lw in (("real", "-", fs.LW), ("null", ":", 1.3)):
             c = n["curves"]["C_1"][which]
-            band_curve(axes[2], u[k], arr(c["value"])[k], arr(c["band"][0])[k], arr(c["band"][1])[k], COLOR[t], ls, lw, alpha=0.2 if which == "real" else 0.0)
+            band_curve(axes[2, j], u[k], arr(c["value"])[k], arr(c["band"][0])[k], arr(c["band"][1])[k], COLOR[t], ls, lw, alpha=0.2 if which == "real" else 0.0)
         i10 = int(np.argmin(abs(u - 10)))
         for which, key in (("real", "C1_real_10km"), ("null", "C1_null_10km")):
             c = n["curves"]["C_1"][which]
             out[key][LONG[t]] = [c["value"][i10], c["band"][0][i10], c["band"][1][i10]]
-    a, b, c = axes
-    a.set(ylabel=r"$p_0(u)$", ylim=(0, 1.03))
-    b.set(ylabel=r"$C_0(u)$", ylim=(0.2, 1.0))
-    c.set(ylabel=r"$C_1(u)$", ylim=(-0.65, 0.2))
-    for ax, ttl in zip(axes, ("share of pairs with\nno turn-back between", "memory of pairs with\nno turn-back between", "memory of pairs across one\nturn-back, all flights")):
-        ax.set_title(ttl, fontsize=7.5, loc="left", linespacing=1.0)
-    c.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
-    for ax in axes:
-        ax.set(xlim=(1, 30), xlabel=r"$u$ (km)")
-    h = [Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS]
-    a.legend(handles=h + [Line2D([], [], color="0.3", ls="-", lw=fs.LW, label="open flights"), Line2D([], [], color="0.3", ls="--", lw=1.0, label="all flights")], frameon=False, fontsize=LEG, loc="lower left")
-    c.legend(handles=[Line2D([], [], color="0.3", ls="-", lw=fs.LW, label="real routes"), Line2D([], [], color="0.3", ls=":", lw=1.3, label="same legs, random signs")], frameon=False, fontsize=LEG, loc="upper right")
-    for ax, l in zip(axes, "abc"):
-        letter(ax, l, x=-0.22, y=1.2)
+        axes[0, j].set_title(LONG[t], fontsize=8)
+    a, b, c = axes[:, 0]
+    a.set(ylabel="$p_0(u)$: share of pairs with\nno turn-back between", ylim=(0, 1.03))
+    b.set(ylabel="$C_0(u)$: memory of pairs with\nno turn-back between", ylim=(0.2, 1.0))
+    c.set(ylabel="$C_1(u)$: memory of pairs across\none turn-back, all flights", ylim=(-0.65, 0.2))
+    for ax in axes[2]:
+        ax.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
+    for ax in axes.ravel():
+        ax.set(xlim=(1, 30))
+    for ax in axes[2]:
+        ax.set_xlabel(r"$u$ (km)")
+    axes[0, 0].legend(handles=[Line2D([], [], color="0.3", ls="-", lw=fs.LW, label="open flights"), Line2D([], [], color="0.3", ls="--", lw=1.0, label="all flights")],
+                      frameon=False, fontsize=LEG, loc="lower left")
+    axes[2, 0].legend(handles=[Line2D([], [], color="0.3", ls="-", lw=fs.LW, label="real routes"), Line2D([], [], color="0.3", ls=":", lw=1.3, label="same legs, random signs")],
+                      frameon=False, fontsize=LEG, loc="upper right")
+    for ax, l in zip(axes[:, 0], "abc"):
+        letter(ax, l, x=0.0, y=1.04)
     save(fig, "memory_split")
     return {"memory_split": out}
 
@@ -435,13 +439,14 @@ def comeback_matrix():
 
 # ---------------------------------------------------------------------------------------------------------------------------------- 6. time to reach a distance
 def fpt_times():
+    """Two panels (open, returned), one curve per terrain, shared axes."""
     F = load("relief80_fpt_rho.json")
     r = np.array(F["r_km"], float)
-    fig, ax = plt.subplots(figsize=(ONE, 2.8))
+    fig, axes = plt.subplots(1, 2, figsize=(TWO * 0.8, 2.7), sharex=True, sharey=True, gridspec_kw={"wspace": 0.08})
     out = {}
     ytop = 0.0
-    for t in TERRAINS:
-        for cl, ls in (("open", "-"), ("returned", "--")):
+    for ax, (cl, ls) in zip(axes, (("open", "-"), ("returned", "--"))):
+        for t in TERRAINS:
             c = F["cells"][f"{LONG[t]}/{cl}"]
             m = [c["median_s"][str(k)] for k in F["r_km"]]
             v = arr([q["value"] for q in m]) / 3600
@@ -452,10 +457,12 @@ def fpt_times():
             band_curve(ax, r[ok], v[ok], lo[ok], hi[ok], COLOR[t], ls, fs.LW, alpha=0.25)
             ax.plot(r[ok], v[ok], color=COLOR[t], ls="none", marker="o", ms=2.3, zorder=3)
             out.setdefault(LONG[t], {})[cl] = {str(int(k)): [float(a), float(b), float(d)] for k, a, b, d in zip(r[ok], v[ok], lo[ok], hi[ok])}
-    ax.set(xlabel="distance $r$ from take-off (km)", ylabel="median time to reach $r$ (h)", xlim=(0, 205), ylim=(0, 1.04 * ytop))
-    h = [Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS]
-    h += [Line2D([], [], color="0.3", ls="-", lw=fs.LW, label=r"open ($\rho>0.8$)"), Line2D([], [], color="0.3", ls="--", lw=fs.LW, label=r"returned ($\rho<0.2$)")]
-    ax.legend(handles=h, frameon=False, fontsize=LEG, loc="upper left")
+        ax.set(xlabel="distance $r$ from take-off (km)", xlim=(0, 205))
+        ax.set_title(r"open ($\rho>0.8$)" if cl == "open" else r"returned ($\rho<0.2$)", fontsize=8)
+    axes[0].set(ylabel="median time to reach $r$ (h)", ylim=(0, 1.04 * ytop))
+    axes[0].legend(handles=[Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS], frameon=False, fontsize=LEG, loc="upper left")
+    for ax, l in zip(axes, "ab"):
+        letter(ax, l, x=-0.2 if l == "a" else -0.06, y=1.03)
     save(fig, "fpt_times")
     return {"fpt_times": out}
 

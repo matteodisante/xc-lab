@@ -17,6 +17,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 import numpy as np
 from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
@@ -106,48 +107,53 @@ def durations_legs(T=None):
 
 
 def alpha_terrain_v2():
+    """Three panels (all flights, open, returned), one curve per terrain, shared axes (3 curves per panel)."""
     S, O = load("relief80dep_summary.json"), load("relief80dep_opening.json")["alpha"]
-    fig, ax = plt.subplots(figsize=(fs.TEXT_WIDTH_IN * 0.75, 3.1))
-    for short in figures.TERRAINS:
-        a = S["terrains"][short]["alpha"]
-        figures.band_plot(ax, a["lags"], a["series"]["flight"], COLOR[short], ls=":", alpha=0.18, lw=1.5)
-        for cl, ls in (("open", "-"), ("returned", "--")):
-            c = O[f"{LONG[short]}/{cl}"]
-            figures.band_plot(ax, c["lags"], c["alpha_series"]["flight"], COLOR[short], ls=ls, alpha=0.12, lw=0.9)
-    ax.axhline(1.0, color=figures.REF, lw=0.6, ls="--", zorder=0)
-    ax.axhline(0.5, color=figures.REF, lw=0.6, ls="--", zorder=0)
-    ax.axvline(figures.HOUR, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
-    ax.text(figures.HOUR * 1.08, -0.5, "1 h", color="#777777", fontsize=6.5)
-    ax.set(xscale="log", xlabel=figures.AXIS_TAU, ylabel=r"$\alpha^*(\tau)$", ylim=(-0.6, 1.03))
+    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.7), sharex=True, sharey=True, gridspec_kw={"wspace": 0.08})
+    titles = {"all": "all flights", "open": r"open ($\rho>0.8$)", "returned": r"returned ($\rho<0.2$)"}
+    for ax, cl in zip(axes, ("all", "open", "returned")):
+        for short in figures.TERRAINS:
+            if cl == "all":
+                q = S["terrains"][short]["alpha"]
+                lags, ser, ls = q["lags"], q["series"]["flight"], ":"
+            else:
+                c = O[f"{LONG[short]}/{cl}"]
+                lags, ser, ls = c["lags"], c["alpha_series"]["flight"], CLASS_LS[cl]
+            figures.band_plot(ax, lags, ser, COLOR[short], ls=ls, alpha=0.15, lw=1.2)
+        ax.axhline(1.0, color=figures.REF, lw=0.6, ls="--", zorder=0)
+        ax.axhline(0.5, color=figures.REF, lw=0.6, ls="--", zorder=0)
+        ax.axvline(figures.HOUR, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
+        ax.set(xscale="log", xlabel=figures.AXIS_TAU, ylim=(-0.6, 1.03))
+        ax.set_title(titles[cl], fontsize=7)
+    axes[0].text(figures.HOUR * 1.08, -0.5, "1 h", color="#777777", fontsize=6.5)
+    axes[0].set_ylabel(r"$\alpha^*(\tau)$")
     h = [Line2D([], [], color=COLOR[short], lw=2.5, label=f"{LABEL[short]} ({S['terrains'][short]['counts']['flights']:,} flights)") for short in figures.TERRAINS]
-    h2 = [Line2D([], [], color="0.3", ls=":", lw=1.5, label="all flights"), Line2D([], [], color="0.3", ls="-", lw=0.9, label=r"open ($\rho>0.8$)"),
-          Line2D([], [], color="0.3", ls="--", lw=0.9, label=r"returned ($\rho<0.2$)")]
-    ax.legend(handles=h + h2, frameon=False, loc="lower left", fontsize=6.5)
-    fig.tight_layout()
+    axes[1].legend(handles=h, frameon=False, loc="lower center", fontsize=6, handlelength=1.4)
+    for a, l in zip(axes, "abc"):
+        fs.letter(a, l, x=-0.14 if a is axes[0] else -0.04)
     save(fig, "alpha_terrain_dep_v2")
 
 
 def opening_v2():
+    """(a) histogram of rho per terrain; (b) C(u) of the open routes (semilog-y); (c) C(u) of the returned routes (linear, shows the negative lobe); 3 curves per panel."""
     S = load("relief80dep_opening.json")
-    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 3.3), gridspec_kw={"wspace": 0.35})
+    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN * 1.1, 2.9), gridspec_kw={"wspace": 0.38, "width_ratios": [1, 1, 1]})
     opening_figure.panel_hist(axes[0], S)
-    opening_figure.panel_c(axes[1], S)
-    axes[1].get_legend().remove()
-    axes[1].legend(handles=[Line2D([], [], color="0.3", ls=opening_figure.LS[cl], lw=fs.LW, label=cl) for cl in ("returned", "open")], frameon=False, fontsize=6, ncol=2,
-                   loc="center right", bbox_to_anchor=(1.0, 0.70))
-    ins = axes[1].inset_axes([0.55, 0.08, 0.42, 0.36])
-    for short in ("lowland", "low", "high"):
-        d = S["legs"]["groups"][f"{LONG[short]}/returned"]["decomp_flight"]
-        u = np.array(d["u_m"]) / 1e3
-        c = d["curves"]["C_all"]
-        k = u <= 70
-        ins.fill_between(u[k], np.array(c["band"][0], float)[k], np.array(c["band"][1], float)[k], color=COLOR[short], alpha=0.25, lw=0)
-        ins.plot(u[k], np.array(c["value"], float)[k], color=COLOR[short], ls="--", lw=fs.LW)
-    ins.axhline(0, color=fs.GUIDE, lw=0.6)
-    ins.set_xlim(0, 70)
-    ins.tick_params(labelsize=5.5, length=2)
-    ins.set_title("returned flights, linear", fontsize=5.5, pad=2)
-    for a, l in zip(axes, "ab"):
+    for ax, cl in zip(axes[1:], ("open", "returned")):
+        for short in ("lowland", "low", "high"):
+            d = S["legs"]["groups"][f"{LONG[short]}/{cl}"]["decomp_flight"]
+            u = np.array(d["u_m"]) / 1e3
+            c = d["curves"]["C_all"]
+            k = u <= 70
+            ax.fill_between(u[k], np.array(c["band"][0], float)[k], np.array(c["band"][1], float)[k], color=COLOR[short], alpha=0.25, lw=0)
+            ax.plot(u[k], np.array(c["value"], float)[k], color=COLOR[short], ls=opening_figure.LS[cl], lw=fs.LW)
+        ax.set(xlim=(0, 70), xlabel=r"$u$ (km)", ylabel=r"$C(u)$ of the route")
+        ax.set_title(f"{cl} routes" + (" (semilog-y)" if cl == "open" else " (linear)"), fontsize=7)
+    axes[1].set(yscale="log", ylim=(0.1, 1.05), yticks=[0.1, 0.2, 0.5, 1], yticklabels=["0.1", "0.2", "0.5", "1"])
+    axes[1].yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    axes[2].axhline(0, color=fs.GUIDE, lw=0.6)
+    axes[2].set_ylim(-0.4, 1.0)
+    for a, l in zip(axes, "abc"):
         fs.letter(a, l, x=-0.2)
     save(fig, "opening_dep_v2")
 

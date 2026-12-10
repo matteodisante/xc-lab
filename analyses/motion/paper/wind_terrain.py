@@ -536,9 +536,10 @@ def air_json(t, air, tw, n_boot):
 
 # ------------------------------------------------------------------------------------------------------------ 5. figure
 def figure(cohort="40-80km"):
-    """figures/wind_terrain.{pdf,png}: (a) turn-backs per 100 km after departure and (b) C(10 km) against the wind class, one curve per terrain, open solid, returned dashed;
-    (c), when out/relief80_wind_air.json exists (wind_air.py): turn-backs per 100 km of the air-frame route after departure (solid, 90% band) and of the ground route of the same
-    flights (dotted), open flights of 40-80 km after departure."""
+    """figures/wind_terrain.{pdf,png}, small multiples (one curve per terrain, 3 curves per panel, shared axes by row; wind of the day on the x axis):
+    top row, turn-backs per 100 km after departure: (a) open flights, (b) returned flights, both on the ground route, (c) open flights on the air-frame route (wind_air.py);
+    bottom row, C(10 km): (d) open flights, (e) returned flights. The ground-route cohort of (a, b, d, e) is the 40-80 km cohort of (c) when out/relief80_wind_air.json exists, else the
+    whole-route cohort of relief80_wind.json; (c) is drawn only with relief80_wind_air.json."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -549,64 +550,65 @@ def figure(cohort="40-80km"):
     key = {"LL": "lowland", "LM": "low", "HM": "high"}
     label = {"LL": "lowland", "LM": "low mountains", "HM": "high mountains"}
     AIRJ = json.loads(AIR_JSON.read_text()) if AIR_JSON.exists() else None
-    fig, axes = plt.subplots(1, 3 if AIRJ else 2, figsize=(fs.TEXT_WIDTH_IN * (1.25 if AIRJ else 0.85), 2.6), gridspec_kw=dict(wspace=0.38))
-    # (a), (b): the cohort of panel c when relief80_wind_air.json exists (40-80 km of ground route after departure, ground frame: g_rate_per_100km, g_C_10km), else the whole-route cohort of relief80_wind.json
+    fig, axes = plt.subplots(2, 3, figsize=(fs.TEXT_WIDTH_IN * 1.05, 4.7), sharey="row", gridspec_kw=dict(wspace=0.1, hspace=0.45))
+    # ground route: the cohort of the air-frame panel when relief80_wind_air.json exists (g_rate_per_100km, g_C_10km), else the whole-route cohort of relief80_wind.json
     src = {"rate_per_100km": "g_rate_per_100km", "C_10km": "g_C_10km"}
-    for ax, stat, yl in ((axes[0], "rate_per_100km", "turn-backs per 100 km"), (axes[1], "C_10km", "C(10 km)")):
+    ticks = [0.05, 0.1, 0.3, 1, 3, 8]
+
+    def draw(ax, use, v, lo, hi, terr):
+        col = palette.TERRAIN[key[terr]]
+        ax.fill_between(use, lo, hi, color=col, alpha=0.25, lw=0)
+        ax.plot(use, v, color=col, lw=fs.LW + 0.4, marker="o", ms=3)
+
+    def ground(ax, stat, course):
         for terr in ("LL", "LM", "HM"):
-            for course, ls in zip(COURSES, ("-", "--")):
-                if AIRJ:
-                    cl = {str(k): c for k, c in enumerate(AIRJ["cells"].get(terr, {}).get(course, {}).get(cohort, {}).get(n) for n in CLASS_NAMES) if c}
-                    stat_ = src[stat]
-                else:
-                    cl, stat_ = J["cells"].get(terr, {}).get(course, {}).get(cohort, {}), stat
-                use = [k for k in range(len(CLASS_NAMES)) if str(k) in cl and cl[str(k)]["flights"] >= MIN_FLIGHTS and cl[str(k)][stat_]["band"][0] is not None]
-                if not use:
-                    continue
-                v = np.array([cl[str(k)][stat_]["value"] for k in use], float)
-                lo = np.array([cl[str(k)][stat_]["band"][0] for k in use], float)
-                hi = np.array([cl[str(k)][stat_]["band"][1] for k in use], float)
-                col = palette.TERRAIN[key[terr]]
-                ax.fill_between(use, lo, hi, color=col, alpha=0.25, lw=0)
-                ax.plot(use, v, color=col, ls=ls, lw=fs.LW + 0.4, marker="o", ms=3)
-        ax.set_xticks(range(len(CLASS_NAMES)))
-        ax.set_xticklabels(CLASS_NAMES)
-        ax.set(xlabel="wind of the day (m/s)", ylabel=yl, xlim=(-0.2, len(CLASS_NAMES) - 0.8))
-        if stat == "rate_per_100km":
-            ax.set_yscale("log")
-            ax.set_yticks([0.05, 0.1, 0.3, 1, 3, 8])
-            ax.set_yticklabels(["0.05", "0.1", "0.3", "1", "3", "8"])
-            ax.minorticks_off()
-    fs.letter(axes[0], "a")
-    fs.letter(axes[1], "b")
+            if AIRJ:
+                cl = {str(k): c for k, c in enumerate(AIRJ["cells"].get(terr, {}).get(course, {}).get(cohort, {}).get(n) for n in CLASS_NAMES) if c}
+                stat_ = src[stat]
+            else:
+                cl, stat_ = J["cells"].get(terr, {}).get(course, {}).get(cohort, {}), stat
+            use = [k for k in range(len(CLASS_NAMES)) if str(k) in cl and cl[str(k)]["flights"] >= MIN_FLIGHTS and cl[str(k)][stat_]["band"][0] is not None]
+            if use:
+                draw(ax, use, np.array([cl[str(k)][stat_]["value"] for k in use], float),
+                     np.array([cl[str(k)][stat_]["band"][0] for k in use], float), np.array([cl[str(k)][stat_]["band"][1] for k in use], float), terr)
+
+    panels = [(axes[0, 0], "rate_per_100km", "open", "turn-backs per 100 km", "open flights, ground route"),
+              (axes[0, 1], "rate_per_100km", "returned", None, "returned flights, ground route"),
+              (axes[1, 0], "C_10km", "open", "C(10 km)", "open flights"), (axes[1, 1], "C_10km", "returned", None, "returned flights")]
+    for ax, stat, course, yl, title in panels:
+        ground(ax, stat, course)
+        ax.set_title(title, fontsize=7)
+        if yl:
+            ax.set_ylabel(yl)
     if AIRJ:
-        ax = axes[2]
+        ax = axes[0, 2]
         for terr in ("LL", "LM", "HM"):
-            cl = AIRJ["cells"].get(terr, {}).get("open", {}).get("40-80km", {})
+            cl = AIRJ["cells"].get(terr, {}).get("open", {}).get(cohort, {})
             use = [k for k in range(len(CLASS_NAMES)) if CLASS_NAMES[k] in cl and cl[CLASS_NAMES[k]]["flights"] >= MIN_FLIGHTS]
-            col = palette.TERRAIN[key[terr]]
-            for stat, ls, lw, band in (("a_rate_per_100km", "-", fs.LW + 0.4, True), ("g_rate_per_100km", ":", fs.LW, False)):
-                v = np.array([cl[CLASS_NAMES[k]][stat]["value"] for k in use], float)
-                if band:
-                    ax.fill_between(use, [cl[CLASS_NAMES[k]][stat]["band"][0] for k in use], [cl[CLASS_NAMES[k]][stat]["band"][1] for k in use], color=col, alpha=0.25, lw=0)
-                ax.plot(use, v, color=col, ls=ls, lw=lw, marker="o" if band else None, ms=3)
+            st = "a_rate_per_100km"
+            draw(ax, use, np.array([cl[CLASS_NAMES[k]][st]["value"] for k in use], float), np.array([cl[CLASS_NAMES[k]][st]["band"][0] for k in use], float),
+                 np.array([cl[CLASS_NAMES[k]][st]["band"][1] for k in use], float), terr)
+        ax.set_title("open flights, air-frame route", fontsize=7)
+    else:
+        axes[0, 2].set_visible(False)
+    axes[0, 0].set_yscale("log")
+    axes[0, 0].set_yticks(ticks)
+    axes[0, 0].set_yticklabels([str(t) for t in ticks])
+    axes[0, 0].minorticks_off()
+    for ax in axes.ravel():
         ax.set_xticks(range(len(CLASS_NAMES)))
         ax.set_xticklabels(CLASS_NAMES)
-        ax.set(xlabel="wind of the day (m/s)", ylabel="turn-backs per 100 km", xlim=(-0.2, len(CLASS_NAMES) - 0.8), ylim=axes[0].get_ylim())
-        ax.set_yscale("log")
-        ax.set_yticks([0.05, 0.1, 0.3, 1, 3, 8])
-        ax.set_yticklabels(["0.05", "0.1", "0.3", "1", "3", "8"])
-        ax.minorticks_off()
-        ax.legend(handles=[plt.Line2D([], [], color="#555555", ls="-", lw=1.4, label="air frame"), plt.Line2D([], [], color="#555555", ls=":", lw=1.4, label="ground, same flights")],
-                  loc="lower left", frameon=False, fontsize=6.5, handlelength=1.6, borderaxespad=0.2)
-        ax.text(0.5, 1.02, "open flights", transform=ax.transAxes, ha="center", va="bottom", fontsize=7)
-        fs.letter(ax, "c")
-    h = [plt.Line2D([], [], color=palette.TERRAIN[key[t]], lw=fs.LW + 0.4, label=label[t]) for t in ("LL", "LM", "HM")]
-    h += [plt.Line2D([], [], color="#555555", ls="-", lw=1.2, label="open (rho > 0.8)"), plt.Line2D([], [], color="#555555", ls="--", lw=1.2, label="returned (rho < 0.2)")]  # (a, b); c has its own legend
-    fig.legend(handles=h, loc="lower center", ncol=5, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.17), columnspacing=1.0, handlelength=1.6)
+        ax.set_xlim(-0.2, len(CLASS_NAMES) - 0.8)
+    for ax in (*axes[0], *axes[1, :2]):
+        ax.set_xlabel("wind of the day (m/s)")
+    axes[1, 2].axis("off")
+    h = [plt.Line2D([], [], color=palette.TERRAIN[key[t]], lw=fs.LW + 0.4, marker="o", ms=3, label=label[t]) for t in ("LL", "LM", "HM")]
+    axes[1, 2].legend(handles=h, loc="center", frameon=False, fontsize=7, handlelength=1.8)
+    for ax, l in zip((axes[0, 0], axes[0, 1], axes[0, 2], axes[1, 0], axes[1, 1]), "abcde"):
+        fs.letter(ax, l, x=-0.12 if l in "ad" else -0.04)
     FIG.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
-        fig.savefig(FIG / f"wind_terrain.{ext}", dpi=200)
+        fig.savefig(FIG / f"wind_terrain.{ext}", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
