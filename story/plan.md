@@ -678,3 +678,12 @@ Deferred, on purpose:
     climb drifting downwind, ground displacement over whole turns = wind x duration) and one limit sentence (wind at
     climb height, hourly mean; estimate errors bias the air frame low, so the drift's share of the plateau is an upper
     bound).
+   Endless-flight result and reading (2026-12-10, relief80dep_endless.json, endless.py 3a5cf4b/b9725b4): within flights
+   I(u) of returned and between classes crosses 0 at u* = 20-59 km (MSD peak radius R = 7-19 km); open classes keep I
+   growing, but their long-lag C rises again by selection (the class is defined by the landing). Decision: the class
+   curves are a within-flight description; the asymptote is argued from the class-free ingredients (exponential legs
+   with finite mean spacing lambda = 44/104/837 km, uncorrelated reversals: C1 = random-sign null, finite-mean clock):
+   diffusive in the air frame on every terrain beyond ~lambda; over the ground a steady wind adds a ballistic drift
+   (lowland); confinement needs homing, which in returned flights is the class definition, so it stays open whether
+   it belongs to the dynamics. Direct class fits (open HM power beta 0.31, LM/LL plateaus) are not asymptotes and are
+   not quoted as such. D, the crossover and the transient: model paper.
