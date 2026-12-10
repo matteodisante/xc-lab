@@ -35,6 +35,7 @@ EXTRA = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra")
 CACHE_WIND = EXTRA / "wind_climb60_win60"
 EVENTS = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80/turnbacks_events.parquet")
 OUT = HERE / "out" / "relief80_wind.json"
+AIR_JSON = HERE / "out" / "relief80_wind_air.json"
 FIG = HERE / "figures"
 CHUNK = 100
 WIND_CLASSES = ((0, 2), (2, 3), (3, 4), (4, np.inf))
@@ -534,7 +535,9 @@ def air_json(t, air, tw, n_boot):
 
 # ------------------------------------------------------------------------------------------------------------ 5. figure
 def figure(cohort="40-80km"):
-    """figures/wind_terrain.{pdf,png}: (a) turn-backs per 100 km after departure and (b) C(10 km) against the wind class, one curve per terrain, open solid, returned dashed."""
+    """figures/wind_terrain.{pdf,png}: (a) turn-backs per 100 km after departure and (b) C(10 km) against the wind class, one curve per terrain, open solid, returned dashed;
+    (c), when out/relief80_wind_air.json exists (wind_air.py): turn-backs per 100 km of the air-frame route after departure (solid, 90% band) and of the ground route of the same
+    flights (dotted), open flights of 40-80 km after departure."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -544,7 +547,8 @@ def figure(cohort="40-80km"):
     fs.apply()
     key = {"LL": "lowland", "LM": "low", "HM": "high"}
     label = {"LL": "lowland", "LM": "low mountains", "HM": "high mountains"}
-    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN * 0.85, 2.6), gridspec_kw=dict(wspace=0.38))
+    AIRJ = json.loads(AIR_JSON.read_text()) if AIR_JSON.exists() else None
+    fig, axes = plt.subplots(1, 3 if AIRJ else 2, figsize=(fs.TEXT_WIDTH_IN * (1.25 if AIRJ else 0.85), 2.6), gridspec_kw=dict(wspace=0.38))
     for ax, stat, yl in ((axes[0], "rate_per_100km", "turn-backs per 100 km"), (axes[1], "C_10km", "C(10 km)")):
         for terr in ("LL", "LM", "HM"):
             for course, ls in zip(COURSES, ("-", "--")):
@@ -568,8 +572,30 @@ def figure(cohort="40-80km"):
             ax.minorticks_off()
     fs.letter(axes[0], "a")
     fs.letter(axes[1], "b")
+    if AIRJ:
+        ax = axes[2]
+        for terr in ("LL", "LM", "HM"):
+            cl = AIRJ["cells"].get(terr, {}).get("open", {}).get("40-80km", {})
+            use = [k for k in range(len(CLASS_NAMES)) if CLASS_NAMES[k] in cl and cl[CLASS_NAMES[k]]["flights"] >= MIN_FLIGHTS]
+            col = palette.TERRAIN[key[terr]]
+            for stat, ls, lw, band in (("a_rate_per_100km", "-", fs.LW + 0.4, True), ("g_rate_per_100km", ":", fs.LW, False)):
+                v = np.array([cl[CLASS_NAMES[k]][stat]["value"] for k in use], float)
+                if band:
+                    ax.fill_between(use, [cl[CLASS_NAMES[k]][stat]["band"][0] for k in use], [cl[CLASS_NAMES[k]][stat]["band"][1] for k in use], color=col, alpha=0.25, lw=0)
+                ax.plot(use, v, color=col, ls=ls, lw=lw, marker="o" if band else None, ms=3)
+        ax.set_xticks(range(len(CLASS_NAMES)))
+        ax.set_xticklabels(CLASS_NAMES)
+        ax.set(xlabel="wind of the day (m/s)", ylabel="turn-backs per 100 km", xlim=(-0.2, len(CLASS_NAMES) - 0.8), ylim=axes[0].get_ylim())
+        ax.set_yscale("log")
+        ax.set_yticks([0.05, 0.1, 0.3, 1, 3, 8])
+        ax.set_yticklabels(["0.05", "0.1", "0.3", "1", "3", "8"])
+        ax.minorticks_off()
+        ax.legend(handles=[plt.Line2D([], [], color="#555555", ls="-", lw=1.4, label="air frame"), plt.Line2D([], [], color="#555555", ls=":", lw=1.4, label="ground, same flights")],
+                  loc="lower left", frameon=False, fontsize=6.5, handlelength=1.6, borderaxespad=0.2)
+        ax.text(0.5, 1.02, "open flights", transform=ax.transAxes, ha="center", va="bottom", fontsize=7)
+        fs.letter(ax, "c")
     h = [plt.Line2D([], [], color=palette.TERRAIN[key[t]], lw=fs.LW + 0.4, label=label[t]) for t in ("LL", "LM", "HM")]
-    h += [plt.Line2D([], [], color="#555555", ls="-", lw=1.2, label="open (rho > 0.8)"), plt.Line2D([], [], color="#555555", ls="--", lw=1.2, label="returned (rho < 0.2)")]
+    h += [plt.Line2D([], [], color="#555555", ls="-", lw=1.2, label="open (rho > 0.8)"), plt.Line2D([], [], color="#555555", ls="--", lw=1.2, label="returned (rho < 0.2)")]  # (a, b); c has its own legend
     fig.legend(handles=h, loc="lower center", ncol=5, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.17), columnspacing=1.0, handlelength=1.6)
     FIG.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):

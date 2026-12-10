@@ -514,3 +514,8 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Position: G windows sit early in the flight (HM median 0.32-0.38 of the span), A late (0.57-0.68). Reweighting A to G's position: HM +0.014 / +0.022 / +0.019, still excluding 0. So the group effect in HM is about +0.02, a third of the raw gap is position.
 - A−S under the symmetric cut still grows (HM +0.10 at L=4000, returned +0.11, open +0.02); with S* matched in position it is 0.013. So A−S is position in the flight (A late), plus flight type; it is no group effect and is not quoted as one.
 - Groups paper headline: within-flight, equal-length, position-reweighted G−A; terrain-resolved; lowland ≈ 0.
+
+## Wind in the air frame on the route (2026-12-10, `analyses/motion/paper/out/relief80_wind_air.json`)
+
+- Same route and detector as the headline, minus the window wind drift. Open 40-80 km: air rate flat with wind (LL 1.5-1.9, LM 2.2-2.4, HM 3.1-3.7 per 100 km); ground LL falls 17x. HM/LL in air 1.96 [1.51, 2.61] at HM winds. Controls: random direction wind behaves like ground; 1 m/s noise changes nothing (adds ~15% turn-backs in LL).
+- For the model: the pilot steers an air-frame walk with terrain-set turn-back rate (about 2x HM/LL); the ground track = air walk + wind drift. This replaces any special plateau law. Bring to the model chat.
