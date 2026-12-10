@@ -29,3 +29,6 @@ RESUME (after checking /Volumes/SSD_DATA and /Volumes/SSD_DISANTE are mounted):
 ## Pause 2026-12-10 18:41 — durable copies
 - The scratchpad worktree code is saved on branch `wip/groups-pause-1210` (cce8886): numbers_tex.py cell-count macros, itt_dropped.py + test, run_freeze.sh `dropped` step. Step 2: `git checkout wip/groups-pause-1210 -- analyses/motion/group/` (or cherry-pick) instead of copying from the scratchpad.
 - Old two-factor JSONs + groups_numbers_old.tex for the diff: `analyses/motion/group/out/old_freeze_2factor/`.
+
+## DONE 2026-12-10 22:55
+Three-factor freeze complete: past, near, teamitt, figures2, dropped, numbers (log out/freeze/logs/refreeze3c.log). Every JSON has factors [pilot, day, site], git_dirty false. WIP code landed (dcc8a4a) plus a fix (numbers_tex.put skips non-finite band ends; v5 team test accepts a NaN upper end). Macro diff against the two-factor run: story/judges_groups_v4/macro_diff_threefactor.md. Tests: XC_FREEZE=1 pytest analyses/motion/group passes except test_matched (two tests need the non-freeze mode and pass without XC_FREEZE=1). Outline recompiled, layout clean.
