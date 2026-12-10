@@ -698,3 +698,6 @@ Deferred, on purpose:
     placed next to the method in Methods and, for the key ones (route_clock, chained_msd, turnback_detector,
     endless_regimes), also in the main text or the slides. Rule for all three papers: every method gets a drawing
     unless it is a plain count or threshold.
+13. Crowded panels (Matteo, 2026-12-10, SI figures): at most 3-4 curves per panel; terrains or classes beyond that go
+    to small multiples with shared axes, or to the JSON. After the fix agent finishes, one agent audits every figure
+    of the four products (main and SI) and redraws the crowded ones; I look at each.
