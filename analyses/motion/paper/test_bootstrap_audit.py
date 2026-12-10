@@ -91,10 +91,10 @@ def test_points_match_the_headline_jsons():
 
 @needs_audit
 def test_headline_cgm_band_matches_audit_g2_for_alpha():
-    """The audit's CGM pilot x block band of alpha* (200 draws) is that of the headline JSON (1000 draws) within 15%."""
-    d = json.loads(AUDIT.read_text())["quantities"]["alpha_HM_open"]["schemes"]["g2 CGM pilot x block"]
+    """The audit band of alpha* under scheme h (pilot x day x site, site = catalogue take-off name) is that of the headline JSON (pilot x day x site with the 2 km take-off clusters of the freeze) within 25%."""
+    d = json.loads(AUDIT.read_text())["quantities"]["alpha_HM_open"]["schemes"]["h pilot x day x site pigeonhole"]
     op = json.loads((fz.out("relief80dep_opening.json")).read_text())["alpha"]["high mountains/open"]["alpha"]["flight"]["9350"]
-    assert d["normal_width"] == pytest.approx(op["band"][1] - op["band"][0], rel=0.15)
+    assert d["percentile_width"] == pytest.approx(op["band"][1] - op["band"][0], rel=0.25)
 
 
 @needs_audit
