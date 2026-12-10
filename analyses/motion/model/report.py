@@ -46,7 +46,7 @@ def load_runs():
 
 def draws_band(name):
     """{macro: [lo, hi]} 2.5-97.5% of the model value over the input draws (one subsample, common random numbers), or {}."""
-    d = read(name)
+    d = read(f"{name}_draws")
     if d is None:
         return {}
     keys = next(iter(d["draws"].values())).keys()

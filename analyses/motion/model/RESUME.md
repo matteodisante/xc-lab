@@ -10,7 +10,7 @@ Worktree `/Users/matteodisante/local_master_thesis/xc-lab/.claude/worktrees/agen
 
 ## Resume
 `analyses/motion/model/run_all.sh` (from anywhere; run in background, log to a file): 12 full-population runs (M5 M0 M1 M2 M2p M3 M4 loo_bend loo_rev loo_wind loo_home M5P), then 30 input draws of M5 and M5P on a 10% subsample, then report.py (targets.json, story/model_numbers.tex). Finished runs (out/freeze/<rung>_full.json) are skipped, an interrupted run continues from out/freeze/partial/<name>.npz (checkpoint every 10 batches of 200 flights).
-Then `analyses/motion/model/run_wind.sh` (coordinator's request: wind x0.8 and x1.2: air_legs rebuilt per scale with `XC_WIND_SCALE`, caches `/Volumes/SSD_DATA/xc-lab/motion/model/air_legs_dep3km_w0.8|1.2`, resumable per chunk; then M5_w0.8 and M5_w1.2 on all flights), then once more `XC_FREEZE=1 common/memguard.sh 1 python -m analyses.motion.model.report`.
+Then `analyses/motion/model/run_wind.sh` (coordinator's request, replaces x0.8/x1.2: winds scaled by k* of the terrain, LL 1.099, LM 1.057, HM 0.899: air_legs rebuilt with `XC_WIND_SCALE=cal`, cache `/Volumes/SSD_DATA/xc-lab/motion/model/air_legs_dep3km_wcal`, resumable per chunk; then M5_wcal on all flights), then once more `XC_FREEZE=1 common/memguard.sh 1 python -m analyses.motion.model.report`.
 No code edit while a freeze run is going (the stamp refuses a dirty .py/.sh tree and the run is lost at its end).
 After it: `pytest analyses/motion/model`, commit, final report (12 lines) to the coordinator.
 
