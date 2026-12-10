@@ -284,3 +284,177 @@ def test_extra_region_terms_match_the_decomposition_json_and_add_up():
                 t = {k: d[mode]["terms"][k][lag]["value"] for k in ("topology", "dynamics", "breaks", "composition", "flight")}
                 assert sum(t[k] for k in ("topology", "dynamics", "breaks", "composition")) == pytest.approx(t["flight"], abs=5e-3)  # -ln alpha* = sum of the terms
         assert d["cut"]["flights"] <= d["uncut"]["flights"]
+
+
+# ------------------------------------------------------------------------------------------------ relief80dep_chunks.py / relief80dep_rest.py / relief80dep_selection.py
+# (same pilots, detector null, come-back, thermal reuse and selection test 1 on the routes after departure)
+from analyses.motion.paper import relief80dep_chunks as rch  # noqa: E402
+from analyses.motion.paper import relief80dep_rest as rrest  # noqa: E402
+
+REST = OUT / "relief80dep_rest.json"
+
+
+def test_cut_arrays_start_at_the_departure_and_shift_the_turnbacks():
+    cs = np.array([0.0, 500, 1000, 1500, 2000])
+    cx, ct = cs * 2, cs / 10
+    got = rch.cut_arrays(800.0, cs, [cx, ct], np.array([250.0, 1250.0, 1800.0]), np.array([1.0, 2.0, 3.0]))
+    (ccs, ccx, cct), ts, ta = got
+    assert np.allclose(ccs, [0, 200, 700, 1200]) and np.allclose(ccx, [1600, 2000, 3000, 4000]) and np.allclose(cct, [80, 100, 150, 200])  # interpolated first point, arrays follow
+    assert np.allclose(ts, [450, 1000]) and np.allclose(ta, [2.0, 3.0])  # the turn-back before the departure is gone, the others shifted
+    assert rch.cut_arrays(np.nan, cs, [cx], np.zeros(0), np.zeros(0)) is None and rch.cut_arrays(2000.0, cs, [cx], np.zeros(0), np.zeros(0)) is None
+    assert np.allclose(rch.cut_arrays(0.0, cs, [cx], np.zeros(0), np.zeros(0))[0][0], cs)  # departure at the start: the whole route
+
+
+def test_cut_chunk_counts_and_lengths():
+    n = 3
+    z = dict(i=np.arange(n), n_coarse=np.array([5, 5, 2]), n_tb=np.array([2, 0, 0]), cs=np.r_[np.arange(5) * 500.0, np.arange(5) * 500.0, [0.0, 500.0]], cx=np.r_[np.arange(5) * 500.0, np.zeros(5), [0.0, 500.0]],
+             cy=np.zeros(12), ct=np.r_[np.arange(5) * 50.0, np.arange(5) * 50.0, [0.0, 50.0]], lx=np.zeros(12), ly=np.zeros(12), tb_s=np.array([300.0, 1700.0]), tb_ang=np.array([3.0, 3.0]), tb_flight=np.array([0, 0]))
+    c = rch.cut_chunk(z, np.array([1000.0, np.nan, 600.0]))
+    assert c["n_coarse"].tolist() == [3, 0, 0] and c["n_tb"].tolist() == [1, 0, 0]  # flight 1: no departure; flight 2: departs after its last point
+    assert c["L_c"].tolist() == [1000.0, 0.0, 0.0] and c["chord"][0] == pytest.approx(1000.0) and c["duration"][0] == pytest.approx(100.0)
+    assert c["tb_s"].tolist() == [700.0] and c["tb_flight"].tolist() == [0]
+
+
+def test_pair_reads_values_and_bands_of_both_layouts():
+    p = rrest.pair({"value": 0.5, "band": [0.4, 0.6]}, [0.7, [0.6, 0.8]])
+    assert p == {"uncut": {"value": 0.5, "band": [0.4, 0.6]}, "cut": {"value": 0.7, "band": [0.6, 0.8]}}
+    assert rrest.pair(None, [1, None])["uncut"] == {"value": None, "band": None}
+
+
+DISK = rch.CUT_CHUNKS.exists() and rch.FEATURES.exists()
+
+
+@pytest.mark.skipif(not DISK, reason="cut chunks not built (SSD_DATA not mounted?)")
+def test_cut_chunks_match_the_departure_table_and_the_uncut_chunks():
+    from analyses.motion.paper import departure as dp
+    from analyses.motion.unified import relief80_common as rc
+
+    t = pd.read_parquet(dp.TABLE, columns=["flight_id", "s_dep", "L", "t_dep"])
+    f = pd.read_parquet(rch.FEATURES)
+    assert (f["flight_id"].to_numpy() == t["flight_id"].to_numpy()).all()
+    dep = t["t_dep"].notna().to_numpy()
+    assert (f["L_c"].to_numpy()[~dep] == 0).all() and (f["n_tb"].to_numpy()[~dep] == 0).all()
+    assert np.allclose(f["L_c"].to_numpy()[dep], (t["L"] - t["s_dep"]).to_numpy()[dep], atol=1.0)  # route after the departure
+    assert (f["n_tb"] <= pd.concat([pd.Series(np.load(g)["n_tb"]) for g in rc.chunk_files()], ignore_index=True).to_numpy()).all()  # the cut never adds turn-backs
+    for u in rch.LAGS_KM:
+        assert (f[f"cc_{u}"] >= 0).all() and (f[f"cc_{u}"][f["L_c"] < u * 1e3] == 0).all()  # no pair at a lag longer than the route
+        assert (f[f"cn_{u}"].abs() <= f[f"cc_{u}"] + 1e-6).all()  # sum of cosines <= number of pairs
+
+
+@pytest.mark.skipif(not rrest.EVENTS_CUT.exists() or not DISK, reason="cut events not built")
+def test_cut_events_k_follow_the_sorted_turnbacks_of_the_cut_route():
+    from analyses.motion.paper import departure as dp
+    from analyses.motion.unified import relief80_common as rc
+
+    ev = pd.read_parquet(rrest.EVENTS_CUT, columns=["flight_id", "k", "s_m"]).set_index(["flight_id", "k"])["s_m"]
+    t = pd.read_parquet(dp.TABLE, columns=["flight_id", "s_dep"])
+    ids, sdep = t["flight_id"].to_numpy(), t["s_dep"].to_numpy()
+    files = sorted(rch.CUT_CHUNKS.glob("chunk_*.npz"))
+    base = sum(len(np.load(g)["i"]) for g in files[:30])
+    z = np.load(files[30])
+    ot = np.r_[0, np.cumsum(z["n_tb"])]
+    n = 0
+    for r in range(len(z["i"])):
+        for k, s in enumerate(np.sort(z["tb_s"][ot[r]:ot[r + 1]])):
+            assert abs(ev.loc[(ids[base + r], k)] - sdep[base + r] - s) < 1.0
+            n += 1
+    assert n > 100
+
+
+SAMEJ, NULLJ, BACKJ, THERMJ = rrest.SAME, rrest.NULL, rrest.BACK, rrest.THERM
+
+
+@pytest.mark.skipif(not SAMEJ.exists(), reason="relief80dep_same_pilots.json not built")
+def test_same_pilots_cut_bands_and_populations():
+    C = json.loads(SAMEJ.read_text())["pairs"]
+    U = json.loads((OUT / "relief80_extra.json").read_text())["same_pilots"]["pairs"]
+    assert set(C) == set(U)
+    for k, c in C.items():
+        assert c["flights"]["all_A"] <= U[k]["flights"]["all_A"] and c["flights"]["all_B"] <= U[k]["flights"]["all_B"]  # flights with a departure only
+        for s, st in c["stats"].items():
+            for name, q in st.items():
+                if q["value"] is not None:
+                    assert q["band"][0] <= q["value"] <= q["band"][1] or name.startswith(("diff", "ratio")) and q["band"][0] - 1e-9 <= q["value"] <= q["band"][1] + 1e-9
+    r = C["open/lowland|high mountains"]["stats"]["rate_per_100km"]
+    assert r["all_A"]["value"] < U["open/lowland|high mountains"]["stats"]["rate_per_100km"]["all_A"]["value"]  # the cut removes the launch turn-backs of the lowland
+    assert r["ratio_all"]["value"] == pytest.approx(r["all_B"]["value"] / r["all_A"]["value"])
+
+
+@pytest.mark.skipif(not NULLJ.exists(), reason="relief80dep_null_compare.json not built")
+def test_detector_null_cut_real_minus_null_is_the_diff_and_c1_is_negative():
+    d = json.loads(NULLJ.read_text())
+    for mode in ("cut", "uncut"):
+        for g, r in d[mode].items():
+            for km in ("10", "30"):
+                x = r["at_km"]["C_1"][km]
+                assert x["diff"]["value"] == pytest.approx(x["real"]["value"] - x["null"]["value"], abs=1e-9)
+                assert x["real"]["band"][0] <= x["real"]["value"] <= x["real"]["band"][1]
+            assert r["at_km"]["C_1"]["10"]["real"]["value"] < 0 and r["at_km"]["C_1"]["10"]["null"]["value"] < 0  # C_1 < 0 is the detector, in the data and in the null
+    for g in d["cut"]:
+        assert d["cut"][g]["real"]["n_flights"] <= d["uncut"][g]["real"]["n_flights"]
+    U = json.loads((rch.rc.OUT / "null_compare.json").read_text())["groups"]  # the uncut run of this module on the cells of relief80_legs.py is the published one
+    for g in ("lowland", "high mountains"):
+        assert d["uncut"][g]["at_km"]["C_1"]["10"]["real"]["value"] == pytest.approx(U[g]["at_km"]["C_1"]["10"]["real"]["value"], abs=1e-9)
+
+
+@pytest.mark.skipif(not BACKJ.exists(), reason="relief80dep_comeback.json not built")
+def test_comeback_cut_has_the_keys_of_the_uncut_one_and_fewer_turnbacks():
+    C = json.loads(BACKJ.read_text())["cells"]
+    U = json.loads((OUT / "relief80_comeback.json").read_text())["cells"]
+    assert set(C) == set(U)
+    for k, c in C.items():
+        assert c["n_kept"] <= U[k]["n_kept"] and c["n_flights"] <= U[k]["n_flights"]
+        for s in ("idx1", "idx3"):
+            v, (lo, hi) = c[s]["data"]
+            assert lo <= v <= hi and 0 <= v <= 1
+            assert c[s]["diff"][0] == pytest.approx(c[s]["data"][0] - c[s]["null"][0])
+    a = C["high mountains/alps|all|return"]
+    assert a["idx1"]["diff"][1][0] > 0 and a["C_10_10"]["data"][0] < 0  # the Alpine way back runs near the way out, with the reversed heading
+
+
+@pytest.mark.skipif(not THERMJ.exists(), reason="relief80dep_thermals.json not built")
+def test_thermal_reuse_cut_shares_and_differences():
+    C = json.loads(THERMJ.read_text())["cells"]
+    U = json.loads((OUT / "relief80_thermals.json").read_text())["cells"]
+    assert set(C) == set(U)
+    for c, sets in C.items():
+        for s, e in sets.items():
+            assert e["n_turnbacks"] <= U[c][s]["n_turnbacks"]
+            for name in ("own500", "same_day500", "other_day500", "null500"):
+                v, (lo, hi) = e[name]
+                assert 0 <= lo <= v <= hi <= 1
+            assert e["diff_own500_minus_other_day500"][0] == pytest.approx(e["own500"][0] - e["other_day500"][0])
+    assert C["high mountains/alps"]["matched"]["own500"][0] > 3 * C["high mountains/alps"]["matched"]["null500"][0]  # the corridor, not the geometry, explains most of the reuse
+
+
+@pytest.mark.skipif(not REST.exists(), reason="relief80dep_rest.json not built")
+def test_rest_json_quotes_the_component_files():
+    R = json.loads(REST.read_text())
+    S = json.loads(SAMEJ.read_text())["pairs"]
+    p = R["same_pilots"]["open/lowland|high mountains"]
+    assert p["C_30km_diff_all"]["cut"]["value"] == S["open/lowland|high mountains"]["stats"]["C_30km"]["diff_all"]["value"]
+    assert p["rate_ratio_same"]["cut"]["band"] == S["open/lowland|high mountains"]["stats"]["rate_per_100km"]["ratio_same"]["band"]
+    N = json.loads(NULLJ.read_text())
+    assert R["detector_null"]["all"]["C_1_10km_real"]["cut"]["value"] == N["cut"]["all"]["at_km"]["C_1"]["10"]["real"]["value"]
+    B = json.loads(BACKJ.read_text())["cells"]
+    assert R["comeback"]["high mountains/alps|all"]["idx1_data"]["cut"]["value"] == B["high mountains/alps|all|return"]["idx1"]["data"][0]
+    T = json.loads(THERMJ.read_text())["cells"]
+    assert R["thermal_reuse"]["high mountains/alps"]["own500"]["cut"]["value"] == T["high mountains/alps"]["matched"]["own500"][0]
+    if "selection_test1" in R:
+        for key, a in R["selection_test1"]["alpha"].items():
+            for part in ("whole", "outward"):
+                v = a["cut"][part]["3000"]
+                assert a["cut"][part]["3000"]["lag"] == 2760 and v["band"][0] <= v["value"] <= v["band"][1]
+
+
+SELJ = OUT / "relief80dep_selection.json"
+
+
+@pytest.mark.skipif(not SELJ.exists(), reason="relief80dep_selection.json not built")
+def test_selection_cut_outward_is_straighter_than_whole_for_returned_flights():
+    A = json.loads(SELJ.read_text())["alpha"]
+    for terr in ("lowland", "low mountains", "high mountains"):
+        a = A[f"{terr}/returned"]["cut"]
+        assert a["outward"]["3000"]["value"] > a["whole"]["3000"]["value"]  # the way back lowers alpha*: cut at the farthest point it stays high
+        assert a["outward"]["3000"]["value"] > 0.5
+        assert a["outward"]["flights_total"] <= a["whole"]["flights_total"]
