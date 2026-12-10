@@ -661,3 +661,9 @@ Deferred, on purpose:
 - Figure sidecars: the release gate checks each included figure's source JSON params instead.
 - HMM refit sensitivity, 1 Hz subset, lag picks: not needed for any claim.
 - Code deposit (Zenodo DOI vs "on request"): Matteo decides.
+9. "An endless flight" (Matteo, 2026-12-10): rewrite s:asym around the question "if a flight kept its measured dynamics
+   forever, which regime would it reach?", per terrain x class, from I(u) = ∫C: I → const > 0 diffusive (D = v I_inf),
+   I → 0 confined, I ~ u^(1-beta) superdiffusive, C plateau ballistic. Turn-backs as uncorrelated reversals give
+   diffusion (C1 real = random-sign null); confinement needs homing (I → 0). Stated as an extrapolation under explicit
+   assumptions (stationary dynamics, renewal clock with finite mean, tail form; "undecided" where fits tie). Figures
+   endless_flight + memory_loglog (relief80dep_endless.json); the table of asymptotic targets goes to the model paper.
