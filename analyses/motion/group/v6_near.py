@@ -125,6 +125,7 @@ def main():
                      "offsets_min": list(nm.OFFSETS_MIN), "near_cap": nm.NEAR_CAP, "near_contacts": str(nm.NEAR), "real_contacts": str(v6.pc.IDENT / "intervals_raw.parquet"), "min_flights": MIN_FLIGHTS,
                      "comparisons": COMPARISONS, "specs": {VARIANT: [[n, c] for n, c in v6.SPECS[VARIANT]]}, "flights_in_table": len(ft),
                      "decision_rule": __doc__.split("Decision rule (stored in the JSON, `decision`):")[1].split("\n\n")[0].strip()}
+    fz.stamp(res, "relief80, group contact windows vs near-miss windows (v6)", departure=None)
     for L in args.L:
         U = v6.prepare(v4.read_itt(ft, terr, L), ft, dep, route, tracks, fl_id, fl_t)
         old = U.label[:, 0]

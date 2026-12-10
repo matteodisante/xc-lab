@@ -685,7 +685,7 @@ def main():
               "flights_in_table": len(ft), "Ls": list(LS_ITT), "Ls_equal_windows": list(LS), "lag_key": LAG_KEY, "deciles": DECILES, "hour_bins": HOUR_BINS, "length_bins": LEN_BINS, "itt_step_s": itt.T_START_S,
               "runs": list(itt.RUN_ORDER), "hour": "UTC hour of the middle of the window", "itt_cache": {str(L): str(ITT_OF[L]) for L in LS_ITT}, "v3_cache": str(vw.V3),
               "reweighting": "bins at the point estimate (edges at the G windows), weights recomputed inside each draw, common support per draw, A set reweighted to G"}
-    merge({"params": params})
+    merge({"params": fz.stamp({"params": params}, "relief80, group windows of the ITT cache (v4)", departure=None)["params"]})
     need_v3 = tests & {2, 3, 4, 5}
     if need_v3:
         m = ew.read_stretches()

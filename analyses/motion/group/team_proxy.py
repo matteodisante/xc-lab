@@ -53,6 +53,7 @@ def itt_main():
     terr = v4.piece_terrain()
     spec = [("pos", v4.DECILES), ("hour", v4.HOUR_BINS)]
     res = {"params": {"n_boot": v4.N_BOOT, "freeze": fz.FREEZE, "n_team_flights_catalogue": int(len(ids)), "spec": "position decile x hour tercile", "Ls": list(v4.LS_ITT)}}
+    fz.stamp(res, "relief80, team-proxy windows", departure=None)
     for L in v4.LS_ITT:
         U = v4.read_itt(ft, terr, L)
         ok = ~np.isnan(U.hour)

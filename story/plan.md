@@ -793,3 +793,7 @@ paragraphs, order of the body, which figures sit in the body). Nothing is cut: w
 
 Titles: 3-4 candidates per paper from the storytelling judge, for the journal above, daring within the calibration
 rule. The framing is applied by the writer before the judges' panel, so the panel judges the framed outline.
+- Groups flight set (2026-12-10, story/judges_groups_v4/manifest_check.md): frozen groups estimates use 43,429 flights,
+  3 outside motion's population (171 of the 279 pruned are still in the groups cache). Negligible for results; at the
+  groups release gate filter the loader with dp.population() and rerun summary, v4, v5, v6, numbers (1-2 h, 4-6 GB),
+  and write the flight-ID manifest with its hash (not in code yet).

@@ -185,6 +185,7 @@ def main():
     res = json.loads(OUT.read_text()) if OUT.exists() else {}
     res["params"] = {"n_boot": v4.N_BOOT, "band": f"{fz.LEVEL}% percentile band of the v4 pigeonhole bootstrap", "classes": CLASSES, "class_source": str(dp.TABLE), "freeze": fz.FREEZE,
                      "dist_quintiles": DIST_QUINTILES, "base_reweighting": "position decile x hour tercile", "Ls": args.L, "flights_in_table": len(ft)}
+    fz.stamp(res, "relief80, group windows by route class (v5)", departure=None)
     for L in args.L:
         U = v4.read_itt(ft, terr, L)
         U.cls = cls_of.reindex(U.flight).fillna(3).to_numpy(np.int8)

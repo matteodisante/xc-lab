@@ -109,3 +109,40 @@ def test_no_hard_coded_90_percent_band_label_in_outputs():
             if not labelled:
                 bad.append(f"{rel}:{n.lineno}")
     assert not bad, f"hard-coded 90% label (use fz.label): {bad}"
+
+
+def test_stamp_carries_the_git_sha_and_dirty_flag(monkeypatch):
+    monkeypatch.setattr(fz, "FREEZE", False)
+    monkeypatch.setattr(fz, "git_state", lambda: ("abc1234", []))
+    p = fz.stamp({}, "p")["params"]
+    assert p["git_sha"] == "abc1234" and p["git_dirty"] is False
+    monkeypatch.setattr(fz, "git_state", lambda: ("abc1234", ["analyses/x.py"]))
+    assert fz.stamp({}, "p")["params"]["git_dirty"] is True  # the lab run records the flag, it does not refuse
+
+
+def test_the_real_repo_has_a_sha():
+    sha, _ = fz.git_state()
+    assert len(sha) >= 7 and all(c in "0123456789abcdef" for c in sha)
+
+
+def test_dirty_looks_at_code_paths_only():
+    porcelain = "\n".join([
+        " M story/paper_motion_full.tex", "?? logbook/2026-12.md", " M meetings/2026-12/talk/talk_slides.tex",
+        "?? analyses/motion/paper/out/freeze/x.json", " M analyses/motion/notes.tex", "?? analyses/motion/__pycache__/a.py",
+    ])
+    assert fz.code_changes(porcelain) == []
+    assert fz.code_changes(porcelain + "\n M analyses/motion/freeze.py\n?? common/new.sh\nR  old.py -> analyses/groups/new.py") == [
+        "analyses/motion/freeze.py", "common/new.sh", "analyses/groups/new.py"]
+
+
+def test_freeze_refuses_a_dirty_code_tree_unless_allowed(monkeypatch):
+    monkeypatch.setattr(fz, "FREEZE", True)
+    monkeypatch.setattr(fz, "git_state", lambda: ("abc1234", ["analyses/motion/freeze.py"]))
+    monkeypatch.delenv("XC_ALLOW_DIRTY", raising=False)
+    with pytest.raises(RuntimeError, match="freeze refused.*freeze.py"):
+        fz.stamp({}, "p")
+    monkeypatch.setenv("XC_ALLOW_DIRTY", "1")
+    assert fz.stamp({}, "p")["params"]["git_dirty"] is True
+    monkeypatch.setattr(fz, "git_state", lambda: ("abc1234", []))
+    monkeypatch.delenv("XC_ALLOW_DIRTY")
+    assert fz.stamp({}, "p")["params"]["git_dirty"] is False  # clean tree: no refusal

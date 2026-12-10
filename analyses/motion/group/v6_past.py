@@ -226,6 +226,7 @@ def main():
     res["params"] = {"n_boot": v4.N_BOOT, "band": f"{fz.LEVEL}% percentile band of the v4 pigeonhole bootstrap", "freeze": fz.FREEZE, "D_s": list(args.D), "D_min": {str(d): D_NAME.get(d, str(d / 60)) for d in args.D},
                      "tau_star_s": TAU_STAR_S, "gap_join_s": GAP_S, "min_path_m": MIN_PATH_M, "specs": {k: [[n, c] for n, c in v] for k, v in SPECS.items()},
                      "real_contacts": str(pc.IDENT / "intervals_raw.parquet"), "placebo_contacts": str(pc.PLACEBO), "Ls": args.L, "flights_in_table": len(ft), "flight_object": v4.OBJ_NAMES}
+    fz.stamp(res, "relief80, group contact windows (v6, past-only label)", departure=None)
     for L in args.L:
         U = prepare(v4.read_itt(ft, terr, L), ft, dep, route, tracks, fl_id, fl_t)
         old = U.label[:, 0]

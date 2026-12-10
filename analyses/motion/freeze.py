@@ -9,6 +9,7 @@ out/<part>/relief80dep3km_freeze/ for the per-subset aggregators. Without the va
 """
 
 import os
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -50,9 +51,42 @@ def label(text):
     return text.replace("90%", f"{LEVEL}%")
 
 
+REPO = Path(__file__).resolve().parents[2]
+CODE_DIRS = ("analyses/", "common/")  # a change here can change a number; story/, logbook/, meetings/ cannot
+CODE_SUFFIXES = (".py", ".sh", ".yaml", ".yml", ".toml")
+
+
+def _git(*args):
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=True).stdout
+
+
+def code_changes(porcelain):
+    """The paths in `git status --porcelain` text that are code: under analyses/ or common/, a code file, not in an out/ or __pycache__ folder."""
+    paths = []
+    for line in porcelain.splitlines():
+        path = line[3:].split(" -> ")[-1].strip().strip('"')
+        parts = path.split("/")
+        if path.startswith(CODE_DIRS) and path.endswith(CODE_SUFFIXES) and "out" not in parts and "__pycache__" not in parts:
+            paths.append(path)
+    return paths
+
+
+def git_state():
+    """(short SHA of HEAD, list of changed code paths). The dirty flag looks at code paths only."""
+    return _git("rev-parse", "--short", "HEAD").strip(), code_changes(_git("status", "--porcelain", "--untracked-files=all"))
+
+
+def provenance():
+    """{"git_sha", "git_dirty"} of the code tree. Under XC_FREEZE=1 a dirty code tree raises, unless XC_ALLOW_DIRTY=1."""
+    sha, dirty = git_state()
+    if FREEZE and dirty and os.environ.get("XC_ALLOW_DIRTY") != "1":
+        raise RuntimeError(f"freeze refused: uncommitted code changes ({', '.join(dirty[:5])}{' ...' if len(dirty) > 5 else ''}); commit them, or set XC_ALLOW_DIRTY=1 to freeze anyway")
+    return {"git_sha": sha, "git_dirty": bool(dirty)}
+
+
 def stamp(res, population, n_boot=None, departure="env", **extra):
     """Put the provenance record into `res["params"]` (made if missing; a key already there stays): level (0.95 under the freeze, 0.9 in the lab), n_boot (N_FREEZE under the freeze,
-    else `n_boot`, omitted if None), population (text) and departure ("dep3km" from MOTION_DEPARTURE, None for the uncut runs: pass departure=None). `extra` keys (e.g. bootstrap="none") are added the same way. Returns `res`."""
+    else `n_boot`, omitted if None), population (text) and departure ("dep3km" from MOTION_DEPARTURE, None for the uncut runs: pass departure=None). `extra` keys (e.g. bootstrap="none") are added the same way. Also git_sha and git_dirty of the code tree (see `provenance`; a dirty tree refuses under the freeze). Returns `res`."""
     p = res.setdefault("params", {})
     p.setdefault("level", LEVEL / 100)
     n = N_FREEZE if FREEZE else n_boot
@@ -60,6 +94,6 @@ def stamp(res, population, n_boot=None, departure="env", **extra):
         p.setdefault("n_boot", n)
     p.setdefault("population", population)
     p.setdefault("departure", (os.environ.get("MOTION_DEPARTURE") or None) if departure == "env" else departure)
-    for k, v in extra.items():
+    for k, v in {**provenance(), **extra}.items():
         p.setdefault(k, v)
     return res
