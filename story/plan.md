@@ -728,3 +728,8 @@ each is checked):
     loops landing within the CFD closing distance) and run one variant only: the returned alpha*(tau) curve under the absolute rule, to say
     whether the abstract's half-crossing times (46/62/92 min) move; SI line. No rho-cut sweep: the cuts sit where the
     histogram is thin and no claim depends on their decimals. To run after the fix agent (pipeline busy).
+14. Null-model framing (Matteo, 2026-12-10): "The persistent random walk keeps its heading over a finite memory and
+    diffuses beyond it" holds for the classical model (exponential memory) but reads as general. Rewrite in all
+    products: what decides is the form of C(u): exponential (length ell) → diffuses beyond ell; power law u^-beta,
+    beta < 1 → stays superdiffusive (alpha* → 1 - beta/2); heavy-tailed steps (Lévy walk) → superdiffusive. This
+    announces the I(u) criterion of the endless-flight section.
