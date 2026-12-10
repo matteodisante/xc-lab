@@ -1,4 +1,31 @@
-# Groups refreeze on motion's flight set: finished 2026-12-10 17:30
+# Groups refreeze with the three-factor bootstrap (pilot x day x take-off site): started 2026-12-10 17:42
 
-Nothing is running; nothing to resume. Frozen JSONs in `analyses/motion/group/out/freeze/` (all stamped with `flights_manifest_sha256` d97117483e90060582628dc1ff4f7ed60feb784bffd824925f9aae7a3756f93e, 126233 flights), `story/groups_numbers.tex` regenerated, figures in `out/freeze/figures/`.
-To redo a step: `XC_ITT4000=1 analyses/motion/group/run_freeze.sh resume` (runs only v4 / v5 / past / near whose JSON is incomplete), or a step by name (`summary equal v4 v5 past near teamitt numbers`). The freeze refuses a dirty code tree.
+Old two-factor JSONs, old numbers: /private/tmp/claude-501/s/577265401111/scratchpad/old_freeze/ and groups_numbers_old.tex. The JSONs in out/freeze were deleted before the run.
+Code committed before the run: 7a776dd (figures2 step, factors test), 2a53db4 (v6 counters). The generator (numbers_tex.py cells/verdicts/counts) and itt_dropped.py + step `dropped` are being developed in a worktree
+(/private/tmp/claude-501/s/577265401111/scratchpad/wt) and are committed to main AFTER the freeze steps (the freeze refuses a dirty tree).
+
+Plan, in order (each step prints "== <step> <time>" in out/freeze/logs/refreeze3.log):
+1. `analyses/motion/group/run_freeze.sh team clock summary equal v4 figures v5 past near teamitt figures2`  [RUNNING since 17:42]
+2. commit the worktree code (numbers_tex.py, test_numbers_tex.py, itt_dropped.py, test_itt_dropped.py, run_freeze.sh)
+3. `analyses/motion/group/run_freeze.sh dropped` (candidates ~15 min, 3 workers, 4 GB; then count, 6 GB)
+4. `analyses/motion/group/run_freeze.sh numbers`, diff story/groups_numbers.tex against groups_numbers_old.tex, tests, recompile story/paper_groups_outline.tex, common/release_gate.sh, commit.
+
+Resume after a PAUSE: check SSD_DATA and SSD_DISANTE are mounted; look at the last "== <step>" line of the log; delete the JSON of the interrupted step if partial
+(v4: delete relief80_groups_v4.json; v5/past/near: keep it, finished cells are skipped; equal/summary/teamitt: delete their JSON), then run_freeze.sh with the interrupted step and all following ones of the list above.
+
+## Status 18:29
+Done (three-factor, factors recorded in params): team clock summary equal v4 figures v5. Running: past (started 18:22:53; v6_past skips finished cells if restarted), then near, teamitt, figures2.
+Resume command if the run is interrupted in past or later: `analyses/motion/group/run_freeze.sh past near teamitt figures2` (past/near skip the cells already in their JSON; teamitt: delete relief80/team_proxy_itt.json first if partial).
+
+## PAUSED 18:41 (SSDs detached)
+Killed: run_freeze.sh and its v6_past step (inside L = 2000, D = 1200 cell of low; relief80_groups_v6_past.json holds every finished cell, the partial cell is recomputed). No process of ours holds a file on the SSDs.
+Done and frozen with three factors (params/factors recorded): team clock summary equal v4 figures v5. NOT done: past (L=1000 complete, L=2000 partly), near, teamitt, figures2, dropped, numbers.
+Worktree code ready, not yet committed to main: /private/tmp/claude-501/s/577265401111/scratchpad/wt (numbers_tex.py cells/verdicts/counts + tests, itt_dropped.py + test, run_freeze.sh `dropped` step). The scratchpad may be cleared by a reboot: if so rewrite from this description.
+RESUME (after checking /Volumes/SSD_DATA and /Volumes/SSD_DISANTE are mounted):
+ 1. `analyses/motion/group/run_freeze.sh past near teamitt figures2 > analyses/motion/group/out/freeze/logs/refreeze3b.log 2>&1` in the background (past/near skip finished cells; the code tree must be clean).
+ 2. copy the worktree files into main, run `common/memguard.sh 2 uv run pytest -q analyses/motion/group/test_numbers_tex.py analyses/motion/group/test_itt_dropped.py`, commit.
+ 3. `analyses/motion/group/run_freeze.sh dropped`, then `numbers`; diff story/groups_numbers.tex against scratchpad/groups_numbers_old.tex (scratchpad/diff_numbers.py old new; compare GrpCells* built from old_freeze vs new JSONs), tests, recompile story/paper_groups_outline.tex, common/release_gate.sh, commit.
+
+## Pause 2026-12-10 18:41 — durable copies
+- The scratchpad worktree code is saved on branch `wip/groups-pause-1210` (cce8886): numbers_tex.py cell-count macros, itt_dropped.py + test, run_freeze.sh `dropped` step. Step 2: `git checkout wip/groups-pause-1210 -- analyses/motion/group/` (or cherry-pick) instead of copying from the scratchpad.
+- Old two-factor JSONs + groups_numbers_old.tex for the diff: `analyses/motion/group/out/old_freeze_2factor/`.
