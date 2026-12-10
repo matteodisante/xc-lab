@@ -736,3 +736,7 @@ each is checked):
     products: what decides is the form of C(u): exponential (length ell) → diffuses beyond ell; power law u^-beta,
     beta < 1 → stays superdiffusive (alpha* → 1 - beta/2); heavy-tailed steps (Lévy walk) → superdiffusive. This
     announces the I(u) criterion of the endless-flight section.
+15. When checks run (Matteo, 2026-12-10, "che senso ha farli ora?"): content checks (claim calibration, theory
+    statements, citations: bibliographic data and context) run once in full before the writer, so their fixes go in
+    one pass; after the writer they run only on the sentences that are new or changed (git diff of the products).
+    Form checks (layout, release gate, human voice) run at the end only.
