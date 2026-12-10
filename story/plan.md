@@ -721,3 +721,10 @@ each is checked):
 - Asymptotic statements: say what is measured and what is extrapolated, from which ingredients, under which
   assumptions (clock with finite mean, stationarity), and keep class definitions that use the outcome out of it.
 - Same flights, same definitions and same shared numbers across the three papers (manifest + shared macros).
+    Result (relief80dep_between_check.json): between flights landing within 3 km of take-off 35.7% [26.8, 44.5] LL,
+    32.4% [29.2, 35.6] LM, 30.0% [28.5, 31.6] HM; between flights are short (median d_max 4.9/5.8/6.7 km). Rule
+    "returned if rho < 0.2 or d_land < 3 km": returned 8.7/35.0/55.2%, between 1.9/17.5/27.6%, open unchanged
+    (89.4/47.5/17.2%). About a third: say it in Sec. 2 (between flights are mostly short local flights, a third of them
+    loops landing within the CFD closing distance) and run one sensitivity with the open-class headlines unchanged and
+    the returned/between headlines (alpha*(9350), half-crossing times, C minimum) under the absolute rule and rho cuts
+    ±0.05; SI line. To run after the fix agent (pipeline busy).
