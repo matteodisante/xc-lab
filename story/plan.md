@@ -660,7 +660,7 @@ Deferred, on purpose:
 - Bootstrap coverage simulation: only if a claim sits at the edge of its band (groups handled by placebos).
 - Figure sidecars: the release gate checks each included figure's source JSON params instead.
 - HMM refit sensitivity, 1 Hz subset, lag picks: not needed for any claim.
-- Code deposit (Zenodo DOI vs "on request"): Matteo decides.
+- Code deposit (Zenodo DOI vs "on request"): deferred by Matteo (2026-12-10), to settle before submission; texts keep "on request" meanwhile.
 9. "An endless flight" (Matteo, 2026-12-10): rewrite s:asym around the question "if a flight kept its measured dynamics
    forever, which regime would it reach?", per terrain x class, from I(u) = ∫C: I → const > 0 diffusive (D = v I_inf),
    I → 0 confined, I ~ u^(1-beta) superdiffusive, C plateau ballistic. Turn-backs as uncorrelated reversals give
