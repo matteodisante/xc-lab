@@ -115,7 +115,7 @@ def test_composition_shares_and_distance_match_explicit_loops():
 def world():
     ft = v4.flight_table()
     return {"ft": ft, "terr": v4.piece_terrain(), "res": json.loads(v5.OUT.read_text()), "v4": json.loads(v4.OUT.read_text()),
-            "D": v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy()), "dep": v5.departure_table()}
+            "D": v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy(), flight_id=ft.index.to_numpy()), "dep": v5.departure_table()}
 
 
 def read_with_class(world, L):

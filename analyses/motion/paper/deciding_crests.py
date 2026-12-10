@@ -19,7 +19,7 @@ of C(u)). Three additions:
 
 import os
 
-for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km")):
+for _k, _v in (("XC_FREEZE", "1"), ("MOTION_POPULATION", "relief80"), ("MOTION_DEPARTURE", "dep3km"), ("XC_FREEZE_FACTORS", "pilot,day")):  # the schemes compared here are the two-factor ones
     os.environ.setdefault(_k, _v)
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS"):
     os.environ[_v] = "1"

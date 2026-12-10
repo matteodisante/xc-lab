@@ -212,7 +212,7 @@ def main():
     ap.add_argument("--redo", action="store_true", help="recompute the cells already in the JSON")
     args = ap.parse_args()
     ft = v4.flight_table()
-    Dm = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())
+    Dm = v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy(), flight_id=ft.index.to_numpy())
     terr = v4.piece_terrain()
     dep = v5.departure_table()
     rows = dep.loc[dep["flight_id"].isin(ft.index), "row"].to_numpy()

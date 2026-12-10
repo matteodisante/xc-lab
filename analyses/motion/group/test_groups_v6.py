@@ -152,7 +152,7 @@ def world():
     fl_id, fl_t = v5.itt_departures()
     rows = dep.loc[dep["flight_id"].isin(ft.index), "row"].to_numpy()
     real_frame = v6.real_frame()
-    return {"ft": ft, "terr": terr, "res": json.loads(v6.OUT.read_text()), "D": v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy()), "dep": dep, "fl": (fl_id, fl_t),
+    return {"ft": ft, "terr": terr, "res": json.loads(v6.OUT.read_text()), "D": v4.draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy(), flight_id=ft.index.to_numpy()), "dep": dep, "fl": (fl_id, fl_t),
             "route": v5.coarse_routes(rows, len(dep)), "tracks": v6.coarse_tracks(rows, len(dep)), "frame": real_frame, "real": v6.contacts_of(real_frame, ft)}
 
 

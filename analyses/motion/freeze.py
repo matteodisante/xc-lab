@@ -1,20 +1,39 @@
 """One switch for the number freeze of a paper: XC_FREEZE=1.
 
 Lab (default): 200 draws where a script says so, 90% bands (percentiles 5-95), outputs in paper/out/.
-Freeze (XC_FREEZE=1): every bootstrap is the pigeonhole pilot x calendar-day one (relief80_common.TwoWay and, for the CGM users,
+Freeze (XC_FREEZE=1): every bootstrap is the three-factor pigeonhole one, pilot x calendar day x take-off site (relief80_common.TwoWay and, for the CGM users,
 decomposition/twoway.py), 1000 draws, 95% percentile bands (2.5-97.5), outputs in paper/out/freeze/ (same file names) and
 out/<part>/relief80dep3km_freeze/ for the per-subset aggregators. Without the variable nothing changes.
+
+Factors: XC_FREEZE_FACTORS=pilot,day,site (default under the freeze) or pilot,day (the two-factor freeze of 2026-12-10; the draws of pilots and days are the same
+in both, the site counts are drawn after them). A take-off site is a single-linkage cluster of take-off positions (lat0, lon0 of flights_meta.parquet, snapped to a
+250 m grid) closer than 2 km: take-off sites are not nested in pilots or days, so a flight's bootstrap weight is a_pilot * b_day * c_site. The cluster table is built
+once for all flights of flights_meta.parquet and cached on SSD_DISANTE (`site_table`); every caller gets the site of its flights from `site_codes(flight_id)`.
 
     XC_FREEZE=1 MOTION_POPULATION=relief80 MOTION_DEPARTURE=dep3km common/memguard.sh <GB> uv run python -m analyses.motion.paper.<script>
 """
 
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import numpy as np
 
 FREEZE = os.environ.get("XC_FREEZE") == "1"
+
+
+def parse_factors(text, freeze):
+    """The resampling factors of the pigeonhole bootstrap: `text` (XC_FREEZE_FACTORS, comma list) under the freeze, default pilot,day,site; ("pilot", "day") outside it."""
+    if not freeze:
+        return ("pilot", "day")
+    f = tuple(x.strip() for x in (text or "pilot,day,site").split(",") if x.strip())
+    if f not in (("pilot", "day"), ("pilot", "day", "site")):
+        raise ValueError(f"XC_FREEZE_FACTORS must be 'pilot,day' or 'pilot,day,site', got {text!r}")
+    return f
+
+
+FACTORS = parse_factors(os.environ.get("XC_FREEZE_FACTORS"), FREEZE)
 N_FREEZE = 1000
 LEVEL = 95 if FREEZE else 90  # percent of the band
 PCT = (2.5, 97.5) if FREEZE else (5, 95)
@@ -90,6 +109,122 @@ def manifest_sha256():
     return f.read_text().split()[0] if f.exists() else None
 
 
+# ------------------------------------------------------------------------------------------------------------ take-off sites (the third factor)
+SITE_KM = 2.0  # take-offs closer than this are one site (single linkage)
+SNAP_M = 250.0  # take-off positions are first snapped to this grid (thousands of flights start at the same take-off)
+R_EARTH = 6371008.8
+SITES_DIR = Path("/Volumes/SSD_DISANTE/xc-lab/motion/takeoff_sites_2km_snap250")  # parameter-named cache folder (PARAMETERS.md inside)
+SITES_FILE = SITES_DIR / "takeoff_sites.parquet"
+SITE_FLAG, SITE_SHIFT = 1 << 40, 20  # a day code carrying its site: SITE_FLAG | site << SITE_SHIFT | day (day and site < 2**20)
+_SITE_SERIES = None  # memo of site_table() as a Series flight_id -> site
+
+
+def cluster_points(lat, lon, km=SITE_KM, snap_m=SNAP_M):
+    """Single-linkage clusters of points (degrees) closer than `km` km (equirectangular distances at the mean latitude): dense integer code per point. The points are first snapped to a
+    grid of `snap_m` m (thousands of flights start at the same take-off: the pairs of identical points would be millions); the snap moves a point by at most snap_m / sqrt 2."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+
+    lat, lon = np.asarray(lat, float), np.asarray(lon, float)
+    x = np.deg2rad(lon) * np.cos(np.deg2rad(np.nanmean(lat))) * R_EARTH
+    y = np.deg2rad(lat) * R_EARTH
+    cell = np.column_stack([np.round(x / snap_m), np.round(y / snap_m)]).astype(np.int64)
+    uniq, inv = np.unique(cell, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    pairs = cKDTree(uniq * snap_m).query_pairs(km * 1e3, output_type="ndarray")
+    n = len(uniq)
+    g = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(n, n))
+    return connected_components(g, directed=False)[1][inv]
+
+
+def build_site_table():
+    """DataFrame flight_id, lat0, lon0, site (cluster code) of every flight of flights_meta.parquet with a take-off position (the table does not depend on the study population)."""
+    import pandas as pd
+    from analyses.motion.decomposition import cleaned as cl
+
+    m = pd.read_parquet(cl.derived("paragliders") / "flights_meta.parquet", columns=["flight_id", "lat0", "lon0"])
+    m = m.dropna(subset=["lat0", "lon0"]).drop_duplicates("flight_id").reset_index(drop=True)
+    m["flight_id"] = m["flight_id"].astype(np.int64)
+    m["site"] = cluster_points(m["lat0"], m["lon0"]).astype(np.int64)
+    return m
+
+
+def site_table(rebuild=False):
+    """The take-off site table (see build_site_table), read from the SSD_DISANTE cache SITES_FILE; built and cached there once (kept in memory only if the disk is not mounted)."""
+    import pandas as pd
+
+    if not rebuild and SITES_FILE.exists():
+        return pd.read_parquet(SITES_FILE)
+    m = build_site_table()
+    if SITES_DIR.parent.exists():
+        SITES_DIR.mkdir(parents=True, exist_ok=True)
+        m.to_parquet(SITES_FILE)
+        (SITES_DIR / "PARAMETERS.md").write_text(
+            "# takeoff_sites.parquet\n\nTake-off sites, the third factor of the number-freeze bootstrap (analyses/motion/freeze.py, `build_site_table`).\n\n"
+            "- source: flights_meta.parquet (cleaned.derived('paragliders')), columns flight_id, lat0, lon0 (first cleaned fix); a flight without a position has no row\n"
+            f"- positions snapped to a {SNAP_M:g} m grid (equirectangular at the mean latitude); single-linkage clusters of the snapped points closer than {SITE_KM:g} km\n"
+            f"- rows: {len(m)} flights, {m['site'].nunique()} sites; columns: flight_id, lat0, lon0, site\n"
+            f"- built {time.strftime('%Y-%m-%d')}, code at git {git_state()[0]}; rebuild: `fz.site_table(rebuild=True)`\n")
+    return m
+
+
+def site_codes(flight_id):
+    """Site code (int64) of every flight id. A flight without a take-off position, or not in the table, is a site of its own (one code per flight id, whatever the number of its rows)."""
+    global _SITE_SERIES
+    import pandas as pd
+
+    if _SITE_SERIES is None:
+        t = site_table()
+        _SITE_SERIES = pd.Series(t["site"].to_numpy(), index=t["flight_id"].to_numpy())
+    ids = np.asarray(flight_id).astype(np.int64)
+    s = _SITE_SERIES.reindex(ids).fillna(-1).to_numpy().astype(np.int64)
+    miss = s < 0
+    if miss.any():
+        s[miss] = int(_SITE_SERIES.max()) + 1 + np.unique(ids[miss], return_inverse=True)[1].ravel()
+    return s
+
+
+def with_site(day, flight_id):
+    """`day` (dense calendar-day code per unit) as it is, or, when the freeze draws take-off sites, with the site of each unit packed in: the code that `split_day_site` reads back.
+    decomposition/twoway.day_codes returns it, so every caller that passes its day codes on to twoway.counts / pigeonhole draws the third factor with no other change."""
+    day = np.asarray(day).astype(np.int64)
+    if "site" not in FACTORS:
+        return day
+    site = site_codes(flight_id)
+    assert day.max(initial=0) < (1 << SITE_SHIFT) and site.max(initial=0) < (1 << SITE_SHIFT)
+    return SITE_FLAG | (site << SITE_SHIFT) | day
+
+
+def split_day_site(code):
+    """(day, site) codes of units from the packed `with_site` codes; a code without the flag (a day code not made by twoway.day_codes) raises."""
+    code = np.asarray(code).astype(np.int64)
+    if not (code & SITE_FLAG).all():
+        raise ValueError("the freeze draws take-off sites: the day codes must come from decomposition/twoway.day_codes(date, flight_id) (or set XC_FREEZE_FACTORS=pilot,day)")
+    mask = (1 << SITE_SHIFT) - 1
+    return code & mask, (code >> SITE_SHIFT) & mask
+
+
+def dense(x):
+    """Dense integer codes 0..k-1 of the values of x."""
+    return np.unique(np.asarray(x).astype(str), return_inverse=True)[1].ravel()
+
+
+class Pigeon3:
+    """Pigeonhole bootstrap over three factors (codes a, b, c per flight, e.g. pilot, day, take-off site): w(i) = A[i][a] * B[i][b] * C[i][c], the multinomial counts drawn in the order a, b, c
+    (the first two are those of relief80_common.TwoWay with the same seed)."""
+
+    def __init__(self, a, b, c, n_boot, seed):
+        rng = np.random.default_rng(seed)
+        self.codes = [dense(x) for x in (a, b, c)]
+        self.n_boot = n_boot
+        self.sizes = tuple(int(x.max() + 1) for x in self.codes)
+        self.M = [rng.multinomial(n, np.full(n, 1 / n), size=n_boot).astype(np.float32) for n in self.sizes]
+
+    def w(self, i):
+        return (self.M[0][i][self.codes[0]] * self.M[1][i][self.codes[1]] * self.M[2][i][self.codes[2]]).astype(np.float64)
+
+
 def stamp(res, population, n_boot=None, departure="env", **extra):
     """Put the provenance record into `res["params"]` (made if missing; a key already there stays): level (0.95 under the freeze, 0.9 in the lab), n_boot (N_FREEZE under the freeze,
     else `n_boot`, omitted if None), population (text) and departure ("dep3km" from MOTION_DEPARTURE, None for the uncut runs: pass departure=None). `extra` keys (e.g. bootstrap="none") are added the same way. Also git_sha and git_dirty of the code tree (see `provenance`; a dirty tree refuses under the freeze). Returns `res`."""
@@ -102,6 +237,11 @@ def stamp(res, population, n_boot=None, departure="env", **extra):
     p.setdefault("departure", (os.environ.get("MOTION_DEPARTURE") or None) if departure == "env" else departure)
     for k, v in {**provenance(), **extra}.items():
         p.setdefault(k, v)
+    if FREEZE:
+        p.setdefault("factors", list(FACTORS))  # the resampling factors of the pigeonhole bootstrap
+        if "site" in FACTORS:
+            p.setdefault("site_km", SITE_KM)
+            p.setdefault("site_snap_m", SNAP_M)
     sha = manifest_sha256()
     if sha is None and FREEZE:
         raise RuntimeError("freeze refused: no flight manifest (python -m analyses.motion.manifest writes paper/out/freeze/manifest_flights.txt)")

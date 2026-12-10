@@ -17,12 +17,15 @@ merged within W m; run on the whole route, counted at or after the ground depart
 import argparse
 import glob
 import json
+import os
 import time
 from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+os.environ.setdefault("XC_FREEZE_FACTORS", "pilot,day")  # the schemes compared here are the two-factor ones
 
 from analyses.motion import freeze as fz
 from analyses.motion.paper import deciding_common as dc

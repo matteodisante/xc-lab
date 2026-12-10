@@ -79,9 +79,12 @@ def q1(draws):
     return {"value": q["value"][0], "band": [q["band"][0][0], q["band"][1][0]]}
 
 
-def draw_matrix(pilot, date, n_boot=N_BOOT):
+def draw_matrix(pilot, date, n_boot=N_BOOT, flight_id=None):
     """(1 + n_boot, flights): row 0 ones (the point estimate), then the weights a_pilot * b_day of the draws of relief80_common.TwoWay."""
-    tw = rc.TwoWay(pd.DataFrame({"pilot": pilot, "date": date}), n_boot=n_boot)
+    table = pd.DataFrame({"pilot": pilot, "date": date})
+    if flight_id is not None:  # the take-off site of the flights (the third factor of the freeze)
+        table["flight_id"] = np.asarray(flight_id)
+    tw = rc.TwoWay(table, n_boot=n_boot)
     return np.vstack([np.ones(len(pilot))] + [tw.w(b) for b in range(n_boot)])
 
 
@@ -681,7 +684,7 @@ def main():
     args = p.parse_args()
     tests = set(args.tests)
     ft = flight_table()
-    D = draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy())
+    D = draw_matrix(ft["pilot"].to_numpy(), ft["date"].to_numpy(), flight_id=ft.index.to_numpy())
     terr = piece_terrain()
     params = {"n_boot": N_BOOT, "band": f"{fz.LEVEL}% percentile band {PCT} of the pigeonhole bootstrap of relief80_common.TwoWay on the flights of the ITT cache", "freeze": fz.FREEZE, "seed": rc.SEED,
               "flights_in_table": len(ft), "Ls": list(LS_ITT), "Ls_equal_windows": list(LS), "lag_key": LAG_KEY, "deciles": DECILES, "hour_bins": HOUR_BINS, "length_bins": LEN_BINS, "itt_step_s": itt.T_START_S,
