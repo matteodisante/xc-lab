@@ -140,3 +140,172 @@ def test_wind_cohort_is_the_ground_route_after_departure():
     assert "length of the ground route after departure" in A["definition"]
     a, w = A["cells"]["LL"]["open"]["40-80km"]["0-2"], W["cells"]["LL"]["open"]["40-80km"]["0"]
     assert round(a["g_rate_per_100km"]["value"], 2) == 1.01 and round(w["rate_per_100km"]["value"], 2) == 1.15 and a["flights"] < w["flights"]
+
+
+def _band(built, nm):
+    return built[nm]["value"], built[nm + "Lo"]["value"], built[nm + "Hi"]["value"]
+
+
+@needs_freeze
+def test_endless_macros_equal_the_json(built):
+    E = nt.J("relief80dep_endless.json")
+    for t, tt in nt.TERR.items():
+        for k, K in nt.CLS.items():
+            r = E["rows"][f"{t}/{k}"]
+            assert _band(built, f"EndlessILastKm{K}{tt}") == (r["I_last_km"], *r["I_last_band_km"])
+            assert built[f"EndlessULastKm{K}{tt}"]["value"] == r["u_last_km"] and built[f"EndlessSelStartKm{K}{tt}"]["value"] == r["selection_start_km"]
+            # u* and R exist exactly for the classes with a negative lobe
+            assert (f"EndlessUStarKm{K}{tt}" in built) == r["lobe"] == (f"EndlessRStarKm{K}{tt}" in built)
+            if r["lobe"]:
+                assert built[f"EndlessUStarKm{K}{tt}"]["value"] == r["lobe_block"]["u_I_crosses_0_km"] and built[f"EndlessRStarKm{K}{tt}"]["value"] == r["lobe_block"]["rms_radius_at_I_zero_km"]
+        assert built[f"EndlessLambdaKm{tt}"]["value"] == E["terrains"][t]["lambda_km"]
+    # the open classes have no lobe, the returned and between classes of every terrain have one; I stays positive on open flights
+    assert not any(f"EndlessUStarKmOpen{tt}" in built for tt in nt.TERR.values()) and all(f"EndlessUStarKmRet{tt}" in built for tt in nt.TERR.values())
+    assert all(built[f"EndlessILastKmOpen{tt}"]["value"] > 0 for tt in nt.TERR.values())
+
+
+@needs_freeze
+def test_leg_correlation_macros_equal_the_json(built):
+    L = nt.J("relief80dep_leg_correlation.json")["cells"]
+    for t, tt in nt.TERR.items():
+        for k, K in nt.CLS.items():
+            c = L[f"{t}/{k}"]
+            q = c["pairs"]["complete"]["spearman"]
+            assert _band(built, f"LegCorrLagOne{K}{tt}") == (q["value"], *q["band"])
+            assert built[f"NLegCorrPairs{K}{tt}"]["value"] == c["pairs"]["complete"]["n_pairs"]
+            assert built[f"LegCorrOutBack{K}{tt}"]["value"] == c["pairs"]["out_back"]["spearman"]["value"]  # complete legs, not out_back_cens
+            assert (f"LegCorrLagTwo{K}{tt}" in built) == ("lag2" in c["pairs"])
+            if "lag2" in c["pairs"]:
+                assert built[f"LegCorrLagTwo{K}{tt}"]["value"] == c["pairs"]["lag2"]["spearman"]["value"]
+            assert built[f"LegRevMeanCos{K}{tt}"]["value"] == c["reversal"]["mean_cos"]["value"] and built[f"LegCV{K}{tt}"]["value"] == c["legs"]["cv_L"]["value"]
+            R = c["reversal"]
+            assert R["hist_edges_deg"][-2:] == [170.0, 180.0] and built[f"LegRevShareNear{K}{tt}"]["value"] == pytest.approx(100 * R["hist_share"][-1])
+            assert built[f"LegRevShareNear{K}{tt}Hi"]["value"] == pytest.approx(100 * R["hist_band"][1][-1])
+            assert built[f"LegIInfIndep{K}{tt}"]["value"] == c["prediction"]["I_inf_2d_km"]["value"] and built[f"LegIAxisIndep{K}{tt}"]["value"] == c["prediction"]["I_axis_km"]["value"]
+    assert built["LegRevMeanCosOpenHM"]["value"] < -0.85  # reversals are nearly full
+
+
+@needs_freeze
+def test_between_check_and_rho_by_label_macros(built):
+    B = nt.J("relief80dep_between_check.json")["by_terrain"]
+    for t, tt in nt.TERR.items():
+        S_ = B[t]["stats"]
+        assert _band(built, f"ShareBtwLandThreeKm{tt}") == pytest.approx((100 * S_["between_lt3"]["value"], 100 * S_["between_lt3"]["band"][0], 100 * S_["between_lt3"]["band"][1]))
+        assert built[f"DmaxBtwLandThreeMedianKm{tt}"]["value"] == S_["dmax_between_lt3_median_km"]["value"]
+        assert built[f"NBtwLandThreeKm{tt}"]["value"] == B[t]["n_between_lt3"] == round(B[t]["n_between"] * S_["between_lt3"]["value"])
+        for src, R_ in (("paper", "Paper"), ("alt", "Abs")):
+            sh = [built[f"ShareRule{R_}{K}{tt}"]["value"] for K in ("Ret", "Btw", "Open")]
+            assert sum(sh) == pytest.approx(100) and sh[2] == pytest.approx(100 * S_[f"{src}/open"]["value"])  # the three class shares add to 100
+    # the rho of the label agrees with the opening classes: the band macros complete the existing CfdClosedNotRet / CfdOpenNotOpen
+    R = nt.J("relief80dep_rho_by_label.json")["terrains"]
+    for t, tt in nt.TERR.items():
+        for key, N in (("closed_not_returned", "CfdClosedNotRet"), ("open_not_open", "CfdOpenNotOpen")):
+            assert built[f"{N}{tt}"]["value"] == pytest.approx(100 * R[t][key]["value"])
+            assert _band(built, f"{N}{tt}")[1:] == pytest.approx((100 * R[t][key]["band"][0], 100 * R[t][key]["band"][1]))
+
+
+@needs_freeze
+def test_main_figures_macros_and_the_ones_that_already_exist(built):
+    M = nt.J("main_figures.json")
+    for t, tt in nt.TERR.items():
+        for ph, P in (("search", "Search"), ("break", "Break"), ("glide", "Glide"), ("climb", "Climb")):
+            v, lo, hi = M["clock_main"][f"share_{ph}"][t]
+            assert _band(built, f"Share{P}{tt}") == pytest.approx((100 * v, 100 * lo, 100 * hi))
+        assert built[f"ShareGlide{tt}"]["value"] + built[f"ShareSearch{tt}"]["value"] + built[f"ShareClimb{tt}"]["value"] == pytest.approx(100)
+        assert built[f"ShareBreak{tt}"]["value"] == pytest.approx(built[f"ShareSearch{tt}"]["value"] + built[f"ShareClimb{tt}"]["value"])
+        for k, K in (("open", "Open"), ("between", "Btw"), ("returned", "Ret")):
+            assert built[f"LegShortOverExp{K}{tt}"]["value"] == M["clock_main"]["leg_short_over_exp"][t][k]
+        assert _band(built, f"FigCOneRealTenKm{tt}") == tuple(M["memory_split"]["C1_real_10km"][t])
+        assert built[f"BelowHalfFigLagRet{tt}"]["value"] == M["below_half"][t]["returned_cross_half_s"]
+        # figure numbers that are macros already, from other sources: the values agree
+        tb = M["turnback_rates"][t]
+        for k, K in (("open", "Open"), ("between", "Btw"), ("returned", "Ret")):
+            assert built[f"RateTb{K}{tt}"]["value"] == tb[k][0]
+            a9 = M["below_half"][t][f"{k}_9350"]  # None where the class has no alpha* at 9350 s (lowland between)
+            assert (a9 is None) == (f"Alpha{K}NineThreeFiveZero{tt}" not in built) and (a9 is None or built[f"Alpha{K}NineThreeFiveZero{tt}"]["value"] == a9[0])
+        assert built[f"PZeroOpenTenKm{tt}"]["value"] == pytest.approx(100 * M["memory_split"]["p0_open_10km"][t][0])
+        assert built[f"CZeroAllTenKm{tt}"]["value"] == M["memory_split"]["C0_all_10km"][t][0]
+        assert built[f"DurEllExpGlide{tt}"]["value"] == M["clock_main"]["ell_glide_s"][t]
+        for k, K in (("open", "Open"), ("returned", "Ret")):
+            if "50" in M["fpt_times"][t][k]:
+                assert built[f"ReachMedianHFiveZeroKm{K}{tt}"]["value"] == M["fpt_times"][t][k]["50"][0]
+    for r, rr in (("Alps", "Alps"), ("Pyrenees", "Pyr")):
+        for lag in ("1000", "9350"):
+            assert built[nt.name("AlphaFlight", lag, rr)]["value"] == M["alps_pyrenees"][r][lag][0]
+    C = M["comeback_matrix"]
+    assert built["CrossTenDataAllAlps"]["value"] == C["C_alps_data"]["10_10"] and built["CrossTenNullAllAlps"]["value"] == C["C_alps_null"]["10_10"]
+    assert built["CrossTenMirrorAlps"]["value"] == C["C_mirror"]["10_10"] and built["CrossTenCorridorAlps"]["value"] == C["C_corridor"]["10_10"]
+    assert _band(built, "DiagMinusOffDataAlps") == tuple(C["D"]["alps_data"]) and built["DiagMinusOffNullAlps"]["value"] == C["D"]["alps_null"][0]
+    assert built["SynthDMirror"]["value"] == C["D"]["mirror"][0] and built["SynthDCorridor"]["value"] == C["D"]["corridor"][0]
+    for rg, cc in (("lowland", "LL"), ("low mountains", "LM"), ("Alps", "Alps"), ("Pyrenees", "Pyr")):
+        e = C["excess_slices"][rg]
+        assert e["n_turnbacks"] == built[f"NReturnTbAll{cc}"]["value"]
+        for i, sname in enumerate(("ZeroFive", "FiveTen", "TenFifteen", "FifteenTwenty")):
+            assert _band(built, f"RetraceSlice{sname}{cc}") == (e["value"][i], e["lo"][i], e["hi"][i])
+
+
+@needs_freeze
+def test_pooled_vs_chained_macros(built):
+    P = nt.J("relief80dep_pooled_vs_chained.json")
+    for tt, s in nt.SUMMARY_KEY.items():
+        a = P[s]["at_lag"]["9350"]
+        assert _band(built, f"AlphaChainedNineThreeFiveZero{tt}") == (a["chained"][0], *a["chained"][1])
+        assert _band(built, f"AlphaPooledNineThreeFiveZero{tt}") == (a["pooled"][0], *a["pooled"][1])
+        assert built[f"AlphaPooledMinusChainedNineThreeFiveZero{tt}"]["value"] == pytest.approx(built[f"AlphaPooledNineThreeFiveZero{tt}"]["value"] - built[f"AlphaChainedNineThreeFiveZero{tt}"]["value"])
+        # the chained curve of the file is the alpha* of the flight of the summary
+        assert built[f"AlphaChainedNineThreeFiveZero{tt}"]["value"] == pytest.approx(built[f"AlphaFlightNineThreeFiveZero{tt}"]["value"])
+        lag = built[f"PooledAgreeMaxLag{tt}"]["value"]
+        d = {l: abs(p - c) for l, c, p in zip(P[s]["lags"], P[s]["chained"]["value"], P[s]["pooled"]["value"]) if c is not None and p is not None}
+        assert all(v <= 0.05 for l, v in d.items() if l <= lag) and min(v for l, v in d.items() if l > lag) > 0.05 or max(d) == lag
+        assert built[f"PooledMaxDiff{tt}"]["value"] == P[s]["max_abs_diff"]["value"] and built[f"PooledMaxDiffLag{tt}"]["value"] == P[s]["max_abs_diff"]["lag_s"]
+
+
+@needs_freeze
+def test_si_macros_equal_the_json(built):
+    S = nt.J("si_freeze.json")
+    for tt, s in nt.SUMMARY_KEY.items():
+        Z = S["zeta_terrain"][s]
+        assert built[f"ZetaKsMax{tt}"]["value"] == Z["ks_three_lags"] >= built[f"ZetaKsPair{tt}"]["value"] == Z["ks_300_3600"]  # the three-lag maximum contains the pair
+        assert _band(built, f"ZetaFlatnessThreeTwoZero{tt}") == (Z["flatness_320s"][0], *Z["flatness_320s"][1])
+        c = S["memory_terrain_cohort"][s]
+        assert built[f"NCohortTerrain{tt}"]["value"] == c["flights"] and _band(built, f"CohortTerrainCTwoZeroKm{tt}") == (c["C_20km"][0], *c["C_20km"][1])
+        k = nt.SUMMARY_KEY_LONG[s]
+        d = S["detector_null"][k]
+        assert built[f"DetCOneDiffTenKm{tt}"]["value"] == d["C1_diff_10km"][0]
+        assert built[f"DetCOneDiffTenKm{tt}"]["value"] == pytest.approx(built[f"COneReal{'TenKm'}{tt}"]["value"] - built[f"COneNullTenKm{tt}"]["value"], abs=0.006)  # real - null of null_compare
+        # the rates of glides, searches and climbs: the glide macro of the summary is the same number as the SI file's
+        assert built[f"GlidesPerHour{tt}"]["value"] == S["clock_terrain"][s]["rate_glide"][0] and _band(built, f"GlidesPerHour{tt}")[1:] == tuple(S["clock_terrain"][s]["rate_glide"][1])
+        assert built[f"SearchesPerHour{tt}"]["value"] == S["clock_terrain"][s]["rate_search"][0]
+    for rg, rr in (("alps", "Alps"), ("pyrenees", "Pyr")):
+        d = S["detector_null"][f"high mountains/{rg}"]["C1_real_10km"]
+        assert _band(built, f"DetCOneRealTenKm{rr}") == (d[0], *d[1])
+    for t, tt in nt.TERR.items():
+        for k, K in (("open", "Open"), ("returned", "Ret")):
+            a, r = S["memory_axial"][f"{t}/{k}"], S["range_growth"][f"{t}/{k}"]
+            assert built[f"AxialCLegsTenKm{K}{tt}"]["value"] == a["C_legs_10km"][0] and built[f"AxialCTwoRouteTenKm{K}{tt}"]["value"] == a["C2_route_10km"][0]
+            assert built[f"RangeDThreeHKm{K}{tt}"]["value"] == pytest.approx(r["D_tau_3h"][0] / 1e3) and built[f"RangeSlopeRPath{K}{tt}"]["value"] == r["slope_R_s"][0]
+            assert built[f"RangeRThreeHKm{K}{tt}Hi"]["value"] == pytest.approx(r["R_tau_3h"][1][1] / 1e3)
+        for k, K in (("open", "Open"), ("between", "Btw"), ("returned", "Ret")):
+            o = S["turnback_outcome"][f"{t}/{k}"]
+            sh = [built[f"ShareOutcome{O}{K}{tt}"]["value"] for O in ("Detour", "Return", "Other")]
+            assert sh == pytest.approx([100 * o[x][0] for x in ("share_detour", "share_return", "share_other")]) and sum(sh) == pytest.approx(100)
+    # the new between cells of the selection check (outward way of the between flights) and the old ones agree with si_freeze
+    Sel = S["selection"]["alpha_2760"]
+    assert built["AlphaOutwardBtwTwoSevenSixZeroLL"]["value"] == Sel["lowland/between"]["outward"][0] and built["AlphaSelWholeBtwTwoSevenSixZeroHM"]["value"] == Sel["high mountains/between"]["whole"][0]
+
+
+@needs_freeze
+def test_crest_macros_added_equal_the_json(built):
+    C = nt.J("relief80dep_crests.json")
+    q = C["share"]["open"]["at_250"]["within_real"]
+    assert built["CrestShareOpenReal"]["value"] == pytest.approx(100 * q["value"]) and built["CrestShareOpenRealHi"]["value"] == pytest.approx(100 * q["band"][1])
+    assert built["CrestCOpenOneKm"]["value"] == C["memory"]["open"]["at"]["1000"]["route"]["value"]
+    u = C["memory"]["all"]["u_m"]
+    i = u.index(21540.0)
+    assert 21500 <= u[i] <= 21600 and all(abs(x - 21500) > abs(u[i] - 21500) for x in u if x != u[i])  # the grid point nearest to 21.5 km
+    for grp, key, K in (("all", "route", "CRoute"), ("all", "paths", "CPaths"), ("open", "route", "COpen")):
+        s = C["memory"][grp][key]
+        assert _band(built, f"Crest{K}TwoOneFiveKm") == (s["value"][i], s["band"][0][i], s["band"][1][i])
+    # the Crest macros wired before: the share and C at 1, 3 and 10 km of all flights, open C at 3 and 10 km
+    for nm in ("CrestShareReal", "CrestShareNull", "CrestCRouteOneKm", "CrestCPathsTenKm", "CrestCOpenThreeKm", "CrestCOpenTenKm"):
+        assert nm in built and nm + "Lo" in built
