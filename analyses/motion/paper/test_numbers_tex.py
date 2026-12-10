@@ -352,7 +352,11 @@ def test_air_leg_macros_equal_the_json(built):
         assert built[f"AirLegRateAir{tt}"]["value"] > built[f"AirLegRateGround{tt}"]["value"]
         assert built[f"AirLegSEndAir{tt}"]["value"] < built[f"AirLegSEndGround{tt}"]["value"]
         assert built[f"AirLegPowerShareAir{tt}"]["value"] < 50
-        assert built[f"AirLegSpearmanAir{tt}Hi"]["value"] < 0
+        assert built[f"AirLegSpearmanAir{tt}"]["value"] < 0
+        if tt != "LM":  # three-factor bands: anti-correlated (band below 0) in lowland and high mountains; in low mountains the band reaches 0 (-0.13 [-0.31, 0.06]; pilot x day gave [-0.25, -0.01])
+            assert built[f"AirLegSpearmanAir{tt}Hi"]["value"] < 0
+        else:
+            assert built[f"AirLegSpearmanAir{tt}Lo"]["value"] < 0 < built[f"AirLegSpearmanAir{tt}Hi"]["value"]
 
 
 # ----------------------------------------------------------------------------------------------------------- deciding tests (judges v7)
