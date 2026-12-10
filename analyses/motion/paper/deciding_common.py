@@ -103,3 +103,17 @@ def band(x, level_pct=None):
     x = np.asarray(x, float)
     x = x[np.isfinite(x)]
     return [float(np.percentile(x, fz.PCT[0])), float(np.percentile(x, fz.PCT[1]))] if len(x) else [None, None]
+
+
+class Pigeon3:
+    """Pigeonhole bootstrap over three factors (e.g. pilot, day, take-off site): w(i) = A[i][a] * B[i][b] * C[i][c]."""
+
+    def __init__(self, a, b, c, n_boot, seed=rc.SEED):
+        rng = np.random.default_rng(seed)
+        self.codes = [dense(x) for x in (a, b, c)]
+        self.n_boot = n_boot
+        self.sizes = tuple(int(x.max() + 1) for x in self.codes)
+        self.M = [rng.multinomial(n, np.full(n, 1 / n), size=n_boot).astype(np.float32) for n in self.sizes]
+
+    def w(self, i):
+        return (self.M[0][i][self.codes[0]] * self.M[1][i][self.codes[1]] * self.M[2][i][self.codes[2]]).astype(np.float64)
