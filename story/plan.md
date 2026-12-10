@@ -719,6 +719,12 @@ each is checked):
   title style, short and striking, never a flat list of findings (Matteo, 2026-12-10).
 - A formula where it explains a concept at once, in every paper (motion and groups too), e.g. MSD over the ground
   vs in the air; words where they help more (Matteo, 2026-12-10).
+- A visible thread (Matteo, 2026-12-10, as in analyses/motion/story "The path"): every paper shows its chain of
+  questions once, near the end of the introduction, as a small tikz diagram (one box per step: question -> answer
+  in a few words, arrows to the next) plus one paragraph that walks it; each section opens with the question the
+  previous one left and closes with the one it opens. Slides: after the title, one "the story" slide with the same
+  diagram, then a thin progress strip on every body slide with the current step highlighted, so the talk reads as
+  one story and never as a list of separate analyses. Same diagram in all four products of a paper.
 - Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
 - Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
 - Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
