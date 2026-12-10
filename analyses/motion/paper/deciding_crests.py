@@ -261,6 +261,7 @@ def make_json():
     tab = pd.DataFrame({"pilot": d["pilot"], "date": d["date"], "flight_id": d["flight_id"]})
     tw2 = rc.TwoWay(tab, n_boot=n_boot)  # the freeze bootstrap: pilots x days x take-off sites by default, pilots x days with XC_FREEZE_FACTORS=pilot,day
     if "site" in fz.FACTORS:
+        site = tw2.sc  # the take-off site code of every piece's flight (the third factor of the freeze bootstrap)
         schemes, sizes = (("pilot_day_site", tw2),), [int(tw2.pc.max() + 1), int(tw2.dc.max() + 1), int(tw2.sc.max() + 1)]
     else:  # two-factor freeze: the three-factor scheme is added with the sites of deciding_common
         site = dc.sites().reindex(d["flight_id"]).to_numpy()
