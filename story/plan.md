@@ -622,3 +622,38 @@ each target within its band or say which ingredient misses it; no group term (gr
 the simulations frozen like the data (seeds, params in the JSON).
    - Opening rho vs the CFD label (Matteo): say in Sec. 2, in plain words, that the metadata give open/closed but the label describes the scored course, so it is not reliable for how a flight ends (HM: 39% of CFD-closed not returned, 49% of CFD-open not open); hence rho. Point to the new SI figure rho_by_label (rho histograms per terrain for CFD-open and CFD-closed).
    - "The clock beats alike everywhere" (abstract, Sec. 4, Discussion) overstates: glide rate 7.10 [6.98, 7.22] LL vs 7.39 [7.32, 7.46] HM (4%, bands apart); climb share 38% vs 27%, mean speed 8.5 vs 6.6 m/s. Say: nearly the same glide rate, different shares and speed, and the clock's toll on alpha* is small at long lags on every terrain. The panel's skeptic must hunt such rounded overstatements everywhere.
+
+## Procedure holes, second opinion (2026-12-10, Opus red team; my triage)
+
+Taken (cheap, and each closes a way an error reached us):
+- Release gate script (common/release_gate.sh): fails on \uncut, \todo, \open, [running], "90%", digits typed outside
+  macros in result sentences, an unfixed plan item; then a git tag with the PDF hashes. "Delivered" = gate passes.
+- Provenance stamp: freeze.stamp() adds git SHA + dirty flag; freeze refuses a dirty tree; zero skipped tests in the
+  freeze suite. The clean rerun (step 7b) done once on a 5% flight subsample with empty caches vs the cached pipeline.
+- Conditioning on the outcome in motion (rho uses the landing, purity the whole flight, departure needs 3 km, the
+  chain keeps T >= tau/0.8): one Methods table "condition / known before or after the outcome / check that bounds
+  it" (rho-filtered walk, >= 3 h cohort, departure radius, purity). No new analysis unless a row has no check.
+- Multiple comparisons: confirmatory estimands written in plan.md before each freeze (few per paper); claims read
+  over a range of lags (e.g. "clock above route 100-1230 s") get a simultaneous band (max-|t| over lags, same
+  draws); groups: the null is the spread of many time-shifted placebos.
+- "No effect" claims (groups): an equivalence margin stated before the freeze and the minimal detectable effect.
+- Independent recomputation: a fresh agent recomputes 5 headline numbers from the raw tables with a minimal script
+  that imports nothing from the pipeline.
+- Duplicate-track scan (re-uploads, tandems, shared loggers would fake perfect groups) + archive snapshot hash.
+- Literature: a real web search (about 6 queries), the 10 closest works and how we differ, every DOI resolved,
+  every "first/new/has not been measured" checked.
+- Cross-paper manifest: one flight-ID list with its hash and one shared-numbers file read by all three papers;
+  a test that counts and shared numbers agree (groups 126,224 vs motion 126,512 today; memory lengths 12-14 km in
+  groups vs 6.8 km in motion to reconcile).
+- Causal verbs ("sets", "turns back", "straightens") need a design: terrain goes with task choice, era and pilots;
+  same-pilot controls the pilot only. Soften to what the design supports, or add a within-course-type check.
+  This weighs on the motion title (panel decides).
+- Sensitivity only where a result depends on it: rho cuts 0.2/0.8 (±0.05) and d0; one SI line each.
+
+Deferred, on purpose:
+- End-to-end recovery on synthetic flights through the whole raw chain: done with the model paper's simulator
+  (the model generates tracks; the pipeline must recover the model's known alpha*, rates and split).
+- Bootstrap coverage simulation: only if a claim sits at the edge of its band (groups handled by placebos).
+- Figure sidecars: the release gate checks each included figure's source JSON params instead.
+- HMM refit sensitivity, 1 Hz subset, lag picks: not needed for any claim.
+- Code deposit (Zenodo DOI vs "on request"): Matteo decides.
