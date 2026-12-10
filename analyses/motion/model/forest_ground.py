@@ -60,9 +60,12 @@ def main():
         for j, kind in enumerate(("diff", "points", "logratio")):
             panel(axes[i, j], rows_by_run, names, kind)
             axes[i, j].set_title(f"{g}: {kind}", fontsize=9)
+            if not axes[i, j].get_yticks().size:
+                axes[i, j].axis("off")
     fig.suptitle("Ground model (blue, dots) and air-frame model of phase B (orange, diamonds) against the data; bars: 95% of the input draws; grey: data band", fontsize=9)
     fig.tight_layout()
     fig.savefig(OUT / "forest_ground.png", dpi=150)
+    fig.savefig(rg.SHARED / "forest_ground.png", dpi=150)
     print(OUT / "forest_ground.png")
 
 

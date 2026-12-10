@@ -1,3 +1,31 @@
+# Model phase C: state (2026-12-11, ground-frame model, design in PLAN_ground.md + "Revision after the design critic")
+
+Same worktree/branch/python rules as phase B below. Tests run from the repo root with `MOTION_POPULATION=relief80 XC_FREEZE=1` (test_outward, test_ground, test_surrogate, test_air_legs, test_ladder, test_simulate, test_report, test_model: 769 passed). Do not edit tracked code while a freeze job runs (the stamp refuses a dirty tree and the result is lost): commit first.
+
+## Files
+- `outward.py`: outward part (departure to farthest point) of all flights, KM censoring, true-hazard inputs; cache `/Volumes/SSD_DATA/xc-lab/motion/model/outward_dep3km`; frozen `outward_legs.json`, `outward_draws.npz`.
+- `inputs_ground.py` (P has 17 entries: P[16] = kappa_h, detour stiffness while homing), `calibrate_ground.py` (course fit, hazard fit so that DETECTED simulated S(l) = data S(l), kappa_h by brentq on the way-home cosine), `ladder.py` rungs g0..g4, g_loo_bend/rev/home, g4_open; `ladder_ground.py` (run / draws), `run_ground.sh` (whole chain), `surrogate.py`, `report_ground.py` (groups input / consistency / test declared in code, `CALIBRATION_TARGETS`), `forest_ground.py`.
+- Outputs in `out/freeze` (copy on `/Volumes/SSD_DATA/xc-lab/motion/model/freeze`): `calibration_ground(_open).json`, `g*_full.json`, `g4_draws.json`, `surrogate.json`, `targets_ground.json`, `forest_ground.png`; macros `story/model_numbers_ground.tex` (prefix MG). `out/stale_v1/` = discarded first version (MeanSpeed used as glide speed, routes 40% short).
+- Speeds: V_S = break chord speed (break_speed.json), V_F from MeanSpeed and the glide fraction. No wind in the main model; the air frame of phase B is the variant that fails.
+
+## Results (g4, point run; model | data, LL/LM/HM)
+- Calibrated: kappa 4.95/3.28/3.12, l_d 837/999/764 m, eps 0.685/1.0/0.736, kappa_h 1.12/0.925/1.06; detected S(100 km) 0.905/0.629/0.448 vs 0.908/0.623/0.418; way-home cos reproduced.
+- Test group: AlphaFlight 0.898/0.802/0.554 | 0.975/0.656/0.335 (order right, contrast LL-HM -0.34 vs -0.64); ShareRet 2.6/15/32 | 8/27/43; ShareBtw 11/35/46 | 3/26/39; RateTbRet 3.3/5.2/4.7 | 6.2/3.7/2.7; HalfCross 54/36/50 | 46/62/92; ReachShare 0.41/0.26/0.28 | 0.44/0.22/0.19. Only ReachShare LL (and LM by overlap) inside the data band; RetraceOneDiff LL inside.
+- Open-flight turn-back rate (input group): g4 0.27/1.49/2.47 vs data 0.12/0.96/2.25; phase B M5 1.11/2.44/2.72. CMinOpen: g4 0.54/0.18/0.064 vs data 0.80/0.53/0.18; M5 0.60/0.25/0.04. Phase C is much closer on the rate (selection effect of the outward part is reproduced only partly), CMinOpen still too low in LM/HM.
+- Leave-one-out (shifts beyond tolerance): bending out breaks CAllOpen (+0.17..0.24), CMinRet (-0.37..-0.43), CrossTenDataRet, ShareRet (+13/+18 pts), ShareBtw, RateTbRet, ReachShare (+6..12); reversals out breaks AlphaFlight (+0.06..0.16), ShareRetHM (-14), ReachShare (+7/+17), HalfCross LL; homing out breaks ShareRet (-14/-31), ShareBtw (-24/-27), AlphaFlight LM/HM (+0.11/+0.27), RateTbRet; clock out (g3) shifts nothing beyond tolerance.
+- Open-only vs all-outward inputs (g4_open vs g4): open-only outward rate LL/LM 0.078/0.683 vs all 0.148/1.202 per 100 km (HM 1.69/1.90); open-only is closer on RateTbOpen (0.20/1.12/1.95 vs 0.27/1.49/2.47; data 0.12/0.96/2.25) but not on CMinOpen. Selection argument of the critic supported.
+- Surrogate (25% sample, `surrogate.json`): real alpha*(9350 s) LL 0.976, LM 0.671 [0.565, 0.745], HM 0.325 [0.291, 0.359]; way home replaced by donor outward legs: 0.979, 0.883 [0.862, 0.902], 0.747 [0.736, 0.758]. LM/HM bands do not overlap; HM real below 1/2 at lags 7630 and 9350 s, surrogate never. LL has no dip in either.
+
+## Known limits
+- Test group mostly misses; terrain contrast of alpha* too weak (-0.34 vs -0.64); RateTbRet terrain order inverted (model grows, data falls LL->HM); ShareRet/HalfCross LM/HM too low/short; LM course objective worst (13.15).
+- Surrogate uses a 25% sample and lags <= 9350 s with >= 25 flights.
+- `forest_ground.py` writes to `out/runs` and `out/freeze`.
+
+## Rerun
+`common/memguard.sh 4 bash analyses/motion/model/run_ground.sh` (calibration if missing, all rungs, draws on 10%, open calibration, report); surrogate: `python -m analyses.motion.model.surrogate`; needs a clean tree with `XC_FREEZE=1`.
+
+---
+
 # Model phase B: state (2026-12-10, after the wind variant and the report)
 
 Worktree `/Users/matteodisante/local_master_thesis/xc-lab/.claude/worktrees/agent-a4a78ec5216209742`, branch `worktree-agent-a4a78ec5216209742`. Python `/Users/matteodisante/local_master_thesis/xc-lab/.venv/bin/python` with `PYTHONPATH=.`, always through `common/memguard.sh <GB>`. A freeze run (`XC_FREEZE=1`) needs a clean tree for .py/.sh files.
