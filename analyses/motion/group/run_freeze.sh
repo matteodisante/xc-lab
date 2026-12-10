@@ -6,6 +6,7 @@
 # The extra ITT length L = 4000 s has its own cache (ITT_LS=4000, step `itt4000`); v4.py reads it when XC_ITT4000=1 (set here if the cache is complete).
 #
 #   analyses/motion/group/run_freeze.sh [step ...]       steps: itt4000 team clock summary equal v4 figures numbers    (default: all, in this order)
+#   Run by name after the defaults (2026-12-10, rerun on motion's flight set): teamitt (team_proxy --itt), v5 (v5_class.py), past (v6_past.py + figures_v6), near (v6_near.py). The old JSONs must be deleted first: v6_past, v6_near skip the cells already in them.
 #   Past-only label (referee point 1; not in the default list, run by name, after itt4000): placebo (contacts of the time-shifted null pairs, with times, ~40 min, 4 workers) past (v6_past.py + figures_v6.py)
 #
 # One job at a time (itt4000 uses 3 workers), each within 4 GB (memguard) except v4 (see MEM_V4).
@@ -25,6 +26,7 @@ for s in "${steps[@]}"; do
   case $s in
     itt4000)  ITT_LS=4000 $G 4 $M $G_PKG.itt_windows --stage windows --workers 3 > $LOG/itt4000.log 2>&1 ;;
     team)     $G 2 $M $G_PKG.team_proxy > $LOG/team.log 2>&1 ;;
+    teamitt)  $G 4 $M $G_PKG.team_proxy --itt > $LOG/team_itt.log 2>&1 ;;
     clock)    for t in lowland low high; do $G 3 $M $G_PKG.clock_sag --subset $t > $LOG/clock_$t.log 2>&1; done ;;
     summary)  $G 3 $M $G_PKG.summary_sag > $LOG/summary.log 2>&1 ;;
     equal)    $G 4 $M $G_PKG.equal_windows --stage analyze > $LOG/equal.log 2>&1
@@ -35,9 +37,13 @@ for s in "${steps[@]}"; do
               $G 1.5 $M $G_PKG.figures_v4 > $LOG/figures_v4.log 2>&1
               $G 1.5 $M $G_PKG.figures_equal >> $LOG/figures_v4.log 2>&1 ;;
     numbers)  $G 1.5 $M $G_PKG.numbers_tex > $LOG/numbers.log 2>&1 ;;
+    v5)       if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
+              $G 6 $M $G_PKG.v5_class > $LOG/v5_class.log 2>&1 ;;
+    near)     if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
+              $G 6 $M $G_PKG.v6_near > $LOG/v6_near.log 2>&1 ;;
     placebo)  $G 6 $M $G_PKG.placebo_contacts --workers 4 > $LOG/placebo.log 2>&1 ;;
     past)     if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
-              $G 8 $M $G_PKG.v6_past > $LOG/v6_past.log 2>&1
+              $G 6 $M $G_PKG.v6_past > $LOG/v6_past.log 2>&1
               $G 1.5 $M $G_PKG.figures_v6 >> $LOG/v6_past.log 2>&1 ;;
     *) echo "unknown step $s"; exit 1 ;;
   esac
