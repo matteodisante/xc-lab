@@ -104,3 +104,17 @@ Ratios at the SAME lag (percent of the LL - HM contrast), HM terrain:
 
 Low mountains, D = 38.1, against the LL - LM contrast at the same lag: past-only upper end 27 / 33 / 46 % at L = 1000 / 2000 / 4000 (frozen paired bound; 19 / 20 / 28 % of LL - HM); the no-pairing variant has 0.014, 0.022, 0.038 over 0.083, 0.108, 0.158 = 17 / 20 / 24 %.
 Verdict: at the same lag the HM past-only bound (10-11%) is as large as the design-1 gain (12-13%) and larger than the design-2 loss (0-4%); the "large look-ahead share against a small past-only bound" came from dividing the look-ahead points at 1000 s and the bounds at 2.6 h (the contrast grows 0.115 -> 0.261 with lag). The paper needs one yardstick at the reading lag; "1/6 and 1/13" and "3-6%" must be replaced by the same-lag ratios above (macros `GrpDecAbsOverContrast*`, `GrpDecPastUpperOverContrast*`, `GrpReliefContrastAtReadLag*`).
+
+## Decision (2026-12-11 night) — supersedes story/judges_groups_v4/decisions_threefactor.md where they differ
+- Message: a group label that reads the future manufactures a company gain: on near-miss contacts (company impossible)
+  look-ahead design 1 finds +0.030 [+0.020, +0.041] in α* at L = 1000 s, about three times its estimate for real groups;
+  design 2 +0.022 [+0.008, +0.037] vs real +0.004. On the same draws, switching from a look-ahead to the past-only label
+  moves the high-mountain estimate by 0.01-0.02 (paired bands exclude 0 in 9 of 15 cells). Labelled from the past only,
+  with every flight kept (no pairing), company leaves no detectable change in how soaring flights spread, except one
+  cell (HM, L = 1000 s, 10-min past, +0.005 [+0.001, +0.009]); upper band ends ≈ 10% of the relief contrast at the
+  same lag. Place and company stay unseparated (past-only near-miss label: GP and PA include 0).
+- Headline estimator: past-only, no pairing (all flights). Paired estimator → SI as a conservative variant.
+- Yardstick: the relief contrast at the same reading lag (GrpReliefContrastAtReadLag*), never 1000 s vs 2.6 h.
+- Design 2's loss (L = 4000) is reported as a look-ahead estimate that the placebo cannot test (low support).
+- Limits: contact detection looks ~4 min ahead; glide state from whole-track phase decoding — both minutes, ≪ D.
+- Title kept: "Group labels that read the future can manufacture group effects in movement tracks".
