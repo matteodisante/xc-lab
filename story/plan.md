@@ -687,3 +687,8 @@ Deferred, on purpose:
    (lowland); confinement needs homing, which in returned flights is the class definition, so it stays open whether
    it belongs to the dynamics. Direct class fits (open HM power beta 0.31, LM/LL plateaus) are not asymptotes and are
    not quoted as such. D, the crossover and the transient: model paper.
+11. Between class (Matteo, 2026-12-10, gallery LL: a loop landing ~3 km off take-off has rho 0.36, a loop landing on it
+    0.04): rho is scale-free, so short loops landing a few km away fall in "between". Check: share of between flights
+    landing within 3 km of take-off (the CFD closing distance), per terrain. If above about a third, say it in the text
+    and give in SI the headline numbers with a rule using the absolute distance too (returned if d_land < 3 km or
+    rho < 0.2). Gallery now marks landing (square) and farthest point (x).
