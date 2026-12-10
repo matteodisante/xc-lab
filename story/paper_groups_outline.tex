@@ -50,13 +50,15 @@ small loss over an hour in high mountains\\
   \item \textbf{A trap.} A group ends when one member's route bends away. So time kept only while the group
         lasts is straight by construction. The design labels a window by the state at its start and follows it
         for a fixed time $L$, whatever happens (intent to treat).
-  \item \textbf{Lowland: nothing.} The gap in persistence $\alpha^*$ is zero at every $L$, at most
-        $+$\gv{ItGapWTwoZeroZeroZeroLLHi} at 25~min.
+  \item \textbf{Lowland: nothing in absolute terms.} The gap in persistence $\alpha^*$ is zero at every $L$, at
+        most $+$\gv{ItGapWTwoZeroZeroZeroLLHi} at 25~min. Lowland flights are nearly straight, so relative to the
+        little room left a gain of the low-mountain size is not excluded.
   \item \textbf{Low mountains: fewer turn-backs.} Group time turns back \gv{TbRatioWTwoZeroZeroZeroLM} times as
-        often as alone time, and $\alpha^*$ gains $+$\gvb{ItGapWTwoZeroZeroZeroLM} at 25~min. About half of
+        often as alone time (\gv{ClsTbRatioDistTwoZeroZeroZeroLM} with distance from take-off matched), and $\alpha^*$ gains $+$\gvb{ItGapWTwoZeroZeroZeroLM} at 25~min. About half of
         that gain is composition: group time sits more on open flights.
   \item \textbf{High mountains: a small loss.} The same turn-back rate, a clock 2\% faster, and
-        \gvb{ItGapWFourZeroZeroZeroHM} at 46~min, negative in every opening class.
+        \gvb{ItGapWFourZeroZeroZeroHM} at 46~min (\gv{ClsGapDistFourZeroZeroZeroHM} with distance from take-off
+        matched), negative in every opening class.
   \item \textbf{Scale.} Every gap is about ten times smaller than the relief contrast of the motion
         paper~\cite{motion} (\AlphaFlightOneZeroZeroZeroLL{} against \AlphaFlightOneZeroZeroZeroHM{} at
         1000~s). The terrain sets the route. Companions change turn-backs only where the relief leaves a choice
@@ -166,9 +168,8 @@ state. Terrain classes, departure and opening $\rho$ as in~\cite{motion}.
         make at most 10\% of the contacts ($q=0.1$). \done
   \item \textbf{How many.} Flights with group time: \LL{} \num{\GrpNFlightsGLL} of \num{\GrpNFlightsDepartureLL},
         \LM{} \num{\GrpNFlightsGLM} of \num{\GrpNFlightsDepartureLM}, \HM{} \num{\GrpNFlightsGHM} of
-        \num{\GrpNFlightsDepartureHM}. The run reads the phase cache of the motion flights; a few dozen fewer
-        than the \num{\NFlightsAll} of~\cite{motion}, and the few flights without a stretch holding a glide
-        after departure drop out of $\Sl$ and $\G$. \todo{} name the cause of the small gap in counts.
+        \num{\GrpNFlightsDepartureHM}. A few dozen flights fewer than the \num{\NFlightsAll}
+        of~\cite{motion}: flights without a group-membership row drop out (\ref{m:sag}). \done
   \item \textbf{How much.} Group time is \gv{ShareHoursGLL}\%, \gv{ShareHoursGLM}\%, \gv{ShareHoursGHM}\% of all
         flight hours (\LL, \LM, \HM): \num{\GrpHoursGLL}, \num{\GrpHoursGLM}, \num{\GrpHoursGHM}~h. Most group
         hours are in high mountains. A group stretch lasts \gv{MedianMinGHM}~min at the median in \HM, an
@@ -235,6 +236,9 @@ construction. Windows labelled at their start and followed whatever happens remo
 \gv{ItKeyLagOneZeroZeroZeroHM}, \gv{ItKeyLagTwoZeroZeroZeroHM}, \gv{ItKeyLagFourZeroZeroZeroHM}~s (about 12, 25,
 46~min) and along each $L$ (Fig.~\ref{f:itt}). The \emph{position} of a window is its start as a fraction of the
 post-departure span of its flight. Effective sample size (ESS) of the reweighted $\A$ set in flights (\ref{m:ess}).
+The base weights (position $\times$ hour) are primary. Distance from take-off at the start is a state before the
+label, so adding it to the weights is the main robustness check (\ref{m:adj}). The paper states only claims that
+hold under both.
 \Steps
 \begin{itemize}
   \item \textbf{What each $L$ measures.} One clock cycle (glide + break) lasts about \CycleMinHM~min on every
@@ -249,13 +253,17 @@ post-departure span of its flight. Effective sample size (ESS) of the reweighted
         \num{\GrpItEssFlightsTwoZeroZeroZeroLL}, \num{\GrpItEssFlightsTwoZeroZeroZeroLM},
         \num{\GrpItEssFlightsTwoZeroZeroZeroHM} flights. \done
   \item \textbf{Lowland: zero at every $L$}: \gvb{ItGapWOneZeroZeroZeroLL}, \gvb{ItGapWTwoZeroZeroZeroLL},
-        \gvb{ItGapWFourZeroZeroZeroLL}. \done
+        \gvb{ItGapWFourZeroZeroZeroLL}. The null is tight in absolute $\alpha^*$. Relative to the room left
+        ($1-\alpha^*_\A$ is small over the lowland) the upper end is \gv{ItContrastWTwoZeroZeroZeroLowlandRoomUpper}
+        at $L=2000$~s, above the low-mountain \gv{ItRoomWTwoZeroZeroZeroLM}: a relative gain of that size is not
+        excluded (\ref{s:equiv}). \done
   \item \textbf{Low mountains: a small gain}: $+$\gvb{ItGapWOneZeroZeroZeroLM},
         $+$\gvb{ItGapWTwoZeroZeroZeroLM}, $+$\gvb{ItGapWFourZeroZeroZeroLM}. It grows along each $L$ from about
-        5~min on (Fig.~\ref{f:itt}). \done
+        5~min on (Fig.~\ref{f:itt}). With distance weights $+$\gvb{ClsGapDistTwoZeroZeroZeroLM} at $L=2000$~s. \done
   \item \textbf{High mountains: a small loss at long $L$}: $+$\gvb{ItGapWOneZeroZeroZeroHM},
         \gvb{ItGapWTwoZeroZeroZeroHM}, \gvb{ItGapWFourZeroZeroZeroHM}. Along $L=4000$~s the gap stays near zero for a few
-        minutes and then falls steadily to 46~min. \done
+        minutes and then falls steadily to 46~min. With distance weights \gvb{ClsGapDistFourZeroZeroZeroHM} at
+        $L=4000$~s. \done
   \item \textbf{Terrains compared on the same draws.} \LM$-$\LL{} $+$\gvb{ItContrastWTwoZeroZeroZeroGapLMminusLL}
         at $L=2000$~s; \HM$-$\LL{} \gvb{ItContrastWFourZeroZeroZeroGapHMminusLL} at $L=4000$~s. \done
   \item \textbf{How small.} The alone level in \HM{} is $\alpha^*_\A=$~\gv{ItAlphaAWFourZeroZeroZeroHM} at
@@ -281,14 +289,19 @@ low mountains, a small loss over an hour in high mountains. The relief contrast 
 \section{Low mountains: fewer turn-backs}\label{s:lm}
 \Q{Where does the low-mountain gain sit on the route, and how much of it comes from the kind of flight?}
 \Tools{} Turn-backs per 100~km of route where the detector can see one (3~km from each window end) and heading
-memory $C(u)$ at 1, 3, 10~km, in the same ITT windows (\ref{m:route}); the gap within each opening class $\rho$ and
-with the class added to the weights (\ref{m:adj}).
+memory $C(u)$ at 1, 3, 10~km, in the same ITT windows (\ref{m:route}); the base weights, distance from take-off
+added to them (the main robustness) and the opening class $\rho$ added to them (\ref{m:adj}).
 \Steps
 \begin{itemize}
   \item \textbf{Group routes turn back less} (Fig.~\ref{f:route}, bottom). $\G/\A$ = \gvb{TbRatioWOneZeroZeroZeroLM},
         \gvb{TbRatioWTwoZeroZeroZeroLM}, \gvb{TbRatioWFourZeroZeroZeroLM} ($L=1000$, 2000, 4000~s): an eighth to a
         third fewer. Rates at $L=2000$~s: \gv{TbRateGTwoZeroZeroZeroLM} against \gv{TbRateATwoZeroZeroZeroLM} per
         100~km. \done
+  \item \textbf{The drop holds with composition removed.} Distance from take-off in the weights:
+        \gvb{ClsTbRatioDistOneZeroZeroZeroLM}, \gvb{ClsTbRatioDistTwoZeroZeroZeroLM} ($L=1000$, 2000~s). Opening
+        class in the weights: \gvb{ClsTbRatioClassOneZeroZeroZeroLM}, \gvb{ClsTbRatioClassTwoZeroZeroZeroLM}. At
+        $L=4000$~s both bands reach 1 (\gvb{ClsTbRatioDistFourZeroZeroZeroLM}). So over windows of 17--33~min group
+        routes turn back a fifth less often, under the base weights and the robustness check. \done
   \item \textbf{The heading lasts a little longer.} $C_\G-C_\A$ at 3~km $+$\gvb{MemGapWThreeKmTwoZeroZeroZeroLM}, at
         10~km $+$\gvb{MemGapWTenKmTwoZeroZeroZeroLM} ($L=2000$~s), on $C_\A(10~\text{km})=$~\gv{MemCATenKmTwoZeroZeroZeroLM}.
         \done
@@ -301,11 +314,9 @@ with the class added to the weights (\ref{m:adj}).
   \item \textbf{Within class the gain lives in ``between'' flights}: $+$\gvb{ClsGapBtwOneZeroZeroZeroLM} at
         $L=1000$~s; open $+$\gv{ClsGapOpenOneZeroZeroZeroLM}, returned $+$\gv{ClsGapRetOneZeroZeroZeroLM}
         (Fig.~\ref{f:class}). \done
-  \item \textbf{Fewer turn-backs within every class}: $\G/\A$ at $L=2000$~s open \gvb{ClsTbRatioOpenTwoZeroZeroZeroLM},
-        between \gvb{ClsTbRatioBtwTwoZeroZeroZeroLM}, returned \gvb{ClsTbRatioRetTwoZeroZeroZeroLM}. All nine
-        class $\times$ $L$ ratios lie below 1 (\gv{ClsTbRatioRetOneZeroZeroZeroLM}--\gv{ClsTbRatioRetFourZeroZeroZeroLM}),
-        and only one band excludes 1 (returned, $L=1000$~s). The pooled drop is resolved, each class alone is not.
-        \doubt{A class-weighted pooled ratio with its band is missing.} \todo
+  \item Inside each class alone the ratios lie below 1 in all nine class $\times$ $L$ cells
+        (\gv{ClsTbRatioRetOneZeroZeroZeroLM}--\gv{ClsTbRatioRetFourZeroZeroZeroLM}), with bands too wide to resolve
+        one by one (\ref{s:adj}). \done
   \item \textbf{Distance from take-off changes nothing.} Group and alone windows start at the same distance in
         \LM{} (\gvb{ClsDistKmGminusAWTwoZeroZeroZeroLM}~km). With distance added to the weights:
         $+$\gvb{ClsGapDistTwoZeroZeroZeroLM}. \done
@@ -313,13 +324,12 @@ with the class added to the weights (\ref{m:adj}).
 \begin{figure}[t]\centering
 \IncFig{0.98\linewidth}{memory_itt}
 \caption{The route in ITT windows, per terrain. Top: $C_\G(u)-C_\A(u)$ at $u=1$, 3, 10~km, $\A$ reweighted,
-$L=1000$, 2000, 4000~s. Bottom: turn-backs per 100~km of detectable route, $\G$ and $\A$ reweighted. 95\% bands.
-\todo{} redraw: the legend covers the lowland points at 1~km; the low-mountain axis is stretched by the $L=1000$~s
-point at 10~km (show it clipped or drop it, few windows reach 10~km at that $L$); colours of $\G$ and $\A$ from
-\texttt{common/palette.py}.}\label{f:route}
+$L=1000$, 2000, 4000~s. Bottom: turn-backs per 100~km of detectable route, $\G$ and $\A$ reweighted (base weights).
+95\% bands. At $u=10$~km few $L=1000$~s windows reach the arc length, and their band is clipped at the axis
+(triangle).}\label{f:route}
 \end{figure}
-\Take{In low mountains group time turns back a fifth less often. About half of its $\alpha^*$ gain comes from the
-open flights on which group time sits.}
+\Take{In low mountains group time turns back a fifth less often, with composition removed or kept. About half of
+its $\alpha^*$ gain comes from the open flights on which group time sits.}
 \Next{High mountains show no gain. What does a group change there?}
 
 % =====================================================================================
@@ -332,7 +342,9 @@ inside which kind of flight?}
 \Steps
 \begin{itemize}
   \item \textbf{The same turn-backs.} $\G/\A$ = \gvb{TbRatioWOneZeroZeroZeroHM}, \gvb{TbRatioWTwoZeroZeroZeroHM},
-        \gvb{TbRatioWFourZeroZeroZeroHM} (Fig.~\ref{f:route}); at $L=4000$~s a few percent more in the group. \done
+        \gvb{TbRatioWFourZeroZeroZeroHM} (Fig.~\ref{f:route}). The few percent more at $L=4000$~s come from group
+        windows starting nearer take-off (median \gv{ClsDistKmGFourZeroZeroZeroHM} against
+        \gv{ClsDistKmAFourZeroZeroZeroHM}~km): with distance weights \gvb{ClsTbRatioDistFourZeroZeroZeroHM}. \done
   \item \textbf{The heading fades a little faster at 10~km.} $C_\G-C_\A$ at 10~km \gvb{MemGapWTenKmTwoZeroZeroZeroHM}
         ($L=2000$~s) and \gvb{MemGapWTenKmFourZeroZeroZeroHM} ($L=4000$~s), on $C_\A=$~\gv{MemCATenKmFourZeroZeroZeroHM}.
         At 1~km the group keeps it slightly longer ($+$\gv{MemGapWOneKmOneZeroZeroZeroHM}, $L=1000$~s). \done
@@ -350,8 +362,8 @@ inside which kind of flight?}
   \item \textbf{How small.} \gv{ItGapWFourZeroZeroZeroHM} is \gv{ItRoomWFourZeroZeroZeroHM} of the room left, and
         against $\alpha^*_\A=$~\gv{ItAlphaAWFourZeroZeroZeroHM} it moves the rms displacement over 46~min by about
         2\% per decade of lag. \done
-  \item \textbf{Reading.} The loss grows with the lag, and at 46~min it sits on the route (heading at 10~km, a
-        few percent more turn-backs), beyond the reach of the clock. Most of these windows have left the group by
+  \item \textbf{Reading.} The loss grows with the lag, and at 46~min it sits on the route (heading at 10~km),
+        beyond the reach of the clock, with the turn-back rate unchanged. Most of these windows have left the group by
         their end. Why joining a group lowers persistence over the next hour: \open
 \end{itemize}
 \begin{figure}[t]\centering
@@ -376,7 +388,8 @@ hour persistence is \gv{ItGapWFourZeroZeroZeroHM} lower, inside every kind of fl
         route: in low mountains a companion shows which way works, in high mountains the chain decides and over the
         lowland there is nothing to decide.} \hyp
   \item For the model paper: no group term in the minimal model. At most a turn-back rate factor
-        $\G/\A\approx$~\gv{TbRatioWTwoZeroZeroZeroLM} for low mountains.
+        $\G/\A\approx$~\gv{TbRatioWTwoZeroZeroZeroLM} (\gv{ClsTbRatioDistTwoZeroZeroZeroLM} with distance weights)
+        for low mountains.
   \item Lesson for movement data: a state that ends when the motion changes (a group, a leg, a hunt) selects its
         own straight time. Label at the start and follow a fixed time.
   \item Limits: no experiment, so ITT measures what comes with being in a group, choices of pilots included; group
@@ -409,7 +422,9 @@ here in short.
   \item \label{m:sag}\textbf{$\Sl$/$\A$/$\G$ cut} (owned). Each glide or break takes the state of its first
         second, whole; consecutive phases of one state make a stretch; a stretch needs at least one glide. $\G$:
         stretches in a group; $\A$: stretches alone of flights that have a group; $\Sl$: flights with none. Why
-        whole phases: a route needs whole glides and chords.
+        whole phases: a route needs whole glides and chords. Flights with no group-membership row in the run are
+        dropped (\texttt{run\_group.py}); they explain the small difference from the flight counts
+        of~\cite{motion}.
   \item \label{m:itt}\textbf{ITT windows} (owned). Start points every 300~s from departure in every flight with
         group time. A window $[t,t+L]$, $L=1000$, 2000, 4000~s, lies inside one piece of the flight, and the flight
         must last to $t+L$. Its label is the state at $t$ ($\G$ or $\A$); what follows does not change it. Lags up
@@ -473,7 +488,7 @@ authors' repositories (analyses under \texttt{analyses/motion/group/}: \texttt{i
         flights (\HM, $L=2000$~s).
   \item \label{s:adj}\textbf{Class and distance in full.} Per terrain and $L$: shares of $\G$, $\A$ and
         reweighted $\A$ windows per class; median distance from take-off; gap within each class; pooled gap with
-        class and with distance weights; turn-back ratios per class; ESS (\LM{} class weights
+        class and with distance weights; turn-back ratios per class and pooled with class and with distance weights; ESS (\LM{} class weights
         \num{\GrpClsEssFlightsClassTwoZeroZeroZeroLM} flights). Over the lowland, group windows start nearer take-off
         ($\G-\A$ \gv{ClsDistKmGminusAWTwoZeroZeroZeroLL}~km), and with distance weights the gap is
         $+$\gvb{ClsGapDistTwoZeroZeroZeroLL}.
@@ -488,8 +503,9 @@ authors' repositories (analyses under \texttt{analyses/motion/group/}: \texttt{i
         Risk: far alone windows lie late in the flight, where the way home sits, so this gap may be position left
         over by the weights. Not used in the text.
   \item \label{s:team}\textbf{Team proxy.} Shares of $\Sl$, $\A$, $\G$ hours in proxy team flights per terrain
-        (\num{\GrpNTeamFlightsCatalogue} proxy team flights in the catalogue). \todo{} ITT gap without them (the
-        lab value of version 3 used the contained design).
+        (\num{\GrpNTeamFlightsCatalogue} proxy team flights in the catalogue). ITT windows without them keep the point
+        estimates with wider bands (about half the flights): \HM{} \gvb{TeamIttGapWithoutFourZeroZeroZeroHM} at $L=4000$~s, \LM{}
+        $+$\gvb{TeamIttGapWithoutTwoZeroZeroZeroLM} at $L=2000$~s (\num{\GrpTeamIttNFlightsWithoutTwoZeroZeroZeroLM} flights).
   \item \label{s:equiv}\textbf{Lowland equivalence bound.} Upper 95\% end of the lowland ITT gap:
         \gv{ItContrastWOneZeroZeroZeroLowlandGapUpper}, \gv{ItContrastWTwoZeroZeroZeroLowlandGapUpper},
         \gv{ItContrastWFourZeroZeroZeroLowlandGapUpper} ($L=1000$, 2000, 4000~s). On the room-left scale
