@@ -740,6 +740,11 @@ each is checked):
   list of triplets; the other numbers live in the figures and tables. No internal labels in the body (M6, S1, ll/hm,
   "route term"): plain names, symbols defined where first used. Each section opens with its question in plain words
   and closes with its answer. A cold reader checks it before it is called done.
+  **Conceptual skeleton (Matteo, 2026-12-10 night), following the structure of the prose and full paper.** Opening
+  page: the question; why it is interesting (also beyond paragliding); the answer; what we found on the way. Each
+  section, with visible labels: *Question* — *Tool* (which and why this one, one line) — *What it shows* (1-2
+  labelled numbers, figure) — *Deduction* — *Answer* — *Also found* (only if there is something). Adding text is
+  not the goal: the reader must see the chain question → tool → result → deduction → answer.
 - Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
 - Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
 - Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
