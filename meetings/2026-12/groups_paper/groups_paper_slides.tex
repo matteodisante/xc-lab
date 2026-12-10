@@ -84,6 +84,8 @@
 % Figure heights are set per frame (fractions of \textheight).
 \newcommand{\fig}[2][0.62\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics{#2}}\par}}
 \newcommand{\tikzfig}[2][0.62\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\input{#2}}\par}}
+% One panel of a sketch per overlay, scaled up to the frame width (text of the sketches is \scriptsize at natural size).
+\newcommand{\panelfig}[1]{{\centering\adjustbox{width=\linewidth,max totalheight=0.66\textheight}{\input{#1}}\par}}
 \newcommand{\tgt}[1]{\hypertarget{#1}{}}
 \newcommand{\lnk}[2]{\hyperlink{#1}{$\to$ #2}}
 \newcommand{\foot}[2]{\par\vspace{0.5mm}{\fontsize{8}{9.5}\selectfont\color{ink2}#1\hfill#2\par}}
@@ -177,7 +179,8 @@ much does company change how soaring flights spread?\par\vspace{1mm}
 
 \begin{frame}{Three natural designs read the future, as immortal time does in cohorts}
 \tgt{b1}
-\tikzfig[0.76\textheight]{../../../story/tikz/groups_problem}
+\only<1>{\panelfig{tikz/groups_problem_a}}\only<2>{\panelfig{tikz/groups_problem_b}}%
+\only<3>{\panelfig{tikz/groups_problem_c}}\only<4>{\panelfig{tikz/groups_problem_d}}
 \take{Sketches. Design 1 by the \textbf{windows it keeps}, design 2 by the \textbf{label}, design 3 by the \textbf{weights}.}
 \end{frame}
 
@@ -233,7 +236,8 @@ $\dfrac{r_\G(\tau)}{r_\A(\tau)}=\exp\!\displaystyle\int_{\tau_0}^{\tau}\Delta(s)
 
 \begin{frame}{The design reads only the past}
 \tgt{b3}
-\tikzfig[0.72\textheight]{../../../story/tikz/groups_design}
+\only<1>{\panelfig{tikz/groups_design_a}}\only<2>{\panelfig{tikz/groups_design_b}}%
+\only<3>{\panelfig{tikz/groups_design_c}}
 \take{Sketches. Label from $[t-D,t]$; every window followed for $L$; alone windows weighted on \textbf{states known at $t$}.}
 \end{frame}
 
@@ -257,7 +261,7 @@ $\dfrac{r_\G(\tau)}{r_\A(\tau)}=\exp\!\displaystyle\int_{\tau_0}^{\tau}\Delta(s)
 
 \begin{frame}{Look-ahead designs report group effects of either sign}
 \tgt{b4}
-\fig[0.64\textheight]{design_ladder}
+\fig[0.64\textheight]{fig/design_ladder_slide}
 \foot{high mountains; light $L=$ \WinMin{2000}~min, dark \WinMin{4000}~min; grey: $\pm$ past-only bound; dotted: relief contrast}{}
 \take{Design 1: $+$\gvb{EqGapPosTwoZeroZeroZeroHM}. Design 2: \gvb{ItGapWFourZeroZeroZeroHM}. Past-only: inside the grey strip.}
 \end{frame}
@@ -282,7 +286,7 @@ $\dfrac{r_\G(\tau)}{r_\A(\tau)}=\exp\!\displaystyle\int_{\tau_0}^{\tau}\Delta(s)
 
 \begin{frame}{The gap is bounded to a few hundredths of $\alpha^*$}
 \tgt{b5}
-\fig[0.66\textheight]{bounds_forest}
+\fig[0.66\textheight]{fig/bounds_forest_slide}
 \foot{gap in \% of the terrain's $\alpha^*$; filled: \TauStarMin-min past, open: 10-min past; dotted: relief contrast}{\lnk{t:bounds}{table}}
 \take{Upper band ends: lowland \UpTwo{LL}, low mountains \UpTwo{LM}, high mountains \UpTwo{HM}, \calc{0}{100*\UpTwoMinE/\ReliefShortE}--\calc{0}{100*\UpTwoAllE/\ReliefShortE}\% of the relief contrast.}
 \end{frame}
@@ -307,7 +311,7 @@ $\dfrac{r_\G(\tau)}{r_\A(\tau)}=\exp\!\displaystyle\int_{\tau_0}^{\tau}\Delta(s)
 
 \begin{frame}{Near misses gain as much as groups}
 \tgt{b6}
-\fig[0.67\textheight]{near_miss}
+\fig[0.67\textheight]{fig/near_miss_slide}
 \foot{high mountains; rows $L$, columns 10- and 20-min past; no column at \TauStarMin~min (near misses too rare)}{}
 \take{Over \WinMin{1000}~min: near miss $-$ alone $+$\NrG{PA}{OneZero}{One}, group $-$ alone $+$\NrG{GA}{OneZero}{One}. No cell excludes zero.}
 \end{frame}
