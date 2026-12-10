@@ -6,6 +6,10 @@ over a light outline of the class map. Take-offs are lat0/lon0 of common/populat
 Flights outside the mainland window (Corsica, abroad, no take-off position) are not drawn; their count is printed.
 
     common/memguard.sh 4 uv run --with pandas --with pyarrow --with pyproj --with matplotlib python common/populations_map.py
+    common/memguard.sh 3 uv run --with pyproj python common/populations_map.py --departure     # the frozen figure: only the flights with a departure (the population the paper measures)
+
+With --departure the panels (b)-(d) draw the flights that have a departure (departure_3km.parquet, the table of the frozen pipeline; their counts are the per-terrain flight counts
+of the paper), and (e) the mixed flights, which are not measured; the figure goes to analyses/motion/paper/out/freeze/figures/map_populations.pdf.
 """
 
 import sys
@@ -26,6 +30,8 @@ LAB = Path(__file__).resolve().parents[1]
 TABLE = Path("/Volumes/SSD_DATA/xc-lab/populations/hammond200_purity/populations.parquet")
 MAP = Path("/Volumes/SSD_DISANTE/xc-lab/terrain/hammond_200m/hammond_200m.npz")
 OUT = LAB / "analyses/motion/paper/figures/map_populations.pdf"
+OUT_FREEZE = LAB / "analyses/motion/paper/out/freeze/figures/map_populations.pdf"
+DEPARTURE = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra/departure_3km.parquet")  # analyses/motion/paper/departure.py
 STEP = 3  # draw every 3rd cell (600 m)
 XLIM, YLIM = (90e3, 1.10e6), (6.03e6, 7.12e6)  # mainland France in Lambert-93 (m); Corsica is cut
 PANELS = [("lowland", "Lowland", TERRAIN["lowland"]), ("low mountains", "Low mountains", TERRAIN["low"]),
@@ -43,6 +49,14 @@ def takeoffs():
     d["x"], d["y"] = x, y
     d["in_window"] = (d.x.between(*XLIM) & d.y.between(*YLIM)).to_numpy()
     return d
+
+
+def measured(d):
+    """The flights of `d` that have a departure (departure_3km.parquet), plus the mixed flights (not measured, so not in that table) for panel (e)."""
+    t = pd.read_parquet(DEPARTURE, columns=["flight_id", "t_dep"])
+    dep = set(t.loc[t["t_dep"].notna(), "flight_id"].astype(np.int64))
+    d = d.assign(has_departure=d["flight_id"].astype(np.int64).isin(dep).to_numpy())
+    return d[d.has_departure | (d.profile_80 == "mixed")].reset_index(drop=True)
 
 
 def counts(d):
@@ -101,7 +115,7 @@ def make_figure(d, out=OUT):
         s = d[(d.profile_80 == prof) & d.in_window]
         cmap = LinearSegmentedColormap.from_list(prof, [tint(color, 0.45), color, tuple(0.5 * np.array(to_rgb(color)))])
         ax.hexbin(s.x, s.y, gridsize=36, extent=(*XLIM, *YLIM), bins="log", mincnt=1, cmap=cmap, linewidths=0, zorder=2)
-        ax.set_title(f"({'bcde'[k]}) {name}: {cn[prof][0]:,}", fontsize=7.5, loc="left")
+        ax.set_title(f"({'bcde'[k]}) {name}: {cn[prof][0]:,}" + (" (not measured)" if prof == "mixed" and "has_departure" in d else ""), fontsize=7.5, loc="left")
         axes.append(ax)
     for ax in axes:
         ax.set_xlim(*XLIM)
@@ -119,8 +133,11 @@ def make_figure(d, out=OUT):
 
 if __name__ == "__main__":
     d = takeoffs()
-    cn = make_figure(d)
+    freeze = "--departure" in sys.argv
+    if freeze:
+        d = measured(d)
+    cn = make_figure(d, OUT_FREEZE if freeze else OUT)
     print(f"flights in the table: {len(d)}")
     for p, (n, drawn) in cn.items():
         print(f"{p}: {n} flights, {drawn} drawn (take-off in the mainland window)")
-    print(f"written {OUT}")
+    print(f"written {OUT_FREEZE if freeze else OUT}")

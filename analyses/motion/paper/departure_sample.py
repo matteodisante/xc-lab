@@ -58,6 +58,8 @@ def read_flight(row, runs):
     shift = info["t_takeoff"] if np.isnan(row.shift) else row.shift
     d = np.hypot(*(xy - xy[0]).T)
     t_dep = dp.crossing(t, d)[0]
+    if selection.DEP and int(row.flight_id) not in dp.population():  # MOTION_DEPARTURE=dep3km: a flight enters only if both departures exist (departure.population)
+        t_dep = np.nan
     out = []
     for seg in np.unique(segment):
         s = segment == seg

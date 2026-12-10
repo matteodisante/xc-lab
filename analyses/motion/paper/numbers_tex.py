@@ -375,11 +375,30 @@ def referee_misc():
         put(name("NFlowProfile", K), pc[k], 0, f"{f}:flow/profile_counts/{k}")
     put("NFlowProfiled", sum(pc.values()), 0, f"{f}:flow/profile_counts (sum)")
     put("NFlowClassified", sum(pc[k] for k in ("lowland", "low mountains", "high mountains")), 0, f"{f}:flow/profile_counts (lowland + low + high)")
+    few = M["flow"]["few_coarse_points"]
+    put("NFewCoarsePoints", few, 0, f"{f}:flow/few_coarse_points (flights of the relief80 selection without two points on the coarse route)")
+    put("NDroppedCleaning", sc["labelled by the refit"] - sum(pc.values()) - few, 0, f"{f}:flow/selection_counts/labelled by the refit - flow/profile_counts (sum) - few_coarse_points")
     A = JL("bootstrap_audit.json")["quantities"]
     qn = {"alpha_HM_open": ("AlphaHMOpen", 4), "rate_HM_open": ("RateHMOpen", 3), "rate_LL_open": ("RateLLOpen", 3), "GA_peak_HM": ("GroupPeakHM", 4)}
     for q, (Q, dec) in qn.items():
         for sch, d in A[q]["schemes"].items():
             put(name("AuditWidth", sch.split()[0].upper(), Q), d["quoted_width"], dec, f"out/bootstrap_audit.json:quantities/{q}/schemes/{sch}/quoted_width (lab, 90%)")
+
+
+def crests():
+    """Crest lines of the frozen sample (relief80dep_crests.json: high-mountain routes after departure against the crest network, 250 m; C(u) of the route against the crest paths)."""
+    C = J("relief80dep_crests.json")
+    f = "relief80dep_crests.json"
+    for k, B in (("within_real", "Real"), ("within_null", "Null")):
+        q = C["share"]["all"]["at_250"][k]
+        put(name("CrestShare", B), q["value"], 1, f"{f}:share/all/at_250/{k} (share of route length within 250 m of a crest line)", q["band"], 100)
+    for x, X in (("1000", "OneKm"), ("3000", "ThreeKm"), ("10000", "TenKm")):
+        a = C["memory"]["all"]["at"][x]
+        for key, K in (("route", "CRoute"), ("paths", "CPaths")):
+            put(name("Crest", K, X), a[key]["value"], 2, f"{f}:memory/all/at/{x}/{key}", a[key]["band"])
+    for x, X in (("3000", "ThreeKm"), ("10000", "TenKm")):
+        a = C["memory"]["open"]["at"][x]["route"]
+        put(name("Crest", "COpen", X), a["value"], 2, f"{f}:memory/open/at/{x}/route (open flights)", a["band"])
 
 
 def uncut_more():
@@ -535,7 +554,7 @@ def retrace():
 def wind():
     """The wind section takes every rate and C from relief80_wind_air.json: open flights whose ground route AFTER DEPARTURE is 40-80 km (and that have a wind estimate), the
     cohort of the text. relief80_wind.json cuts the cohort on the whole-route length L_c (uncut: before departure included), which gives 1.15 instead of 1.01 per 100 km in the
-    calm lowland; its cells are no longer quoted here (only the coverage and the glide airspeed check)."""
+    calm lowland; its cells are no longer quoted here (only the glide airspeed check); the coverage is that of relief80_wind_air.json, on the same cohort."""
     W, A = J("relief80_wind.json"), J("relief80_wind_air.json")
     cn = {"0-2": "Calm", "2-3": "Two", "3-4": "Three", ">4": "Four"}
     for tt in ("LL", "LM", "HM"):
@@ -583,11 +602,12 @@ def wind():
     for k, K in cn.items():
         if k in rr:
             putq(name("WindRetGround", K, "HM"), rr[k], 1, f"relief80_wind_air.json:returned_ground_rates/HM/40-80km/{k}")
-    # coverage of the wind estimate (relief80_wind.json: share of the flights of the terrain with a wind; open of any length, and open with a whole-route length of 40-80 km)
+    # coverage of the wind estimate (relief80_wind_air.json:coverage: share of the open flights with a departure that have a wind estimate; open of any length after departure,
+    # and open with a route of 40-80 km after departure, the cohort of the wind cells)
     for tt in ("LL", "LM", "HM"):
         for k, K in (("open", "Open"), ("open_40-80km", "OpenCohort")):
-            c = W["coverage"][tt][k]
-            put(name("WindCoverage", K, tt), c["share"], 1, f"relief80_wind.json:coverage/{tt}/{k}/share" + (" (cohort cut on the whole-route length L_c, as the file)" if "40" in k else ""), scale=100)
+            c = A["coverage"][tt][k]
+            put(name("WindCoverage", K, tt), c["share"], 1, f"relief80_wind_air.json:coverage/{tt}/{k}/share", scale=100)
     # glide airspeed after removing the wind (median over the flights of the covered cells, m/s): the check of the climb-drift wind
     for tt in ("LL", "LM", "HM"):
         put(name("WindAirspeed", tt), W["air_frame"]["terrains"][tt]["covered"]["median_speed_air_ms"], 1, f"relief80_wind.json:air_frame/terrains/{tt}/covered/median_speed_air_ms")
@@ -685,7 +705,7 @@ def radius():
                 if a:
                     put(name("RadAlpha", lag, nm), a["value"], 2, f"{f}/alpha_{lag}", a["band"])
             tb = e["turnbacks_per_100km"]
-            put(name("RadRateTb", nm), tb["per_100km"], 2, f"{f}/turnbacks_per_100km/per_100km", tb["band90"])
+            put(name("RadRateTb", nm), tb["per_100km"], 2, f"{f}/turnbacks_per_100km/per_100km", tb["band"])
             c = e["C10"]
             put(name("RadCTen", nm), c["value"], 2, f"{f}/C10", c["band"])
     for km, kk in R["tb_terrain_ratios"].items():
@@ -696,7 +716,7 @@ def radius():
 
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, uncut_more):
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more):
         f()
     return MACROS
 

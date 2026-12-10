@@ -178,10 +178,11 @@ def durations_analysis():
 
 
 def main():
-    res = {"params": {"edges_km": EDGES_KM.tolist(), "x_min_km": X_MIN_KM, "min_at_risk": MIN_AT_RISK, "x_min_s": X_MIN_S, "s_min": S_MIN, "level": fz.LEVEL, "n_boot": fz.nboot(200),
+    res = {"params": {"edges_km": EDGES_KM.tolist(), "x_min_km": X_MIN_KM, "min_at_risk": MIN_AT_RISK, "x_min_s": X_MIN_S, "s_min": S_MIN, "level": fz.LEVEL / 100, "n_boot": fz.nboot(200),
                       "heavy_rule": "power kept on the data and on >= 95% of the draws, >= 1 decade, 0 < beta < 2",
                       "durations_source": "durations/out/relief80dep3km/<terrain>/durations.json (Kaplan-Meier point estimate, no band)"},
            "durations": durations_analysis(), "legs": legs_analysis()}
+    fz.stamp(res, "relief80, durations and legs after the departure cut (dep3km)")
     OUT.write_text(json.dumps(res))
     print("->", OUT)
 

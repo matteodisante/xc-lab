@@ -190,6 +190,7 @@ def stage_merge(flown):
     lu, lc = legs_section(LEGS_UNCUT), legs_section(LEGS_CUT)
     res = {"params": {"departure": "dep3km", "legs_source": LEGS_CUT.name, "uncut_legs_source": LEGS_UNCUT.name, "km": KM, "groups": GROUPS},
            "legs_and_decomposition": lc, "legs_and_decomposition_uncut": lu, "flown": flown, "regions_terms": regions_terms(), "vs_uncut": compare(lu, lc, flown)}
+    fz.stamp(res, "relief80, routes after the departure cut (dep3km); the uncut blocks are the whole flights")
     OUT.write_text(json.dumps(json.loads(json.dumps(res, default=lambda o: o.item() if hasattr(o, "item") else str(o))), indent=1))
     print("->", OUT)
 

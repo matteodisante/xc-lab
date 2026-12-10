@@ -155,6 +155,7 @@ def stage_json():
             cut = {"basis": basis, "whole": st.alpha_block(json.loads(fw.read_text())), "outward": st.alpha_block(json.loads(fo.read_text()))}
             u = unc.get(key)
             res["alpha"][key] = {"cut": cut, "uncut": u}
+    fz.stamp(res, "relief80, routes after the departure cut (dep3km), to the farthest fix (outward) and to the landing (whole)")
     OUT.write_text(json.dumps(res, indent=1))
     print("->", OUT, flush=True)
 

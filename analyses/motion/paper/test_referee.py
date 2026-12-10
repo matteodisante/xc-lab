@@ -128,7 +128,7 @@ L = lambda f: json.loads((FZ / f).read_text())
 @needs("relief80dep_referee_null.json", "relief80dep_opening_legs.json", "relief80dep_opening.json")
 def test_null_json_matches_its_sources():
     N, legs, O = L("relief80dep_referee_null.json"), L("relief80dep_opening_legs.json"), L("relief80dep_opening.json")
-    assert N["params"]["level"] == 95 and N["params"]["n_boot"] == 1000
+    assert N["params"]["level"] == 0.95 and N["params"]["n_boot"] == 1000
     for t, long in (("lowland", "lowland"), ("low", "low mountains"), ("high", "high mountains")):
         # real open alpha* at 9350 s is the one of the opening JSON; the cohort C are the cells of the legs JSON
         assert N["real"][t]["open"]["flight"]["9350"]["value"] == pytest.approx(O["alpha"][f"{long}/open"]["alpha"]["flight"]["9350"]["value"])

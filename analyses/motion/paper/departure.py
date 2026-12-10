@@ -67,6 +67,19 @@ def chunk_departures(path):
     return pd.DataFrame([flight_departure(cs[a:b], cx[a:b], cy[a:b], ct[a:b]) for a, b in zip(oc[:-1], oc[1:])])
 
 
+_POPULATION = {}
+
+
+def population():
+    """Set of the flight ids that have a departure in BOTH senses: the coarse-route one of departure_3km.parquet (this table: routes, turn-backs, rho, C(u)) and the raw-fix
+    one (read_flight: pieces, alpha*, MSD, clock). A flight with the raw-fix departure but no coarse-route one (279 flights of the relief80 population, 298 with a piece before
+    the minimum-glide cut) is left out of every cut run, so that the two cuts describe the same flights. Flights that are not in the table are out too."""
+    if "ids" not in _POPULATION:
+        t = pd.read_parquet(TABLE, columns=["flight_id", "t_dep"])
+        _POPULATION["ids"] = set(t.loc[t["t_dep"].notna(), "flight_id"].astype(np.int64).tolist())
+    return _POPULATION["ids"]
+
+
 def cut_piece(t0, xy, glide, t_dep, min_len=30):
     """The part of a 1 s piece (first second t0, positions xy (N, 2), glide flags) that is at or after t_dep: (t0', xy', glide') or None if nothing, or fewer
     than min_len seconds (pieces.MIN_PIECE_S, the length below which the labels drop a piece), is left. A piece that starts after t_dep is unchanged."""

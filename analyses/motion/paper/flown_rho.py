@@ -63,6 +63,7 @@ def build():
 def main():
     res = json.loads(OUT.read_text()) if OUT.exists() else {}
     res["flown_rho"] = build()
+    fz.stamp(res, "relief80, routes after the departure cut (dep3km), flights with a departure")
     OUT.write_text(json.dumps(json.loads(json.dumps(res, default=lambda o: o.item() if hasattr(o, "item") else str(o))), indent=1))
     for g in GROUPS:
         print(g, {k: round(v["per_100km"], 3) for k, v in res["flown_rho"]["per_100km_by_class"][g].items()})

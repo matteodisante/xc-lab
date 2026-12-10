@@ -123,6 +123,7 @@ def main():
            "headline": {f"{LONG[t]}/{c}": headline(head[f"{LONG[t]}/{c}"]) for t in oa.TERR for c in oa.CLASSES}}
     for h in HOURS:
         out[f"cohort_{h}h"] = run(h)
+    fz.stamp(out, "relief80, routes after the departure cut (dep3km), cohorts of flights with at least H h after departure")
     OUT.write_text(json.dumps(out, indent=1))
     print("->", OUT)
 

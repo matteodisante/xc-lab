@@ -42,7 +42,7 @@ from analyses.motion.paper import selection_tests as st
 from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import relief80_legs as rl
 
-assert selection.MODE == "relief80" and selection.DEP == "", "run with MOTION_POPULATION=relief80 and no MOTION_DEPARTURE (the cuts are made here)"
+assert selection.MODE == "relief80", "run with MOTION_POPULATION=relief80 (MOTION_DEPARTURE does not matter: the cuts are made here)"
 HERE = Path(__file__).parent
 ROOT = opening.EXTRA / "departure_radius_sample"
 OUT = fz.out("relief80_departure_radius.json")
@@ -80,6 +80,11 @@ def sample_flight_ids():
     """flight_ids of the sample (the flights of every EVERY-th decomposition chunk), as a set."""
     table, idx = sample_chunks()
     return set(pd.concat([table.iloc[i * ro.CHUNK:(i + 1) * ro.CHUNK]["flight_id"] for i in idx]).tolist())
+
+
+def coarse_population(deps):
+    """{radius_km: set of the flight ids with a departure at that radius on the coarse route} (departures.parquet)."""
+    return {r: set(deps.loc[deps[f"t_dep_{r}"].notna(), "flight_id"].astype(np.int64).tolist()) for r in RADII_KM}
 
 
 def stage_deps():
@@ -178,7 +183,9 @@ def process_chunk(i, rows):
             got = read_flight(row, runs.get(row.flight_id, empty))
             if got is None:
                 continue
-            for r, v in flight_records(row, *got).items():
+            plist, t_dep = got
+            t_dep = {r: (t if int(row.flight_id) in _STATE["coarse"][r] else np.nan) for r, t in t_dep.items()}  # a flight enters at radius r only with a departure in both senses (as departure.population)
+            for r, v in flight_records(row, plist, t_dep).items():
                 recs[r] += v
         except Exception as e:
             n_err += 1
@@ -207,6 +214,8 @@ def stage_pieces(limit=None, workers=1):
     todo = [i for i in idx if not (folder(RADII_KM[-1]) / f"chunk_{i:05d}.npz").exists()][:limit]
     print(f"{len(idx)} chunks in the sample, {len(todo)} to do, {workers} workers", flush=True)
     _STATE["masks"] = selection.load_masks()
+    deps = stage_deps()
+    _STATE["coarse"] = coarse_population(deps)
     jobs = [(i, table.iloc[i * ro.CHUNK:(i + 1) * ro.CHUNK]) for i in todo]
     t0 = time.time()
     results = map(_job, jobs) if workers == 1 else get_context("fork").Pool(workers).imap_unordered(_job, jobs)
@@ -325,7 +334,7 @@ def per_radius_rates(deps, events, fl, ops):
             rate, lo, hi = rc.boot_rate(na, L_after, md, tw)
             sh, slo, shi = two_way_share(dep, m, tw)
             out[r][name] = {"n_sample_flights": int(m.sum()), "n_with_departure": int(md.sum()), "n_turnbacks": int(na[md].sum()), "length_km": float(L_after[md].sum() / 1e3),
-                            "per_100km": rate, "band90": [lo, hi], "share_departing": sh, "share_departing_band90": [slo, shi],
+                            "per_100km": rate, "band": [lo, hi], "share_departing": sh, "share_departing_band": [slo, shi],
                             "median_t_dep_s": float(np.median(t_dep[m & dep]))}
     return out
 
@@ -398,11 +407,12 @@ def stage_json():
             tb, tb0 = v["turnbacks_per_100km"], q["turnbacks_per_100km"]
             d[k] = {"alpha_1000_diff": diff(v["alpha_1000"], q["alpha_1000"]), "alpha_1000_outside_3km_band": outside_reference(v["alpha_1000"], q["alpha_1000"]),
                     "alpha_9350_diff": diff(a, b), "alpha_9350_outside_3km_band": outside_reference(a, b),
-                    "tb_ratio": tb["per_100km"] / tb0["per_100km"], "tb_outside_3km_band": bool(tb["per_100km"] < tb0["band90"][0] or tb["per_100km"] > tb0["band90"][1]),
+                    "tb_ratio": tb["per_100km"] / tb0["per_100km"], "tb_outside_3km_band": bool(tb["per_100km"] < tb0["band"][0] or tb["per_100km"] > tb0["band"][1]),
                     "C10_diff": None if not (v["C10"] and q["C10"]) else v["C10"]["value"] - q["C10"]["value"],
                     "C10_outside_3km_band": None if not (v["C10"] and q["C10"] and q["C10"]["band"]) else bool(v["C10"]["value"] < q["C10"]["band"][0] or v["C10"]["value"] > q["C10"]["band"][1]),
                     "share_departing_diff": tb["share_departing"] - tb0["share_departing"]}
         res["vs_3km"][str(r)] = d
+    fz.stamp(res, "relief80, 20% sample (every 5th chunk), routes and pieces after the departure at each radius")
     OUT.write_text(json.dumps(res, indent=1))
     print(OUT)
     return res

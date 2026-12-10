@@ -338,6 +338,7 @@ def run(stages):
         fl = rc.load_flights()
         rows, outcome = rows_with_outcome(fl)
         out["mirror"] = mirror_block(fl, rows, outcome, rc.TwoWay(fl, n_boot=N_BOOT))
+    fz.stamp(out, "relief80, routes after the departure cut (dep3km)")
     OUT.write_text(json.dumps(out, indent=1))
     print("->", OUT, flush=True)
 

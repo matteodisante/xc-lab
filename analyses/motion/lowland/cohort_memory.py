@@ -28,7 +28,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from analyses.motion import figstyle as fs
-from analyses.motion.decomposition import selection
+from analyses.motion import freeze as fz
+from analyses.motion.decomposition import selection, twoway
 from analyses.motion.model import corr
 from analyses.motion.model.turnback_facts import cohort_C
 
@@ -71,8 +72,10 @@ def window(C, lags):
     return i
 
 
-def cohort(numer, cnt, L, fid, a, seed=0):
-    """C(u) of the class with lower edge a (m) at the lags u <= a, its flight-bootstrap band, C at QUOTE_KM, the two fits."""
+def cohort(numer, cnt, L, fid, a, seed=0, pilot=None, date=None):
+    """C(u) of the class with lower edge a (m) at the lags u <= a, its flight-bootstrap band, C at QUOTE_KM, the two fits. With `pilot` and `date` (per piece; the number freeze,
+    XC_FREEZE=1) the bootstrap is the pigeonhole one of the freeze (pilots and calendar days of the cohort drawn independently, a flight weighs a_pilot * b_day, fz.N_FREEZE draws)
+    and the band is the percentile band fz.PCT of its draws; without them, N_BOOT flight draws and the 90% band."""
     lags, C = cohort_C(numer, cnt, L, U_M, a)
     reach = (cnt[:, lags] > 0) & (U_M[lags][None, :] <= L[:, None])
     _, inv = np.unique(fid, return_inverse=True)
@@ -80,11 +83,16 @@ def cohort(numer, cnt, L, fid, a, seed=0):
     sn = np.stack([np.bincount(inv, numer[:, j] * reach[:, k], minlength=n) for k, j in enumerate(lags)], 1)  # (flights, lags)
     sc = np.stack([np.bincount(inv, cnt[:, j] * reach[:, k], minlength=n) for k, j in enumerate(lags)], 1)
     rng = np.random.default_rng(seed)
-    boot = np.empty((N_BOOT, len(lags)))
-    for b in range(N_BOOT):
-        w = np.bincount(rng.integers(0, n, n), minlength=n).astype(float)
-        boot[b] = (w @ sn) / np.maximum(w @ sc, 1)
-    band = np.percentile(boot, [5, 95], axis=0)
+    if pilot is not None:
+        first = np.unique(fid, return_index=True)[1]  # one piece per flight, in the order of inv
+        W = twoway.pigeonhole(np.unique(np.asarray(pilot)[first].astype(str), return_inverse=True)[1].ravel(), twoway.day_codes(np.asarray(date)[first], np.unique(fid)), rng, fz.nboot(N_BOOT)).astype(float)
+        boot = np.stack([(w @ sn) / np.maximum(w @ sc, 1) for w in W])
+    else:
+        boot = np.empty((N_BOOT, len(lags)))
+        for b in range(N_BOOT):
+            w = np.bincount(rng.integers(0, n, n), minlength=n).astype(float)
+            boot[b] = (w @ sn) / np.maximum(w @ sc, 1)
+    band = np.percentile(boot, fz.PCT, axis=0)
     u = U_M[lags]
     i = window(C, lags)
     (ell, rms_e), (beta, rms_p) = fits(u[i], C[i]) if len(i) >= 3 else ((np.nan, np.nan), (np.nan, np.nan))
@@ -99,7 +107,7 @@ def cohort(numer, cnt, L, fid, a, seed=0):
             quote[str(q)] = {"u_m": float(u[k]), "value": float(C[k]), "band": band[:, k].tolist()}
     return {"pieces": int(len(L)), "flights": int(n), "l_mean_m": float(L.mean()), "u_m": u.tolist(), "C": C.tolist(),
             "band": band.tolist(), "at": quote, "fit_window_m": [float(u[i[0]]), float(u[i[-1]])] if len(i) else None,
-            "exp": {"ell_m": ell, "rms": rms_e}, "power": {"beta": beta, "band": (np.nanpercentile(betas, [5, 95]).tolist() if np.isfinite(betas).any() else [np.nan, np.nan]), "rms": rms_p},
+            "exp": {"ell_m": ell, "rms": rms_e}, "power": {"beta": beta, "band": (np.nanpercentile(betas, fz.PCT).tolist() if np.isfinite(betas).any() else [np.nan, np.nan]), "rms": rms_p},
             "better": "power" if rms_p < rms_e else "exp", "c_min": float(C.min()), "u_min_m": float(u[int(np.argmin(C))])}
 
 

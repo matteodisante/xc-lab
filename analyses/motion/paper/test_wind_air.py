@@ -171,6 +171,18 @@ def test_json_numbers_match_a_direct_recount(J, real):
         assert lo <= c["a_rate_per_100km"]["value"] <= hi
 
 
+def test_json_coverage_is_the_share_of_the_cohort_of_the_cells(J, real):
+    """Coverage on the cohort of the text: open flights with a departure (any length after it, and 40-80 km after it); its flights with a wind are the `covered` cell of the wind cells."""
+    t = wt.load_table(wt.flight_wind(wt.read_windows()))
+    cov = wa.coverage_json(t, real)
+    assert cov == J["coverage"]
+    for terr in wa.TERRAINS:
+        c = J["coverage"][terr]
+        assert c["open_40-80km"]["with_wind"] == J["cells"][terr]["open"]["40-80km"]["covered"]["flights"]
+        assert c["open_40-80km"]["with_wind"] <= c["open_40-80km"]["flights"] <= c["open"]["flights"]
+        assert c["open"]["share"] == pytest.approx(c["open"]["with_wind"] / c["open"]["flights"])
+
+
 def test_json_cells_respect_min_flights_in_ratios(J):
     for terr, d in J["ratios_vs_lowland"].items():
         for course, d2 in d.items():

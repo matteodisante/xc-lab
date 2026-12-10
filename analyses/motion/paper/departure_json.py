@@ -177,6 +177,7 @@ def main():
     a = p.parse_args()
     sample = None if fz.FREEZE else json.loads(OUT_SAMPLE.read_text()) if a.reuse else sample_aggregates(a.workers)
     res = build(sample, light=fz.FREEZE)
+    fz.stamp(res, "relief80, flights with a departure (dep3km table)", bootstrap="none (shares and medians of the departure table)")
     OUT.write_text(json.dumps(res, indent=1))
     print(OUT)
 

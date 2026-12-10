@@ -120,17 +120,17 @@ def test_json_is_consistent_with_its_sources():
             assert tb["median_t_dep_s"] == pytest.approx(np.median(deps.loc[m & dep, f"t_dep_{r}"]))
             assert tb["n_with_departure"] <= (m & dep).sum()
             assert tb["per_100km"] == pytest.approx(100e3 * tb["n_turnbacks"] / (tb["length_km"] * 1e3))
-            assert tb["band90"][0] <= tb["per_100km"] <= tb["band90"][1]
-            assert tb["share_departing_band90"][0] <= tb["share_departing"] <= tb["share_departing_band90"][1]
+            assert tb["band"][0] <= tb["per_100km"] <= tb["band"][1]
+            assert tb["share_departing_band"][0] <= tb["share_departing"] <= tb["share_departing_band"][1]
             for k in ("alpha_1000", "alpha_9350"):
                 if e[k] is not None:  # None: the lag grid of the cell does not reach this lag (too few flights)
                     assert e[k]["band"][0] <= e[k]["value"] <= e[k]["band"][1] and -1 < e[k]["value"] < 1.05
             # alpha* is quoted from the aggregator JSON of the radius
             short = {v: k for k, v in dr.opening_alpha.LONG.items()}[terr]
-            dec = json.loads((dr.ROOT / f"alpha_R{r}km" / f"{short}_{c}.json").read_text())
+            dec = json.loads((dr.ROOT / f"alpha_R{r}km{'_freeze' if dr.fz.FREEZE else ''}" / f"{short}_{c}.json").read_text())
             ab = dr.st.alpha_block(dec)["9350"]
             assert (e["alpha_9350"] is None) == (not np.isfinite(ab["value"]))
-            assert e["alpha_9350"] is None or e["alpha_9350"]["value"] == ab["value"]
+            assert e["alpha_9350"] is None or e["alpha_9350"]["value"] == pytest.approx(ab["value"])
             assert e["alpha_flights"] == dec["counts"]["flights"]
     for terr in ("lowland", "low mountains", "high mountains"):
         for c in dr.CLASSES:  # fewer flights depart at a larger radius, later
@@ -165,5 +165,5 @@ def test_3km_on_the_sample_is_close_to_the_headline_on_all_flights():
             w = (e["alpha_9350"]["band"][1] - e["alpha_9350"]["band"][0]) / 2 + (f["band"][1] - f["band"][0]) / 2
             assert abs(e["alpha_9350"]["value"] - f["value"]) < w + 0.02, key
         g = full["rate_per_100km"][key]
-        w = (e["turnbacks_per_100km"]["band90"][1] - e["turnbacks_per_100km"]["band90"][0]) / 2 + (g["band90"][1] - g["band90"][0]) / 2
+        w = (e["turnbacks_per_100km"]["band"][1] - e["turnbacks_per_100km"]["band"][0]) / 2 + (g["band90"][1] - g["band90"][0]) / 2
         assert abs(e["turnbacks_per_100km"]["per_100km"] - g["per_100km"]) < w + 0.05, key

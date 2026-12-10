@@ -174,7 +174,7 @@ def compare(main_files, rolled_files, takeoff, subset, size=None):
     own, rolled, diff, clock_gap = rolled_logs(alpha)
     return {"lags": lags.tolist(), "flights": flights[:len(lags)].tolist(), "pieces": pieces[:len(lags)].tolist(),
             "counts": {"pieces": int(inside.sum()), "flights": int(np.unique(meta["flight_id"][inside]).size)},
-            "params": {"n_boot": size, "level": fz.LEVEL, "seed": twoway.SEED, "roll_seed": ROLL_SEED, "bootstrap": "pigeonhole pilot x day" if fz.FREEZE else "pilot x block (lab)"},
+            "params": {"n_boot": size, "level": fz.LEVEL / 100, "seed": twoway.SEED, "roll_seed": ROLL_SEED, "bootstrap": "pigeonhole pilot x day" if fz.FREEZE else "pilot x block (lab)"},
             "alpha": {k: twoway.quote(alpha[:, :, i]) for i, k in enumerate(ALL_OBJECTS)},
             "factorization_error_own": twoway.quote(own), "factorization_error_rolled": twoway.quote(rolled), "alignment_part": twoway.quote(diff),
             "rolled_clock_vs_clock_ln": twoway.quote(clock_gap), "seconds": time.time() - t0}
@@ -200,6 +200,7 @@ def stage_json():
         d["at"]["alpha"] = {k: {str(l): at(d["alpha"][k], lags, l) for l in LAGS_S if l in lags} for k in ALL_OBJECTS}
         res["terrains"][t] = d
         print(t, d["counts"], {k: {l: round(v["value"], 4) for l, v in d["at"][k].items()} for k in ("factorization_error_own", "factorization_error_rolled", "alignment_part")}, flush=True)
+    fz.stamp(res, "relief80, rolled-clock factorization after the departure cut (dep3km)")
     OUT.write_text(json.dumps(res))
     print("->", OUT)
 

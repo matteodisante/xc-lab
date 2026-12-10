@@ -4,7 +4,7 @@
 # the per-subset aggregators go to decomposition/out/relief80dep3km_freeze/ and model/out/relief80dep3km_freeze/. Caches that carry no bootstrap are reused
 # (route chunks, climbs, come-back rows); caches of weighted sums get a `_freeze` name. Then numbers_tex.py writes story/motion_numbers.tex.
 #
-#   analyses/motion/paper/run_freeze.sh [step ...]       steps: agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee si main    (default: all, in this order; regime needs summary and opening; referee needs summary, opening and the figures' sources; si needs the others: it draws the Supplementary figures; main draws the main-text figures from the frozen JSONs: main_figures.py)
+#   analyses/motion/paper/run_freeze.sh [step ...]       steps: prune agg autocorr clock cohort durations asymptotic summary opening extra selection rest wind misc regime endless radius crests figures referee si main    (default: all, in this order; prune drops from the cut caches the flights outside the departure population (prune_no_departure.py; idempotent, one pass over the caches); cohort is the pigeonhole C(u) of the route-length cohorts, durations and asymptotic the lab fits of the phase durations and of the asymptotic tails on the pruned caches (point estimates, quoted in the summary, no macro); regime needs summary and opening; referee needs summary, opening and the figures' sources; si needs the others: it draws the Supplementary figures; main draws the main-text figures from the frozen JSONs: main_figures.py)
 #
 # One job at a time, each within 2.8 GB (memguard).
 set -e
@@ -15,13 +15,17 @@ mkdir -p $LOG
 M="uv run python -m"
 G=common/memguard.sh
 SUBS=lowland,low,high,high/alps,high/pyrenees
-steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee si main)
+steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(prune agg autocorr clock cohort durations asymptotic summary opening extra selection rest wind misc regime endless radius crests figures referee si main)
 for s in "${steps[@]}"; do
   echo "== $s $(date +%H:%M:%S)"
   case $s in
+    prune)    $G 2.5 $M analyses.motion.paper.prune_no_departure --workers 2 > $LOG/prune.log 2>&1 ;;
     agg)      $G 2.8 $M analyses.motion.paper.run_relief80 --stage aggregate --only $SUBS --jobs 1 --gb 2.8 > $LOG/agg.log 2>&1 ;;
     autocorr) $G 2.8 $M analyses.motion.paper.run_relief80 --stage autocorr --only $SUBS --jobs 1 --gb 2.8 > $LOG/autocorr.log 2>&1 ;;
     clock)    $G 2.5 $M analyses.motion.paper.clock --subset lowland --subset low --subset high > $LOG/clock.log 2>&1 ;;
+    cohort)   $G 3 $M analyses.motion.paper.cohort > $LOG/cohort.log 2>&1 ;;
+    durations) env -u XC_FREEZE $G 2.8 $M analyses.motion.paper.run_relief80 --stage durations --only lowland,low,high --jobs 1 --gb 2.8 > $LOG/durations.log 2>&1 ;;
+    asymptotic) env -u XC_FREEZE $G 2.8 $M analyses.motion.paper.run_relief80 --stage asymptotic --only lowland,low,high --jobs 1 --gb 2.5 > $LOG/asymptotic.log 2>&1 ;;
     summary)  $G 1.5 $M analyses.motion.paper.summary > $LOG/summary.log 2>&1 ;;
     opening)  $G 2.8 $M analyses.motion.paper.relief80dep_opening --stage alpha > $LOG/opening_alpha.log 2>&1
               $G 2.8 $M analyses.motion.paper.relief80dep_opening --stage legs --workers 2 > $LOG/opening_legs.log 2>&1
@@ -41,12 +45,18 @@ for s in "${steps[@]}"; do
               $G 2.8 $M analyses.motion.paper.same_pilots_rho > $LOG/same_pilots_rho.log 2>&1
               $G 2.8 $M analyses.motion.paper.departure --turnbacks > $LOG/departure_turnbacks.log 2>&1
               $G 1.5 $M analyses.motion.paper.departure_json > $LOG/departure_json.log 2>&1 ;;
-    radius)   env -u MOTION_DEPARTURE $G 2.8 $M analyses.motion.paper.departure_radius --stage alpha > $LOG/radius_alpha.log 2>&1
-              env -u MOTION_DEPARTURE $G 2.8 $M analyses.motion.paper.departure_radius --stage legs > $LOG/radius_legs.log 2>&1
-              env -u MOTION_DEPARTURE $G 1.5 $M analyses.motion.paper.departure_radius --stage json > $LOG/radius_json.log 2>&1 ;;
+    radius)   $G 2.8 $M analyses.motion.paper.departure_radius --stage alpha > $LOG/radius_alpha.log 2>&1
+              $G 2.8 $M analyses.motion.paper.departure_radius --stage legs > $LOG/radius_legs.log 2>&1
+              $G 1.5 $M analyses.motion.paper.departure_radius --stage json > $LOG/radius_json.log 2>&1 ;;
     figures)  $G 1.5 $M analyses.motion.paper.relief80dep_figures > $LOG/figures.log 2>&1
-              $G 1.5 $M analyses.motion.paper.wind_terrain --stage figure >> $LOG/figures.log 2>&1 ;;
+              $G 1.5 $M analyses.motion.paper.wind_terrain --stage figure >> $LOG/figures.log 2>&1
+              $G 1.5 $M analyses.motion.paper.gallery_rho >> $LOG/figures.log 2>&1
+              $G 3 uv run --with pyproj python common/populations_map.py --departure >> $LOG/figures.log 2>&1 ;;
+    crests)   $G 1.5 $M analyses.motion.paper.relief80dep_crests build --workers 3 > $LOG/crests_build.log 2>&1
+              $G 3 $M analyses.motion.paper.relief80dep_crests json > $LOG/crests_json.log 2>&1
+              $G 3 $M analyses.motion.paper.relief80dep_crests_figure > $LOG/crests_fig.log 2>&1 ;;
     regime)   $G 1.5 $M analyses.motion.paper.regime_map > $LOG/regime_map.log 2>&1 ;;
+    endless)  $G 1.5 $M analyses.motion.paper.endless > $LOG/endless.log 2>&1 ;;
     referee)  $G 2 $M analyses.motion.paper.referee_null > $LOG/referee_null.log 2>&1
               $G 2.5 $M analyses.motion.paper.referee_rolled --stage pieces --workers 3 > $LOG/referee_rolled_pieces.log 2>&1
               $G 3 $M analyses.motion.paper.referee_rolled --stage json > $LOG/referee_rolled.log 2>&1
@@ -57,6 +67,7 @@ for s in "${steps[@]}"; do
               $G 3 $M analyses.motion.paper.si_compute --stage null > $LOG/si_null.log 2>&1
               $G 3 $M analyses.motion.paper.si_compute --stage outcome > $LOG/si_outcome.log 2>&1
               $G 3 $M analyses.motion.paper.pooled_vs_chained > $LOG/pooled_vs_chained.log 2>&1
+              $G 1.5 $M analyses.motion.paper.rho_by_label > $LOG/rho_by_label.log 2>&1
               $G 3 $M analyses.motion.paper.si_freeze > $LOG/si_freeze.log 2>&1 ;;
     main)     $G 1.5 $M analyses.motion.paper.main_figures > $LOG/main_figures.log 2>&1 ;;
     *) echo "unknown step $s"; exit 1 ;;

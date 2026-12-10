@@ -48,3 +48,18 @@ def out(name):
 def label(text):
     """`text` with '90%' replaced by the band level of the run (docstrings of params say 90%)."""
     return text.replace("90%", f"{LEVEL}%")
+
+
+def stamp(res, population, n_boot=None, departure="env", **extra):
+    """Put the provenance record into `res["params"]` (made if missing; a key already there stays): level (0.95 under the freeze, 0.9 in the lab), n_boot (N_FREEZE under the freeze,
+    else `n_boot`, omitted if None), population (text) and departure ("dep3km" from MOTION_DEPARTURE, None for the uncut runs: pass departure=None). `extra` keys (e.g. bootstrap="none") are added the same way. Returns `res`."""
+    p = res.setdefault("params", {})
+    p.setdefault("level", LEVEL / 100)
+    n = N_FREEZE if FREEZE else n_boot
+    if n is not None:
+        p.setdefault("n_boot", n)
+    p.setdefault("population", population)
+    p.setdefault("departure", (os.environ.get("MOTION_DEPARTURE") or None) if departure == "env" else departure)
+    for k, v in extra.items():
+        p.setdefault(k, v)
+    return res

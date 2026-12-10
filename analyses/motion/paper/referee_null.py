@@ -208,7 +208,7 @@ def main():
     lengths = lengths_after_departure()
     legs = json.loads((SRC / "relief80dep_opening_legs.json").read_text())
     rng = np.random.default_rng(SEED)
-    res = {"params": {"n_walks": N_WALKS, "n_boot": N_BOOT, "level": fz.LEVEL, "seed": SEED, "step_m": st.STEP_M, "max_steps": MAX_STEPS, "lags_s": LAGS_S, "rho_open": opening.HIGH,
+    res = {"params": {"n_walks": N_WALKS, "n_boot": N_BOOT, "level": fz.LEVEL / 100, "seed": SEED, "step_m": st.STEP_M, "max_steps": MAX_STEPS, "lags_s": LAGS_S, "rho_open": opening.HIGH,
                       "cohort": COHORT, "ell_m": {t: inp[t][0] for t in TERR}, "speed_ms": {t: inp[t][1] for t in TERR},
                       "model": "heading = Brownian motion in arc length, C(u) = exp(-u / ell); constant speed; lengths = real routes after departure; band = percentiles of a bootstrap over walks"},
            "real": real_alpha(s), "alpha_null": {}, "test2a_cohorts": cohorts_real(legs), "test2b_filtered_walk": {}}
@@ -227,6 +227,7 @@ def main():
         r["n_real"] = int(len(d))
         res["test2b_filtered_walk"][t] = r
         print(t, "cohort walks gain", {k: round(v_["gain"], 3) for k, v_ in r["C_at_km"].items()}, "share open", round(r["share_open"], 3), "real", round(r["real_share_open"], 3), flush=True)
+    fz.stamp(res, "relief80, cohort walks and filtered walks after the departure cut (dep3km)")
     OUT.write_text(json.dumps(res, indent=1))
     print("->", OUT)
 

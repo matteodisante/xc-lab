@@ -405,6 +405,26 @@ def analysis_json(t, air, n_boot=N_BOOT, frames=FRAMES, courses=wt.COURSES, coho
     return out
 
 
+def coverage_json(t, air):
+    """Share of the flights with a wind estimate, per terrain, on the cohort of the text: `open` = open flights with a departure (any route length after it), `open_40-80km` = those whose
+    ground route after departure is 40-80 km (the cohort of every wind cell); `flights` counts them in the flight table, `with_wind` those of the air-frame cache `air` (a wind estimate), `share` =
+    with_wind / flights. The route length is that after departure (t["L_after"]; the air cache's L_after_g is the same quantity), not the whole route as in relief80_wind.json."""
+    tm = wt.terrain_masks(t)
+    open_dep = (t["cls"] == "open").to_numpy() & t["t_dep"].notna().to_numpy()
+    L = t["L_after"].to_numpy(float)
+    lo, hi = COHORT_KM["40-80km"]
+    rows = rows_in(t, air)
+    have = np.zeros(len(t), bool)
+    have[rows] = True
+    out = {}
+    for terr in TERRAINS:
+        out[terr] = {}
+        for name, m in (("open", open_dep), ("open_40-80km", open_dep & (L >= lo) & (L < hi))):
+            mm = tm[terr] & m
+            out[terr][name] = {"flights": int(mm.sum()), "with_wind": int((mm & have).sum()), "share": float((mm & have).sum() / max(mm.sum(), 1))}
+    return out
+
+
 def controls_json(t, air, ctrl, n_boot=N_BOOT):
     """Ground, air, null (random wind direction) and noisy-wind (+ N(0, 1 m/s) per window) frames on the same flights (open, 40-80 km after departure), all with the layout of
     `analysis_json` (cells, ratios_vs_lowland, high_vs_calm_wind); C(u) on the flights with pairs in all four frames."""
@@ -420,8 +440,10 @@ def analysis(n_boot=N_BOOT):
     t = wt.load_table(wt.flight_wind(w))
     air = read_air()
     out = analysis_json(t, air, n_boot)
+    out["coverage"] = coverage_json(t, air)
     if glob.glob(str(AIR_CTRL / "chunk_*.parquet")):
         out["controls"] = controls_json(t, air, read_controls(), n_boot)
+    fz.stamp(out, "relief80, routes after the departure cut (dep3km), open and returned flights with a wind estimate")
     OUT.write_text(json.dumps(out, indent=1))
     print(OUT)
     return out

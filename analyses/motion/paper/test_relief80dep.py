@@ -12,10 +12,14 @@ import pytest
 
 from analyses.motion.decomposition import selection
 from analyses.motion.durations import phases
+from analyses.motion import freeze as fz
 from analyses.motion.paper import relief80dep_compare as rcmp
+from analyses.motion.paper import relief80dep_rest as rrest
 from analyses.motion.unified import relief80_legs as rl
 
-OUT = rcmp.OUT
+OUT = rcmp.OUT  # the lab outputs (out/: uncut and cut, 90% bands), which relief80dep_compare.py compares
+FROZEN = rrest.OUTD  # out/freeze/ under XC_FREEZE=1 (the paper's numbers), else out/
+lab_only = pytest.mark.skipif(fz.FREEZE, reason="compares the lab (uncut / cut, 90%) outputs of out/: run with XC_FREEZE=0")
 HAVE = {k: (OUT / f).exists() for k, f in (("summary", "relief80dep_summary.json"), ("opening", "relief80dep_opening.json"), ("vs", "relief80dep_vs_uncut.json"))}
 DEP_ENV = selection.DEP == "dep3km"
 
@@ -108,6 +112,7 @@ def test_clock_leads_ranges():
 
 # ------------------------------------------------------------------------------------------------ outputs
 @pytest.mark.skipif(not (HAVE["summary"] and HAVE["vs"]), reason="relief80dep_summary.json / relief80dep_vs_uncut.json not built")
+@lab_only
 def test_comparison_agrees_with_the_two_summaries():
     U = json.loads((OUT / "relief80_summary.json").read_text())
     C = json.loads((OUT / "relief80dep_summary.json").read_text())
@@ -127,6 +132,7 @@ def test_comparison_agrees_with_the_two_summaries():
 
 
 @pytest.mark.skipif(not (HAVE["opening"] and HAVE["vs"]), reason="relief80dep_opening.json / relief80dep_vs_uncut.json not built")
+@lab_only
 def test_opening_comparison_and_rates():
     U = json.loads((OUT / "relief80_opening.json").read_text())
     C = json.loads((OUT / "relief80dep_opening.json").read_text())
@@ -145,6 +151,7 @@ def test_opening_comparison_and_rates():
 
 
 @pytest.mark.skipif(not (HAVE["summary"] and HAVE["vs"]), reason="relief80dep_summary.json / relief80dep_vs_uncut.json not built")
+@lab_only
 def test_comparison_terms_memory_clock_and_leads_match_the_summaries():
     U = json.loads((OUT / "relief80_summary.json").read_text())
     C = json.loads((OUT / "relief80dep_summary.json").read_text())
@@ -173,6 +180,7 @@ def test_comparison_terms_memory_clock_and_leads_match_the_summaries():
 
 
 @pytest.mark.skipif(not (HAVE["summary"]), reason="relief80dep_summary.json not built")
+@lab_only
 def test_cut_summary_has_the_keys_of_the_uncut_one_and_sane_values():
     U = json.loads((OUT / "relief80_summary.json").read_text())
     C = json.loads((OUT / "relief80dep_summary.json").read_text())
@@ -190,7 +198,7 @@ def test_cut_summary_has_the_keys_of_the_uncut_one_and_sane_values():
 # ------------------------------------------------------------------------------------------------ relief80dep_extra.py (decomposition, cohorts, flown rate on the cut routes)
 from analyses.motion.paper import relief80dep_extra as rx  # noqa: E402
 
-EXTRA = OUT / "relief80dep_extra.json"
+EXTRA = FROZEN / "relief80dep_extra.json"
 
 
 def test_flown_rows_cut_the_route_and_count_km_and_turnbacks_by_class(monkeypatch):
@@ -256,6 +264,7 @@ def test_extra_flown_uncut_is_the_published_rate_and_cut_is_close_to_the_opening
 
 
 @pytest.mark.skipif(not HAVE["summary"] or not json.loads((OUT / "relief80dep_summary.json").read_text())["regions"], reason="regions not aggregated with the cut")
+@lab_only
 def test_cut_regions_are_parts_of_high_mountains():
     C = json.loads((OUT / "relief80dep_summary.json").read_text())
     U = json.loads((OUT / "relief80_summary.json").read_text())
@@ -276,7 +285,7 @@ def test_cut_regions_are_parts_of_high_mountains():
 def test_extra_region_terms_match_the_decomposition_json_and_add_up():
     E = json.loads(EXTRA.read_text())["regions_terms"]
     for reg, d in E.items():
-        raw = json.loads((rx.HERE.parent / "decomposition" / "out" / "relief80dep3km" / reg.replace("/", "_") / "decomposition.json").read_text())
+        raw = json.loads((rx.HERE.parent / "decomposition" / "out" / selection.OUT_MODE / reg.replace("/", "_") / "decomposition.json").read_text())
         i = raw["chain"]["lags"].index(1000)
         assert d["cut"]["terms"]["topology"]["1000"]["value"] == raw["terms"]["topology"]["value"][i]
         for mode in ("cut", "uncut"):
@@ -289,9 +298,8 @@ def test_extra_region_terms_match_the_decomposition_json_and_add_up():
 # ------------------------------------------------------------------------------------------------ relief80dep_chunks.py / relief80dep_rest.py / relief80dep_selection.py
 # (same pilots, detector null, come-back, thermal reuse and selection test 1 on the routes after departure)
 from analyses.motion.paper import relief80dep_chunks as rch  # noqa: E402
-from analyses.motion.paper import relief80dep_rest as rrest  # noqa: E402
 
-REST = OUT / "relief80dep_rest.json"
+REST = rrest.OUT
 
 
 def test_cut_arrays_start_at_the_departure_and_shift_the_turnbacks():
@@ -447,7 +455,7 @@ def test_rest_json_quotes_the_component_files():
                 assert a["cut"][part]["3000"]["lag"] == 2760 and v["band"][0] <= v["value"] <= v["band"][1]
 
 
-SELJ = OUT / "relief80dep_selection.json"
+SELJ = FROZEN / "relief80dep_selection.json"
 
 
 @pytest.mark.skipif(not SELJ.exists(), reason="relief80dep_selection.json not built")

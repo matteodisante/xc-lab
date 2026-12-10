@@ -626,6 +626,7 @@ def analysis(n_boot=N_BOOT):
     if glob.glob(str(AIR_CACHE / "chunk_*.parquet")):
         res["air_frame"] = air_json(t, read_air(), tw, n_boot)
     res["params"] = {"boots": n_boot, "seed": rc.SEED, "min_flights": MIN_FLIGHTS, "support": SUPPORT, "n_flights": int(len(t)), "cohort_km": [COHORTS["40-80km"][0] / 1e3, COHORTS["40-80km"][1] / 1e3]}
+    fz.stamp(res, "relief80, routes after the departure cut (dep3km), flights with a wind estimate")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(res, indent=1))
     print(OUT)

@@ -258,7 +258,7 @@ def departure_radius():
     fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 3.0), gridspec_kw={"wspace": 0.35})
     out = {}
     for ai, (get, ylabel, log) in enumerate(((lambda e: e["alpha_9350"] if e["alpha_9350"] and e["alpha_9350"]["lag"] == 9350 else None, r"$\alpha^*$ of the flight at 9350 s", False),
-                                              (lambda e: {"value": e["turnbacks_per_100km"]["per_100km"], "band": e["turnbacks_per_100km"]["band90"]}, "turn-backs / 100 km after departure", True))):
+                                              (lambda e: {"value": e["turnbacks_per_100km"]["per_100km"], "band": e["turnbacks_per_100km"]["band"]}, "turn-backs / 100 km after departure", True))):
         for t, cell in zip(TERRAINS, cells):
             for c in ("open", "returned"):
                 xs, v, lo, hi = [], [], [], []
@@ -550,6 +550,7 @@ def main(names):
         res[n] = STEPS[n](S)
         print("drawn", n, flush=True)
     res["params"] = {"band": f"{fz.LEVEL}%", "bootstrap": "pigeonhole pilot x day, 1000 draws (XC_FREEZE=1)", "population": "relief80, route after the 3 km departure"}
+    fz.stamp(res, "relief80, route after the 3 km departure")
     OUT.write_text(json.dumps(res, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     print(OUT)
 

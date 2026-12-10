@@ -48,29 +48,31 @@ def test_compare_block_difference():
 
 
 @needs_summary
-def test_counts_match_the_populations_table():
+def test_counts_match_the_departure_population():
+    """The summary is the frozen one (cut at departure): each terrain counts the flights of the departure population that keep a piece with a glide, never more."""
     import pandas as pd
+
+    from analyses.motion.paper import departure as dp
+
     S = json.loads(summary.OUT.read_text())
-    pop = pd.read_parquet(selection.POPULATIONS)
-    for t, name in summary.TERRAIN_NAME.items():
-        n_table = (pop["profile_80"] == name).sum()
-        n_run = S["terrains"][t]["counts"]["flights"]
-        assert 0.97 * n_table <= n_run <= n_table  # flights with at least one kept piece (a glide)
-        for oc, closed in (("open", False), ("closed", True)):
-            n = ((pop["profile_80"] == name) & (pop["closed"] == closed)).sum()
-            assert S["open_closed"][t][oc]["counts"]["flights"] <= n
-        assert S["open_closed"][t]["open"]["counts"]["flights"] + S["open_closed"][t]["closed"]["counts"]["flights"] == n_run
+    t = pd.read_parquet(dp.TABLE, columns=["t_dep", "terrain", "region"])
+    t = t[t["t_dep"].notna()]
+    for k, name in summary.TERRAIN_NAME.items():
+        n_pop = int((t["terrain"] == name).sum())
+        n_run = S["terrains"][k]["counts"]["flights"]
+        assert 0.97 * n_pop <= n_run <= n_pop  # flights with at least one kept piece (a glide)
     for region in ("alps", "pyrenees"):
-        n = ((pop["profile_80"] == "high mountains") & (pop["region"] == region)).sum()
+        n = int(((t["terrain"] == "high mountains") & (t["region"] == region)).sum())
         assert S["regions"][f"high/{region}"]["counts"]["flights"] <= n
-    assert S["populations"]["high/all/all/p90"]["flights"] <= S["populations"]["high"]["flights"]
+    if "high/all/all/p90" in S["populations"]:
+        assert S["populations"]["high/all/all/p90"]["flights"] <= S["populations"]["high"]["flights"]
 
 
 @needs_summary
 def test_alpha_values_are_the_raw_json_values_and_inside_their_bands():
     S = json.loads(summary.OUT.read_text())
     for t in rr.TERRAINS:
-        raw = json.loads((summary.MOTION / "decomposition" / "out" / "relief80" / t / "decomposition.json").read_text())["chain"]
+        raw = json.loads((summary.MOTION / "decomposition" / "out" / selection.OUT_MODE / t / "decomposition.json").read_text())["chain"]
         a = S["terrains"][t]["alpha"]
         for k in summary.OBJECTS:
             for key, q in a["at"][k].items():
@@ -110,6 +112,8 @@ def test_memory_numbers():
 @needs_summary
 def test_open_closed_and_robustness_blocks_are_consistent():
     S = json.loads(summary.OUT.read_text())
+    if not S["open_closed"]:
+        pytest.skip("the frozen summary has no open / closed split (run_freeze.sh aggregates the terrains and regions only)")
     for t in rr.TERRAINS:
         d = S["open_closed"][t]["compare_closed_minus_open"]["alpha_flight"]["9350"]
         o, c = (S["open_closed"][t][k]["alpha"]["at"]["flight"]["9350"]["value"] for k in ("open", "closed"))

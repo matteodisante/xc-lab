@@ -60,7 +60,7 @@ def main():
     S = json.loads(dr.OUT.read_text())
     fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 3.0), gridspec_kw={"wspace": 0.35})
     panel(axes[0], S, lambda e: (None,) * 3 if e["alpha_9350"] is None or e["alpha_9350"]["lag"] != 9350 else (e["alpha_9350"]["value"], *e["alpha_9350"]["band"]), r"$\alpha^*$ of the flight at 9350 s")
-    panel(axes[1], S, lambda e: (e["turnbacks_per_100km"]["per_100km"], *e["turnbacks_per_100km"]["band90"]), "turn-backs / 100 km after departure", log=True)
+    panel(axes[1], S, lambda e: (e["turnbacks_per_100km"]["per_100km"], *e["turnbacks_per_100km"]["band"]), "turn-backs / 100 km after departure", log=True)
     handles = [Line2D([], [], color=palette.TERRAIN[t], lw=fs.LW, label=LONG[t]) for t in dr.TERR]
     handles += [Line2D([], [], color="0.3", ls=STYLE[c], marker="o", ms=4, mfc="0.3" if c == "open" else "white", lw=fs.LW, label=f"{c} (rho of the flight)") for c in dr.CLASSES]
     axes[0].legend(handles=handles, frameon=False, fontsize=6, loc="center", bbox_to_anchor=(0.5, 0.57))

@@ -178,8 +178,11 @@ def test_json_cut_null_raises_alpha_a_little(S):
 
 
 def test_json_whole_flight_alpha_is_the_quoted_run(S):
-    """For the cells run on every flight the whole-flight alpha* at 1000 s is the value of relief80_opening_alpha.json."""
-    q = json.loads(st.opening.ALPHA_JSON.read_text())
+    """For the cells run on every flight the whole-flight alpha* at 1000 s is the value of the lab relief80_opening_alpha.json (both are uncut lab runs, out/, not out/freeze/)."""
+    alpha = st.HERE / "out" / "relief80_opening_alpha.json"
+    if not alpha.exists():
+        pytest.skip("lab out/relief80_opening_alpha.json not built")
+    q = json.loads(alpha.read_text())
     for key in ("lowland/returned", "low mountains/between"):
         assert S["test1"]["alpha"][key]["basis"] == "all flights"
         assert S["test1"]["alpha"][key]["whole"]["1000"]["value"] == pytest.approx(q[key]["alpha"]["flight"]["1000"]["value"], abs=1e-9)

@@ -75,6 +75,8 @@ def clean(o):
 
 
 def dump(path, obj):
+    if isinstance(obj, dict):
+        fz.stamp(obj, "relief80, routes after the departure cut (dep3km)")
     path.write_text(json.dumps(clean(obj), indent=1))
     print("->", path, flush=True)
 
@@ -208,6 +210,13 @@ def stage_events():
     print(len(ev), "events ->", EVENTS_CUT, flush=True)
 
 
+def stamp_file(path):
+    """The provenance record into the `params` of a JSON written by the come-back / thermal aggregators."""
+    p = Path(path)
+    d = json.loads(p.read_text())
+    p.write_text(json.dumps(fz.stamp(d, "relief80, routes after the departure cut (dep3km)"), indent=1))
+
+
 def use_cut(back_only=False):
     ch.use_cut_cache()
     cb.CACHE, cb.PHASES = BACK_CACHE, PHASES_CUT
@@ -231,6 +240,7 @@ def stage_back(workers, limit=None):
     cb.build(workers, limit)
     if not limit:
         rcb.aggregate()
+        stamp_file(BACK)
         print("->", BACK, flush=True)
 
 
@@ -240,6 +250,7 @@ def stage_thermal(workers, limit=None):
     tr.build_rows(workers, limit)
     if not limit:
         tr.aggregate()
+        stamp_file(THERM)
         print("->", THERM, flush=True)
 
 

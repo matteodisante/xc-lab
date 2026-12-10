@@ -80,7 +80,7 @@ def test_departure_radius_numbers_are_those_of_the_radius_json():
                 q = R[r][cell]["alpha_9350"]
                 assert d["alpha_9350"] == [q["value"], q["band"]]
             q = R[r][cell]["turnbacks_per_100km"]
-            assert d["rate_per_100km"] == [q["per_100km"], q["band90"]]
+            assert d["rate_per_100km"] == [q["per_100km"], q["band"]]
 
 
 @needs("si_freeze.json", "relief80dep_thermals.json", "relief80dep_same_pilots_rho.json")

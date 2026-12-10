@@ -139,6 +139,7 @@ def main():
                      "class": "rho > 0.8 (opening_rho02_08.parquet) on the whole flight",
                      "cut": "turn-backs at t >= t_dep over the route after s_dep (relief80dep_opening.rates_after); C(u) of the cut route (features_dep3km.parquet)",
                      "band": fz.label("90%, two-way bootstrap pilots x days (relief80_common.TwoWay)")}
+    fz.stamp(res, "relief80, routes after the departure cut (dep3km), flights with a departure")
     OUT.write_text(json.dumps(json.loads(json.dumps(res, default=lambda o: o.item() if hasattr(o, "item") else str(o))), indent=1))
     for k, p in res["pairs"].items():
         r = p["stats"]["rate_per_100km"]

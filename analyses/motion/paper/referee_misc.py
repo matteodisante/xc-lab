@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from analyses.motion import freeze as fz
+from analyses.motion.decomposition import selection
 from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import run_relief80 as rb
 
@@ -57,13 +58,17 @@ FLOWN = Path(__file__).parents[1] / "unified" / "out" / "relief80" / "flown.json
 
 
 def flow():
+    """selection_counts and profile_counts as written; few_coarse_points = flights of the relief80 selection (decomposition/selection.selected) that the coarse-route cache lacks
+    (fewer than two points on the coarse route: the 56 of the text)."""
     return {"selection_counts": json.loads(SELECTION_COUNTS.read_text()), "profile_counts": json.loads(FLOWN.read_text())["profile_counts"],
+            "few_coarse_points": int(len(selection.selected()[0]) - len(rc.load_flights(with_profile90=False))),
             "sources": [str(SELECTION_COUNTS), "analyses/motion/unified/out/relief80/flown.json:profile_counts"]}
 
 
 def main():
     f = rc.load_flights(with_profile90=False)
     res = {"plains_hills": plains_hills(pd.read_parquet(rb.POPULATIONS)), "seasons": seasons(f), "units": units(f), "flow": flow()}
+    fz.stamp(res, "relief80, catalogue and selection counts", bootstrap="none (counts)")
     OUT.write_text(json.dumps(res, indent=1))
     print(json.dumps(res))
 

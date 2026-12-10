@@ -123,7 +123,7 @@ def test_round2_macros_equal_their_sources(built):
     assert [round(built[f"AlphaOutwardRetTwoSevenSixZero{t}"]["value"], 2) for t in ("LL", "LM", "HM")] == [0.82, 0.85, 0.87]
     assert built["AlphaSelWholeOpenTwoSevenSixZeroHM"]["value"] == Sel["alpha"]["high mountains/open"]["cut"]["whole"]["3000"]["value"]
     assert built["WindAirspeedHM"]["value"] == W["air_frame"]["terrains"]["HM"]["covered"]["median_speed_air_ms"] and (round(built["WindAirspeedHM"]["value"], 1), round(built["WindAirspeedLL"]["value"], 1)) == (9.6, 9.8)
-    c = W["coverage"]["HM"]["open"]
+    c = nt.J("relief80_wind_air.json")["coverage"]["HM"]["open"]
     assert built["WindCoverageOpenHM"]["value"] == pytest.approx(100 * c["share"]) and min(built[f"WindCoverageOpen{t}"]["value"] for t in ("LL", "LM", "HM")) > 97
     t = nt.JL("relief80_turns.json")["angle"]
     assert built["MedianTbAngleUncutHM"]["value"] == pytest.approx(t["high mountains"]["median_deg"]) and (round(built["MedianTbAngleUncutLL"]["value"]), round(built["MedianTbAngleUncutHM"]["value"])) == (164, 173)

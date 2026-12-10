@@ -45,8 +45,9 @@ def test_cohort_definition_and_counts():
             for c in ("returned", "between", "open"):
                 m = ((t["terrain"] == {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}[terr]) & (t["opening_class"] == c)).to_numpy() & (after >= h * 3600)
                 assert n[f"{terr}/{c}"] == int(m.sum())
-    for k in res["cohort_3h"]["flights_in_cohort"]:
-        assert res["cohort_3h"]["flights_in_cohort"][k] <= res["cohort_2h"]["flights_in_cohort"][k]  # 3 h is inside 2 h
+    if "cohort_2h" in res:  # the freeze runs the 3 h cohort only; the 2 h one is the lab check
+        for k in res["cohort_3h"]["flights_in_cohort"]:
+            assert res["cohort_3h"]["flights_in_cohort"][k] <= res["cohort_2h"]["flights_in_cohort"][k]  # 3 h is inside 2 h
 
 
 @needs_data

@@ -7,7 +7,8 @@ from analyses.motion.paper import clock
 
 
 def toy():
-    pieces = pd.DataFrame({"flight_id": [1, 1, 2], "piece": [0, 1, 0], "T": [1800.0, 1800.0, 3600.0], "L": [18_000.0, 18_000.0, 36_000.0], "n_glides": [2, 1, 4]})
+    pieces = pd.DataFrame({"flight_id": [1, 1, 2], "piece": [0, 1, 0], "T": [1800.0, 1800.0, 3600.0], "L": [18_000.0, 18_000.0, 36_000.0], "n_glides": [2, 1, 4],
+                           "date": ["2020-01-01", "2020-01-01", "2020-01-02"]})  # the date: the freeze draws calendar days
     rows = []  # flight 1: 3 glides of 600 s, 1 climb of 300 s, 1 search of 100 s; flight 2: 4 glides of 450 s, 2 climbs of 600 s, 0 searches
     for f, p, kind, d in [(1, 0, "glide", 600), (1, 0, "glide", 600), (1, 1, "glide", 600), (1, 0, "climb", 300), (1, 1, "search", 100),
                           (2, 0, "glide", 450), (2, 0, "glide", 450), (2, 0, "glide", 450), (2, 0, "glide", 450), (2, 0, "climb", 600), (2, 0, "climb", 600),

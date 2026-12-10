@@ -199,7 +199,7 @@ def build():
                        "memory": memory_block(ac), "clock": clock_block(t), "durations": duration_block(d) if d else None,
                        "asymptotic": asymptotic_block(a, dec) if a and "semi" in a else None,
                        "dropped": dec["dropped"]}
-    cohort = HERE / "out" / ("cohort_" + DEP + ".json" if DEP else "cohort.json")  # fixed-length cohorts are not rerun in the freeze (uncut check): the lab file
+    cohort = fz.out("cohort_" + DEP + ".json") if DEP else HERE / "out" / "cohort.json"  # the freeze reads its own cohort run (cohort.py under XC_FREEZE), the lab its lab one
     res = {"params": {"lags_s": LAGS_S, "km": KM, "break_tol": autocorr.BREAK_TOL, "population": "relief80 (profile_80), every declared flight" + (", each flight cut at its departure (3 km from the first fix)" if DEP else ""),
                       "source": selection.POPULATIONS.name, "departure": DEP or None},
            "terrains": terrains,
@@ -219,6 +219,7 @@ def build():
             res["robust_p90"][t] = {"p90": r, "compare_p90_minus_p80": compare_block(split_block(*subsets[t]), r), "clock": clock_block(k)}
     res["populations"] = {s: {"flights": d["counts"]["flights"], "pieces": d["counts"]["pieces"], "pilots": d["counts"]["pilots"], "blocks": d["counts"]["blocks"]}
                           for s, (d, _) in subsets.items()}
+    fz.stamp(res, "relief80, routes after the departure cut (dep3km); durations and asymptotic tails are the lab runs (point estimates)")
     return res
 
 
