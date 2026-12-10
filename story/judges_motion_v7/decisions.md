@@ -51,3 +51,23 @@ disagree, this list wins. Items marked [TEST] wait for the deciding tests.
 ## Not taken
 - Wind-scale and crest tests decide items 2, 12; HMM windows in fixes by logger: one Limits line, no new analysis.
 - The critic's alpha* collapse in tau / t_return: run as part of returned_duration; quoted only if it collapses.
+
+## Deciding tests (2026-12-10 16:10, analyses/motion/paper/out/freeze/deciding_*.json, merged)
+T1 wind_scale: the air-frame HM/LL ratio depends on the wind estimate (x0.8: 3.59 [3.09, 4.18]; x1.0: 1.81
+   [1.62, 2.02]; x1.2: 0.90 [0.83, 0.97]); the LL air rate moves 0.84 / 1.73 / 3.61. -> "about twice in the air in
+   every wind class" holds only if the wind estimate is right to about 10%. The wind-free evidence is the calm-day
+   ground ratio (2.7 [1.6, 5.2]) and the ground ratio. Every air-frame claim (rates, leg tails, endless in the air,
+   model inputs) carries this sensitivity in one sentence and an SI line with the three scalings.
+T2 detector_sens: LL < LM < HM in all 10 variants (>= 99.8% of draws), air HM/LL 1.5-1.9 with bands above 1. Fills the
+   promised sensitivity (item 12): one SI table, one Methods line.
+T3 returned_duration: within duration cohorts the crossing lag and alpha* at 2760 s show no terrain order; in units of
+   t_return the crossing sits at 0.7-0.9 t_return on every terrain. -> returned flights fall below 1/2 when they turn
+   for home, whatever the terrain (one sentence + SI figure if cheap). Frozen all-returned crossings are 56/69/104 min.
+T4 takeoff_cluster: site x day bands are 1.2-3.5x wider (HM alpha* at 9350 s 3.5x); contrasts survive. -> the release
+   freeze uses the three-factor pigeonhole bootstrap pilot x day x take-off site (2 km clusters) for every number.
+T5 crest_match: (a) passes (rotated-in-place excess 17.0 [15.3, 18.6] points); (b) fails (C_crest does not differ
+   between ranges, so "routes follow crest memory" cannot be tested; Pyrenees route below crest at 3 km). -> keep
+   "routes lie along crest lines more than chance" (body, inside s:turns, with the new null); the memory match becomes
+   "similar values", no causal or "keeps the memory of" wording; the crest title is out.
+Title (item 2): "Over mountains, soaring flights turn back more often" (holds over the ground, on calm days and in
+   the air at the nominal wind; "in any wind" dropped by T1). Other candidates stay in the comment.
