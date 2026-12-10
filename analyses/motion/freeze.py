@@ -84,6 +84,12 @@ def provenance():
     return {"git_sha": sha, "git_dirty": bool(dirty)}
 
 
+def manifest_sha256():
+    """sha256 of the flight manifest (analyses/motion/manifest.py), None if it is not written."""
+    f = PAPER_OUT / "freeze" / "manifest_flights.txt.sha256"
+    return f.read_text().split()[0] if f.exists() else None
+
+
 def stamp(res, population, n_boot=None, departure="env", **extra):
     """Put the provenance record into `res["params"]` (made if missing; a key already there stays): level (0.95 under the freeze, 0.9 in the lab), n_boot (N_FREEZE under the freeze,
     else `n_boot`, omitted if None), population (text) and departure ("dep3km" from MOTION_DEPARTURE, None for the uncut runs: pass departure=None). `extra` keys (e.g. bootstrap="none") are added the same way. Also git_sha and git_dirty of the code tree (see `provenance`; a dirty tree refuses under the freeze). Returns `res`."""
@@ -96,4 +102,9 @@ def stamp(res, population, n_boot=None, departure="env", **extra):
     p.setdefault("departure", (os.environ.get("MOTION_DEPARTURE") or None) if departure == "env" else departure)
     for k, v in {**provenance(), **extra}.items():
         p.setdefault(k, v)
+    sha = manifest_sha256()
+    if sha is None and FREEZE:
+        raise RuntimeError("freeze refused: no flight manifest (python -m analyses.motion.manifest writes paper/out/freeze/manifest_flights.txt)")
+    if sha is not None:
+        p.setdefault("flights_manifest_sha256", sha)  # sha256 of the sorted flight ids of motion's population: motion and groups ran on the same flights
     return res

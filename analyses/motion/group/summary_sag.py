@@ -134,7 +134,7 @@ def composition_and_departure():
     M = np.zeros((3, n_cells, len(columns)))
     for p in range(3):
         for j, (t, c) in enumerate(columns):
-            m = (meta["population"] == p) & (terrain == t) & (cls == c)
+            m = (meta["population"] == p) & (terrain == t) & (cls == c) & meta["inside"]
             M[p, :, j] = np.bincount(cell[m], meta["T"][m], minlength=n_cells)
     w = np.vstack([np.ones((1, n_cells)), counts.astype(float)])
     W = np.stack([w @ M[p] for p in range(3)])  # (population, draws, columns)
@@ -153,8 +153,9 @@ def composition_and_departure():
     for f in fl:
         z = np.load(f)
         t = pd.Series(z["fl_label"]).str.split("/").str[0].to_numpy() if len(z["fl_label"]) else np.array([])
+        ok = load.in_population(z["fl_flight_id"])  # motion's flights only
         for name in TERRAINS:
-            m = t == name
+            m = (t == name) & ok
             dep[name] += z["fl_seconds"][m].sum(0)
             n_flights[name] += int(m.sum())
             n_no_dep[name] += int(np.isnan(z["fl_t_dep"][m]).sum())
@@ -164,7 +165,7 @@ def composition_and_departure():
                      "hours_after_departure": {pop.NAMES[p]: float(dep[t][p, 1] / 3600) for p in range(3)}} for t in TERRAINS}
     counts = {t: {pop.NAMES[p]: {"stretches": int(m.sum()), "flights": int(np.unique(meta["flight_id"][m]).size), "pilots": int(np.unique(meta["pilot"][m]).size),
                                  "hours": float(meta["T"][m].sum() / 3600), "median_s": float(np.median(meta["T"][m])), "over_one_hour": int((meta["T"][m] >= 3600).sum())}
-                  for p in range(3) for m in [(meta["population"] == p) & (terrain == t)]} for t in TERRAINS}
+                  for p in range(3) for m in [(meta["population"] == p) & (terrain == t) & meta["inside"]]} for t in TERRAINS}
     return {"composition": comp, "departure": departure, "counts": counts, "run": run_group.totals(fl[0].parent)}
 
 
@@ -178,6 +179,7 @@ def main():
     if f.exists():
         res["team_proxy"] = json.loads(f.read_text())
     res.update(composition_and_departure())
+    fz.stamp(res, "relief80, groups summary (S, A, G description)", departure=None)
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)
     SUMMARY.write_text(json.dumps(res))
     print({n: sorted(v) for n, v in res["subsets"].items()})

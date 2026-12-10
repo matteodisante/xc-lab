@@ -89,12 +89,13 @@ def main():
     team = np.isin(meta["flight_id"], ids)
     res = {"n_team_flights_catalogue": int(len(ids)), "terrain": {}}
     for t in ("lowland", "low", "high", "all"):
-        m = np.ones(len(team), bool) if t == "all" else terrain == t
+        m = meta["inside"] & (np.ones(len(team), bool) if t == "all" else terrain == t)  # inside: motion's flights only
         res["terrain"][t] = {"flights": int(np.unique(meta["flight_id"][m]).size),
                              "team_flight_share": float(np.unique(meta["flight_id"][m & team]).size / max(np.unique(meta["flight_id"][m]).size, 1)),
                              "hours_share_in_team": {k: float(meta["T"][m & team & (meta["population"] == i)].sum() / max(meta["T"][m & (meta["population"] == i)].sum(), 1))
                                                      for i, k in enumerate(pop.NAMES)}}
     from analyses.motion import freeze as fz
+    fz.stamp(res, "relief80, team-proxy flights", departure=None)
     out = Path(__file__).parent / "out" / ("freeze" if fz.FREEZE else "") / "relief80"
     out.mkdir(parents=True, exist_ok=True)
     (out / "team_proxy.json").write_text(json.dumps(res))

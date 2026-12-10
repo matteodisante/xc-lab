@@ -179,6 +179,8 @@ def flight_table():
         ids.append(z["fl_id"])
         shift.append(z["fl_shift"])
     ids, shift = np.concatenate(ids), np.concatenate(shift)
+    keep = load.in_population(ids)  # motion's flights only: the ITT cache holds the few that have the raw-fix departure but no coarse-route one
+    ids, shift = ids[keep], shift[keep]
     table, _ = selection.selected()
     table = table.set_index("flight_id").loc[ids]
     flights = pd.read_parquet(selection.RUN / "flights.parquet", columns=["discipline", "flight_id", "utc0"])

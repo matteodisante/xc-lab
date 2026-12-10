@@ -64,6 +64,13 @@ def files(cache=CACHE / NAME / ("sample" if SAMPLE else "")):
     return sorted(cache.glob("chunk_*.npz"))
 
 
+def in_population(flight_id):
+    """Boolean array: the flights that are in motion's population (departure.population(): both departures; the manifest of analyses/motion/manifest.py). The group cache was built on the
+    raw-fix departure alone, so it keeps ~200 flights that motion dropped; every number of the groups paper counts only the flights of the manifest."""
+    from analyses.motion.paper import departure as dp
+    return np.isin(np.asarray(flight_id, np.int64), np.fromiter(dp.population(), np.int64))
+
+
 def read_meta(files):
     """The columns META of the stretches over the chunks, in their order, and `inside`: the stretches of the subset (all without one)."""
     parts = {k: [] for k in META}
@@ -72,13 +79,13 @@ def read_meta(files):
         for k in META:
             parts[k].append(z[k])
     meta = {k: np.concatenate(v) for k, v in parts.items()}
-    meta["inside"] = np.ones(len(meta["T"]), bool)
+    meta["inside"] = in_population(meta["flight_id"])
     if SUBSET:
         ranges = selection.piece_ranges(STEP1 / STEP1_NAME)
         label = pd.Series(ranges["range"].to_numpy(), index=ranges["flight_id"].to_numpy(np.int64) * PIECE_KEY + ranges["piece"].to_numpy(np.int64))
         got = label.reindex(meta["flight_id"].astype(np.int64) * PIECE_KEY + meta["piece"].astype(np.int64))
         assert got.notna().all(), "a stretch has a piece that the decomposition cache lacks"
-        meta["inside"] = selection.in_subset(got.to_numpy(), SUBSET)
+        meta["inside"] &= selection.in_subset(got.to_numpy(), SUBSET)
     if OPENING:
         meta["inside"] &= np.isin(meta["flight_id"], opening_flights())
     if TEAM:

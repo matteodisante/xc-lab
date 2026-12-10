@@ -78,6 +78,7 @@ def read_stretches(files=None):
     m["terrain"] = pd.Series(label.reindex(key).to_numpy()).str.split("/").str[0].to_numpy()
     rho = pd.read_parquet(load.OPENING_TABLE, columns=["flight_id", "opening_class"]).set_index("flight_id")["opening_class"]
     m["cls"] = rho.reindex(m["flight_id"]).fillna("unknown").to_numpy()
+    m["in_population"] = load.in_population(m["flight_id"])  # motion's flights only (the manifest); a flight is inside or outside whole, so the span (a, b) below is not affected
     m["a"], m["b"] = spans(m["flight_id"], m["t0"], m["T"])
     return m
 
@@ -394,7 +395,7 @@ def subset_masks(m):
     out = {}
     for t in TERRAINS:
         for c in SUBSET_CLASSES:
-            out[t if c == "all" else f"{t}_{c}"] = (m["terrain"] == t) & ((m["cls"] == c) | (c == "all"))
+            out[t if c == "all" else f"{t}_{c}"] = (m["terrain"] == t) & ((m["cls"] == c) | (c == "all")) & m["in_population"]
     return out
 
 

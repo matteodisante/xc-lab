@@ -283,6 +283,7 @@ def stage_analyze():
                       "objects": list(OBJ_NAMES), "window": "one per stretch with T >= L, seeded random start; lags up to 0.8 L",
                       "position": "middle of the window, fraction of the post-departure span of the flight (first start to last end of the stretches in the cache)"},
            "results": {}}
+    fz.stamp(res, "relief80, equal-length windows (equal_windows.py)", departure=None)
     for L in LS:
         sel = np.flatnonzero(plan["L"] == L)
         dl = {k: v[sel] for k, v in d.items()}
