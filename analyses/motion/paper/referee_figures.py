@@ -75,7 +75,7 @@ def durations_legs(T=None):
         ax.title.set_color("black")
         if j == 0:
             ax.set_ylabel(r"$S(x)=P(\mathrm{duration}>x)$")
-            ax.legend(frameon=False, fontsize=5.5, loc="lower left")
+            fig.legend(*ax.get_legend_handles_labels(), frameon=False, fontsize=6.5, ncol=3, loc="lower center", bbox_to_anchor=(0.45, 0.955))  # above the panels: every place inside (a) meets a curve
         fs.letter(ax, "abcd"[j], x=-0.28 if j == 0 else -0.2)
     for j, short in enumerate(LONG):
         ax = fig.add_subplot(gs[1, j])
@@ -86,7 +86,7 @@ def durations_legs(T=None):
             ax.fill_between(x[k], lo[k], hi[k], color=COLOR[short], alpha=0.2, lw=0)
             ax.plot(x[k], S[k], color=COLOR[short], ls=CLASS_LS[cl], lw=fs.LW)
             fit_line(ax, d["fit"])
-        ax.set(xscale="log", yscale="log", xlim=(0.25, 500), ylim=(1e-3, 1.2), xlabel="leg length (km)", title=LABEL[short])
+        ax.set(xscale="log", yscale="log", xlim=(0.25, 500), ylim=(1e-2, 1.2), xlabel="leg length (km)", title=LABEL[short])
         ax.title.set_color("black")
         if j == 0:
             ax.set_ylabel(r"$S(x)=P(\mathrm{leg}>x)$")
@@ -159,11 +159,11 @@ def opening_v2():
 
 
 def split_terrain_v2():
-    """figures.split_terrain on the lags of numbers_tex.ln_defined_lags (panel a: the terms; panel b: the dominant term)."""
+    """figures.split_terrain on the lags of numbers_tex.ln_defined_lags (panel a: one line per term with its 95% band on a log-y axis, |factorization error| dashed; panel b: the dominant term)."""
     S = load("relief80dep_summary.json")
     fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 4.9))
     gs = fig.add_gridspec(2, 3, height_ratios=[1.6, 1.0], hspace=0.55, wspace=0.12)
-    first, ymax = None, 0.0
+    first = None
     defined = {t: set(nt.ln_defined_lags(S["terrains"][t])) for t in figures.TERRAINS}
     for j, t in enumerate(figures.TERRAINS):
         ax = fig.add_subplot(gs[0, j], sharey=first)
@@ -171,23 +171,29 @@ def split_terrain_v2():
         tm, al = S["terrains"][t]["terms"], S["terrains"][t]["alpha"]
         ok = np.array([l in defined[t] for l in al["lags"]])
         lags = np.array(al["lags"], float)[ok]
-        parts = [np.clip(np.nan_to_num(np.array(tm["series"][k]["value"], float)[ok]), 0, None) for k in ("topology", "dynamics", "breaks")]
-        base = np.zeros(len(lags))
-        for k, p in zip(("topology", "dynamics", "breaks"), parts):
-            ax.fill_between(lags, base, base + p, color=figures.TERM_COLOR[k], lw=0, label=figures.TERM_LABEL[k])
-            base = base + p
-        ymax = max(ymax, base.max())
-        ax.plot(lags, np.array(tm["series"]["composition"]["value"], float)[ok], color=palette.TERM["factorization"], lw=0.9, ls="--", label="factorization")
-        ax.axhline(0, color=fs.GUIDE, lw=0.5, zorder=0)
-        ax.set(xscale="log", xlabel=figures.AXIS_TAU, title=LABEL[t])
+        floor = 1e-4  # bands are clipped here so that fill_between works on the log axis
+        for k in ("topology", "dynamics", "breaks"):
+            d = tm["series"][k]
+            v = np.array(d["value"], float)[ok]
+            lo, hi = (np.clip(np.array(d["band"][i], float)[ok], floor, None) for i in (0, 1))
+            ax.fill_between(lags, lo, hi, color=figures.TERM_COLOR[k], alpha=0.3, lw=0)
+            ax.plot(lags, np.where(v > 0, v, np.nan), color=figures.TERM_COLOR[k], lw=1.5 if k != "breaks" else 1.8, label=figures.TERM_LABEL[k])
+        d = tm["series"]["composition"]
+        ax.plot(lags, np.abs(np.array(d["value"], float)[ok]), color=palette.TERM["factorization"], lw=0.8, ls="--", label="|factorization error|")
+        for x in (100, 1000, 10000):
+            ax.axvline(x, color=fs.GUIDE, lw=0.4, ls=":", zorder=0)
+        ax.set(xscale="log", yscale="log", xlim=(10, 2.2e4), ylim=(1e-3, 5), xlabel=figures.AXIS_TAU, title=LABEL[t])
+        ax.yaxis.set_major_locator(matplotlib.ticker.LogLocator(base=10, numticks=6))
+        ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        ax.grid(axis="y", which="major", color=fs.GUIDE, lw=0.3, alpha=0.6)
         ax.title.set_color("black")
         if j == 0:
-            ax.set_ylabel(r"$-\ln\alpha^*$")
-            ax.legend(frameon=False, loc="upper left", fontsize=6)
+            ax.set_ylabel(r"$-\ln\alpha^*$ (terms, log scale)")
+            ax.legend(frameon=False, loc="upper left", fontsize=5.8, handlelength=1.6)
         else:
             plt.setp(ax.get_yticklabels(), visible=False)
         fs.letter(ax, "a" if j == 0 else "", x=-0.05 if j == 0 else 0)
-    first.set_ylim(-0.02, ymax * 1.04)
+    ax.text(0.03, 0.97, "bands: 95%\nvalues below 1e-3\nnot shown", transform=ax.transAxes, ha="left", va="top", fontsize=5.5, color="#777777")
     ax = fig.add_subplot(gs[1, :])
     grid = sorted({l for t in figures.TERRAINS for l in S["terrains"][t]["alpha"]["lags"]})
     names = list(figures.TERM_COLOR)

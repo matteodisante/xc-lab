@@ -363,7 +363,7 @@ def run():
                 pr["D_time_m2_s"] = None if pr["D_route_km"] is None else float(pr["D_route_km"] * 1e3 * v)
             curves[(t, cl)] = a
             res["rows"][f"{t}/{cl}"] = {k: v2 for k, v2 in a.items() if k not in ("curves", "_extrapolation")}
-    fz.stamp(res, summary["params"]["population"], bootstrap="none: the band of I is the pointwise band of C propagated through the integral (conservative); fits repeated on the band edges",
+    fz.stamp(res, summary["params"]["population"], departure="dep3km", bootstrap="none: the band of I is the pointwise band of C propagated through the integral (conservative); fits repeated on the band edges",
              grid="C_all of decomp_flight, relief80dep_opening_legs.json, u in km", U_MAX_km=U_MAX)
     OUT.write_text(json.dumps(clean(res), indent=1))
     return curves, res
@@ -408,6 +408,8 @@ def endless_figure(curves, res):
         axc, axi = axs[0, k], axs[1, k]
         axc.set_title(t, fontsize=8, pad=4)
         for cl in CLASSES:
+            if cl == "between":  # not drawn (4 curves per panel at most, and it lies on the returned one); the JSON keeps it
+                continue
             a = curves[(t, cl)]
             cv = a["curves"]
             u, C, I = cv["u"], cv["C"], cv["I"]
@@ -446,7 +448,7 @@ def endless_figure(curves, res):
             axi.set_ylabel("I(u) (km)")
         for ax, s in ((axc, "abcdef"[k]), (axi, "abcdef"[3 + k])):
             fs.letter(ax, s)
-    handles = [plt.Line2D([], [], color="0.35", ls=LS[c], lw=lw(c) if c != "all" else 0.8, label=c + (" (grey)" if c == "all" else "")) for c in ("open", "between", "returned")]
+    handles = [plt.Line2D([], [], color="0.35", ls=LS[c], lw=lw(c) if c != "all" else 0.8, label=c + (" (grey)" if c == "all" else "")) for c in ("open", "returned")]
     handles.append(plt.Line2D([], [], color="0.35", lw=0.8, label="all flights (grey)"))
     handles += [plt.Line2D([], [], color="0.2", lw=0.5, label="$\\lambda$ = turn-back spacing"), plt.Line2D([], [], color="0.35", marker="|", ms=7, mew=1.2, ls="none", label="u*: I crosses 0")]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=6.5, bbox_to_anchor=(0.5, -0.07))

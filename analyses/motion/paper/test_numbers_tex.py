@@ -177,6 +177,8 @@ def test_leg_correlation_macros_equal_the_json(built):
             assert (f"LegCorrLagTwo{K}{tt}" in built) == ("lag2" in c["pairs"])
             if "lag2" in c["pairs"]:
                 assert built[f"LegCorrLagTwo{K}{tt}"]["value"] == c["pairs"]["lag2"]["spearman"]["value"]
+                q2 = c["pairs"]["lag2"]["pearson"]
+                assert _band(built, f"LegCorrPearsonLagTwo{K}{tt}") == (q2["value"], *q2["band"])
             assert built[f"LegRevMeanCos{K}{tt}"]["value"] == c["reversal"]["mean_cos"]["value"] and built[f"LegCV{K}{tt}"]["value"] == c["legs"]["cv_L"]["value"]
             R = c["reversal"]
             assert R["hist_edges_deg"][-2:] == [170.0, 180.0] and built[f"LegRevShareNear{K}{tt}"]["value"] == pytest.approx(100 * R["hist_share"][-1])

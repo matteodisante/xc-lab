@@ -158,3 +158,13 @@ def test_read_flight_gives_no_departure_to_a_flight_outside_the_population(monke
     pop_id = next(iter(dp.population()))
     row.flight_id = pop_id
     assert ds.read_flight(row, pd.DataFrame(columns=["segment_id", "phase", "t_start", "t_end"]))[2] == pytest.approx(300.0)
+
+
+def test_si_freeze_and_endless_stamp_the_departure_explicitly():
+    """fz.stamp reads MOTION_DEPARTURE by default and writes None when it is unset; these two scripts always run on the dep3km routes, so they pass it (a rerun without the variable must not rewrite params.departure)."""
+    import ast
+    from pathlib import Path
+
+    for f in ("si_freeze.py", "endless.py"):
+        calls = [n for n in ast.walk(ast.parse((Path(__file__).parent / f).read_text())) if isinstance(n, ast.Call) and ast.unparse(n.func) == "fz.stamp"]
+        assert calls and all(any(k.arg == "departure" and ast.literal_eval(k.value) == "dep3km" for k in c.keywords) for c in calls), f

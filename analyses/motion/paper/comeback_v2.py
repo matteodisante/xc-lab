@@ -78,9 +78,12 @@ def figure_v2(res, min_n=MIN_N):
     col = {"lowland": palette.TERRAIN["lowland"], "low mountains": palette.TERRAIN["low"], "high mountains/alps": palette.TERRAIN["high"],
            "high mountains/pyrenees": palette.TERRAIN["high"]}
     lab = {"lowland": "lowland", "low mountains": "low", "high mountains/alps": "high/Alps", "high mountains/pyrenees": "high/Pyr."}
-    fig = plt.figure(figsize=(11.5, 4.0))
-    gs = fig.add_gridspec(2, 4, width_ratios=[2.5, 0.3, 0.8, 0.8], wspace=0.12, hspace=0.12)
-    a = fig.add_subplot(gs[:, 0])
+    from analyses.motion import figstyle as fs
+
+    plt.rcParams.update(fs.rc(8))  # drawn at 7 in, so the 8 pt text stays above 7 pt when the figure is printed at 0.9 of the text width
+    fig = plt.figure(figsize=(7.0, 5.2))
+    gs = fig.add_gridspec(2, 4, height_ratios=[1.35, 1.0], wspace=0.08, hspace=0.95)
+    a = fig.add_subplot(gs[0, :])
     ticks, tl = [], []
     for ci, c in enumerate(rcb.CELLS):
         for ki, k in enumerate(("returned", "open")):
@@ -89,47 +92,43 @@ def figure_v2(res, min_n=MIN_N):
             n = r["n_kept"]
             hollow = n < min_n
             v, (lo, hi) = r["idx1"]["data"]
-            a.errorbar(x0, v, [[v - lo], [hi - v]], fmt="o", color="w" if hollow else col[c], mec="k", ecolor="k", capsize=2, ms=7, label="data" if ci == 0 and ki == 0 else None)
+            a.errorbar(x0, v, [[v - lo], [hi - v]], fmt="o", color="w" if hollow else col[c], mec="k", ecolor="k", capsize=2, ms=6, label="data" if ci == 0 and ki == 0 else None)
             nb, (nlo, nhi) = r["idx1"]["null"]
-            a.errorbar(x0 + 0.35, nb, [[nb - nlo], [nhi - nb]], fmt="s", color="0.55", mec="0.3", ecolor="0.3", capsize=2, ms=5, label="detector null" if ci == 0 and ki == 0 else None)
+            a.errorbar(x0 + 0.35, nb, [[nb - nlo], [nhi - nb]], fmt="s", color="0.55", mec="0.3", ecolor="0.3", capsize=2, ms=4.5, label="detector null" if ci == 0 and ki == 0 else None)
             ticks.append(x0 + 0.17)
             tl.append(f"{'returned' if k == 'returned' else 'open'}\nn={n}")
-    a.set_xticks(ticks, tl, fontsize=7)
+    a.set_xticks(ticks, tl)
     for ci, c in enumerate(rcb.CELLS):
-        a.text(ci * 3.2 + 0.8, -0.2, lab[c], ha="center", va="top", fontsize=9, transform=a.get_xaxis_transform())
+        a.text(ci * 3.2 + 0.8, -0.22, lab[c], ha="center", va="top", fontsize=9, transform=a.get_xaxis_transform())
     a.set_ylabel("share of the 20 km after the turn\nwithin 1 km of the 20 km before")
     a.set_title("a", loc="left", fontsize=9, fontweight="bold")  # the caption says the rest (referee round 2, item 46)
-    a.legend(fontsize=7, loc="upper left", ncol=2)
+    a.legend(loc="upper left", ncol=2, frameon=False)
     a.set_ylim(0, 0.8)
     a.set_xlim(-0.6, 3 * 3.2 + 2.2)
     xs = np.array(cb.X_KM, float)
     b_axes = []
     for i, c in enumerate(rcb.CELLS):  # (b): one small panel per cell, shared axes: data (line + band) against the detector null (dashed)
-        b = fig.add_subplot(gs[i // 2, 2 + i % 2], sharex=b_axes[0] if b_axes else None, sharey=b_axes[0] if b_axes else None)
+        b = fig.add_subplot(gs[1, i], sharex=b_axes[0] if b_axes else None, sharey=b_axes[0] if b_axes else None)
         b_axes.append(b)
         r = res["cells"][f"{c}|all|return"]
         dv = [r[f"C_{x}_{x}"]["data"] for x in cb.X_KM]
         nv = [r[f"C_{x}_{x}"]["null"] for x in cb.X_KM]
         b.fill_between(xs, -np.array([d[1][1] for d in dv]), -np.array([d[1][0] for d in dv]), color=col[c], alpha=0.25, lw=0)
-        b.plot(xs, -np.array([d[0] for d in dv]), "-", color=col[c], marker="o", ms=4, mec="k", mew=0.5, label="data")
+        b.plot(xs, -np.array([d[0] for d in dv]), "-", color=col[c], marker="o", ms=3.5, mec="k", mew=0.5, label="data")
         b.plot(xs, -np.array([n_[0] for n_ in nv]), "--", color="0.3", lw=1, label="detector null")
-        b.set_title(f"{lab[c]} (n={r['n_kept']})", fontsize=7, pad=2)
+        b.set_title(f"{lab[c]}\n(n={r['n_kept']})", fontsize=7.5, pad=2)
         b.set_xscale("log")
         b.set_yscale("log")
-        b.set_xticks(xs, [f"{int(x)}" for x in xs], fontsize=7)
+        b.set_xticks(xs, [f"{int(x)}" for x in xs])
         b.minorticks_off()
         b.set_ylim(0.1, 1.0)
-        b.set_yticks([0.1, 0.2, 0.5, 1.0], ["0.1", "0.2", "0.5", "1"], fontsize=7)
-        if i % 2:
+        b.set_yticks([0.1, 0.2, 0.5, 1.0], ["0.1", "0.2", "0.5", "1"])
+        if i:
             b.tick_params(labelleft=False)
-        if i < 2:
-            b.tick_params(labelbottom=False)
-        else:
-            b.set_xlabel("x = x1 = x2 (km)", fontsize=8)
-    b_axes[2].legend(fontsize=6, loc="lower left", frameon=False, handlelength=1.4)
-    p0, p1 = b_axes[0].get_position(), b_axes[2].get_position()
-    fig.text(p0.x0 - 0.055, (p1.y0 + p0.y1) / 2, "-C(x, x): heading before vs after the turn", rotation=90, va="center", ha="center", fontsize=8)
-    fig.text(p0.x0 - 0.055, p0.y1 + 0.03, "b", fontsize=9, fontweight="bold")
+        b.set_xlabel("x = x1 = x2 (km)")
+    b_axes[0].set_ylabel("-C(x, x): heading\nbefore vs after the turn")
+    fs.letter(b_axes[0], "b", x=-0.42, y=1.3)
+    b_axes[3].legend(loc="lower left", frameon=False, handlelength=1.4, fontsize=7)
     FIG.mkdir(exist_ok=True)
     fig.savefig(FIG / "comeback.pdf", bbox_inches="tight")
     fig.savefig(FIG / "comeback.png", dpi=150, bbox_inches="tight")

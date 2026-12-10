@@ -774,6 +774,7 @@ def leg_correlation():
             put(name("NLegCorrPairs", K, tt), P["complete"]["n_pairs"], 0, f"{g}/pairs/complete/n_pairs")
             if "lag2" in P:
                 putq(name("LegCorrLagTwo", K, tt), P["lag2"]["spearman"], 2, f"{g}/pairs/lag2/spearman")
+                putq(name("LegCorrPearsonLagTwo", K, tt), P["lag2"]["pearson"], 3, f"{g}/pairs/lag2/pearson (legs two apart, linear correlation of the lengths)")
             putq(name("LegCorrOutBack", K, tt), P["out_back"]["spearman"], 2, f"{g}/pairs/out_back/spearman (way out against way back, complete legs)")
             R = c["reversal"]
             putq(name("LegRevMeanCos", K, tt), R["mean_cos"], 2, f"{g}/reversal/mean_cos")

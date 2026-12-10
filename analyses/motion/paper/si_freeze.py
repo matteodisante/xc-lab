@@ -303,7 +303,7 @@ def thermal_reuse(sname="matched"):
     tc = {"lowland": COLOR["lowland"], "low mountains": COLOR["low"], "high mountains/alps": COLOR["high"], "high mountains/pyrenees": COLOR["high"]}
     lab = {"lowland": "lowland", "low mountains": "low", "high mountains/alps": "high/Alps", "high mountains/pyrenees": "high/Pyr."}
     kinds = [("own", "o", "own way out"), ("same_day", "s", "same-day corridor"), ("other_day", "D", "other-day corridor"), ("null", "^", "geometric null")]
-    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    fig, ax = plt.subplots(figsize=(5.6, 3.7))
     out = {}
     for ci, c in enumerate(cells):
         e = res["cells"][c][sname]
@@ -311,12 +311,12 @@ def thermal_reuse(sname="matched"):
         for ki, (k, mk, lb) in enumerate(kinds):
             v, (lo, hi) = e[f"{k}500"]
             out[c][f"{k}500"] = [v, [lo, hi]]
-            ax.errorbar(ci * 5 + ki, v, [[v - lo], [hi - v]], fmt=mk, color=tc[c] if k != "null" else "w", mfc=tc[c] if k != "null" else "w", mec="k" if k != "null" else "0.3", ecolor="k", capsize=2, ms=7,
+            ax.errorbar(ci * 5 + ki, v, [[v - lo], [hi - v]], fmt=mk, color=tc[c] if k != "null" else "w", mfc=tc[c] if k != "null" else "w", mec="k" if k != "null" else "0.3", ecolor="k", capsize=2, ms=6,
                         label=lb if ci == 0 else None)
     ax.set_xticks([ci * 5 + 1.5 for ci in range(len(cells))], [f"{lab[c]}\n(n={res['cells'][c][sname]['n_turnbacks']})" for c in cells])
     ax.set_ylabel("share of the return climbs within 500 m\nof a climb of the set")
     ax.set_ylim(0, None)
-    ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=4, frameon=False)
+    ax.legend(fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, frameon=False)
     fig.tight_layout()
     save(fig, "thermal_reuse")
     return out
@@ -378,9 +378,9 @@ def legs_terrain():
         u, cv, c = d["u_m"], d["curves"], COLOR[t]
         for k in range(2):
             a = ax[r, k]
-            for key, ls, lab in (("C_all", "-", "C(u), all pairs"), ("C_0", "--", "C_0(u), no turn-back between"), ("C_pred", ":", "C_pred(u), independent reversals")):
+            for key, ls, lab in (("C_all", "-", "C(u), all pairs"), ("C_0", (0, (6, 3)), "C_0(u), no turn-back between"), ("C_pred", (3, (1, 2)), "C_pred(u), independent reversals")):
                 x, y, lo, hi = xy(cv[key], u, True)
-                a.plot(x, y, ls=ls, color=c, lw=1.6 if t == "lowland" else 1.3, label=lab)
+                a.plot(x, y, ls=ls, color=c, lw=1.6 if key == "C_all" else 1.1, label=lab)  # distinct dashes: where they coincide (lowland) the three read as agreeing
                 if key == "C_all":
                     a.fill_between(x, lo, hi, color=c, alpha=0.3, lw=0)
             legs_logy(a, k == 1)
@@ -400,7 +400,7 @@ def legs_terrain():
     ax[0, 1].set_title("log-log", fontsize=7)
     ax[0, 2].set_title("linear", fontsize=7)
     ax[0, 0].legend(frameon=False, fontsize=5.5, loc="lower left")
-    ax[0, 2].legend(frameon=False, fontsize=5.5, loc="lower left")
+    ax[0, 2].legend(frameon=False, fontsize=5.5, loc="upper right", bbox_to_anchor=(1.0, 0.62))
     for i, a in enumerate(ax.ravel()):
         fs.letter(a, "abcdefghi"[i])
     fig.tight_layout()
@@ -511,30 +511,33 @@ def detector_null():
     names = [g for g in ("lowland", "low mountains", "high mountains", "high mountains/alps", "high mountains/pyrenees") if g in N]
     lab = {"lowland": "lowland", "low mountains": "low mountains", "high mountains": "high mountains", "high mountains/alps": "Alps", "high mountains/pyrenees": "Pyrenees"}
     col = {"lowland": COLOR["lowland"], "low mountains": COLOR["low"], "high mountains": COLOR["high"], "high mountains/alps": palette.REGION["alps"], "high mountains/pyrenees": palette.REGION["pyrenees"]}
-    fig, ax = plt.subplots(2, len(names), figsize=(1.7 * len(names) + 0.4, 3.9), squeeze=False)
+    fig, axs = plt.subplots(4, 3, figsize=(6.8, 6.6), squeeze=False, gridspec_kw={"hspace": 0.8, "wspace": 0.7})  # two blocks of (C_1, real minus null) rows: terrains, then the two ranges
     out = {}
     for j, g in enumerate(names):
         d = N[g]
         u, c = d["u_m"], col[g]
+        top, bot, cj = axs[2 * (j // 3), j % 3], axs[2 * (j // 3) + 1, j % 3], j % 3
         for key, ls, cc in (("real", "-", c), ("null", "--", "#222222")):
             x, y, lo, hi = xy(d["curves"]["C_1"][key], u)
-            ax[0, j].plot(x, y, ls=ls, color=cc, lw=1.3, label=key)
-            ax[0, j].fill_between(x, lo, hi, color=cc, alpha=0.2, lw=0)
+            top.plot(x, y, ls=ls, color=cc, lw=1.3, label=key)
+            top.fill_between(x, lo, hi, color=cc, alpha=0.2, lw=0)
         x, y, lo, hi = xy(d["curves"]["C_1"]["diff"], u)
-        ax[1, j].plot(x, y, color=c, lw=1.3)
-        ax[1, j].fill_between(x, lo, hi, color=c, alpha=0.3, lw=0)
-        for i in range(2):
-            ax[i, j].axhline(0, color=fs.GUIDE, lw=0.6)
-            ax[i, j].set_xlim(0, 150)
-        ax[0, j].set_title(lab[g], fontsize=7)
-        ax[1, j].set_xlabel("u (km)")
-        fs.letter(ax[0, j], "abcde"[j])
+        bot.plot(x, y, color=c, lw=1.3)
+        bot.fill_between(x, lo, hi, color=c, alpha=0.3, lw=0)
+        for a_ in (top, bot):
+            a_.axhline(0, color=fs.GUIDE, lw=0.6)
+            a_.set_xlim(0, 150)
+            a_.set_xticks([0, 50, 100, 150])
+        top.set_title(lab[g], fontsize=8)
+        bot.set_xlabel("u (km)")
+        fs.letter(top, "abcde"[j], x=-0.3)
+        top.set_ylabel("C_1(u)")
+        bot.set_ylabel("real minus null")
         cv = d["curves"]["C_1"]
         out[g] = {f"C1_{k}_10km": at_u(cv[k], u, 10) for k in ("real", "null", "diff")}
-    ax[0, 0].set_ylabel("C_1(u)")
-    ax[1, 0].set_ylabel("real minus null")
-    ax[0, 0].legend(frameon=False, fontsize=6)
-    fig.tight_layout()
+    axs[0, 0].legend(frameon=False, fontsize=7, loc="upper left")
+    for a_ in axs[2:, 2]:
+        a_.set_visible(False)
     save(fig, "detector_null")
     return out
 
@@ -557,9 +560,12 @@ def turnback_outcome():
         q = d["share_return"]
         axes[1].errorbar(i, q["value"], yerr=[[q["value"] - q["band"][0]], [q["band"][1] - q["value"]]], fmt="o", ms=4, color=COLOR[t], mec="black", mew=0.4, capsize=2, lw=0.9)
     for a in axes:
-        a.set_xticks(range(len(keys)), [{"lowland": "LL", "low mountains": "LM", "high mountains": "HM"}[k.split("/")[0]] + "\n" + k.split("/")[1] for k in keys], fontsize=5.5)
+        a.set_xticks(range(len(keys)), [k.split("/")[1][0].upper() for k in keys], fontsize=7)
+        for gi, tn in enumerate(("LL", "LM", "HM")):
+            a.text(gi * 3 + 1, -0.17, tn, ha="center", va="top", fontsize=7.5, transform=a.get_xaxis_transform())
     axes[0].set_ylabel("share of turn-backs")
     axes[0].legend(frameon=False, fontsize=6, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.15))
+    fig.text(0.5, -0.04, "O = open, B = between, R = returned; LL lowland, LM low mountains, HM high mountains", ha="center", fontsize=7)
     axes[1].set_ylabel("share of returns")
     axes[1].set_ylim(0, None)
     for a, l in zip(axes, "ab"):
@@ -584,7 +590,7 @@ def main(names):
         res[n] = STEPS[n](S)
         print("drawn", n, flush=True)
     res["params"] = {"band": f"{fz.LEVEL}%", "bootstrap": "pigeonhole pilot x day, 1000 draws (XC_FREEZE=1)", "population": "relief80, route after the 3 km departure"}
-    fz.stamp(res, "relief80, route after the 3 km departure")
+    fz.stamp(res, "relief80, route after the 3 km departure", departure="dep3km")  # explicit: the default reads MOTION_DEPARTURE and writes None when it is unset
     OUT.write_text(json.dumps(res, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     print(OUT)
 

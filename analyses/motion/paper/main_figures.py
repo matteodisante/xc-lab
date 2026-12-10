@@ -446,7 +446,7 @@ def fpt_times():
     out = {}
     ytop = 0.0
     for ax, (cl, ls) in zip(axes, (("open", "-"), ("returned", "--"))):
-        for t in TERRAINS:
+        for t in reversed(TERRAINS):  # lowland last: it lies under the low-mountain curve at short r, so it is drawn on top as open squares
             c = F["cells"][f"{LONG[t]}/{cl}"]
             m = [c["median_s"][str(k)] for k in F["r_km"]]
             v = arr([q["value"] for q in m]) / 3600
@@ -455,7 +455,10 @@ def fpt_times():
             ok = (np.array([c["n_reach"][str(k)] for k in F["r_km"]]) >= F["min_reach"]) & ~np.isnan(v)
             ytop = max(ytop, hi[ok].max())
             band_curve(ax, r[ok], v[ok], lo[ok], hi[ok], COLOR[t], ls, fs.LW, alpha=0.25)
-            ax.plot(r[ok], v[ok], color=COLOR[t], ls="none", marker="o", ms=2.3, zorder=3)
+            if t == "lowland":
+                ax.plot(r[ok], v[ok], color=COLOR[t], ls="none", marker="s", ms=3.6, mfc="white", mew=0.9, zorder=6)
+            else:
+                ax.plot(r[ok], v[ok], color=COLOR[t], ls="none", marker="o", ms=2.3, zorder=3)
             out.setdefault(LONG[t], {})[cl] = {str(int(k)): [float(a), float(b), float(d)] for k, a, b, d in zip(r[ok], v[ok], lo[ok], hi[ok])}
         ax.set(xlabel="distance $r$ from take-off (km)", xlim=(0, 205))
         ax.set_title(r"open ($\rho>0.8$)" if cl == "open" else r"returned ($\rho<0.2$)", fontsize=8)

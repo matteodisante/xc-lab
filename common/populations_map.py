@@ -115,7 +115,8 @@ def make_figure(d, out=OUT):
         s = d[(d.profile_80 == prof) & d.in_window]
         cmap = LinearSegmentedColormap.from_list(prof, [tint(color, 0.45), color, tuple(0.5 * np.array(to_rgb(color)))])
         ax.hexbin(s.x, s.y, gridsize=36, extent=(*XLIM, *YLIM), bins="log", mincnt=1, cmap=cmap, linewidths=0, zorder=2)
-        ax.set_title(f"({'bcde'[k]}) {name}: {cn[prof][0]:,}" + (" (not measured)" if prof == "mixed" and "has_departure" in d else ""), fontsize=7.5, loc="left")
+        ax.set_title(f"({'bcde'[k]}) {name}: {cn[prof][0]:,}"   # the mixed flights are not measured: the caption says so (a longer title is cut at the figure edge)
+                     , fontsize=7.5, loc="left")
         axes.append(ax)
     for ax in axes:
         ax.set_xlim(*XLIM)
