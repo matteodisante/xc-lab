@@ -4,7 +4,7 @@
 # the per-subset aggregators go to decomposition/out/relief80dep3km_freeze/ and model/out/relief80dep3km_freeze/. Caches that carry no bootstrap are reused
 # (route chunks, climbs, come-back rows); caches of weighted sums get a `_freeze` name. Then numbers_tex.py writes story/motion_numbers.tex.
 #
-#   analyses/motion/paper/run_freeze.sh [step ...]       steps: prune agg autocorr clock cohort durations asymptotic summary opening extra selection rest wind misc regime endless radius crests figures referee si main    (default: all, in this order; prune drops from the cut caches the flights outside the departure population (prune_no_departure.py; idempotent, one pass over the caches); cohort is the pigeonhole C(u) of the route-length cohorts, durations and asymptotic the lab fits of the phase durations and of the asymptotic tails on the pruned caches (point estimates, quoted in the summary, no macro); regime needs summary and opening; referee needs summary, opening and the figures' sources; si needs the others: it draws the Supplementary figures; main draws the main-text figures from the frozen JSONs: main_figures.py)
+#   analyses/motion/paper/run_freeze.sh [step ...]       steps: prune agg autocorr clock cohort durations asymptotic summary opening extra selection rest wind misc regime endless radius crests figures referee si main    (default: all, in this order; prune drops from the cut caches the flights outside the departure population (prune_no_departure.py; idempotent, one pass over the caches); cohort is the pigeonhole C(u) of the route-length cohorts, durations and asymptotic the lab fits of the phase durations and of the asymptotic tails on the pruned caches (point estimates, quoted in the summary, no macro); regime needs summary and opening; referee needs summary, opening and the figures' sources; si needs the others: it draws the Supplementary figures (and runs between_variant.py: the classes with the landing rule abs); main draws the main-text figures from the frozen JSONs: main_figures.py)
 #
 # One job at a time, each within 2.8 GB (memguard).
 set -e
@@ -68,6 +68,7 @@ for s in "${steps[@]}"; do
               $G 3 $M analyses.motion.paper.si_compute --stage outcome > $LOG/si_outcome.log 2>&1
               $G 3 $M analyses.motion.paper.pooled_vs_chained > $LOG/pooled_vs_chained.log 2>&1
               $G 1.5 $M analyses.motion.paper.rho_by_label > $LOG/rho_by_label.log 2>&1
+              $G 2.8 $M analyses.motion.paper.between_variant > $LOG/between_variant.log 2>&1
               $G 3 $M analyses.motion.paper.si_freeze > $LOG/si_freeze.log 2>&1 ;;
     main)     $G 1.5 $M analyses.motion.paper.main_figures > $LOG/main_figures.log 2>&1 ;;
     *) echo "unknown step $s"; exit 1 ;;

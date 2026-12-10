@@ -920,9 +920,23 @@ def si_extra():
                 putq(name("ShareOutcome", O, K, tt), o[key], 0, f"{f}:turnback_outcome/{t}/{k}/{key}", scale=100)
 
 
+def between_variant():
+    """The classes under the rule abs (returned if d_land < 3 km or rho < 0.2; relief80dep_between_variant.json): alpha* of the flight at 9350 s, turn-backs per 100 km after departure
+    and the flights with a departure per class. The paper rule's values are the existing AlphaOpen/Btw/Ret..., RateTb... and N...Flights macros."""
+    B = J("relief80dep_between_variant.json")["by_terrain"]
+    f = "relief80dep_between_variant.json"
+    for t, tt in TERR.items():
+        for k, K in (("open", "Open"), ("between", "Btw"), ("returned", "Ret")):
+            c = B[t][k]["abs"]
+            g = f"{f}:by_terrain/{t}/{k}/abs"
+            put(name("AlphaAbs", K, 9350, tt), c["alpha"]["value"], 3, f"{g}/alpha", c["alpha"]["band"])
+            put(name("RateTbAbs", K, tt), c["rate"]["value"], 2, f"{g}/rate", c["rate"]["band"])
+            put(name("NAbs", K, tt), c["n_flights"], 0, f"{g}/n_flights")
+
+
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, rho_by_label, main_figures, pooled_vs_chained, si_extra):
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra):
         f()
     return MACROS
 
