@@ -725,6 +725,9 @@ each is checked):
   previous one left and closes with the one it opens. Slides: after the title, one "the story" slide with the same
   diagram, then a thin progress strip on every body slide with the current step highlighted, so the talk reads as
   one story and never as a list of separate analyses. Same diagram in all four products of a paper.
+- The outline (bullet paper) is as short as possible in words while carrying every result and analysis of the full
+  paper (Matteo, 2026-12-10): one fact per bullet, the number with its band, the figure reference; no prose bullets,
+  no repeated context; Methods and SI as terse bullets too. Same figures and placement as the full paper.
 - Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
 - Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
 - Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
