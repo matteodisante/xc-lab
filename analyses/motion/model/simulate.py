@@ -7,7 +7,7 @@ State (x, y) ground position, delta detour, phi course, a leg age, sigma clock s
   reversal     when the leg age reaches the leg length: phi += psi, psi = +-(pi - eps), eps truncated exponential; legs i.i.d. from the Kaplan-Meier survival of
                the air legs below its last bin and an exponential (tail E) or power-law (tail P) tail beyond, or Gaussian-copula paired in rank (rho < 0);
   wind         ground velocity = v e(phi + delta) + w, w the window wind of the flight (windows of 3600 s, file clock = t + shift), fallback vector;
-  homing       from t_h the course is the bearing to the take-off, no reversal; the flight lands within 1 km of the take-off.
+  homing       from t_h the course is the bearing to the take-off, no reversal; the flight lands within 1 km of the take-off (phase C: with P[KAPPA_H] > 0 the detour of the way home has that stiffness).
 Before the departure the track is a straight stub of 3 km at a uniform bearing (the model starts at the departure; rho and first passage are measured from the take-off).
 Rungs are flags (FLAGS): bend, reversals, wind, homing, clock, paired. No target enters.
 """
@@ -16,7 +16,7 @@ import numpy as np
 from numba import njit
 
 # parameter vector P
-V_F, V_S, T_F, T_S, KAPPA, ELL_D, ELL_PHI, EPS, TAIL, X_END, S_END, TAIL_P, RHO_COP, T_H, VBAR, F_M = range(16)
+V_F, V_S, T_F, T_S, KAPPA, ELL_D, ELL_PHI, EPS, TAIL, X_END, S_END, TAIL_P, RHO_COP, T_H, VBAR, F_M, KAPPA_H = range(17)  # KAPPA_H: optional 17th entry (0 or absent: KAPPA)
 # flags
 BEND, REV, WIND, HOME, CLOCK, PAIRED = range(6)
 STUB_M = 3000.0
@@ -120,7 +120,8 @@ def simulate(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x
         if flags[HOME] and P[T_H] >= 0 and i >= P[T_H]:
             homing = True
         if flags[BEND]:
-            delta += -np.sin(delta) / P[ELL_D] * ds + np.sqrt(2.0 * ds / (P[KAPPA] * P[ELL_D])) * np.random.normal()
+            kap = P[KAPPA_H] if (homing and len(P) > KAPPA_H and P[KAPPA_H] > 0) else P[KAPPA]  # phase C: stiffness of the detour on the way home
+            delta += -np.sin(delta) / P[ELL_D] * ds + np.sqrt(2.0 * ds / (kap * P[ELL_D])) * np.random.normal()
             if P[ELL_PHI] < 1e17 and not homing:
                 phi += np.sqrt(2.0 * ds / P[ELL_PHI]) * np.random.normal()
         if homing:
