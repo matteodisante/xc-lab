@@ -717,6 +717,8 @@ each is checked):
 - Titles state the message in one sentence that holds on all the data the paper covers, and claim no cause the
   design cannot support. Within that limit they dare a little: written for the target journal's readers and its
   title style, short and striking, never a flat list of findings (Matteo, 2026-12-10).
+- A formula where it explains a concept at once, in every paper (motion and groups too), e.g. MSD over the ground
+  vs in the air; words where they help more (Matteo, 2026-12-10).
 - Human voice: no rhetorical question closing every section, no aphorism closing every paragraph, varied sentences.
 - Layout: nothing past the margins or frames, nothing overlapping, figures readable (common/check_layout.sh + look).
 - Sketches are called sketches; real tracks give date-free ids and the quantities the text uses (rho: mark landing
