@@ -613,6 +613,9 @@ A step starts only when the one before is closed. Commit at the end of each step
    looked at by me, rendered, whatever an agent reported; (e) a threshold gets a sensitivity line only where a result
    of the paper depends on it. Left out on purpose (already covered or perfectionism): band coverage on synthetic
    data, independent re-implementation of the core code.
+9. **Theory statements** (added 2026-12-10 after Matteo caught the persistent-random-walk sentence): an auditor checks
+   every statement about a model, a limit, a theorem or a cited result against the theory and the source, and states
+   its conditions; imprecise ones are rewritten with the conditions explicit. Runs with the claim calibration.
 8. **Human voice** (added 2026-12-10): no AI vocabulary (already clean on motion), and no AI structure: no rhetorical
    question closing every section, no one-line aphorism closing every paragraph ("The contrast belongs to the
    terrain."), sentence length varied, transitions carried by content. On every finished product a no-ai-slop pass in
