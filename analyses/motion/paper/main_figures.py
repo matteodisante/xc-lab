@@ -362,7 +362,77 @@ def clock_main():
     return {"clock_main": out}
 
 
-FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split, "below_half": below_half, "clock_main": clock_main}
+# ---------------------------------------------------------------------------------------------------------------------------------- 5. how a route comes back
+X_KM = (4, 6, 10, 15)
+REGION_CELL = {"lowland": ("lowland", COLOR["lowland"], "o", "-"), "low mountains": ("low mountains", COLOR["low"], "o", "-"),
+               "Alps": ("high mountains/alps", COLOR["high"], "o", "-"), "Pyrenees": ("high mountains/pyrenees", COLOR["high"], "s", "--")}
+
+
+def comeback_matrix():
+    Cb = load("relief80dep_comeback.json")["cells"]
+    V = load("relief80dep_comeback_v2.json")["mirror"]
+    alps = Cb["high mountains/alps|all|return"]
+    mats = {
+        "alps_data": ("data, Alps", lambda i, j: alps[f"C_{X_KM[i]}_{X_KM[j]}"]["data"][0]),
+        "alps_null": ("detector null", lambda i, j: alps[f"C_{X_KM[i]}_{X_KM[j]}"]["null"][0]),
+        "mirror": ("mirror test", lambda i, j: V["synthetic"]["mirror"][f"C_{X_KM[i]}_{X_KM[j]}"][0]),
+        "corridor": ("corridor test", lambda i, j: V["synthetic"]["corridor"][f"C_{X_KM[i]}_{X_KM[j]}"][0]),
+    }
+    fig = plt.figure(figsize=(TWO, 3.4))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.12, 0.8], wspace=0.5)
+    gl = gs[0].subgridspec(2, 3, width_ratios=[1, 1, 0.06], wspace=0.1, hspace=0.45)
+    out = {}
+    cmap = plt.get_cmap("Blues_r")
+    im = None
+    for n, (key, (title, f)) in enumerate(mats.items()):
+        ax = fig.add_subplot(gl[n // 2, n % 2])
+        M_ = np.array([[f(i, j) for j in range(4)] for i in range(4)])
+        im = ax.imshow(M_, cmap=cmap, vmin=-1.0, vmax=-0.3, origin="upper", aspect="equal")
+        for i in range(4):
+            for j in range(4):
+                ax.text(j, i, f"{M_[i, j]:.2f}".replace("-", "\u2212"), ha="center", va="center", fontsize=5.5, color="white" if M_[i, j] < -0.72 else "black")
+        ax.set_xticks(range(4), X_KM)
+        ax.set_yticks(range(4), X_KM if n % 2 == 0 else [])
+        ax.tick_params(length=2, labelsize=7)
+        ax.spines[["left", "bottom", "top", "right"]].set_visible(False)
+        ax.set_title(title, fontsize=7.5, color="black", pad=3)
+        if n % 2 == 0:
+            ax.set_ylabel(r"$x_1$ before (km)", fontsize=7.5)
+        if n // 2 == 1:
+            ax.set_xlabel(r"$x_2$ after (km)", fontsize=7.5)
+        out[f"C_{key}"] = {f"{X_KM[i]}_{X_KM[j]}": float(M_[i, j]) for i in range(4) for j in range(4)}
+        letter(ax, "abcd"[n], x=-0.3, y=1.12)
+    cax = fig.add_subplot(gl[:, 2])
+    cb = fig.colorbar(im, cax=cax)
+    cb.set_label(r"$C(x_1,x_2)$", fontsize=7.5)
+    cb.ax.tick_params(labelsize=7)
+    cb.outline.set_visible(False)
+    # (e) retrace excess per 5 km slice after the turn-back
+    e = fig.add_subplot(gs[1])
+    mid = np.array([2.5, 7.5, 12.5, 17.5])
+    out["excess_slices"] = {}
+    for k, (name, (cell, color, mk, ls)) in enumerate(REGION_CELL.items()):
+        c = Cb[f"{cell}|all|return"]
+        v = np.array([c[f"prof1_{i}"]["diff"][0] for i in range(4)])
+        lo = np.array([c[f"prof1_{i}"]["diff"][1][0] for i in range(4)])
+        hi = np.array([c[f"prof1_{i}"]["diff"][1][1] for i in range(4)])
+        x = mid + (k - 1.5) * 0.45
+        e.errorbar(x, v, yerr=[v - lo, hi - v], fmt=mk, ls=ls, ms=4, color=color, mec="black", mew=0.4, capsize=1.8, lw=1.0, label=name, zorder=3)
+        out["excess_slices"][name] = {"value": v.tolist(), "lo": lo.tolist(), "hi": hi.tolist(), "n_turnbacks": c["n_kept"]}
+    e.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
+    e.set(xlabel="distance after the turn-back (km)", ylabel="retrace excess, data $-$ null", xticks=mid, xlim=(0, 20))
+    e.legend(frameon=False, fontsize=LEG, loc="upper left")
+    e.set_title("share of the way back within 1 km of the way out", fontsize=7.5, loc="left", color="black")
+    letter(e, "e", x=-0.2, y=1.12)
+    # the diagonal against the off-diagonal (D), for the text
+    out["D"] = {"alps_data": vb({"value": V["real_and_null"]["high mountains/alps"]["D"]["data"][0], "band": V["real_and_null"]["high mountains/alps"]["D"]["data"][1]}),
+                "alps_null": vb({"value": V["real_and_null"]["high mountains/alps"]["D"]["null"][0], "band": V["real_and_null"]["high mountains/alps"]["D"]["null"][1]}),
+                "mirror": [V["synthetic"]["mirror"]["D"][0], *V["synthetic"]["mirror"]["D"][1]], "corridor": [V["synthetic"]["corridor"]["D"][0], *V["synthetic"]["corridor"]["D"][1]]}
+    save(fig, "comeback_matrix")
+    return {"comeback_matrix": out}
+
+
+FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split, "below_half": below_half, "clock_main": clock_main, "comeback_matrix": comeback_matrix}
 
 
 

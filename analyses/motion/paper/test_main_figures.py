@@ -143,3 +143,32 @@ def test_clock_exponential_laws_are_the_kept_ones_for_durations_and_the_leg_fit_
             assert f["x_window"][0] >= 3.0  # the detector window
             assert C["leg_kept"][terr][cl] == f["kept"]
             assert C["leg_short_over_exp"][terr][cl] > 1  # the data start at 1 and the extension of the tail law below 3 km lies under them
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- comeback_matrix
+@needs
+def test_comeback_matrix_cells_are_the_frozen_ones_and_the_paper_macros():
+    C = M()["comeback_matrix"]
+    cell = J("relief80dep_comeback.json")["cells"]["high mountains/alps|all|return"]
+    assert abs(C["C_alps_data"]["10_10"] - cell["C_10_10"]["data"][0]) < 1e-12
+    assert abs(C["C_alps_null"]["10_10"] - cell["C_10_10"]["null"][0]) < 1e-12
+    assert agree(C["C_alps_data"]["10_10"], macro("CrossTenDataAllAlps"), 2)
+    assert agree(C["C_alps_null"]["10_10"], macro("CrossTenNullAllAlps"), 2)
+    mirror = J("relief80dep_comeback_v2.json")["mirror"]["synthetic"]
+    assert abs(C["C_mirror"]["4_4"] + 1) < 1e-9 and abs(C["C_corridor"]["10_10"] - mirror["corridor"]["C_10_10"][0]) < 1e-12
+    for k in ("alps_data", "alps_null", "mirror", "corridor"):
+        m = np.array([[C[f"C_{k}"][f"{a}_{b}"] for b in (4, 6, 10, 15)] for a in (4, 6, 10, 15)])
+        assert np.allclose(m, m.T, atol=0.06) and (m < 0).all()  # the matrix is symmetric to within 0.06 (the corridor shuffle is not symmetric in x1, x2) and every heading reverses
+
+
+@needs
+def test_comeback_excess_is_the_retrace_difference_and_peaks_near_8_km_in_the_alps():
+    C = M()["comeback_matrix"]
+    E = C["excess_slices"]
+    cell = J("relief80dep_comeback.json")["cells"]["high mountains/alps|all|return"]
+    assert abs(E["Alps"]["value"][1] - cell["prof1_1"]["diff"][0]) < 1e-12
+    v = E["Alps"]["value"]
+    assert v.index(max(v)) == 1 and min(v) > 0 and E["Alps"]["lo"][1] > 0.2  # the excess grows to about 10 km (the 5-10 km slice) and falls after
+    assert max(E["lowland"]["value"]) < 0.05  # the lowland shows none
+    assert 0.3 < E["low mountains"]["value"][1] / v[1] < 0.9
+    assert agree(C["D"]["alps_data"][0] - C["D"]["alps_null"][0], macro("DiagMinusOffDiffAlps"), 3)
