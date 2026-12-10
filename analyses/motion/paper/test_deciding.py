@@ -136,7 +136,9 @@ def test_takeoff_rate_baseline_scheme_equals_the_wind_scale_json():
     t, w = read("deciding_takeoff_rate.json"), read("deciding_wind_scale.json")
     b = t["schemes"]["pilot_day"]["a1_W3000_T120"]["rate"]["HM"]["covered"]
     assert b["value"] == pytest.approx(w["scales"]["a1"]["rate"]["HM"]["covered"]["value"], abs=1e-12)
-    assert b["band"] == pytest.approx(w["scales"]["a1"]["rate"]["HM"]["covered"]["band"], abs=1e-9)
+    # the headline bands are three-factor (pilot x day x site); the comparison keeps the two-factor pilot x day scheme: same value, and its band lies inside the headline one
+    h = w["scales"]["a1"]["rate"]["HM"]["covered"]["band"]
+    assert h[0] <= b["band"][0] and b["band"][1] <= h[1]
 
 
 # ------------------------------------------------------------------------------------------------------ alpha
@@ -154,13 +156,15 @@ def test_takeoff_alpha_baseline_equals_the_frozen_headline():
         pytest.skip("takeoff part not run")
     s = json.loads((FREEZE / "relief80dep_summary.json").read_text())["terrains"]["high"]["alpha"]["at"]["flight"]["9350"]
     q = parts["takeoff/headline_HM/pilot_day"]["alpha"]["9350"]
-    assert q["value"] == pytest.approx(s["value"], abs=1e-9) and q["band"] == pytest.approx(s["band"], abs=1e-9)
+    assert q["value"] == pytest.approx(s["value"], abs=1e-9)
+    assert s["band"][0] <= q["band"][0] and q["band"][1] <= s["band"][1]  # the headline band is three-factor; the pilot x day scheme of the comparison is narrower
     o = json.loads((FREEZE / "relief80dep_opening.json").read_text())["alpha"]
     for key, name in (("open_LL", "lowland/open"), ("open_HM", "high mountains/open")):
         if f"takeoff/{key}/pilot_day" in parts:
             q = parts[f"takeoff/{key}/pilot_day"]["alpha"]["9350"]
             ref = o[name]["alpha"]["flight"]["9350"]
-            assert q["value"] == pytest.approx(ref["value"], abs=1e-9) and q["band"] == pytest.approx(ref["band"], abs=1e-9)
+            assert q["value"] == pytest.approx(ref["value"], abs=1e-9)
+            assert ref["band"][0] <= q["band"][0] + 1e-9 and q["band"][1] <= ref["band"][1] + 1e-9
 
 
 def test_duration_cohort_ge3h_equals_the_frozen_cohort():

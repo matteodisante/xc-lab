@@ -369,9 +369,9 @@ def test_wind_scale_macros_equal_the_json(built):
             assert _band(built, f"WindScaleRate{S}{tt}") == (q["value"], q["band"][0], q["band"][1])
         q = W[s]["ratio"]["HM/LL"]["covered"]
         assert _band(built, f"WindScaleRatio{S}HM") == (q["value"], q["band"][0], q["band"][1])
-    # the nominal scale is the frozen air rate; the pooled air ratio is above 1 at x0.8 and x1.0 and below 1 at x1.2
+    # the nominal scale is the frozen air rate; the pooled air ratio is above 1 at x0.8 and x1.0 (band above 1); at x1.2 the value is below 1 and the three-factor band (up to 1.06) reaches 1
     assert built["WindScaleRateNomLL"]["value"] == pytest.approx(1.7309685396388856)
-    assert built["WindScaleRatioDownHMLo"]["value"] > 1 and built["WindScaleRatioNomHMLo"]["value"] > 1 and built["WindScaleRatioUpHMHi"]["value"] < 1
+    assert built["WindScaleRatioDownHMLo"]["value"] > 1 and built["WindScaleRatioNomHMLo"]["value"] > 1 and built["WindScaleRatioUpHM"]["value"] < 1 <= built["WindScaleRatioUpHMHi"]["value"] < 1.1
 
 
 @needs_deciding
@@ -385,7 +385,8 @@ def test_detector_sensitivity_macros_equal_the_json(built):
         assert _band(built, f"DetSensRatio{tag}") == (q["value"], q["band"][0], q["band"][1])
         assert built[f"DetSensRateGroundWThreeZeroZeroZeroTOneTwoZeroHM"]["value"] > 0
     # the order LL < LM < HM holds in >= 99.8% of the draws of every variant; the air HM/LL bands stay above 1
-    assert built["DetSensOrderMin"]["value"] >= 99.8 and built["DetSensAirRatioBandMin"]["value"] > 1
+    # (three-factor bands: the order holds in >= 95% of the draws of every variant, 95.3% at the weakest)
+    assert built["DetSensOrderMin"]["value"] >= 95.0 and built["DetSensAirRatioBandMin"]["value"] > 1
     assert 1.4 < built["DetSensAirRatioMin"]["value"] <= built["DetSensAirRatioMax"]["value"] < 2.0
 
 

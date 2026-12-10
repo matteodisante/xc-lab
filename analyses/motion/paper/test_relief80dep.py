@@ -224,7 +224,7 @@ def test_extra_legs_are_the_cut_opening_legs_and_compare_with_the_uncut_ones():
         d = G[g]["decomp_flight"]
         assert v["n_flights"] == G[g]["n_flights"] <= U[g]["n_flights"]
         for k in rx.AT_KM:
-            assert v["at_km_flight_weighted"][k]["10"] == d["at_km"][k]["10"]["value"]
+            assert v["at_km_flight_weighted"][k]["10"] == pytest.approx(d["at_km"][k]["10"]["value"], abs=1e-12)
         c = E["vs_uncut"]["legs"][g]
         assert c["C_all_10km"]["cut"] == d["at_km"]["C_all"]["10"]["value"] and c["C_all_10km"]["uncut"] == U[g]["decomp_flight"]["at_km"]["C_all"]["10"]["value"]
         assert c["C_all_10km"]["shift"] == pytest.approx(c["C_all_10km"]["cut"] - c["C_all_10km"]["uncut"])

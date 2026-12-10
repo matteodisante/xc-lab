@@ -62,7 +62,7 @@ def test_the_stamp_does_not_overwrite_and_fills_the_gaps(monkeypatch):
     monkeypatch.setattr(fz, "LEVEL", 95)
     monkeypatch.setattr(fz, "git_state", lambda: ("abc1234", []))
     r = fz.stamp({"params": {"population": "mine"}}, "other", departure="dep3km")
-    assert {k: v for k, v in r["params"].items() if not k.startswith("git_")} == {"population": "mine", "level": 0.95, "n_boot": 1000, "departure": "dep3km"}
+    assert {k: v for k, v in r["params"].items() if not k.startswith("git_") and k not in ("factors", "flights_manifest_sha256", "site_km", "site_snap_m")} == {"population": "mine", "level": 0.95, "n_boot": 1000, "departure": "dep3km"}
     assert fz.stamp({}, "p", departure=None)["params"]["departure"] is None
 
 
