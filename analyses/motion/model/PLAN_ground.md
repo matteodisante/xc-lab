@@ -37,3 +37,27 @@ Decided 2026-12-10 night after phase B (targets.json, commits 0909051/815e1fc).
 
 ## Not now (only if needed)
 Pilot heterogeneity, wind-dependent courses in the air frame, terrain maps in the simulation.
+
+## Revision after the design critic (2026-12-10 night) — supersedes points 1, 2, 4, 5 above
+1. **Inputs on all flights, outward part only** (departure → farthest point), last leg censored (Kaplan–Meier): S(l),
+   C_0(u). Open flights are selected on outcome (no late reversal), so open-only inputs understate reversals. Report
+   open-only vs all-outward inputs side by side (if they agree within band: "one outward walk").
+2. **True reversal hazard fitted so that the DETECTED simulated S(l) matches the data S(l)** (simulation through the
+   detector, as for ψ): the wobble must not be counted twice.
+3. **Homing, measured directly, not calibrated on shares:** the decision to go home happens with probability
+   1 − ShareOpen (input) at a time drawn from t_return of all non-open flights (input); the homing strength comes from
+   the measured alignment of the heading with the bearing to take-off on the real way home (mean cosine after the
+   farthest point, per terrain). Then ShareRet vs ShareBtw (the split of non-open flights) is a test.
+4. **Wind leaves the main model:** ground inputs contain it. Wind stays in the theory (drift term) and phase B
+   (air frame) goes to the SI as the variant that fails, with the reason.
+5. **Targets in three groups, declared in code:** input (S(l), C_0, rate open, p_0, ShareOpen, t_return, homing
+   cosine), consistency (renewal/factorization/detector/selection: CAllOpen, CMinOpen, α* open, PZero, CMinRet,
+   CrossTen, existence of HalfCross/R*), **test**: α* at 9350 s and α*(τ) of ALL flights, ShareRet/ShareBtw split,
+   RateTbRet and HalfCross lag (timing, with the t_return caveat), RetraceOneDiff, ReachShare50km open, and the
+   terrain contrasts of these.
+6. **Scoring without a pass count:** forest plot per test observable, model band (30 input draws) vs data band;
+   absolute difference for α*, C and shares (points), log-ratio for rates; terrain contrast as a difference (log-ratio
+   for rates). The same plot for phase B.
+7. **Surrogate test on real tracks (cheap, data only):** replace each non-open flight's way home (after the farthest
+   point) with outward legs resampled from the same terrain (same clock), recompute α*(τ) of all flights. If α* < ½
+   disappears, homing is necessary without any calibrated model. Bootstrap as the motion freeze.
