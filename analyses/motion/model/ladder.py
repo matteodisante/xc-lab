@@ -123,6 +123,9 @@ def work(job):
         u1, u2 = rh.random(2)
         P[sm.T_H] = float(np.interp(u2, q, t["eta_q"])) * T if (fl[sm.HOME] and u1 < t["q_T"]) else -1.0
         wx, wy, k0, shift, fx, fy = pop["wind"][i]
+        s = G.get("wscale", 1.0)
+        if s != 1.0:
+            wx, wy, fx, fy = wx * s, wy * s, fx * s, fy * s
         seed = int(np.random.SeedSequence([SEED0, RUNGS[rung][0], fid]).generate_state(1)[0])
         x, y, g, n = sm.simulate(seed, T, t_dep, P, fl, t["legx"], t["legS"], wx, wy, k0, shift, fx, fy)
         st = es.flight_stats(x, y, g, n, t_dep, comeback=G["comeback"], rng=np.random.default_rng(np.random.SeedSequence([SEED0, 98, fid])))
@@ -270,10 +273,12 @@ def table(m):
 
 
 # ------------------------------------------------------------------------------------------------------------ main
-def load_inputs(draws=()):
+def load_inputs(draws=(), wscale=1.0):
     """G['inputs']: 'E' / 'P' point inputs, and draws: {'E@b': inputs with the Kaplan-Meier curve of draw b}."""
     cal = nb.frozen("calibration.json")["terrains"]
-    G["inputs"] = {"E": inp.terrain_inputs("E", cal), "P": inp.terrain_inputs("P", cal)}
+    lf = "air_legs.json" if wscale == 1 else f"air_legs_w{wscale:g}.json"
+    G["wscale"] = wscale
+    G["inputs"] = {"E": inp.terrain_inputs("E", cal, lf), "P": inp.terrain_inputs("P", cal, lf)}
     G["inputs"]["point"] = G["inputs"]["E"]
     if draws:
         z = np.load(nb.LOCAL / "air_legs_draws.npz") if (nb.LOCAL / "air_legs_draws.npz").exists() else np.load(nb.SHARED / "air_legs_draws.npz")
@@ -315,6 +320,7 @@ def main():
     ap.add_argument("--n", type=int, default=500, help="bench: flights per terrain")
     ap.add_argument("--ndraws", type=int, default=30)
     ap.add_argument("--name")
+    ap.add_argument("--wind-scale", type=float, default=1.0, help="robustness variant: window winds x s in the simulation and the air_legs_w<s>.json inputs")
     a = ap.parse_args()
     t0 = time.time()
     pop = population()
@@ -324,7 +330,7 @@ def main():
         b = list(range(1, 1000, 1000 // a.ndraws))[:a.ndraws]
         load_inputs(b)
     else:
-        load_inputs()
+        load_inputs(wscale=a.wind_scale)
     if a.cmd == "bench":
         rng = np.random.default_rng(1)
         idx = np.sort(np.concatenate([rng.choice(np.flatnonzero(pop["ti"] == t), a.n, replace=False) for t in range(3)]))

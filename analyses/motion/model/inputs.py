@@ -22,10 +22,10 @@ def leg_table(legs, x_end_km):
     return np.r_[0.0, x[:k + 1]], np.r_[1.0, S[:k + 1]]
 
 
-def terrain_inputs(tail="E", calibration=None):
+def terrain_inputs(tail="E", calibration=None, legs_file="air_legs.json"):
     """{code: dict(P, legx, legS, q_T, eta_q, ...)}; `tail` 'E' (exponential beyond the table) or 'P' (power law); `calibration` the dict of calibrate.py (or None: defaults)."""
     M = nb.macros()
-    legs, brk, eta = nb.frozen("air_legs.json"), nb.frozen("break_speed.json"), nb.frozen("eta.json")
+    legs, brk, eta = nb.frozen(legs_file), nb.frozen("break_speed.json"), nb.frozen("eta.json")
     cal = calibration if calibration is not None else nb.frozen("calibration.json")["terrains"]
     out = {}
     for code in CODES:
