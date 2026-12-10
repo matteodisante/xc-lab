@@ -1,8 +1,8 @@
 """figures/itt_windows and figures/memory_itt of the round-2 referee tests (v4.py, out/relief80_groups_v4.json).
 
-itt_windows: the group gap of alpha* (flight), columns terrains. Row 1: intent-to-treat windows (start points every 5 min, labelled by the state at the start point), solid with its 90% band
-(pilot x calendar-day pigeonhole bootstrap): A reweighted to G on position decile x hour tercile; dashed: raw. Row 2: design 1 (windows cut from inside the stretches), solid: A reweighted
-on position x parent-stretch length x hour; dashed: position only (the v3 headline). One colour per window length L = 1000, 2000 s (darker for longer); a line stops at 0.8 L.
+itt_windows: the group gap of alpha* (flight), columns terrains, rows the window length L = 1000, 2000, 4000 s (small multiples, two curves per panel). Design 2: intent-to-treat windows (start points
+every 5 min, labelled by the state at the start point), A reweighted on position x hour. Design 1 (windows cut from inside the stretches; no L = 4000 s): A reweighted on position x parent-stretch
+length x hour. Weighted curves only, with their bands (pigeonhole bootstrap, 95% in the freeze); the raw and position-only curves stay in the JSON. A line stops at 0.8 L.
 
 memory_itt: ITT windows, G against A reweighted (position x hour). Row 1: the gap of the heading memory C(u) of the route at u = 1, 3, 10 km (band: bootstrap), one marker per L; row 2: turn-backs per
 100 km of detectable route (3 km chords inside the window) of G and of A reweighted.
@@ -30,40 +30,39 @@ SHADE_OF_L = {1000: 0.45, 2000: 0.8, 4000: 1.0}
 OBJ = "flight"
 
 
-def itt_windows():
+DESIGN_COLOR = {2: palette.GAP["G-A"], 1: palette.TERM["topology"]}  # design 2 (every window followed), design 1 (windows kept inside their stretch)
+DESIGN_LABEL = {2: "design 2: every window followed", 1: "design 1: kept inside G"}
+
+
+def itt_windows(save=True):
+    """Small multiples: one row per window length L, one column per terrain; each panel has the weighted gap of design 2 (ITT windows) and of design 1 (windows kept inside their stretch; no
+    L = 4000 s) with its band, so two curves per panel. The raw and position-only curves are in the JSON (test1_itt gap_raw, test2_current position_only)."""
     res = json.loads(v4.OUT.read_text())
     fs.apply(8)
-    fig, axes = plt.subplots(2, 3, figsize=(0.75 * 7.08, 4.2), sharex=True, sharey=True, gridspec_kw=dict(hspace=0.14, wspace=0.08))  # printed width: 0.75 of the text width (7.08 in)
-    for j, t in enumerate(ew.TERRAINS):
-        for i in range(2):
+    fig, axes = plt.subplots(len(v4.LS_ITT), 3, figsize=(0.75 * 7.08, 5.0), sharex=True, sharey=True, gridspec_kw=dict(hspace=0.12, wspace=0.08))  # printed width: 0.75 of the text width (7.08 in)
+    for i, L in enumerate(v4.LS_ITT):
+        for j, t in enumerate(ew.TERRAINS):
             ax = axes[i, j]
             ax.axhline(0, color=fs.GUIDE, lw=0.6, zorder=0)
-            for L in v4.LS_ITT:
-                color = tint(palette.GAP["G-A"], SHADE_OF_L[L])
-                if i == 0:
-                    r = res["test1_itt"]["q0.1"][str(L)][t]
-                    raw, wgt = r and r["gap_raw"], r and r["gap_w"]
-                else:
-                    if str(L) not in res["test2_current"]:  # the current design has no L = 4000 s (equal windows cache)
-                        continue
-                    r = res["test2_current"][str(L)][t]
-                    raw = r["position_only"] and r["position_only"]["gap_w"]
-                    wgt = r["position_length_hour"] and r["position_length_hour"]["gap_w"]
-                if not raw or not wgt:
-                    continue
-                ax.plot(raw[OBJ]["lags"], raw[OBJ]["value"], color=color, lw=0.7, ls="--")
-                fg.band(ax, wgt[OBJ]["lags"], wgt[OBJ]["value"], wgt[OBJ]["lo"], wgt[OBJ]["hi"], color, lw=1.6, shade=0.15)
-            ax.set(xscale="log", xlim=(60, 3e3 if 4000 in v4.LS_ITT else 2e3), ylim=(-0.03, 0.06))
+            r2 = res["test1_itt"]["q0.1"][str(L)][t]
+            r1 = res["test2_current"].get(str(L), {}).get(t)  # the current design has no L = 4000 s (equal windows cache)
+            wgt = {2: r2 and r2["gap_w"], 1: r1 and r1["position_length_hour"] and r1["position_length_hour"]["gap_w"]}
+            for d in (2, 1):
+                if wgt[d]:
+                    q = wgt[d][OBJ]
+                    fg.band(ax, q["lags"], q["value"], q["lo"], q["hi"], DESIGN_COLOR[d], lw=1.4, shade=0.18)
+            ax.set(xscale="log", xlim=(60, 3e3), ylim=(-0.03, 0.06))
             if i == 0:
                 ax.set_title(fg.LABEL[t])
             if j == 0:
-                ax.set_ylabel(["design 2 (every window followed)\n" + r"$\alpha^*_G-\alpha^*_A$ (flight)", "design 1 (windows kept inside G)\n" + r"$\alpha^*_G-\alpha^*_A$ (flight)"][i], fontsize=7)
-            if i == 1:
+                ax.set_ylabel(f"L = {L} s\n" + r"$\alpha^*_G-\alpha^*_A$ (flight)", fontsize=7)
+            if i == len(v4.LS_ITT) - 1:
                 ax.set_xlabel("lag (s)")
-    handles = [Line2D([], [], color=tint(palette.GAP["G-A"], SHADE_OF_L[L]), lw=1.6, label=f"L = {L} s") for L in v4.LS_ITT]
-    axes[0, 0].legend(handles=handles + [Line2D([], [], color="k", lw=1.6, label="A reweighted"),
-                                         Line2D([], [], color="k", lw=0.7, ls="--", label="dashed: raw / pos. only")], frameon=False, loc="upper left", fontsize=6.5)
-    fg.save(fig, "itt_windows")
+    handles = [Line2D([], [], color=DESIGN_COLOR[d], lw=1.4, label=DESIGN_LABEL[d]) for d in (2, 1)]
+    fig.legend(handles=handles, frameon=False, loc="upper center", ncol=2, fontsize=7, bbox_to_anchor=(0.5, -0.4), bbox_transform=axes[-1, 1].transAxes)  # below the panels, off the data; savefig.bbox is tight
+    if save:
+        fg.save(fig, "itt_windows")
+    return fig
 
 
 def memory_itt():

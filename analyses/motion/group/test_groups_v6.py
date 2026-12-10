@@ -499,3 +499,34 @@ def test_the_GrpNear_macros_equal_the_json():
     assert n > 20
     for t, tt in nt.TERR.items():
         assert built[nt.name("Near", "NCellsGPGain", tt)]["value"] == P["verdict"][t]["n_GP_gain"]
+
+
+@needs_json
+def test_the_alone_windows_removed_by_the_stretch_condition_are_the_untouched_windows_with_old_label_G(world):
+    """PASTSTRETCH: per terrain and past D, the windows that no contact touches but the stretch label calls G, i.e. the windows the condition `old label at t is not G` takes out of A_past;
+    recounted from the windows (a window no contact of the pilot overlaps over [t - D, t], with a defined past straightness, old label G at t) and compared with the JSON and the macros."""
+    from analyses.motion.group import numbers_tex as nt
+    L = first_L(world)
+    ft = world["ft"]
+    U = v6.prepare(v4.read_itt(ft, world["terr"], int(L)), ft, world["dep"], world["route"], world["tracks"], *world["fl"])
+    old = U.label[:, 0]
+    base_ok = ~np.isnan(U.hour) & ~np.isnan(U.dist) & ~np.isnan(U.elapsed)
+    built = dict(nt.build()) if (nt.SRC / nt.V6_FILE).exists() else None
+    n = 0
+    for Ds in world["res"][str(L)]["high"]:
+        Dd = int(Ds)
+        ok = base_ok & (U.elapsed >= Dd) & ~np.isnan(v6.past_straightness(world["tracks"], U.row, U.clock, Dd))
+        t_real = world["real"].touched(U.cell, U.utc, Dd)
+        for t, tt in nt.TERR.items():
+            inside = ok & (U.terrain == t)
+            removed = int((inside & ~t_real & (old == 2)).sum())
+            r = world["res"][str(L)][t][Ds]["real"]
+            assert r["agreement"]["untouched_but_old_label_G"] == removed
+            kept = int((inside & ~t_real & (old != 2)).sum())
+            assert kept == r["counts"]["A_windows_before_pairing"]  # the removed windows are on top of the A_past windows
+            if built is not None:
+                dd = int(float(Ds) / 60)
+                assert built[nt.name("PastUntouchedOldG", dd, str(L), tt)]["value"] == removed
+                assert built[nt.name("PastUntouchedOldGShare", dd, str(L), tt)]["value"] == pytest.approx(100 * removed / (removed + kept), abs=0.05)
+            n += 1
+    assert n == 9

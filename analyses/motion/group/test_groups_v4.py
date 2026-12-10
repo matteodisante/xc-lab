@@ -479,3 +479,29 @@ def test_a_freeze_json_has_1000_draws_95_percent_bands_and_the_extra_length(worl
     assert p["n_boot"] == 1000 and p["freeze"] is True and tuple(v4.PCT) == (2.5, 97.5) and "95%" in p["band"]
     assert world["D"].shape[0] == 1001 and set(world["res"]["test1_itt"]["q0.1"]) >= {"1000", "2000"}
     assert world["res"]["test6_memory"]["turnbacks"]["2000"]["high"]["w"]["ratio_G_over_A"]["band"][0] <= world["res"]["test6_memory"]["turnbacks"]["2000"]["high"]["w"]["ratio_G_over_A"]["value"]
+
+
+def test_itt_windows_is_small_multiples_with_at_most_three_curves_and_readable_text(tmp_path, monkeypatch):
+    """Fig. S2 (itt_windows): one row per L, one column per terrain; each panel has at most 3 lines (the zero guide and the weighted curves of design 2 and design 1), every text at least 7 pt."""
+    from analyses.motion.group import figures_v4 as f4
+    lags = [60.0, 120.0, 240.0, 480.0]
+    gap = {"flight": {"lags": lags, "value": [0.0, 0.01, 0.02, 0.03], "lo": [-0.01] * 4, "hi": [0.05] * 4}}
+    cell = {"gap_w": gap, "gap_raw": gap}
+    res = {"test1_itt": {"q0.1": {str(L): {t: cell for t in ew.TERRAINS} for L in v4.LS_ITT}},
+           "test2_current": {str(L): {t: {"position_length_hour": cell, "position_only": cell} for t in ew.TERRAINS} for L in v4.LS_ITT if L != 4000}}
+    path = tmp_path / "v4.json"
+    path.write_text(json.dumps(res))
+    monkeypatch.setattr(v4, "OUT", path)
+    fig = f4.itt_windows(save=False)
+    axes = fig.axes
+    assert len(axes) == 3 * len(v4.LS_ITT)
+    for ax in axes:
+        assert len(ax.lines) <= 3
+        texts = [ax.title, ax.xaxis.label, ax.yaxis.label] + ax.get_xticklabels() + ax.get_yticklabels() + (ax.get_legend().get_texts() if ax.get_legend() else [])
+        assert all(t.get_fontsize() >= 7 for t in texts if t.get_text())
+    for i, L in enumerate(v4.LS_ITT):  # L = 4000 s has no design 1: the guide and one curve
+        assert [len(ax.lines) for ax in axes[3 * i:3 * i + 3]] == [2 if L == 4000 else 3] * 3
+    assert len(fig.legends) == 1 and all(t.get_fontsize() >= 7 for t in fig.legends[0].get_texts())
+    assert fig.get_size_inches()[0] <= 7.08
+    import matplotlib.pyplot as plt
+    plt.close(fig)
