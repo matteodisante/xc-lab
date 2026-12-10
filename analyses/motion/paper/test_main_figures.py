@@ -115,3 +115,31 @@ def test_below_half_open_flights_stay_above_half_and_the_walk_falls_short():
     # returned flights cross 1/2 within the hour and a half of the text's range, later in rougher terrain
     h = [B[t]["returned_cross_half_s"] for t in ("lowland", "low mountains", "high mountains")]
     assert h[0] < h[1] < h[2] and 40 * 60 < h[0] and h[2] < 100 * 60
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- clock_main
+@needs
+def test_clock_shares_and_scales_are_the_paper_macros():
+    C = M()["clock_main"]
+    for terr, short in (("lowland", "LL"), ("low mountains", "LM"), ("high mountains", "HM")):
+        assert agree(100 * C["share_climb"][terr][0], macro(f"ShareClimb{short}"), 0)
+        assert agree(100 * C["share_glide"][terr][0], macro(f"ShareGlide{short}"), 0)
+        assert agree(C["ell_glide_s"][terr], macro(f"DurEllExpGlide{short}"), 0)
+        assert agree(C["ell_break_s"][terr], macro(f"DurEllExpBreak{short}"), 0)
+        for cl, name in (("open", "Open"), ("between", "Btw"), ("returned", "Ret")):
+            assert agree(C["leg_ell_km"][terr][cl], macro(f"LegEllKm{name}{short}"), 0)
+        s = C["share_glide"][terr][0] + C["share_search"][terr][0] + C["share_climb"][terr][0]
+        assert abs(s - 1) < 1e-6  # glides, searches and climbs make the flight
+        assert abs(C["share_break"][terr][0] - (C["share_search"][terr][0] + C["share_climb"][terr][0])) < 1e-6  # break = search + climb
+
+
+@needs
+def test_clock_exponential_laws_are_the_kept_ones_for_durations_and_the_leg_fit_is_beyond_3_km():
+    C, T = M()["clock_main"], J("relief80dep_referee_tails.json")
+    for terr in ("lowland", "low mountains", "high mountains"):
+        assert C["kept_glide"][terr] == "exp" and C["kept_break"][terr] == "exp"  # durations of glides and breaks: exponential (S2 of the paper)
+        for cl in ("open", "between", "returned"):
+            f = T["legs"][f"{terr}/{cl}"]["fit"]
+            assert f["x_window"][0] >= 3.0  # the detector window
+            assert C["leg_kept"][terr][cl] == f["kept"]
+            assert C["leg_short_over_exp"][terr][cl] > 1  # the data start at 1 and the extension of the tail law below 3 km lies under them

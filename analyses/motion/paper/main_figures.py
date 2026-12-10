@@ -286,7 +286,84 @@ def below_half():
     return {"below_half": out}
 
 
-FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split, "below_half": below_half}
+# ---------------------------------------------------------------------------------------------------------------------------------- 4. the clock
+def clock_main():
+    S = load("relief80dep_summary.json")["terrains"]
+    T = load("relief80dep_referee_tails.json")
+    fig = plt.figure(figsize=(TWO, 2.7))
+    gs = fig.add_gridspec(1, 3, width_ratios=[0.75, 2.0, 1.15], wspace=0.42)
+    a = fig.add_subplot(gs[0])
+    gb = gs[1].subgridspec(1, 2, wspace=0.08)
+    b1 = fig.add_subplot(gb[0])
+    b2 = fig.add_subplot(gb[1], sharey=b1, sharex=b1)
+    c = fig.add_subplot(gs[2])
+    out = {}
+    # (a) shares of the flight time: glides, searches, climbs, and breaks (= searches + climbs)
+    for j, t in enumerate(TERRAINS):
+        q = S[t]["clock"]["quantities"]
+        for i, ph in enumerate(("glide", "search", "climb")):
+            v, lo, hi = vb(q[f"share_{ph}"])
+            dot(a, i + (j - 1) * 0.25, v, lo, hi, COLOR[t], "o", True, ms=3.6, vertical=True, lw=0.8)
+            out.setdefault(f"share_{ph}", {})[LONG[t]] = [v, lo, hi]
+        v, lo, hi = vb(q["share_glide"])
+        out.setdefault("share_break", {})[LONG[t]] = [1 - v, 1 - hi, 1 - lo]  # breaks = searches + climbs = what is not glide
+        dot(a, 3.25 + (j - 1) * 0.25, 1 - v, 1 - hi, 1 - lo, COLOR[t], "o", True, ms=3.6, vertical=True, lw=0.8)
+    a.set_xticks([0, 1, 2, 3.25], ["glide", "search", "climb", "break"], rotation=40, ha="right")
+    a.set(ylabel="share of the flight time", ylim=(0, 0.7), xlim=(-0.6, 3.9))
+    a.axvline(2.65, color=fs.GUIDE, lw=0.5, ls=":")
+    a.text(3.25, 0.03, "search\n+ climb", ha="center", va="bottom", fontsize=6, color="0.35", linespacing=0.9)
+    # (b) survival of the durations of glides and breaks, with the exponential fit
+    for ax, ph, ttl in ((b1, "glide", "glides"), (b2, "break", "breaks")):
+        for t in TERRAINS:
+            d = T["durations"][LONG[t]][ph]
+            x, Sv = np.array(d["x_s"]), np.array(d["S"])
+            k = x <= d["x_end_s"]
+            ax.plot(x[k], Sv[k], color=COLOR[t], lw=fs.LW)
+            e = d["fit"]["exp"]
+            xx = np.array([d["fit"]["x_window"][0], d["fit"]["x_window"][1]])
+            ax.plot(xx, np.exp(e["ln_a"] + e["slope"] * xx), color="black", lw=0.6, ls=(0, (3, 2)), zorder=4)
+            out.setdefault(f"ell_{ph}_s", {})[LONG[t]] = e["ell"]
+            out.setdefault(f"kept_{ph}", {})[LONG[t]] = d["fit"]["kept"]
+        ax.set_title(ttl, fontsize=8, color="black")
+        ax.set_xlabel("duration $x$ (s)")
+    b1.set(yscale="log", ylim=(8e-4, 1.3), xlim=(0, 1700), ylabel=r"$S(x)$")
+    plt.setp(b2.get_yticklabels(), visible=False)
+    # (c) legs between turn-backs, high mountains: the exponential beyond 3 km extended back to short legs
+    t = "high"
+    for cl in ("open", "between", "returned"):
+        d = T["legs"][f"{LONG[t]}/{cl}"]
+        x, Sv, (lo, hi) = np.array(d["x_km"]), np.array(d["S"]["value"]), np.array(d["S"]["band"])
+        k = x <= d["x_end_km"]
+        band_curve(c, x[k], Sv[k], lo[k], hi[k], COLOR[t], CLASS_LS[cl], fs.LW if cl == "open" else 1.0, alpha=0.15)
+        e, w = d["fit"]["exp"], d["fit"]["x_window"]
+        xx = np.linspace(0.3, min(w[1], 120), 400)
+        yy = np.exp(e["ln_a"] + e["slope"] * xx)
+        c.plot(xx[xx >= w[0]], yy[xx >= w[0]], color="black", lw=0.6, zorder=4)
+        c.plot(xx[xx <= w[0]], yy[xx <= w[0]], color="black", lw=0.6, ls=(0, (1, 1.5)), zorder=4)
+    for terr in TERRAINS:
+        for cl in ("open", "between", "returned"):
+            d = T["legs"][f"{LONG[terr]}/{cl}"]
+            e, w = d["fit"]["exp"], d["fit"]["x_window"]
+            out.setdefault("leg_ell_km", {}).setdefault(LONG[terr], {})[cl] = e["ell"]
+            out.setdefault("leg_kept", {}).setdefault(LONG[terr], {})[cl] = d["fit"]["kept"]
+            out.setdefault("leg_rms", {}).setdefault(LONG[terr], {})[cl] = {"exp": e["rms"], "power": d["fit"]["power"]["rms"]}
+            out.setdefault("leg_short_over_exp", {}).setdefault(LONG[terr], {})[cl] = d["S"]["value"][0] / np.exp(e["ln_a"] + e["slope"] * d["x_km"][0])
+    c.axvline(3, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
+    c.set(xlim=(0, 40), yscale="log", ylim=(0.08, 1.1), xlabel="leg length (km)", ylabel=r"$S(x)$", title="legs, high mountains")
+    c.title.set_color("black")
+    c.legend(handles=[Line2D([], [], color=COLOR["high"], ls=CLASS_LS[k], lw=fs.LW, label=k) for k in CLASS_LS]
+             + [Line2D([], [], color="black", lw=0.6, label="exponential beyond 3 km"), Line2D([], [], color="black", lw=0.6, ls=(0, (1, 1.5)), label="its extension")],
+             frameon=False, fontsize=LEG - 0.5, loc="lower left", borderaxespad=0.2)
+    b1.legend(handles=[Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS] + [Line2D([], [], color="black", lw=0.6, ls=(0, (3, 2)), label="exponential fit")],
+              frameon=False, fontsize=LEG - 0.5, loc="lower left", borderaxespad=0.2)
+    for ax, l, x in ((a, "a", -0.3), (b1, "b", -0.2), (c, "c", -0.25)):
+        letter(ax, l, x=x, y=1.06)
+    save(fig, "clock_main")
+    return {"clock_main": out}
+
+
+FIGS = {"turnback_rates": turnback_rates, "memory_split": memory_split, "below_half": below_half, "clock_main": clock_main}
+
 
 
 def main(names=None):
