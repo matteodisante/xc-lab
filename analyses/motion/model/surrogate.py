@@ -188,7 +188,7 @@ def process(job):
 
 def cohort_arrays(rec, which):
     """chunk dict of `agg.stream` for the real (0) or the surrogate (1) pieces."""
-    o = 4 * which
+    o = 3 * which
     return {"flight_id": np.array([r[0] for r in rec]), "n": np.array([r[1 + o] for r in rec]), "sum2": np.array([r[2 + o] for r in rec]), "T": np.array([r[3 + o] for r in rec])}
 
 

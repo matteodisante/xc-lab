@@ -49,8 +49,8 @@ FLAGS_HOME[[B, R, H, C]] = True
 CALIBRATION_TARGETS = ("C_0 of the outward route at 1 km and 2 km", "mean cosine of the detected outward turn-backs", "detected outward leg survival S(l) (hazard ratio per bin)",
                        "mean cosine of the way home (step against the bearing to the take-off)")
 TOL = {"c0": 0.02, "cos": 0.02}
-N_SHAPE, N_HAZ, N_HOME = 700, 5000, 900
-N_ITER = 5
+N_SHAPE, N_HAZ, N_HOME = 700, 6000, 900
+N_ITER = 8
 BLOCK = 3
 START = (4.0, 3000.0, 0.35)
 LO, HI = np.log([0.3, 300.0, 0.02]), np.log([300.0, 1e6, 1.0])
@@ -154,7 +154,7 @@ def hazards(E, C):
     return h, at, S
 
 
-def hazard_update(E_d, C_d, E_m, C_m, k_end, ratio, damp=0.8, block=BLOCK, min_risk=30):
+def hazard_update(E_d, C_d, E_m, C_m, k_end, ratio, damp=1.0, block=BLOCK, min_risk=30):
     """One damped multiplicative update of `ratio` (per bin): within blocks of `block` bins up to k_end, the true hazard is scaled by (cumulative detected data hazard / cumulative detected
     model hazard) ** damp, limited to [1/3, 3]; a block where the model has fewer than min_risk legs at risk keeps the ratio of the block before; both hazards (almost) zero: no change."""
     hd, at_d, _ = hazards(E_d, C_d)
