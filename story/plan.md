@@ -740,3 +740,11 @@ each is checked):
     statements, citations: bibliographic data and context) run once in full before the writer, so their fixes go in
     one pass; after the writer they run only on the sentences that are new or changed (git diff of the products).
     Form checks (layout, release gate, human voice) run at the end only.
+    Leg correlation result (relief80dep_leg_correlation.json, leg_correlation.py): reversals are near-exact (mean
+    cos -0.87/-0.90/-0.91, left/right symmetric). Open flights: consecutive complete legs independent (HM Spearman
+    -0.01 [-0.07, 0.05]), leg CV 1.3-1.6 → an endless open flight diffuses, route I_inf ≈ 18/11/16 km (LL/LM/HM;
+    D = v I_inf / 2 in 2D). Returned and between: out and back legs paired (lag-1 Spearman +0.23 to +0.41, lag 2 ≈ 0)
+    → excursions that nearly come back, I_inf several times smaller (fragile factor ≈ 0.2-0.4), still diffusive:
+    pairs are independent, so no confinement without a tether to take-off over many pairs. Sentence for the paper:
+    "Open flights turn back with independent leg lengths; returned and between flights pair each way out with a
+    way back of similar length." Way-out vs way-back including the censored last leg is an artefact: not used.
