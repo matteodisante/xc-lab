@@ -7,6 +7,9 @@ export XC_FREEZE=1 PYTHONPATH=.
 PY=/Users/matteodisante/local_master_thesis/xc-lab/.venv/bin/python
 MG=/Users/matteodisante/local_master_thesis/xc-lab/common/memguard.sh
 W=${WORKERS:-3}
+if [ ! -f analyses/motion/model/out/freeze/calibration_ground.json ]; then
+  $MG 2 $PY -m analyses.motion.model.calibrate_ground --group all
+fi
 for r in g4 g3 g2 g1 g0 g_loo_bend g_loo_rev g_loo_home; do
   $MG 2.2 $PY -m analyses.motion.model.ladder_ground run $r --workers $W
 done

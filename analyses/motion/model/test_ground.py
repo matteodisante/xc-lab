@@ -66,7 +66,7 @@ def test_ground_inputs_are_sane_for_the_three_terrains():
     M = nb.macros()
     for code, t in I.items():
         P = t["P"]
-        assert len(P) == 17 and P[sm.V_F] == M[f"MeanSpeed{code}"] and P[sm.ELL_PHI] > 1e17 and P[sm.KAPPA_H] > 0 and P[sm.T_H] < 0
+        assert len(P) == 17 and P[sm.VBAR] == pytest.approx(M[f"MeanSpeed{code}"]) and P[sm.ELL_PHI] > 1e17 and P[sm.KAPPA_H] > 0 and P[sm.T_H] < 0
         assert t["legS"][0] == 1.0 and np.all(np.diff(t["legS"]) <= 1e-12) and np.all(np.diff(t["legx"]) > 0)
         assert t["q_T"] == pytest.approx(1 - M[f"ShareOpen{code}"] / 100)
         assert P[sm.S_END] == t["legS"][-1] and P[sm.X_END] == t["legx"][-1] and P[sm.TAIL_P] > 0

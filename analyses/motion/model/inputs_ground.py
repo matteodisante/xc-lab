@@ -1,7 +1,6 @@
 """Inputs of the ground-frame simulator (phase C) per terrain (LL, LM, HM): measured on the OUTWARD part of the flights (`outward.py`) and the fitted course parameters (`calibrate_ground.py`).
 
-Measured: the Kaplan-Meier leg survival of the outward part (group `all`; `open` for the comparison), the glide speed on the ground (macro MeanSpeed: the wind is in the ground route, so the
-ground speed is the input and there is no drift term), the break speed, the clock (ShareGlide, GlidesPerHour), the homing probability 1 - ShareOpen, the return-time law (eta of the flights that
+Measured: the Kaplan-Meier leg survival of the outward part (group `all`; `open` for the comparison), the ground speeds (break chord speed on the ground, and the glide speed that gives the measured mean ground speed MeanSpeed: the wind is in the ground route, so there is no drift term), the clock (ShareGlide, GlidesPerHour), the homing probability 1 - ShareOpen, the return-time law (eta of the flights that
 do not stay open, `eta.json`), the way-home alignment (mean cosine, `outward_legs.json`).
 Fitted (input to input, no test observable): kappa, l_d, eps scale (heading memory C_0 at 1, 2 km and mean cosine of the detected turn-backs of the outward part), the TRUE reversal hazard (the
 detected simulated S(l) equals the data S(l): the wobble is not counted twice), the stiffness of the detour on the way home (the measured alignment).
@@ -54,8 +53,10 @@ def terrain_inputs_ground(group="all", cal=None, S_draw=None, codes=CODES):
         P = np.zeros(17)
         f_m = M[f"ShareGlide{code}"] / 100.0
         cycle = 3600.0 / M[f"GlidesPerHour{code}"]
-        P[sm.V_F] = M[f"MeanSpeed{code}"]
-        P[sm.V_S] = brk["terrains"][LONG[code]]["v_s_mean_air"]["value"]
+        # ground speeds: the break chord speed on the ground is measured (break_speed.json), the mean ground speed of the flights is the macro MeanSpeed (route length / time); the glide ground speed
+        # follows from f_m v_f + (1 - f_m) v_s = MeanSpeed (a first version took MeanSpeed for the glide speed: its routes were 40% too short)
+        P[sm.V_S] = brk["terrains"][LONG[code]]["v_ground_mean"]["value"]
+        P[sm.V_F] = (M[f"MeanSpeed{code}"] - (1 - f_m) * P[sm.V_S]) / f_m
         P[sm.F_M], P[sm.T_F], P[sm.T_S] = f_m, f_m * cycle, (1 - f_m) * cycle
         P[sm.VBAR] = f_m * P[sm.V_F] + (1 - f_m) * P[sm.V_S]
         P[sm.KAPPA], P[sm.ELL_D], P[sm.ELL_PHI], P[sm.EPS], P[sm.KAPPA_H] = c["kappa"], c["ell_d_m"], 1e18, c["eps_scale_rad"], c["kappa_h"]
