@@ -39,8 +39,9 @@ from analyses.motion.unified import relief80_common as rc
 from analyses.motion.unified import turnbacks as tb
 
 HERE = Path(__file__).parent
-SCALE = float(os.environ.get("XC_WIND_SCALE", "1"))  # robustness variant: every window wind and fallback times SCALE (files get the suffix _w<SCALE>)
-SUF = "" if SCALE == 1 else f"_w{SCALE:g}"
+SPEC = os.environ.get("XC_WIND_SCALE", "1")  # robustness variant: "1" nominal; "cal": every window wind and fallback times k* of the flight's terrain; a number: times that number
+K_STAR = {"lowland": 1.099, "low mountains": 1.057, "high mountains": 0.899}  # wind scale at which the glide airspeed is independent of the heading (coordinator's self-calibration, deciding_wind_calibration.json)
+SUF = "" if SPEC == "1" else f"_w{SPEC}"
 CACHE = Path(f"/Volumes/SSD_DATA/xc-lab/motion/model/air_legs_dep3km{SUF}")
 OUT = HERE / "out" / ("freeze" if fz.FREEZE else "")
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")  # copy of the frozen JSON and draws of the model inputs
@@ -130,9 +131,11 @@ def run_build(workers, limit=None):
     wind = wt.flight_wind(w)
     t = wt.load_table(wind)
     c, wv, fb = wa.cohort_table(t, w, wind)
-    if SCALE != 1:
-        wv = {f: {k: (SCALE * x, SCALE * y) for k, (x, y) in v.items()} for f, v in wv.items()}
-        fb = {f: (SCALE * x, SCALE * y) for f, (x, y) in fb.items()}
+    if SPEC != "1":
+        terr = t.set_index("flight_id")["profile_80"]
+        sc = {f: (K_STAR[terr[f]] if SPEC == "cal" else float(SPEC)) for f in fb}
+        wv = {f: {k: (sc[f] * x, sc[f] * y) for k, (x, y) in v.items()} for f, v in wv.items()}
+        fb = {f: (sc[f] * x, sc[f] * y) for f, (x, y) in fb.items()}
     G.update(ids={str(f) for f in c["flight_id"]}, wins=wv, fb=fb, shift=dict(zip(c["flight_id"].astype(int), c["shift"])), t_dep=dict(zip(c["flight_id"].astype(int), c["t_dep"])))
     CACHE.mkdir(parents=True, exist_ok=True)
     write_parameters(len(c))

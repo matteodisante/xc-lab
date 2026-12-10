@@ -123,7 +123,7 @@ def work(job):
         u1, u2 = rh.random(2)
         P[sm.T_H] = float(np.interp(u2, q, t["eta_q"])) * T if (fl[sm.HOME] and u1 < t["q_T"]) else -1.0
         wx, wy, k0, shift, fx, fy = pop["wind"][i]
-        s = G.get("wscale", 1.0)
+        s = G.get("wscale", (1.0,) * 3)[ti]
         if s != 1.0:
             wx, wy, fx, fy = wx * s, wy * s, fx * s, fy * s
         seed = int(np.random.SeedSequence([SEED0, RUNGS[rung][0], fid]).generate_state(1)[0])
@@ -273,11 +273,11 @@ def table(m):
 
 
 # ------------------------------------------------------------------------------------------------------------ main
-def load_inputs(draws=(), wscale=1.0):
+def load_inputs(draws=(), wscale="1"):
     """G['inputs']: 'E' / 'P' point inputs, and draws: {'E@b': inputs with the Kaplan-Meier curve of draw b}."""
     cal = nb.frozen("calibration.json")["terrains"]
-    lf = "air_legs.json" if wscale == 1 else f"air_legs_w{wscale:g}.json"
-    G["wscale"] = wscale
+    lf = "air_legs.json" if wscale == "1" else f"air_legs_w{wscale}.json"
+    G["wscale"] = (1.099, 1.057, 0.899) if wscale == "cal" else (float(wscale),) * 3  # per terrain index LL, LM, HM (k* of deciding_wind_calibration.json for "cal")
     G["inputs"] = {"E": inp.terrain_inputs("E", cal, lf), "P": inp.terrain_inputs("P", cal, lf)}
     G["inputs"]["point"] = G["inputs"]["E"]
     if draws:
@@ -320,7 +320,7 @@ def main():
     ap.add_argument("--n", type=int, default=500, help="bench: flights per terrain")
     ap.add_argument("--ndraws", type=int, default=30)
     ap.add_argument("--name")
-    ap.add_argument("--wind-scale", type=float, default=1.0, help="robustness variant: window winds x s in the simulation and the air_legs_w<s>.json inputs")
+    ap.add_argument("--wind-scale", default="1", help="robustness variant: 'cal' (window winds x k* of the terrain) or a number, in the simulation and the air_legs_w<spec>.json inputs")
     a = ap.parse_args()
     t0 = time.time()
     pop = population()

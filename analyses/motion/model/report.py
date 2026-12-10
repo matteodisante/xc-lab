@@ -26,9 +26,9 @@ OUT = HERE / "out" / ("freeze" if fz.FREEZE else "runs")
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")
 TEX = Path(__file__).resolve().parents[3] / "story" / "model_numbers.tex"
 SUB = "_full"
-RUN_NAMES = {**{r: f"{r}{SUB}" for r in ld.LADDER}, "M5P": f"M5P{SUB}", "M5_w0.8": "M5_w0.8", "M5_w1.2": "M5_w1.2"}
+RUN_NAMES = {**{r: f"{r}{SUB}" for r in ld.LADDER}, "M5P": f"M5P{SUB}", "M5_wcal": "M5_wcal"}
 WORD = {"M0": "MZero", "M1": "MOne", "M2": "MTwo", "M2p": "MTwoPaired", "M3": "MThree", "M4": "MFour", "M5": "MFive", "loo_bend": "LooBend", "loo_rev": "LooRev", "loo_wind": "LooWind",
-        "loo_home": "LooHome", "M5P": "MFiveP", "M5_w0.8": "WindLow", "M5_w1.2": "WindHigh"}
+        "loo_home": "LooHome", "M5P": "MFiveP", "M5_wcal": "WindCal"}
 INGREDIENT = {"loo_bend": "bending", "loo_rev": "reversals", "loo_wind": "wind", "loo_home": "homing"}
 ORDER = ("M0", "M1", "M2", "M3", "M4", "M5")
 
@@ -65,9 +65,9 @@ def by_target(runs):
         first = [k for k in ORDER if row["pass_by_rung"].get(k)]
         row["first_pass_rung"] = first[0] if first else None
         row["needs"] = [INGREDIENT[k] for k in INGREDIENT if row["pass_by_rung"].get("M5") and k in row["pass_by_rung"] and not row["pass_by_rung"][k]]
-        wv = {k: runs[k]["targets"][n]["model"] for k in ("M5_w0.8", "M5", "M5_w1.2") if k in runs and n in runs[k]["targets"]}
-        row["wind_scale_values"] = wv
-        row["robust_to_wind"] = len({row["pass_by_rung"].get(k) for k in ("M5_w0.8", "M5", "M5_w1.2")}) == 1 if len(wv) == 3 else None
+        wv = {k: runs[k]["targets"][n]["model"] for k in ("M5", "M5_wcal") if k in runs and n in runs[k]["targets"]}
+        row["wind_calibrated_values"] = wv
+        row["robust_to_wind"] = row["pass_by_rung"].get("M5") == row["pass_by_rung"].get("M5_wcal") if len(wv) == 2 else None
         out[n] = row
     return out
 
