@@ -609,3 +609,4 @@ Model specifics: targets are motion's frozen numbers (S "Ingredients and targets
 is final; the model ladder (one minimal kinetic model, ablations, no fitting that hides a missing ingredient) must hit
 each target within its band or say which ingredient misses it; no group term (groups paper); then steps 1-5, with
 the simulations frozen like the data (seeds, params in the JSON).
+   - Opening rho vs the CFD label (Matteo): say in Sec. 2, in plain words, that the metadata give open/closed but the label describes the scored course, so it is not reliable for how a flight ends (HM: 39% of CFD-closed not returned, 49% of CFD-open not open); hence rho. Point to the new SI figure rho_by_label (rho histograms per terrain for CFD-open and CFD-closed).
