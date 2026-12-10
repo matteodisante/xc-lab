@@ -49,6 +49,6 @@ def test_what_the_figure_shows():
     assert lg.curve(c["LL/open/all"]["a"]["legs"])[1][-1] < 0.4
     # the air turn-back rate and the power-law share quoted in the panels
     assert [round(c[f"{k}/open/all"]["a"]["rate_per_100km"]["value"], 2) for k in ("LL", "LM", "HM")] == [1.62, 2.24, 2.95]
-    assert [round(100 * c[f"{k}/open/all"]["a"]["legs"]["power_share_draws"]) for k in ("LL", "LM", "HM")] == [9, 10, 0]
+    assert [round(100 * c[f"{k}/open/all"]["a"]["legs"]["power_share_draws"]) for k in ("LL", "LM", "HM")] == [18, 20, 6]  # three-factor freeze (the pilot x day one gave 9, 10, 0)
     # the exponential is the window fit kept on the air curve of every terrain
     assert all(c[f"{k}/open/all"]["a"]["legs"]["kept"] == "exp" for k in ("LL", "LM", "HM"))
