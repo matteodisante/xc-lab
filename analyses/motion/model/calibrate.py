@@ -30,7 +30,7 @@ from analyses.motion.unified import relief80_legs as rl
 HERE = Path(__file__).parent
 OUT = HERE / "out" / ("freeze" if fz.FREEZE else "")
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")
-N_FLIGHTS = 300
+N_FLIGHTS = 200
 KM = (1.0, 3.0, 10.0)
 START = {"kappa": 4.0, "ell_d_m": 5000.0, "ell_phi_m": 2e6, "eps_scale_rad": 0.35}
 LO = np.log([0.2, 200.0, 1e3, 0.02])
@@ -74,7 +74,7 @@ def fit(code):
     want = targets(code)
     th0 = np.log([START["kappa"], START["ell_d_m"], START["ell_phi_m"], START["eps_scale_rad"]])
     t0 = time.time()
-    r = minimize(objective, th0, args=(code, want), method="Nelder-Mead", options={"maxiter": 160, "xatol": 0.03, "fatol": 1e-5, "initial_simplex": th0 + np.vstack([np.zeros(4), np.eye(4) * 0.7])})
+    r = minimize(objective, th0, args=(code, want), method="Nelder-Mead", options={"maxiter": 120, "xatol": 0.03, "fatol": 1e-5, "initial_simplex": th0 + np.vstack([np.zeros(4), np.eye(4) * 0.7])})
     k, ld_, lp, eps = np.exp(np.clip(r.x, LO, HI))
     c0, m = simulate_targets(r.x, code)
     return code, {"kappa": float(k), "ell_d_m": float(ld_), "ell_phi_m": float(lp), "eps_scale_rad": float(eps),
