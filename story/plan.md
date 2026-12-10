@@ -667,3 +667,10 @@ Deferred, on purpose:
    diffusion (C1 real = random-sign null); confinement needs homing (I → 0). Stated as an extrapolation under explicit
    assumptions (stationary dynamics, renewal clock with finite mean, tail form; "undecided" where fits tie). Figures
    endless_flight + memory_loglog (relief80dep_endless.json); the table of asymptotic targets goes to the model paper.
+   Why the clock drops out at infinity (Matteo, 2026-12-10), a three-line derivation in Methods: x(t) = R(S(t)); phase
+   durations with finite mean (ours exponential) give <S(t)> = v t and Var S(t) ~ sigma^2 t (renewal theory), so
+   std S / <S> ~ t^(-1/2) -> 0: the clock becomes deterministic, MSD(t) ≈ MSD_route(v t), and the asymptotic regime is
+   set by I(u) alone. Needs only a finite mean (infinite-mean tails, Lévy walk / CTRW, would keep S(t) random and change
+   the exponent: cite Metzler & Klafter 2000, Zaburdaev, Denisov & Klafter 2015, Cox renewal theory). Second assumption:
+   route and clock independent (rolled-clock test, factorization error small at long lags). This replaces the
+   unsupported sentence "the toll of the clock must fade at long lags".
