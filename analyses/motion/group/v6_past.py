@@ -256,7 +256,7 @@ def main():
                 gi = g_real & inside
                 cell["real"]["agreement"] = {"G_past_with_old_label_G": float((old[gi] == 2).mean()) if gi.any() else None,
                                              "old_G_with_G_past": float(g_real[inside & (old == 2)].mean()) if (inside & (old == 2)).any() else None,
-                                             "windows_ok": int(inside.sum()), "straightness_undefined": int((base_ok & (U.terrain == t) & (U.elapsed >= D) & np.isnan(U.sstr)).sum())}
+                                             "windows_ok": int(inside.sum()), "untouched_but_old_label_G": int((inside & ~t_real & (old == 2)).sum()), "straightness_undefined": int((base_ok & (U.terrain == t) & (U.elapsed >= D) & np.isnan(U.sstr)).sum())}
                 OUT.parent.mkdir(parents=True, exist_ok=True)
                 OUT.write_text(json.dumps(res))
                 print(f"  {L} {t} D={D}: real {cell['real']['counts']['flights']} flights, placebo {cell['placebo']['counts']['flights']} flights, {time.time() - t0:.0f} s", flush=True)

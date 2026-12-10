@@ -147,6 +147,7 @@ def main():
                 t0 = time.time()
                 cell["GA"], cell["PA"], cell["GP"] = one(U, Dm, ok, t, g, a, L), one(U, Dm, ok, t, p, a, L), one(U, Dm, ok, t, g, p, L)
                 cell["decision"] = decide_cell(cell)
+                cell["excluded_by_old_label"] = {"windows_ok": int((ok & (U.terrain == t)).sum()), "untouched_but_old_label_G": int((ok & (U.terrain == t) & ~t_real & (old == 2)).sum())}  # windows kept out of A_past and P_past only by the stretch label at t
                 args.out.parent.mkdir(parents=True, exist_ok=True)
                 args.out.write_text(json.dumps(res))
                 n = {k: cell[k]["counts"]["flights"] for k in COMPARISONS}
