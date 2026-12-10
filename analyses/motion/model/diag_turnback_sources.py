@@ -1,3 +1,5 @@
+"""Diagnostic (not frozen, not a target): turn-backs per 100 km after departure on 2500 random flights per terrain, rungs M1, M2, M3, loo_rev, M5, all flights and the open class.
+Run: PYTHONPATH=. common/memguard.sh 1 python analyses/motion/model/diag_turnback_sources.py. Result of 2026-12-10 in RESUME.md."""
 import sys, numpy as np
 sys.path.insert(0, ".")
 from analyses.motion.model import ladder as ld, simulate as sm, estimate as es
