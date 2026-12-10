@@ -93,7 +93,8 @@ def test_rejoin_keeps_steps_and_straight_without_turnbacks():
     assert np.allclose(np.hypot(np.diff(nx), np.diff(ny)), np.hypot(np.diff(x), np.diff(y)))  # step lengths kept
 
 
-def test_two_way_weights_average_one_and_bootstrap_band():
+def test_two_way_weights_average_one_and_bootstrap_band(monkeypatch):
+    monkeypatch.setattr(rc.fz, "FACTORS", ("pilot", "day"))  # the synthetic table has no flight_id: the take-off site factor of the freeze default is tested in test_freeze.py
     n = 2000
     t = pd.DataFrame({"pilot": np.arange(n) % 300, "date": ["d%d" % (i % 50) for i in range(n)]})
     tw = rc.TwoWay(t, n_boot=400, seed=3)
