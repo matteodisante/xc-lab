@@ -709,6 +709,12 @@ Deferred, on purpose:
 
 Matteo's points of the day, written once so that groups and model start with them (the procedure above says when
 each is checked):
+- Impact first: each paper sells one sharp message that a reader of the target journal retells in a sentence and
+  finds interesting (why it matters beyond paragliding: search and transport physics, animal movement, ecology).
+  Title, abstract, first figure, slide 1 and the outline opening carry it; results are ordered by how they serve it.
+  Daring within calibration, never overclaiming. Panels and final checks ask "is the message sharp and interesting?".
+- Who reads what: outline = the supervisors (minimal text for the whole story); slides = explain the paper to the
+  supervisors; prose = Matteo reads it; full = what is submitted.
 - Every result is shown (figure, table, or number with its band) or dropped; figures carry the messages; one figure
   per result section.
 - Panels: at most 3-4 curves; more go to small multiples or to the JSON. SI held to the main-text standard.
