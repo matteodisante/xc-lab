@@ -76,3 +76,12 @@ def test_groups_json_params_carry_the_same_manifest_hash_as_motions():
     got = {f: params(GROUPS / f).get(mf.KEY) for f in files if (GROUPS / f).exists()}
     assert len(got) >= 6, got
     assert all(v == sha for v in got.values()), got
+
+
+@pytest.mark.skipif(not GROUPS.exists(), reason="frozen JSONs not built")
+def test_groups_json_params_record_the_bootstrap_factors():
+    files = ["relief80_groups_summary.json", "relief80_groups_equal.json", "relief80_groups_v4.json", "relief80_groups_v5_class.json", "relief80_groups_v6_past.json",
+             "relief80_groups_v6_near.json", "relief80/team_proxy_itt.json"]
+    got = {f: params(GROUPS / f).get("factors") for f in files if (GROUPS / f).exists()}
+    assert len(got) >= 6, got
+    assert all(v == list(fz.FACTORS) for v in got.values()), got
