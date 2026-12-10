@@ -115,6 +115,19 @@ def populations():
         put(name("CfdOpenNotOpen", tt), 1 - a["open_given_open_label"], 0, f"1 - open_given_open_label ({t})", scale=100)
 
 
+def ln_defined_lags(T):
+    """The lags of a terrain summary where -ln alpha* and its split are defined: the pooled alpha*(flight) is > 0 and the split of -ln alpha* (terms/series/flight) is finite. One rule for the
+    macro LastLagLnDefined and for the lags the split figure draws (referee_figures.split_terrain_v2)."""
+    return [l for l, a, b in zip(T["alpha"]["lags"], T["alpha"]["series"]["flight"]["value"], T["terms"]["series"]["flight"]["value"])
+            if a is not None and b is not None and np.isfinite(a) and np.isfinite(b) and a > 0]
+
+
+def clock_above_route(T):
+    """The lags above 60 s where the clock term (dynamics) of -ln alpha* exceeds the route term (topology), of a terrain summary."""
+    top, dyn = T["terms"]["series"]["topology"]["value"], T["terms"]["series"]["dynamics"]["value"]
+    return [l for l, a, b in zip(T["alpha"]["lags"], top, dyn) if a is not None and b is not None and l > 60 and b > a]
+
+
 def alpha_terrain():
     """alpha* of the flight per terrain and region at the quoted lags, the terms of -ln alpha*, the memory fits, the clock."""
     S = J("relief80dep_summary.json")
@@ -135,13 +148,12 @@ def alpha_terrain():
             put(name("Term", "BreaksPlusFact", lag, t), T["terms"]["at"]["breaks"][lag]["value"] + T["terms"]["at"]["composition"][lag]["value"], 3, f"{f}/terms/at/breaks + composition/{lag}")
         # the lags where the clock exceeds the route (topology), beyond the lags of the breaks
         lags = T["alpha"]["lags"]
-        top, dyn = T["terms"]["series"]["topology"]["value"], T["terms"]["series"]["dynamics"]["value"]
-        hit = [l for l, a, b in zip(lags, top, dyn) if a is not None and b is not None and l > 60 and b > a]
+        hit = clock_above_route(T)
         if hit:
             put(name("ClockAboveRouteFrom", t), min(hit), 0, f"{f}/terms/series dynamics > topology, first lag above 60 s")
             put(name("ClockAboveRouteTo", t), max(hit), 0, f"{f}/terms/series dynamics > topology, last lag")
         # -ln alpha* is defined where the pooled alpha* of the flight is > 0 (the series holds NaN beyond): the last such lag with a finite split
-        fin = [l for l, a, b in zip(lags, T["alpha"]["series"]["flight"]["value"], T["terms"]["series"]["flight"]["value"]) if a is not None and b is not None and np.isfinite(a) and np.isfinite(b) and a > 0]
+        fin = ln_defined_lags(T)
         put(name("LastLagLnDefined", t), max(fin), 0, f"{f}: last lag with the pooled alpha*(flight) > 0 and the split (terms/series/flight) finite")
         # the factorization error is "large" from the first lag, after the lag of its positive maximum, where it is below -FACT_LARGE in -ln alpha*
         # (FACT_LARGE = 0.01, half of its early positive maximum 0.02; the late error is negative: the product of the route and clock terms overshoots)
@@ -246,6 +258,149 @@ def uncut_checks():
     A = JL("relief80_turns.json")["angle"]
     for t, tt in TERR.items():
         put(name("MedianTbAngleUncut", tt), A[t]["median_deg"], 0, f"out/relief80_turns.json:angle/{t}/median_deg (uncut lab file, degrees)")
+
+
+def referee_null():
+    """The rho filter and the selection checks on the departure-cut flights (referee_null.py): alpha* of correlated random walks with the measured memory and clock, all walks against
+    rho > 0.8, at the paper's lags; the cohorts of routes of 40-80 km, all flights against open flights (test 2a); the filtered walk on the same cohort (test 2b)."""
+    N = J("relief80dep_referee_null.json")
+    f = "relief80dep_referee_null.json"
+    for t, s in SUMMARY_KEY.items():
+        a = N["alpha_null"][s]
+        put(name("WalkEll", t), a["ell_m"] / 1e3, 1, f"{f}:alpha_null/{s}/ell_m (km)")
+        put(name("WalkSpeed", t), a["speed_ms"], 1, f"{f}:alpha_null/{s}/speed_ms")
+        put(name("WalkShareOpen", t), a["share_open"], 0, f"{f}:alpha_null/{s}/share_open", scale=100)
+        put(name("WalkShareOpenReal", t), a["real_share_open"], 0, f"{f}:alpha_null/{s}/real_share_open", scale=100)
+        for lag in ("1000", "2760", "9350"):
+            put(name("WalkLagKm", lag, t), a["u_km"][lag], 0, f"{f}:alpha_null/{s}/u_km/{lag} (v tau, km)")
+            for k, K in (("all", "All"), ("open", "Open")):
+                q = a[k][lag]
+                put(name("AlphaWalk", K, lag, t), q["value"], 3, f"{f}:alpha_null/{s}/{k}/{lag}", q["band"])
+            put(name("AlphaWalkGain", lag, t), a["open"][lag]["value"] - a["all"][lag]["value"], 3, f"{f}:alpha_null/{s}/open - all at {lag}")
+            r = N["real"][s]["open"]["flight"].get(lag)
+            if r:
+                put(name("AlphaOpenMinusWalk", lag, t), r["value"] - a["open"][lag]["value"], 3, f"{f}:real/{s}/open/flight/{lag} - alpha_null/{s}/open/{lag}")
+        c = N["test2a_cohorts"][s]
+        for cl, K in (("all", "All"), ("open", "Open")):
+            put(name("NCohort", K, t), c[cl]["n_units"], 0, f"{f}:test2a_cohorts/{s}/{cl}/n_units")
+            for km in ("5", "10", "20", "40"):
+                q = c[cl]["C_at_km"].get(km)
+                if q:
+                    put(name("CohortC", K, km, "Km", t), q["value"], 3, f"{f}:test2a_cohorts/{s}/{cl}/C_at_km/{km}", q["band"])
+        w = N["test2b_filtered_walk"][s]
+        put(name("WalkCohortShareOpen", t), w["share_open"], 0, f"{f}:test2b_filtered_walk/{s}/share_open", scale=100)
+        put(name("WalkCohortShareOpenReal", t), w["real_share_open"], 0, f"{f}:test2b_filtered_walk/{s}/real_share_open", scale=100)
+        for km, q in w["C_at_km"].items():
+            for k, K in (("all", "All"), ("open", "Open")):
+                i = int(np.argmin(np.abs(np.array(w["u_km"]) - float(km))))
+                put(name("WalkCohortC", K, km, "Km", t), q[k], 3, f"{f}:test2b_filtered_walk/{s}/C_at_km/{km}/{k}", [w[k]["band"][0][i], w[k]["band"][1][i]])
+            put(name("WalkCohortGain", km, "Km", t), q["gain"], 3, f"{f}:test2b_filtered_walk/{s}/C_at_km/{km}/gain (open - all)")
+    for km in ("10", "20"):
+        g = [N["test2b_filtered_walk"][s]["C_at_km"][km]["gain"] for s in SUMMARY_KEY.values()]
+        put(name("WalkCohortGainMin", km, "Km"), min(g), 2, f"min over terrains of test2b_filtered_walk/*/C_at_km/{km}/gain")
+        put(name("WalkCohortGainMax", km, "Km"), max(g), 2, f"max over terrains of test2b_filtered_walk/*/C_at_km/{km}/gain")
+
+
+def referee_rolled():
+    """The rolled-clock test of the factorization error (referee_rolled.py, 20% sample of the departure-cut chunks): error with the own clock, with the rolled clock, and the part of
+    the alignment (own - rolled), in ln alpha*, at 1000 and 9350 s."""
+    R = J("relief80dep_rolled_clock.json")["terrains"]
+    f = "relief80dep_rolled_clock.json"
+    for t, s in SUMMARY_KEY.items():
+        for key, K in (("factorization_error_own", "Own"), ("factorization_error_rolled", "Rolled"), ("alignment_part", "Align")):
+            for lag in ("1000", "9350"):
+                q = R[s]["at"][key][lag]
+                put(name("RolledFact", K, lag, t), q["value"], 4, f"{f}:terrains/{s}/at/{key}/{lag}", q["band"])
+        put(name("RolledNFlights", t), R[s]["counts"]["flights"], 0, f"{f}:terrains/{s}/counts/flights")
+    for key, K in (("factorization_error_own", "Own"), ("alignment_part", "Align")):
+        for lag in ("1000", "9350"):
+            put(name("RolledFact", K, lag, "Max"), max(abs(R[s]["at"][key][lag]["value"]) for s in SUMMARY_KEY.values()), 3, f"max over terrains of |terms {key} at {lag}|")
+
+
+def referee_tails():
+    """Window fits of the duration laws and the leg-length laws (referee_tails.py): rms in ln S of the exponential and of the power law on one window, scales, and the count of heavy tails."""
+    T = J("relief80dep_referee_tails.json")
+    f = "relief80dep_referee_tails.json"
+    ph = {"glide": "Glide", "search": "Search", "climb": "Climb", "break": "Break"}
+    for long, t in TERR.items():
+        for p, P in ph.items():
+            d = T["durations"][long][p]
+            fit = d["fit"]
+            put(name("DurRmsExp", P, t), fit["exp"]["rms"], 3, f"{f}:durations/{long}/{p}/fit/exp/rms")
+            put(name("DurRmsPower", P, t), fit["power"]["rms"], 3, f"{f}:durations/{long}/{p}/fit/power/rms")
+            put(name("DurEllExp", P, t), fit["exp"]["ell"], 0, f"{f}:durations/{long}/{p}/fit/exp/ell (s)")
+            put(name("DurBetaPower", P, t), fit["power"]["beta"], 2, f"{f}:durations/{long}/{p}/fit/power/beta")
+            put(name("DurMedian", P, t), d["median_s"], 0, f"{f}:durations/{long}/{p}/median_s")
+        for cl, K in (("all", "All"), ("open", "Open"), ("returned", "Ret"), ("between", "Btw")):
+            d = T["legs"][f"{long}/{cl}"]
+            fit = d["fit"]
+            k = f"{f}:legs/{long}/{cl}"
+            put(name("LegFlights", K, t), d["n_flights"], 0, f"{k}/n_flights")
+            put(name("LegCount", K, t), d["n_legs"], 0, f"{k}/n_legs")
+            put(name("LegMedianKm", K, t), d["median_km"], 0, f"{k}/median_km")
+            put(name("LegSEnd", K, t), d["S_end"], 2, f"{k}/S_end")
+            put(name("LegXEndKm", K, t), d["x_end_km"], 0, f"{k}/x_end_km")
+            put(name("LegRmsExp", K, t), fit["exp"]["rms"], 3, f"{k}/fit/exp/rms")
+            put(name("LegRmsPower", K, t), fit["power"]["rms"], 3, f"{k}/fit/power/rms")
+            put(name("LegEllKm", K, t), fit["exp"]["ell"], 0, f"{k}/fit/exp/ell (km)")
+            put(name("LegBetaPower", K, t), fit["power"]["beta"], 2, f"{k}/fit/power/beta")
+            put(name("LegPowerShare", K, t), d["power_share_draws"], 0, f"{k}/power_share_draws", scale=100)
+    put("NHeavyDurations", sum(d["heavy"] for v in T["durations"].values() for d in v.values()), 0, f"{f}:count of durations/*/*/heavy")
+    put("NHeavyLegsClasses", sum(d["heavy"] for k, d in T["legs"].items() if not k.endswith("/all")), 0, f"{f}:count of legs/*/{{open,returned,between}}/heavy")
+    put("NHeavyLegsAll", sum(d["heavy"] for k, d in T["legs"].items() if k.endswith("/all")), 0, f"{f}:count of legs/*/all/heavy")
+    put("NLegCells", sum(not k.endswith("/all") for k in T["legs"]), 0, f"{f}:count of legs/*/{{open,returned,between}}")
+    put("LegMinXKm", T["params"]["x_min_km"], 0, f"{f}:params/x_min_km")
+
+
+def referee_misc():
+    """Counts that had no macro: plains and hills in the lowland class, the seasons; and the audit table of the uncertainty schemes (bootstrap_audit.json, lab: 200 draws, 90% bands,
+    so Audit in the name)."""
+    M = J("relief80dep_referee_misc.json")
+    f = "relief80dep_referee_misc.json"
+    put("FlightsPlains", M["plains_hills"]["flights_plains"], 0, f"{f}:plains_hills/flights_plains (>= 80% of n1..n4 over plains)")
+    put("FlightsHills", M["plains_hills"]["flights_hills"], 0, f"{f}:plains_hills/flights_hills")
+    put("MedianHillShareLL", M["plains_hills"]["median_hill_share_lowland"], 2, f"{f}:plains_hills/median_hill_share_lowland")
+    put(name("ShareFlightsFrom", 2012), M["seasons"]["share_from_2012"], 0, f"{f}:seasons/share_from_2012", scale=100)
+    put("FirstSeason", M["seasons"]["first_full_season"], 0, f"{f}:seasons/first_full_season")
+    put("LastSeason", M["seasons"]["last_year"], 0, f"{f}:seasons/last_year")
+    put("FlightsBeforeFirstSeason", M["seasons"]["flights_before_2004"], 0, f"{f}:seasons/flights_before_2004")
+    A = JL("bootstrap_audit.json")["quantities"]
+    qn = {"alpha_HM_open": ("AlphaHMOpen", 4), "rate_HM_open": ("RateHMOpen", 3), "rate_LL_open": ("RateLLOpen", 3), "GA_peak_HM": ("GroupPeakHM", 4)}
+    for q, (Q, dec) in qn.items():
+        for sch, d in A[q]["schemes"].items():
+            put(name("AuditWidth", sch.split()[0].upper(), Q), d["quoted_width"], dec, f"out/bootstrap_audit.json:quantities/{q}/schemes/{sch}/quoted_width (lab, 90%)")
+
+
+def uncut_more():
+    """Numbers whose only source is a lab (uncut, 90% band) output: crests (against/out/network.json, mountain sample, flights from take-off), the purity 0.9 check and the uncut
+    alpha* and clock window (out/relief80_summary.json)."""
+    R = json.loads((HERE.parent / "against" / "out" / "network.json").read_text())
+    f = "against/out/network.json"
+    for b, B in (("paired", "Real"), ("null", "Null")):
+        q = R["follows"]["follow"]["250"][b]["share_of_length"]
+        put(name("CrestShare", B, "Uncut"), q["value"], 1, f"{f}:follows/follow/250/{b}/share_of_length (share of route length within 250 m of a crest line; uncut, 90%)", q["band"], 100)
+    for x, X in (("1000", "OneKm"), ("3000", "ThreeKm"), ("10000", "TenKm")):
+        rd = R["geometry"]["read"][x]
+        for key, K in (("C_route", "CRoute"), ("C_paths", "CPaths")):
+            put(name("Crest", K, X, "Uncut"), rd[key]["value"], 2, f"{f}:geometry/read/{x}/{key} (uncut, 90%)", rd[key]["band"])
+        for key, K in (("share_paths", "ExplainedPaths"),):
+            put(name("Crest", K, X, "Uncut"), rd[key]["value"], 2, f"{f}:geometry/read/{x}/{key} (uncut, 90%)", rd[key]["band"])
+    U = JL("relief80_summary.json")
+    for t, s in SUMMARY_KEY.items():
+        T = U["terrains"][s]
+        a = T["alpha"]["at"]["flight"]["9350"]
+        put(name("AlphaFlight", 9350, t, "Uncut"), a["value"], 3, f"out/relief80_summary.json:terrains/{s}/alpha/at/flight/9350 (uncut, 90%)", a["band"])
+        hit = clock_above_route(T)
+        if hit:
+            put(name("ClockAboveRouteFrom", t, "Uncut"), min(hit), 0, f"out/relief80_summary.json:terrains/{s}/terms/series dynamics > topology, first lag above 60 s (uncut)")
+            put(name("ClockAboveRouteTo", t, "Uncut"), max(hit), 0, f"out/relief80_summary.json:terrains/{s}/terms/series dynamics > topology, last lag (uncut)")
+    cmp_ = {s: U["robust_p90"][s]["compare_p90_minus_p80"] for s in ("lowland", "low", "high")}
+    da = max(abs(v["diff"]) for c in cmp_.values() for k, v in c["alpha_flight"].items() if k != "longest_common")
+    dl = max(abs(c["alpha_flight"]["longest_common"]["diff"]) for c in cmp_.values())
+    put("PurityNineMaxAlphaDiffLongestUncut", dl, 3, "out/relief80_summary.json:robust_p90/*/compare_p90_minus_p80/alpha_flight/longest_common/diff: max |p90 - p80| over terrains at the longest common lag (uncut)")
+    dc = max(abs(v["diff"]) for c in cmp_.values() for v in c["C"].values())
+    put("PurityNineMaxAlphaDiffUncut", da, 3, "out/relief80_summary.json:robust_p90/*/compare_p90_minus_p80/alpha_flight/{60,1000,9350}/diff: max |p90 - p80| over terrains and the lags 60, 1000, 9350 s (uncut)")
+    put("PurityNineMaxCDiffUncut", dc, 3, "out/relief80_summary.json:robust_p90/*/compare_p90_minus_p80/C/*/diff: max |p90 - p80| over terrains and 1, 10, 30, 60 km (uncut)")
 
 
 def rates_and_legs():
@@ -495,7 +650,7 @@ def radius():
 
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius):
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, uncut_more):
         f()
     return MACROS
 

@@ -4,7 +4,7 @@
 # the per-subset aggregators go to decomposition/out/relief80dep3km_freeze/ and model/out/relief80dep3km_freeze/. Caches that carry no bootstrap are reused
 # (route chunks, climbs, come-back rows); caches of weighted sums get a `_freeze` name. Then numbers_tex.py writes story/motion_numbers.tex.
 #
-#   analyses/motion/paper/run_freeze.sh [step ...]       steps: agg autocorr clock summary opening extra selection rest wind misc regime radius figures    (default: all, in this order; regime needs summary and opening)
+#   analyses/motion/paper/run_freeze.sh [step ...]       steps: agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee    (default: all, in this order; regime needs summary and opening; referee needs summary, opening and the figures' sources)
 #
 # One job at a time, each within 2.8 GB (memguard).
 set -e
@@ -15,7 +15,7 @@ mkdir -p $LOG
 M="uv run python -m"
 G=common/memguard.sh
 SUBS=lowland,low,high,high/alps,high/pyrenees
-steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(agg autocorr clock summary opening extra selection rest wind misc regime radius figures)
+steps=("$@"); [ ${#steps[@]} -eq 0 ] && steps=(agg autocorr clock summary opening extra selection rest wind misc regime radius figures referee)
 for s in "${steps[@]}"; do
   echo "== $s $(date +%H:%M:%S)"
   case $s in
@@ -47,6 +47,12 @@ for s in "${steps[@]}"; do
     figures)  $G 1.5 $M analyses.motion.paper.relief80dep_figures > $LOG/figures.log 2>&1
               $G 1.5 $M analyses.motion.paper.wind_terrain --stage figure >> $LOG/figures.log 2>&1 ;;
     regime)   $G 1.5 $M analyses.motion.paper.regime_map > $LOG/regime_map.log 2>&1 ;;
+    referee)  $G 2 $M analyses.motion.paper.referee_null > $LOG/referee_null.log 2>&1
+              $G 2.5 $M analyses.motion.paper.referee_rolled --stage pieces --workers 3 > $LOG/referee_rolled_pieces.log 2>&1
+              $G 3 $M analyses.motion.paper.referee_rolled --stage json > $LOG/referee_rolled.log 2>&1
+              $G 2.5 $M analyses.motion.paper.referee_tails > $LOG/referee_tails.log 2>&1
+              $G 1.5 $M analyses.motion.paper.referee_misc > $LOG/referee_misc.log 2>&1
+              $G 1.5 $M analyses.motion.paper.referee_figures >> $LOG/figures.log 2>&1 ;;
     *) echo "unknown step $s"; exit 1 ;;
   esac
 done

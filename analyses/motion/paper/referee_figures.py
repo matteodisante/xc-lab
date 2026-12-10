@@ -1,0 +1,218 @@
+"""Figures of the referee round (items 4 and 6, 2026-12-10), drawn from the freeze outputs into out/freeze/figures/ (the existing figures are not overwritten):
+
+  durations_legs        Supplementary: (a-d) Kaplan-Meier CCDF of the durations of glides, searches, climbs and breaks per terrain, (e-g) CCDF of the leg lengths (distance between
+                        turn-backs after departure) per terrain x rho class, (h) all legs per terrain; log-log; the kept law of the window fit (referee_tails.py) dashed.
+  alpha_terrain_dep_v2  alpha*(tau) of the flight per terrain: pooled (dotted), open flights (solid), returned flights (dashed), 95% bands.
+  opening_dep_v2        opening_dep with, in panel b, a linear-y inset of the negative lobe of C(u) of the returned flights.
+  split_terrain_dep_v2  split_terrain_dep with panel a (and b) drawn on the lags where -ln alpha* is defined (numbers_tex.ln_defined_lags: the rule of \\LastLagLnDefined).
+
+    XC_FREEZE=1 MEMGUARD_OFF=1 uv run python -m analyses.motion.paper.referee_figures [durations_legs alpha opening split]
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import ListedColormap
+from matplotlib.lines import Line2D
+
+from analyses.motion import figstyle as fs
+from analyses.motion import freeze as fz
+from analyses.motion.paper import figures, opening, opening_figure
+from analyses.motion.paper import numbers_tex as nt
+from analyses.motion.paper import referee_tails as rt
+from common import palette
+
+HERE = Path(__file__).parent
+SRC = HERE / "out" / "freeze" if fz.FREEZE else HERE / "out"
+FIGURES = fz.FIGURES
+COLOR = palette.TERRAIN
+LABEL = figures.LABEL
+LONG = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
+CLASS_LS = {"open": "-", "between": ":", "returned": "--"}
+
+
+def save(fig, name):
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    for ext in ("pdf", "png"):
+        fig.savefig(FIGURES / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def load(name):
+    return json.loads((SRC / name).read_text())
+
+
+def fit_line(ax, fit):
+    """The kept law of a window fit (referee_tails.window_fit) as a thin dashed black line over its window."""
+    if not fit:
+        return
+    a, b = fit["x_window"]
+    xs = np.logspace(np.log10(a), np.log10(b), 30)
+    y = np.exp(fit["exp"]["ln_a"] + fit["exp"]["slope"] * xs) if fit["kept"] == "exp" else np.exp(fit["power"]["ln_a"]) * xs ** (-fit["power"]["beta"])
+    ax.plot(xs, y, color="k", lw=0.6, ls="--")
+
+
+def durations_legs(T=None):
+    T = T or load("relief80dep_referee_tails.json")
+    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 4.9))
+    gs = fig.add_gridspec(2, 4, hspace=0.5, wspace=0.35)
+    for j, ph in enumerate(rt.PHASES):
+        ax = fig.add_subplot(gs[0, j])
+        for short, long in LONG.items():
+            d = T["durations"][long][ph]
+            x, S = np.array(d["x_s"]), np.array(d["S"])
+            k = x <= d["x_end_s"]
+            ax.plot(x[k], S[k], color=COLOR[short], lw=fs.LW, label=LABEL[short])
+            fit_line(ax, d["fit"])
+        ax.set(xscale="log", yscale="log", xlim=(10, 4000), ylim=(1e-3, 1.2), xlabel="duration (s)", title=ph + "s")
+        ax.title.set_color("black")
+        if j == 0:
+            ax.set_ylabel(r"$S(x)=P(\mathrm{duration}>x)$")
+            ax.legend(frameon=False, fontsize=5.5, loc="lower left")
+        fs.letter(ax, "abcd"[j], x=-0.28 if j == 0 else -0.2)
+    for j, short in enumerate(LONG):
+        ax = fig.add_subplot(gs[1, j])
+        for cl in ("open", "between", "returned"):
+            d = T["legs"][f"{LONG[short]}/{cl}"]
+            x, S, (lo, hi) = np.array(d["x_km"]), np.array(d["S"]["value"]), np.array(d["S"]["band"])
+            k = x <= d["x_end_km"]  # the curve ends where fewer than 100 legs are at risk
+            ax.fill_between(x[k], lo[k], hi[k], color=COLOR[short], alpha=0.2, lw=0)
+            ax.plot(x[k], S[k], color=COLOR[short], ls=CLASS_LS[cl], lw=fs.LW)
+            fit_line(ax, d["fit"])
+        ax.set(xscale="log", yscale="log", xlim=(0.25, 500), ylim=(1e-3, 1.2), xlabel="leg length (km)", title=LABEL[short])
+        ax.title.set_color("black")
+        if j == 0:
+            ax.set_ylabel(r"$S(x)=P(\mathrm{leg}>x)$")
+            ax.legend(handles=[Line2D([], [], color="0.3", ls=CLASS_LS[c], lw=fs.LW, label=c) for c in CLASS_LS] + [Line2D([], [], color="k", ls="--", lw=0.6, label="kept fit")],
+                      frameon=False, fontsize=5.5, loc="lower left")
+        fs.letter(ax, "efg"[j], x=-0.28 if j == 0 else -0.2)
+    ax = fig.add_subplot(gs[1, 3])
+    for short, long in LONG.items():
+        d = T["legs"][f"{long}/all"]
+        x, lo, hi, S = np.array(d["x_km"]), np.array(d["S"]["band"][0]), np.array(d["S"]["band"][1]), np.array(d["S"]["value"])
+        k = x <= d["x_end_km"]
+        ax.fill_between(x[k], lo[k], hi[k], color=COLOR[short], alpha=0.2, lw=0)
+        ax.plot(x[k], S[k], color=COLOR[short], lw=fs.LW, label=LABEL[short])
+    ax.set(xscale="log", yscale="log", xlim=(0.25, 500), ylim=(1e-3, 1.2), xlabel="leg length (km)", title="all classes")
+    ax.title.set_color("black")
+    fs.letter(ax, "h", x=-0.2)
+    save(fig, "durations_legs")
+
+
+def alpha_terrain_v2():
+    S, O = load("relief80dep_summary.json"), load("relief80dep_opening.json")["alpha"]
+    fig, ax = plt.subplots(figsize=(fs.TEXT_WIDTH_IN * 0.75, 3.1))
+    for short in figures.TERRAINS:
+        a = S["terrains"][short]["alpha"]
+        figures.band_plot(ax, a["lags"], a["series"]["flight"], COLOR[short], ls=":", alpha=0.18, lw=1.5)
+        for cl, ls in (("open", "-"), ("returned", "--")):
+            c = O[f"{LONG[short]}/{cl}"]
+            figures.band_plot(ax, c["lags"], c["alpha_series"]["flight"], COLOR[short], ls=ls, alpha=0.12, lw=0.9)
+    ax.axhline(1.0, color=figures.REF, lw=0.6, ls="--", zorder=0)
+    ax.axhline(0.5, color=figures.REF, lw=0.6, ls="--", zorder=0)
+    ax.axvline(figures.HOUR, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
+    ax.text(figures.HOUR * 1.08, -0.5, "1 h", color="#777777", fontsize=6.5)
+    ax.set(xscale="log", xlabel=figures.AXIS_TAU, ylabel=r"$\alpha^*(\tau)$", ylim=(-0.6, 1.03))
+    h = [Line2D([], [], color=COLOR[short], lw=2.5, label=f"{LABEL[short]} ({S['terrains'][short]['counts']['flights']:,} flights)") for short in figures.TERRAINS]
+    h2 = [Line2D([], [], color="0.3", ls=":", lw=1.5, label="all flights"), Line2D([], [], color="0.3", ls="-", lw=0.9, label=r"open ($\rho>0.8$)"),
+          Line2D([], [], color="0.3", ls="--", lw=0.9, label=r"returned ($\rho<0.2$)")]
+    ax.legend(handles=h + h2, frameon=False, loc="lower left", fontsize=6.5)
+    fig.tight_layout()
+    save(fig, "alpha_terrain_dep_v2")
+
+
+def opening_v2():
+    S = load("relief80dep_opening.json")
+    fig, axes = plt.subplots(1, 2, figsize=(fs.TEXT_WIDTH_IN, 3.3), gridspec_kw={"wspace": 0.35})
+    opening_figure.panel_hist(axes[0], S)
+    opening_figure.panel_c(axes[1], S)
+    axes[1].get_legend().remove()
+    axes[1].legend(handles=[Line2D([], [], color="0.3", ls=opening_figure.LS[cl], lw=fs.LW, label=cl) for cl in ("returned", "open")], frameon=False, fontsize=6, ncol=2,
+                   loc="center right", bbox_to_anchor=(1.0, 0.70))
+    ins = axes[1].inset_axes([0.55, 0.08, 0.42, 0.36])
+    for short in ("lowland", "low", "high"):
+        d = S["legs"]["groups"][f"{LONG[short]}/returned"]["decomp_flight"]
+        u = np.array(d["u_m"]) / 1e3
+        c = d["curves"]["C_all"]
+        k = u <= 70
+        ins.fill_between(u[k], np.array(c["band"][0], float)[k], np.array(c["band"][1], float)[k], color=COLOR[short], alpha=0.25, lw=0)
+        ins.plot(u[k], np.array(c["value"], float)[k], color=COLOR[short], ls="--", lw=fs.LW)
+    ins.axhline(0, color=fs.GUIDE, lw=0.6)
+    ins.set_xlim(0, 70)
+    ins.tick_params(labelsize=5.5, length=2)
+    ins.set_title("returned flights, linear", fontsize=5.5, pad=2)
+    for a, l in zip(axes, "ab"):
+        fs.letter(a, l, x=-0.2)
+    save(fig, "opening_dep_v2")
+
+
+def split_terrain_v2():
+    """figures.split_terrain on the lags of numbers_tex.ln_defined_lags (panel a: the terms; panel b: the dominant term)."""
+    S = load("relief80dep_summary.json")
+    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 4.9))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.6, 1.0], hspace=0.55, wspace=0.12)
+    first, ymax = None, 0.0
+    defined = {t: set(nt.ln_defined_lags(S["terrains"][t])) for t in figures.TERRAINS}
+    for j, t in enumerate(figures.TERRAINS):
+        ax = fig.add_subplot(gs[0, j], sharey=first)
+        first = first or ax
+        tm, al = S["terrains"][t]["terms"], S["terrains"][t]["alpha"]
+        ok = np.array([l in defined[t] for l in al["lags"]])
+        lags = np.array(al["lags"], float)[ok]
+        parts = [np.clip(np.nan_to_num(np.array(tm["series"][k]["value"], float)[ok]), 0, None) for k in ("topology", "dynamics", "breaks")]
+        base = np.zeros(len(lags))
+        for k, p in zip(("topology", "dynamics", "breaks"), parts):
+            ax.fill_between(lags, base, base + p, color=figures.TERM_COLOR[k], lw=0, label=figures.TERM_LABEL[k])
+            base = base + p
+        ymax = max(ymax, base.max())
+        ax.plot(lags, np.array(tm["series"]["composition"]["value"], float)[ok], color=palette.TERM["factorization"], lw=0.9, ls="--", label="factorization")
+        ax.axhline(0, color=fs.GUIDE, lw=0.5, zorder=0)
+        ax.set(xscale="log", xlabel=figures.AXIS_TAU, title=LABEL[t])
+        ax.title.set_color("black")
+        if j == 0:
+            ax.set_ylabel(r"$-\ln\alpha^*$ (absolute)")
+            ax.legend(frameon=False, loc="upper left", fontsize=6)
+        else:
+            plt.setp(ax.get_yticklabels(), visible=False)
+        fs.letter(ax, "a" if j == 0 else "", x=-0.05 if j == 0 else 0)
+    first.set_ylim(-0.02, ymax * 1.04)
+    ax = fig.add_subplot(gs[1, :])
+    grid = sorted({l for t in figures.TERRAINS for l in S["terrains"][t]["alpha"]["lags"]})
+    names = list(figures.TERM_COLOR)
+    mat = np.full((len(figures.TERRAINS), len(grid)), np.nan)
+    for i, t in enumerate(figures.TERRAINS):
+        for l, d in zip(S["terrains"][t]["alpha"]["lags"], S["terrains"][t]["terms"]["dominant"]):
+            if d is not None and l in defined[t]:
+                mat[i, grid.index(l)] = names.index(d)
+    edges = np.r_[grid[0] / 1.1, np.sqrt(np.array(grid[1:]) * np.array(grid[:-1])), grid[-1] * 1.1]
+    ax.pcolormesh(edges, np.arange(len(figures.TERRAINS) + 1), np.ma.masked_invalid(mat), cmap=ListedColormap([figures.TERM_COLOR[k] for k in names]), vmin=-0.5, vmax=2.5)
+    ax.set(xscale="log", xlabel=figures.AXIS_TAU, yticks=np.arange(len(figures.TERRAINS)) + 0.5, yticklabels=[LABEL[t] for t in figures.TERRAINS])
+    ax.invert_yaxis()
+    ax.spines[["left", "bottom"]].set_visible(False)
+    ax.tick_params(length=0)
+    ax.set_title("dominant term at each lag", fontsize=7)
+    for k in names:
+        ax.bar(np.nan, np.nan, color=figures.TERM_COLOR[k], label=figures.TERM_LABEL[k])
+    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.45), fontsize=6)
+    fs.letter(ax, "b", x=-0.05)
+    save(fig, "split_terrain_dep_v2")
+
+
+STEPS = {"durations_legs": durations_legs, "alpha": alpha_terrain_v2, "opening": opening_v2, "split": split_terrain_v2}
+
+
+def main():
+    fs.apply()
+    for k in (sys.argv[1:] or STEPS):
+        STEPS[k]()
+        print("drawn", k, flush=True)
+
+
+if __name__ == "__main__":
+    main()
