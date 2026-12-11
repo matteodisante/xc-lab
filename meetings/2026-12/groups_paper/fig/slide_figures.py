@@ -1,6 +1,6 @@
 """Slide-size versions (16:9) of the three body figures of the groups paper, drawn from the frozen decisive-tests JSON (analyses/motion/group/out/freeze/relief80_groups_decisive.json).
 
-Same quantities and scale as the paper figures (analyses/motion/group/figures_decisive.py, figure_requests.md of story/judges_groups_v5): a gap in % of the relief contrast LL - HM at the same
+Same quantities and scale as the paper figures (analyses/motion/group/figures_decisive.py, figure_requests.md of story/judges_groups_v5): a gap in % of the relief contrast lowland - high mountains at the same
 reading lag, L in minutes. Every text is 14 pt AFTER the scaling that groups_paper_slides.tex applies (\\fig fits the picture in \\linewidth = 415 pt and in the stated fraction of
 \\textheight = 252 pt), checked by `fits()`; at most three series per panel; palette from common/palette.py.
 
@@ -9,7 +9,7 @@ reading lag, L in minutes. Every text is 14 pt AFTER the scaling that groups_pap
 
 design_ladder_slide.pdf  (frame 0.60 of the height)  the known-null test on one panel: design-1 rule (contacts lasting 20 min) and design-2 label (lasting tau* = 38.1 min), L = 17 min,
                          high mountains, on real contacts, near misses and time-shifted contacts; the paper figure adds L = 33 min, both durations and the past-only panel b
-bounds_forest_slide.pdf  (0.57)  the past-only headline estimator per terrain (three panels), rows L = 17, 33, 67 min, D = 10, 20, 38.1 min in three shades (no legend: the slide's footnote gives light to dark = 10, 20, 38.1 min; no room at 14 pt), grey strips at +-10% and +-17%, a ring on the cell whose band excludes 0
+bounds_forest_slide.pdf  (0.70)  the past-only headline estimator per terrain (three panels), rows L = 17, 33, 67 min, D = 10, 20, 38.1 min in three shades (no legend: the slide's footnote gives light to dark = 10, 20, 38.1 min; no room at 14 pt), grey strips at +-10% and +-17%, a ring on the cell whose band excludes 0
 near_miss_slide.pdf      (0.64)  high mountains, L = 33 min: G - A, P - A, G - P for D = 10 and 20 min, near misses of all passers (left) and of earlier passers only (right)
 """
 
@@ -68,7 +68,7 @@ def design_ladder(Q):
                 y += 1
             ax.text(0.99, 1 - g * 0.5 - 0.02, title, transform=ax.transAxes, ha="right", va="top", fontweight="bold")
             y += 0.45
-        ax.set(xlim=LADDER_XLIM, ylim=(-(y - 0.45) + 0.45, 0.55), xlabel="gap, % of LL $-$ HM contrast")
+        ax.set(xlim=LADDER_XLIM, ylim=(-(y - 0.45) + 0.45, 0.55), xlabel="gap, % of lowland $-$ high-mountain contrast")
         ax.set_yticks([t[0] for t in ticks], [t[1] for t in ticks])
         ax.tick_params(axis="y", length=0)
         ax.set_xticks([0, 20, 40])
@@ -83,7 +83,7 @@ SLIDE_TERR = {"lowland": "lowland", "low": "low mtn.", "high": "high mtn."}
 def bounds_forest(Q):
     Ls = (1000, 2000, 4000)
     with big():
-        fig, axes = plt.subplots(1, 3, figsize=(5.75, 1.95), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.07, left=0.13, right=0.995, top=0.85, bottom=0.255))
+        fig, axes = plt.subplots(1, 3, figsize=(5.75, 2.35), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.07, left=0.13, right=0.995, top=0.87, bottom=0.22))
         for ax, t in zip(axes, fd.TERR):
             ax.axvspan(-fd.SIXTH, fd.SIXTH, color=fd.GREY, alpha=0.18, lw=0, zorder=0)
             ax.axvspan(-fd.TENTH, fd.TENTH, color=fd.GREY, alpha=0.32, lw=0, zorder=0)
@@ -100,8 +100,8 @@ def bounds_forest(Q):
             ax.tick_params(axis="y", length=0)
         axes[0].set_yticks([-i for i in range(len(Ls))], [str(dq.L_MIN[L]) for L in Ls])
         axes[0].set_ylabel("$L$ (min)")
-        fig.supxlabel("gap, % of LL $-$ HM contrast", fontsize=SIZE, y=-0.03)
-        fits(fig, "bounds_forest", 0.57)
+        fig.supxlabel("gap, % of lowland $-$ high-mountain contrast", fontsize=SIZE, y=-0.03)
+        fits(fig, "bounds_forest", 0.70)
 
 
 # ---------------------------------------------------------------- near miss
@@ -125,7 +125,7 @@ def near_miss(Q):
             ax.spines["left"].set_visible(ax is axes[0])
         axes[0].set_yticks([0, -1], ["10", "20"])
         axes[0].set_ylabel("$D$ (min)")
-        fig.supxlabel("difference, % of LL $-$ HM contrast", fontsize=SIZE, y=-0.02)
+        fig.supxlabel("difference, % of lowland $-$ high-mountain contrast", fontsize=SIZE, y=-0.02)
         handles = [Line2D([], [], marker=m, ls="", ms=MS, color=c, label=SHORT[k]) for k, c, m, _ in fd.SERIES]
         fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, handletextpad=0.1, columnspacing=1.2, bbox_to_anchor=(0.56, 1.02))
         fits(fig, "near_miss", 0.64)
