@@ -27,8 +27,11 @@ start a search in the disc or arrive below the set median altitude.
 
 ## Title and framing (Matteo, revised: the paper sells the counter-intuitive result; the slides tell the November story)
 **Paper (full, prose, bullet).**
-- Title: "Flying together does not make soaring flights faster". Nobody outside the lab knows of an "apparent
-  advantage", so the title states only the claim.
+- Title: "Flying together does not change how soaring pilots fly". It is broad because the tests are broad. On the
+  route: persistence (α*), turn-backs and speed. On the clock: search time and success, climb rate, glide length,
+  duration, speed and loss. The title "...faster" was rejected as too narrow (Matteo). Landing (staying up) is a
+  separate outcome; its small residual is stated in the abstract as not attributable to company. Nobody outside the
+  lab knows of an "apparent advantage", so the title states only the claim.
 - Lead the intro with the common belief, then test it: pilots say that flying in company helps, and studies of soaring
   birds report gains from social information.
 - The method (past-only labels; within-pair and within-place contrasts; known-null contacts) is how we test it. The
