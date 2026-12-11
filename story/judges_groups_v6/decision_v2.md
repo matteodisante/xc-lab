@@ -25,6 +25,14 @@ At thermals, arriving while another pilot climbs there gives no gain in finding 
 The time to start climbing is ~3 s shorter, but it shrinks and crosses 0 once arrivals are restricted to those that
 start a search in the disc or arrive below the set median altitude.
 
+## Title (Matteo wants the negative stated plainly)
+"Flying together does not make soaring flights faster: the apparent advantage is the label, the place and the moment".
+
+- It says "faster", because speed and spreading are where the bounds are tight (net speed within 0.4 km/h, under 4% of
+  the relief contrast).
+- It does not say "better": the landing residual G−P is −1.4 to −3.4 pp, and arranged teams are not isolated.
+- The abstract states the negative first, then the bounds, then the limits in one sentence.
+
 ## Also found (secondary, stated as observations)
 - **Roles alternate:** 69% of runs with the same leader last one 10-min window, and 22% of consecutive lead windows
   within 2000 s swap leader. Pilots who fly together take turns in front.
