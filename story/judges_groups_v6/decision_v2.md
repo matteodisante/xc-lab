@@ -25,8 +25,28 @@ At thermals, arriving while another pilot climbs there gives no gain in finding 
 The time to start climbing is ~3 s shorter, but it shrinks and crosses 0 once arrivals are restricted to those that
 start a search in the disc or arrive below the set median altitude.
 
-## Title (Matteo wants the negative stated plainly)
-"Flying together does not make soaring flights faster: the apparent advantage is the label, the place and the moment".
+## Title and framing (Matteo, revised: the paper sells the counter-intuitive result; the slides tell the November story)
+**Paper (full, prose, bullet).**
+- Title: "Flying together does not make soaring flights faster". Nobody outside the lab knows of an "apparent
+  advantage", so the title states only the claim.
+- Lead the intro with the common belief, then test it: pilots say that flying in company helps, and studies of soaring
+  birds report gains from social information.
+- The method (past-only labels; within-pair and within-place contrasts; known-null contacts) is how we test it. The
+  look-ahead bias is a methods result inside the paper, with its own section and figure, and is not the headline.
+- Discussion, as a hypothesis with a prediction: social information pays when private information is poor. In soaring
+  flight, uplift is tied to the terrain (fixed sources, from the motion paper; the stork uplift maps of Scacco et al.
+  2019), and pilots carry instruments and experience, so a companion tells little that is new.
+  - Supported: the environment's effect is at least ~25× any group bound at the same lag (relief yardstick).
+  - Prediction for animals and pilots: the gain from company should grow where uplift is unpredictable (flat land,
+    sea crossings, inexperienced or juvenile flyers). Our lowland cells are too thin to test it: say so.
+  - Never write "strong constraints make the group useless" as a finding: the group is null in all three terrains, so
+    no contrast in constraint strength was measured.
+
+**Slides (supervisors).** They open with the November strategy and why it misled: what we saw, where the falsity came
+from, and what we can say now.
+
+Old title, superseded: "Flying together does not make soaring flights faster: the apparent advantage is the label,
+the place and the moment".
 
 - It says "faster", because speed and spreading are where the bounds are tight (net speed within 0.4 km/h, under 4% of
   the relief contrast).
