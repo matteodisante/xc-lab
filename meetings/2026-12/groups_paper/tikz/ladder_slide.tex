@@ -1,0 +1,52 @@
+% Slide layout of story/tikz/groups_v2_ladder.tex (the comparison ladder, sketch): the same four rows, icons and colours, with
+% shorter words and larger type. Needs palette (gapGA, gapPA, gapGP, gapFL, popG) and groups_macros (\G, \A, \Pn).
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]}]
+  \def\xa{3.5}\def\xb{5.5}\def\xc{7.6}\def\xd{11.5}
+  \def\place#1{\fill[black!10] ($#1+(-0.15,-0.2)$) .. controls ($#1+(0.25,0.25)$) and ($#1+(0.85,0.25)$) .. ($#1+(1.25,-0.2)$) -- cycle;}
+  \def\pilot#1#2{\draw[->,line width=1.3pt,#2] #1 -- ++(1.0,0);}
+  \def\ghost#1{\draw[->,line width=1.3pt,black!45,densely dotted] #1 -- ++(1.0,0);}
+  \node[anchor=west,font=\small\bfseries] at (0,0.8) {difference};
+  \node[font=\small\bfseries] at (\xa+0.55,0.8) {first};
+  \node[font=\small\bfseries] at (\xb+0.55,0.8) {second};
+  \node[anchor=west,font=\small\bfseries] at (\xc,0.8) {held fixed};
+  \node[anchor=west,font=\small\bfseries] at (\xd,0.8) {what it measures};
+  \draw[black!40] (0,0.5) -- (\xd+4.2,0.5);
+  % G - A
+  \node[anchor=west,text=gapGA,font=\normalsize\bfseries] at (0,0.05) {$\G-\A$};
+  \node[anchor=west,text=gapGA,font=\footnotesize] at (0,-0.38) {group vs alone};
+  \place{(\xa,-0.2)} \pilot{(\xa+0.1,-0.05)}{black} \pilot{(\xa+0.1,0.15)}{popG}
+  \pilot{(\xb+0.1,0.05)}{black}
+  \node[anchor=west,align=left] at (\xc,0) {hour, elapsed time,\\distance, past route};
+  \node[anchor=west,align=left] at (\xd,0) {company + place\\+ moment};
+  % P - A
+  \begin{scope}[yshift=-1.45cm]
+  \node[anchor=west,text=gapPA,font=\normalsize\bfseries] at (0,0.05) {$\Pn-\A$};
+  \node[anchor=west,text=gapPA,font=\footnotesize] at (0,-0.38) {near miss vs alone};
+  \place{(\xa,-0.2)} \pilot{(\xa+0.1,0.0)}{black} \ghost{(\xa+0.1,0.22)}
+  \node[black!55,anchor=south,font=\footnotesize] at (\xa+0.6,0.27) {20--60 min apart};
+  \pilot{(\xb+0.1,0.05)}{black}
+  \node[anchor=west,align=left] at (\xc,0) {the same; nobody\\in real contact};
+  \node[anchor=west,align=left] at (\xd,0) {the place,\\no companion};
+  \end{scope}
+  % G - P
+  \begin{scope}[yshift=-2.9cm]
+  \node[anchor=west,text=gapGP,font=\normalsize\bfseries] at (0,0.05) {$\G-\Pn$};
+  \node[anchor=west,text=gapGP,font=\footnotesize] at (0,-0.38) {group vs near miss};
+  \place{(\xa,-0.2)} \pilot{(\xa+0.1,-0.05)}{black} \pilot{(\xa+0.1,0.15)}{popG}
+  \place{(\xb,-0.2)} \pilot{(\xb+0.1,0.0)}{black} \ghost{(\xb+0.1,0.22)}
+  \node[anchor=west,align=left] at (\xc,0) {+ the place and\\the corridor};
+  \node[anchor=west,align=left] at (\xd,0) {company beyond\\the place};
+  \end{scope}
+  % follower - leader
+  \begin{scope}[yshift=-4.35cm]
+  \node[anchor=west,text=gapFL,font=\normalsize\bfseries] at (0,0.05) {follower $-$ leader};
+  \node[anchor=west,text=gapFL,font=\footnotesize] at (0,-0.38) {within one pair};
+  \place{(\xa,-0.2)} \draw[->,line width=1.3pt,black!35] (\xa+0.05,0.05) -- ++(0.5,0); \draw[->,line width=1.3pt,gapGP] (\xa+0.65,0.05) -- ++(0.5,0);
+  \node[gapGP,anchor=south,font=\footnotesize] at (\xa+0.6,0.17) {as follower};
+  \place{(\xb,-0.2)} \draw[->,line width=1.3pt,gapGP!40] (\xb+0.05,0.05) -- ++(0.5,0); \draw[->,line width=1.3pt,black] (\xb+0.65,0.05) -- ++(0.5,0);
+  \node[black,anchor=south,font=\footnotesize] at (\xb+0.6,0.17) {as leader};
+  \node[anchor=west,align=left] at (\xc,0) {+ moment, air, day,\\partner, the pilot};
+  \node[anchor=west,align=left] at (\xd,0) {what following\\adds over leading};
+  \end{scope}
+  \draw[->,black!50,line width=0.8pt] (\xd+3.9,0.2) -- (\xd+3.9,-4.5) node[midway,right,align=left,font=\footnotesize,text=black!60] {more\\held\\fixed};
+\end{tikzpicture}

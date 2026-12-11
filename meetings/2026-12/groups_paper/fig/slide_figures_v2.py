@@ -1,0 +1,219 @@
+"""Slide-size versions (16:9) of the v2 figures of the groups paper (analyses/motion/group/figures_v2.py), redrawn for the projector: same quantities, same
+JSON nodes, same colours and markers (common/palette.py), every text >= SIZE pt AFTER the scaling that groups_paper_slides.tex applies (\\fig fits the picture in
+\\linewidth = 415.4 pt and in the stated fraction of \\textheight = 252.1 pt; checked by `fits()`). The suptitle and the footnote of the paper figures go to the
+frame title and the frame's foot line. Main-text panels only: the paper figures (both terrains, side-by-side checks) stay in the appendix.
+
+    common/memguard.sh 1 uv run python meetings/2026-12/groups_paper/fig/slide_figures_v2.py
+
+clock_slide.pdf    (0.70)  F_v2_clock: G - A of the past-only label, D = tau*, L = 2000 s, high and low mountains, six clock quantities
+source_slide.pdf   (0.66)  F_v2_source: high mountains, D = 10 min, L = 1000 s; mean search and landing within L; G - A, P - A, G - P, follower - leader
+lead_slide.pdf     (0.72)  F_v2_lead: high mountains, L = 2000 s; role swap and before-after on lead windows (the side-by-side checks are in the paper figure)
+thermal_slide.pdf  (0.62)  F_v2_thermal: high mountains; occupied - cold, occupied - recent, recent - cold; MH with band, arrival-weighted and equal weight
+glide_slide.pdf    (0.64)  glide length and duration, high mountains, L = 2000 s, D = 10 min: G - A, P - A, G - P, follower - leader (role swap); values and bands
+                           read from story/groups_v2_glide_numbers.tex (generated from out/v7_clock/clock_past_glide.json and out/v8_lead/lead_glide.json)
+"""
+
+import re
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+HERE = Path(__file__).parent
+ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT))
+from analyses.motion.group import figures_decisive as fd  # noqa: E402
+from analyses.motion.group import figures_v2 as f2  # noqa: E402
+from common import palette  # noqa: E402
+
+SIZE = 12
+LINE_W, TEXT_H = 415.4, 252.1  # pt: \linewidth and \textheight of groups_paper_slides.tex
+MS, LW = 6.0, 1.8
+GA, PA, GP, FL = f2.GA, f2.PA, f2.GP, f2.FL
+MK = palette.GAP_MARKER
+MINUS = "\u2212"
+
+
+def fits(fig, name, frac):
+    bb = fig.get_tightbbox(fig.canvas.get_renderer())
+    w, h = (bb.width + 2 * fd.PAD_IN) * 72, (bb.height + 2 * fd.PAD_IN) * 72
+    scale = min(1.0, LINE_W / w, frac * TEXT_H / h)
+    eff = fd.min_font(fig) * scale
+    print(f"{name}: {w:.0f} x {h:.0f} pt (limit {LINE_W:.0f} x {frac * TEXT_H:.0f}), scale {scale:.2f}, smallest text {eff:.1f} pt")
+    assert eff >= SIZE - 1.05, f"{name}: text {eff:.1f} pt after scaling"
+    fd.save(fig, name, HERE, png=False)
+
+
+def dot(ax, y, v, lo, hi, color, marker="o", filled=True, clip=None):
+    f2.dot(ax, y, v, lo, hi, color, marker, filled, ms=MS, lw=LW, clip=clip)
+
+
+def frame(ax, ylim):
+    ax.axvline(0, color=f2.fs.GUIDE, lw=0.9, zorder=0)
+    ax.set_ylim(*ylim)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+
+
+# ---------------------------------------------------------------- clock (F_v2_clock)
+CLOCK_TITLES = {"share_search": "share searching", "mean_search": "mean search", "search_found": "search \u2192 climb", "climb_rate": "climb rate",
+                "glide_speed": "glide speed", "glide_loss": "height lost per km"}
+
+
+def clock(L="2000", D="2285"):
+    cons = {qn: {t: f2.contrast(f2.nv.CLOCK, L, t, qn, (L, "yardstick", yk, qn)) for t, yk in (("high", "HM-LL"), ("low", "LM-LL"))} for qn, _ in f2.CLOCK_PANELS}
+    ok = {qn: all(c[1] for c in cons[qn].values()) for qn in cons}
+    scale = {(qn, t): (100.0 / cons[qn][t][0] if ok[qn] else 1.0) for qn in cons for t in ("high", "low")}
+    lim = 80.0  # as the paper figure: the high-mountain bands fit, wider low-mountain bands are cut and carry an arrow head
+    with fd.rc(SIZE):
+        fig, axes = plt.subplots(2, 3, figsize=(5.75, 2.45), gridspec_kw=dict(hspace=1.05, wspace=0.13))
+        for ax, (qn, _) in zip(axes.flat, f2.CLOCK_PANELS):
+            frame(ax, (-1.75, 0.6))
+            if ok[qn]:
+                ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)
+                ax.set_xlim(-lim, lim)
+                ax.set_xticks([-50, 0, 50])
+            for r, t in enumerate(("high", "low")):
+                v, lo, hi = f2.q(f2.J(f2.nv.CLOCK, L, t, D, "real", "w", qn, "diff"), scale[(qn, t)])
+                dot(ax, -r * 1.15, v, lo, hi, GA, "o", True, clip=lim if ok[qn] else None)
+            ax.set_yticks([0, -1.15])
+            ax.set_yticklabels(["high", "low"] if ax in (axes[0, 0], axes[1, 0]) else [])
+            if not ok[qn]:
+                ax.xaxis.set_major_locator(plt.MaxNLocator(3))
+            ax.set_title(CLOCK_TITLES[qn], fontweight="bold" if ok[qn] else "normal", loc="left", pad=3)
+            ax.set_xlabel("% of contrast" if ok[qn] else {"share_search": "share", "search_found": "share", "glide_loss": "m/km"}[qn], labelpad=1)
+        fits(fig, "clock_slide", 0.70)
+
+
+# ---------------------------------------------------------------- source (F_v2_source)
+def source():
+    rows = f2.source_rows()
+    contrast_s = f2.J(f2.nv.CLOCK, "1000", "yardstick", "HM-LL", "mean_search", "value")
+    labels = {"G-A": "G" + MINUS + "A", "P-A": "P" + MINUS + "A: place", "G-P": "G" + MINUS + "P: company", "F-L": "follower" + MINUS + "leader"}
+    col = {"G-A": GA, "P-A": PA, "G-P": GP, "F-L": FL}
+    with fd.rc(SIZE):
+        fig, axes = plt.subplots(1, 2, figsize=(5.75, 2.3), sharey=True, gridspec_kw=dict(wspace=0.12))
+        for ax, idx, title, unit in ((axes[0], 2, "mean search", "s per search"), (axes[1], 3, "landing within 1000 s", "percentage points")):
+            frame(ax, (-3.5, 0.5))
+            if idx == 2:
+                ax.axvspan(-0.1 * contrast_s, 0.1 * contrast_s, color=f2.GREY_BAND, zorder=0, lw=0)
+            for i, (_, c, s, g) in enumerate(rows):
+                v, lo, hi = s if idx == 2 else g
+                dot(ax, -i, v, lo, hi, col[c], MK[c], filled=(c != "P-A"))
+            ax.set_yticks([-i for i in range(len(rows))])
+            ax.set_yticklabels([labels[r[1]] for r in rows])
+            ax.set_title(title, fontweight="bold", loc="left", pad=3)
+            ax.set_xlabel(unit, labelpad=1)
+            ax.xaxis.set_major_locator(plt.MaxNLocator(4))
+        for t, c in zip(axes[0].get_yticklabels(), rows):
+            t.set_color(col[c[1]])
+        fits(fig, "source_slide", 0.66)
+
+
+# ---------------------------------------------------------------- leader and follower (F_v2_lead)
+LEAD_TITLES = {"net_speed": "net speed", "climb_rate": "climb rate", "mean_search": "mean search", "glide_loss": "height lost/km", "tb_rate": "turn-backs"}
+
+
+def lead(terr="high", L="2000"):
+    yk = f2.nv.YARD_KEY[terr]
+    series = [("role_swap", "lead", GA, "o", True, "role swap"), ("did", "lead", palette.POP["S"], "s", True, "before and after")]
+    cons = {o: f2.contrast(f2.nv.LEAD, L, terr, o, ("yardstick", L, yk, o)) for o, _ in f2.LEAD_PANELS}
+    lim = 40.0  # as the paper figure
+    with fd.rc(SIZE):
+        fig, axes = plt.subplots(2, 3, figsize=(5.75, 2.5), gridspec_kw=dict(hspace=1.0, wspace=0.13))
+        for ax, (o, _) in zip(axes.flat, f2.LEAD_PANELS):
+            cv, ok = cons[o]
+            sc = (100.0 / cv) if ok else 1.0
+            frame(ax, (-1.6, 0.6))
+            if ok:
+                ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)
+                ax.set_xlim(-lim, lim)
+                ax.set_xticks([-30, 0, 30])
+            else:
+                ax.xaxis.set_major_locator(plt.MaxNLocator(3))
+            for i, (est, kind, col, mk, filled, _) in enumerate(series):
+                v, lo, hi = f2.q(f2.J(f2.nv.LEAD, "all", terr, L, kind, est, o), sc)
+                dot(ax, -i, v, lo, hi, col, mk, filled, clip=lim if ok else None)
+            ax.set_yticks([])
+            ax.set_title(LEAD_TITLES[o], fontweight="bold" if ok else "normal", loc="left", pad=3)
+            ax.set_xlabel("% of contrast" if ok else {"glide_loss": "m/km"}.get(o, ""), labelpad=1)
+        lax = axes.flat[5]
+        lax.axis("off")
+        handles = [plt.Line2D([], [], color=col, marker=mk, ms=MS, lw=LW, label=lab) for _, _, col, mk, _, lab in series]
+        handles.append(plt.Rectangle((0, 0), 1, 1, color=f2.GREY_BAND, label="\u00b110% of contrast"))
+        lax.legend(handles=handles, loc="center left", frameon=False, bbox_to_anchor=(-0.05, 0.45), handlelength=1.4, borderaxespad=0)
+        fits(fig, "lead_slide", 0.72)
+
+
+# ---------------------------------------------------------------- the marked thermal (F_v2_thermal), high mountains
+def thermal(t="HM"):
+    outs = (("found", "finds a climb", "percentage points", 100.0), ("t_climb", "time to start climbing", "s", 1.0))
+    names = {"oc": "occupied" + MINUS + "cold", "or": "occupied" + MINUS + "recent", "rc": "recent" + MINUS + "cold"}
+    with fd.rc(SIZE):
+        fig, axes = plt.subplots(1, 2, figsize=(5.75, 2.15), sharey=True, gridspec_kw=dict(wspace=0.1))
+        for ax, (o, title, unit, sc) in zip(axes, outs):
+            frame(ax, (-2.55, 0.55))
+            for r, (ct, (_, col, _)) in enumerate(f2.THERM_SERIES.items()):
+                color = palette.GAP[col]
+                node = f2.J(f2.nv.DTHERM, t, "full", "subsets", "all", "contrasts", ct, o)
+                v, lo, hi = f2.q(node["mh"], sc)
+                dot(ax, -r, v, lo, hi, color, "o", True)
+                ax.plot([node["arrival"]["est"] * sc], [-r + 0.3], marker="s", ms=5, mfc="white", mec=color, mew=1.2, ls="", zorder=3)
+                ax.plot([node["equal"]["est"] * sc], [-r - 0.3], marker="^", ms=5.5, mfc="white", mec=color, mew=1.2, ls="", zorder=3)
+            ax.set_yticks([0, -1, -2])
+            ax.set_yticklabels([names[k] for k in f2.THERM_SERIES])
+            ax.set_xmargin(0.06)
+            ax.set_title(title, fontweight="bold", loc="left", pad=3)
+            ax.set_xlabel(unit, labelpad=1)
+        for tl, ct in zip(axes[0].get_yticklabels(), f2.THERM_SERIES):
+            tl.set_color(palette.GAP[f2.THERM_SERIES[ct][1]])
+        fits(fig, "thermal_slide", 0.62)
+
+
+# ---------------------------------------------------------------- glides (story/groups_v2_glide_numbers.tex)
+def glide_macros():
+    tex = (ROOT / "story" / "groups_v2_glide_numbers.tex").read_text()
+    out = {}
+    for name, val in re.findall(r"\\newcommand\{\\Gv(\w+)\}\{(?:\\ensuremath\{)?([-0-9.]+)\}?\}", tex):
+        out[name] = float(val)
+    return out
+
+
+def glide():
+    m = glide_macros()
+    keys = {"length": {"G-A": "GlideClockLengthGAHMTwoZeroZeroZeroTenMin", "P-A": "GlideClockLengthPAHMTwoZeroZeroZeroTenMin",
+                       "G-P": "GlideClockLengthGPHMTwoZeroZeroZeroTenMin", "F-L": "GlideLeadLengthSwapHMTwoZeroZeroZero"},
+            "duration": {"G-A": "GlideClockDurationGAHMTwoZeroZeroZeroTenMin", "P-A": "GlideClockDurationPAHMTwoZeroZeroZeroTenMin",
+                         "G-P": "GlideClockDurationGPHMTwoZeroZeroZeroTenMin", "F-L": "GlideLeadDurationSwapHMTwoZeroZeroZero"}}
+    labels = {"G-A": "G" + MINUS + "A", "P-A": "P" + MINUS + "A: place", "G-P": "G" + MINUS + "P: company", "F-L": "follower" + MINUS + "leader"}
+    col = {"G-A": GA, "P-A": PA, "G-P": GP, "F-L": FL}
+    order = ("G-A", "P-A", "G-P", "F-L")
+    yard_dur = m["GlideYardClockDurationTwoZeroZeroZero"]
+    with fd.rc(SIZE):
+        fig, axes = plt.subplots(1, 2, figsize=(5.75, 2.3), sharey=True, gridspec_kw=dict(wspace=0.12))
+        for ax, (what, title, unit) in zip(axes, (("length", "mean glide length", "km per glide"), ("duration", "mean glide duration", "s per glide"))):
+            frame(ax, (-3.5, 0.5))
+            if what == "duration":
+                ax.axvspan(-0.1 * yard_dur, 0.1 * yard_dur, color=f2.GREY_BAND, zorder=0, lw=0)
+            for i, c in enumerate(order):
+                k = keys[what][c]
+                dot(ax, -i, m[k], m[k + "Lo"], m[k + "Hi"], col[c], MK[c], filled=(c != "P-A"))
+            ax.set_yticks([-i for i in range(4)])
+            ax.set_yticklabels([labels[c] for c in order])
+            ax.set_title(title, fontweight="bold", loc="left", pad=3)
+            ax.set_xlabel(unit, labelpad=1)
+            ax.xaxis.set_major_locator(plt.MaxNLocator(4))
+        for tl, c in zip(axes[0].get_yticklabels(), order):
+            tl.set_color(col[c])
+        fits(fig, "glide_slide", 0.64)
+
+
+if __name__ == "__main__":
+    clock()
+    source()
+    lead()
+    thermal()
+    glide()
