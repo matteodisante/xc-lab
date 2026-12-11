@@ -1,0 +1,54 @@
+% The comparison ladder of the groups paper v2 (sketch): what each difference holds fixed and what it measures.
+% Needs palette (gapGA, gapPA, gapGP, gapFL, popG, gapGP) and groups_macros (\G, \A, \Pn). Colours as in F_v2_source.
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.8mm]}]
+  % columns: first set at \xa, second set at \xb, held fixed at \xc, what it measures at \xd
+  \def\xa{3.4}\def\xb{5.6}\def\xc{7.6}\def\xd{12.4}
+  % icons: a pilot is an arrow; the place is a grey bump under it
+  \def\place#1{\fill[black!10] ($#1+(-0.15,-0.2)$) .. controls ($#1+(0.25,0.25)$) and ($#1+(0.85,0.25)$) .. ($#1+(1.25,-0.2)$) -- cycle;}
+  \def\pilot#1#2{\draw[->,line width=1.1pt,#2] #1 -- ++(1.0,0);}
+  \def\ghost#1{\draw[->,line width=1.1pt,black!45,densely dotted] #1 -- ++(1.0,0);}
+  % header
+  \node[anchor=west,font=\scriptsize\bfseries] at (0,0.75) {difference};
+  \node[font=\scriptsize\bfseries] at (\xa+0.55,0.75) {first set};
+  \node[font=\scriptsize\bfseries] at (\xb+0.55,0.75) {second set};
+  \node[anchor=west,font=\scriptsize\bfseries] at (\xc,0.75) {held fixed};
+  \node[anchor=west,font=\scriptsize\bfseries] at (\xd,0.75) {what it measures};
+  \draw[black!40] (0,0.5) -- (\xd+4.6,0.5);
+  % row 1: G - A
+  \node[anchor=west,text=gapGA,font=\small\bfseries] at (0,0) {$\G-\A$};
+  \node[anchor=west,text=gapGA] at (0,-0.35) {group vs alone};
+  \place{(\xa,-0.2)} \pilot{(\xa+0.1,-0.05)}{black} \pilot{(\xa+0.1,0.15)}{popG}
+  \pilot{(\xb+0.1,0.05)}{black}
+  \node[anchor=west,align=left] at (\xc,0) {elapsed time, hour, distance from\\take-off, past straightness (weights)};
+  \node[anchor=west,align=left] at (\xd,0) {company, together with the place\\and the moment that groups share};
+  % row 2: P - A
+  \begin{scope}[yshift=-1.3cm]
+  \node[anchor=west,text=gapPA,font=\small\bfseries] at (0,0) {$\Pn-\A$};
+  \node[anchor=west,text=gapPA] at (0,-0.35) {near miss vs alone};
+  \place{(\xa,-0.2)} \pilot{(\xa+0.1,0.0)}{black} \ghost{(\xa+0.1,0.22)}
+  \node[black!55,anchor=south] at (\xa+0.6,0.25) {20--60 min apart};
+  \pilot{(\xb+0.1,0.05)}{black}
+  \node[anchor=west,align=left] at (\xc,0) {the same weights; nobody\\in real contact};
+  \node[anchor=west,align=left] at (\xd,0) {the place and the hour,\\with no companion};
+  \end{scope}
+  % row 3: G - P
+  \begin{scope}[yshift=-2.6cm]
+  \node[anchor=west,text=gapGP,font=\small\bfseries] at (0,0) {$\G-\Pn$};
+  \node[anchor=west,text=gapGP] at (0,-0.35) {group vs near miss};
+  \place{(\xa,-0.2)} \pilot{(\xa+0.1,-0.05)}{black} \pilot{(\xa+0.1,0.15)}{popG}
+  \place{(\xb,-0.2)} \pilot{(\xb+0.1,0.0)}{black} \ghost{(\xb+0.1,0.22)}
+  \node[anchor=west,align=left] at (\xc,0) {the place; the corridor;\\the same weights};
+  \node[anchor=west,align=left] at (\xd,0) {company beyond the place};
+  \end{scope}
+  % row 4: follower - leader
+  \begin{scope}[yshift=-3.9cm]
+  \node[anchor=west,text=gapFL,font=\small\bfseries] at (0,0) {follower $-$ leader};
+  \node[anchor=west,text=gapFL] at (0,-0.35) {within one pair};
+  \place{(\xa,-0.2)} \draw[->,line width=1.1pt,black!35] (\xa+0.05,0.05) -- ++(0.5,0); \draw[->,line width=1.1pt,gapGP] (\xa+0.65,0.05) -- ++(0.5,0);
+  \node[gapGP,anchor=south] at (\xa+0.6,0.15) {as follower};
+  \place{(\xb,-0.2)} \draw[->,line width=1.1pt,gapGP!40] (\xb+0.05,0.05) -- ++(0.5,0); \draw[->,line width=1.1pt,black] (\xb+0.65,0.05) -- ++(0.5,0);
+  \node[black,anchor=south] at (\xb+0.6,0.15) {as leader};
+  \node[anchor=west,align=left] at (\xc,0) {place, moment, air, day and partner\\(the same pilot in both roles)};
+  \node[anchor=west,align=left] at (\xd,0) {what following adds over leading\\(an asymmetric benefit)};
+  \end{scope}
+\end{tikzpicture}

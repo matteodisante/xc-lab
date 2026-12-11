@@ -1,0 +1,54 @@
+% Leader and follower from the delayed directional correlation (sketch; v2_gate.py A, v8_lead.py). Needs palette
+% (gapFL, gapGP) and the tikz libraries arrows.meta, decorations.markings. (a) plan view: the follower flies the
+% leader's line a delay later; (b) C(delta) for a lead window and for a side-by-side window, with the thresholds;
+% (c) the role swap on one pilot-pair-day.
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=2mm]}]
+  % ---------------- (a) plan view
+  \node[anchor=west,font=\small] at (-0.2,3.3) {\textbf{(a)}\enspace Same line, a delay apart};
+  \def\trk{(0,0.3) .. controls (1.4,2.2) and (3.0,-0.8) .. (4.9,1.6)}
+  \draw[black!15,line width=5pt] \trk;
+  \draw[gapFL,line width=0.9pt,
+    postaction={decorate,decoration={markings,
+      mark=at position 0.72 with {\fill[gapFL] (0,0) circle (2.4pt); \draw[->,gapFL,line width=1pt] (0,0) -- (0.75,0);}}}]
+    \trk;
+  \draw[draw=none,
+    postaction={decorate,decoration={markings,
+      mark=at position 0.40 with {\fill[gapGP] (0,0) circle (2.4pt);},
+      mark=at position 0.72 with {\draw[gapGP,dashed,line width=0.8pt] (0,0) circle (3.6pt); \draw[->,gapGP,dashed,line width=1pt] (0,-0.3) -- (0.75,-0.3);}}}]
+    \trk;
+  \node[gapFL,anchor=south,align=center] at (3.75,1.2) {leader at $s$,\\heading $\mathbf{u}_\ell(s)$};
+  \node[gapGP,anchor=north,align=center] at (2.0,0.55) {follower at $s$};
+  \node[gapGP,anchor=north,align=center] at (4.0,-0.15) {follower at $s+\delta$:\\same heading};
+  \node[anchor=west,align=left,black!70] at (-0.2,-1.15) {$\delta$: the along-track gap over the speed;\\the label reads only the past 10~min.};
+  % ---------------- (b) C(delta)
+  \begin{scope}[xshift=6.3cm,yshift=-0.9cm]
+  \node[anchor=west,font=\small] at (-0.5,4.2) {\textbf{(b)}\enspace Delayed directional correlation};
+  \fill[black!8] (2.15,0) rectangle (2.85,3.4);
+  \draw[->] (0,0) -- (5.2,0) node[right] {$\delta$ (s)};
+  \draw[->] (0,0) -- (0,3.5) node[above] {$C(\delta)$};
+  \foreach \x/\l in {0/$-60$,2.5/$0$,5/$60$} {\draw (\x,0) -- (\x,-0.08) node[below] {\l};}
+  \draw (0,3.0) -- (-0.08,3.0) node[left] {1};
+  \draw[dashed,black!50] (0,2.4) -- (5,2.4) node[right,black!70] {0.8};
+  % lead window: peak at delta* > 0
+  \draw[gapFL,line width=1pt] plot[smooth,domain=0:5,samples=60] (\x,{0.6+2.25*exp(-((\x-3.4)^2)/1.1)});
+  \fill[gapFL] (3.4,2.85) circle (1.8pt);
+  \draw[gapFL,densely dotted] (3.4,0) -- (3.4,2.85);
+  \node[gapFL,below] at (3.4,-0.3) {$\delta^*$};
+  \fill[gapFL] (2.5,{0.6+2.25*exp(-0.81/1.1)}) circle (1.6pt);
+  \node[gapFL,anchor=north west,align=left] at (-0.5,-0.75) {solid, lead window: $C(\delta^*)\ge0.8$, $|\delta^*|\ge6$~s, $C(\delta^*)-C(0)\ge0.05$};
+  % side by side: peak at 0
+  \draw[black!45,line width=1pt,dashed] plot[smooth,domain=0:5,samples=60] (\x,{0.5+2.35*exp(-((\x-2.5)^2)/1.3)});
+  \node[black!60,anchor=north west,align=left] at (-0.5,-1.15) {dashed, side by side: $C(0)\ge0.8$, no lead; grey: $|\delta|<6$~s};
+  \end{scope}
+  % ---------------- (c) role swap
+  \begin{scope}[xshift=12.6cm,yshift=-0.9cm]
+  \node[anchor=west,font=\small] at (-0.5,4.2) {\textbf{(c)}\enspace Role swap, one pair, one day};
+  \draw[->] (0,1.1) -- (4.9,1.1) node[below left] {time};
+  \fill[gapFL!85] (0.2,2.6) rectangle (1.4,3.0);  \node[white] at (0.8,2.8) {$a$ leads};
+  \fill[gapGP!85] (2.4,2.6) rectangle (3.6,3.0);  \node[white] at (3.0,2.8) {$b$ leads};
+  \node[anchor=west] at (-0.4,2.1) {pilot $a$:};
+  \draw[gapFL,line width=1pt,{Latex[length=3pt]}-{Latex[length=3pt]}] (1.4,1.7) -- (2.4,1.7) node[midway,below] {as leader};
+  \draw[gapGP,line width=1pt,{Latex[length=3pt]}-{Latex[length=3pt]}] (3.6,1.7) -- (4.6,1.7) node[midway,below] {as follower};
+  \node[anchor=north west,align=left] at (-0.4,0.55) {$Y_a(\text{follower})-Y_a(\text{leader})$,\\same partner, same day;\\windows $[t,t+L]$ after each label.};
+  \end{scope}
+\end{tikzpicture}
