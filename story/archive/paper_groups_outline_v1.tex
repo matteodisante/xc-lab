@@ -1,0 +1,660 @@
+\documentclass[aps,pre,onecolumn,superscriptaddress,nofootinbib]{revtex4-2}
+% Bullet version of the groups paper, for the supervisors (story/plan.md, "Rules for every paper": understood first,
+% conceptual skeleton, the layout carries the skeleton). Derived from paper_groups_full.tex (MEE framing): same
+% sections, order, figures, tables and numbers; message, headline estimator and yardstick from
+% story/judges_groups_v5/decisive.md, "Decision (2026-12-11 night)".
+% Layout as paper_motion_outline.tex (outline_style boxes). Every number is a frozen macro (groups_numbers, motion_numbers)
+% or computed from them (groups_macros); design constants (500 m, 2 min, D, L) are typed.
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{siunitx}
+\sisetup{group-separator={\,}}
+\usepackage{xfp}
+\usepackage{hyperref}
+\input{outline_macros}
+\input{palette}
+\input{motion_numbers}
+\input{groups_numbers}
+\input{outline_style}
+\input{groups_macros}
+\usepackage{tikz}
+\usetikzlibrary{calc,shapes.geometric,arrows.meta,decorations.pathreplacing,patterns}
+\setcounter{secnumdepth}{2}
+% The shared \todo and \open take no argument; here they name what is missing.
+\renewcommand{\todo}[1]{\textcolor{orange!85!black}{\textsf{[to do: #1]}}}
+\renewcommand{\open}[1]{\textcolor{red!70!black}{\textsf{[open: #1]}}}
+% Frozen figures first (out/freeze/figures), then the lab figures.
+\newcommand{\FreezeFig}{../analyses/motion/group/out/freeze/figures}
+\newcommand{\LabFig}{../analyses/motion/group/figures}
+\newcommand{\IncFig}[2]{\IfFileExists{\FreezeFig/#2.pdf}{\includegraphics[width=#1]{\FreezeFig/#2}}{%
+  \IfFileExists{\LabFig/#2.pdf}{\includegraphics[width=#1]{\LabFig/#2}}{%
+  \fbox{\parbox{#1}{\centering\footnotesize [\detokenize{#2}: to draw]}}}}}
+
+\begin{document}
+\sloppy\raggedbottom
+
+\title{Group labels that read the future can manufacture group effects in movement tracks\\
+{\normalfont\small [bullet-point paper, version 9, MEE framing, 2026-12-11]}}
+% Version 8 (2026-12-10 night): rewritten from the full paper (00a56c8) after the three-factor refreeze, with the skeleton
+% of the motion outline. The thread diagram (tikz/groups_path) now follows the full paper's section order (problem first).
+% Version 9 (2026-12-11): decisive tests (known-null test, headline estimator without pairing, same-lag yardstick).
+\author{Authors}
+\affiliation{[affiliation]}
+
+\maketitle
+
+\OpenBox{pathQ}{Question}{When tracking studies compare moments ``in a group'' with moments ``alone'', can the way the
+moments are labelled create the effect? And once the labelling is fixed, how much do group and alone moments of soaring
+flights differ in how they spread? Asked of \num{\NFlightsAll} paraglider flights over lowland, low mountains and high
+mountains.}
+
+\OpenBox{skelWhy}{Why it matters}{%
+\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
+  \item Any study of companions or collective movement from tracks must decide when a moment counts as ``in a group''.
+        Natural rules read the future: a contact counts only if it lasts, a window is kept only while the group lasts.
+  \item Epidemiology knows the mistake as immortal-time bias, which always favours the treated. On tracks the movement
+        itself can end the group, so the sign of the bias is not fixed.
+  \item The same holds for any exposure that the outcome can end: two tagged animals together, a leader and a follower,
+        a shared food patch.
+\end{itemize}}
+
+\OpenBox{skelWhy}{Key}{%
+\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
+  \item \emph{Persistence} $\alpha^*(\tau)=\frac12\,d\ln\MSD/d\ln\tau$, the local slope of the mean squared displacement
+        at lag $\tau$: 1 for a straight route, $\frac12$ for diffusion, below $\frac12$ when routes turn back. The
+        \emph{gap} is $\alpha^*$ of group windows minus $\alpha^*$ of alone windows, read at the \emph{reading lag}
+        (12, 25 or 46~min for windows of 17, 33 or 67~min).
+  \item Three ``groups''. \emph{Identification group}: a contact (within 500~m and 2~min of each other's path, same
+        heading) that lasts at least $\tau^*=\TauStarMin$~min in total. \emph{Past-only group} $\G_D$: a contact that
+        has covered the whole past $[t-D,t]$, $D=10$, 20 or \TauStarMin~min; nothing after $t$ enters. \emph{Near miss}
+        ($\Pn$): another pilot passed the same points 20--60~min apart, never in contact.
+  \item \emph{Alone} ($\A$): no contact, on a flight that has group time. \emph{Solo} ($\Sl$): a flight with no group
+        time. A \emph{stretch} is a run of flight phases in one state; an \emph{open} flight lands at least 0.8 of its
+        farthest distance from take-off.
+  \item Look-ahead designs. \emph{Design~1} keeps a window only while the contact lasts; \emph{design~2} calls a window
+        group when its stretch's contact will last $\tau^*$ in total; \emph{design~3} weights windows by their position
+        between take-off and landing. The \emph{past-only design} labels from $[t-D,t]$ only. The \emph{survival rule}:
+        every window must last to its end $t+L$.
+  \item \emph{Null contacts}: time-shifted partners and near misses, with no simultaneous companion (a later pilot may
+        still use marks of an earlier one, e.g.\ its thermals).
+  \item \emph{Relief contrast} (LL$-$HM): $\alpha^*$ of lowland minus high-mountain flights (motion
+        paper~\cite{motion}) at the same lag as the gap, \RC{One}--\RC{Four}. It is the largest well-measured
+        difference in how these flights spread, so a group effect that matters for movement should be visible against
+        it. Since $\alpha^*$ can fall below $\frac12$, the contrast is not capped by the step from diffusion to a straight
+        line. Bands are 95\%.
+\end{itemize}}
+
+\OpenBox{pathA}{Answer}{%
+\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
+  \item A group label that reads the future manufactures a group effect. On near misses, where no companion was present,
+        keeping a window only while the contact lasts gives ``group'' windows straighter by $+$\KNa{NearTwenty}{One};
+        for real groups the same rule gives $+$\KNa{RealTwenty}{One}.
+  \item On the same bootstrap draws, look-ahead labels move the high-mountain estimate away from the past-only one in
+        \DiffExclAll{} of 15 comparisons (design~1 over 17 and 33~min, design~2 over 17, 33 and 67~min, three pasts
+        each): design 1 up by \DfAMin--\DfAMax{}, design 2 down by \DfBAbsMin--\DfBAbsMax{} in $\alpha^*$.
+  \item Labelled from the past only, group and alone windows are not distinguishable in \NPInclCount{} of 27 cells; every
+        band lies within $\pm$\NBPMax\% of the relief contrast at the same lag ($\pm$\NBPMaxT{HM}\% in high mountains).
+  \item Near misses and groups are not distinguishable: place and company stay unseparated. These bounds are for
+        $\alpha^*$ of soaring flights, one sport and one data set; the eight-point checklist, which needs only tracks
+        with times, is the part that transfers.
+\end{itemize}}
+
+\OpenBox{skelFound}{Also found on the way}{%
+\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
+  \item Shown, not only likely: the gain is made by the label at 17~min (near misses). Likely, not tested: the 33-min
+        gain and the 67-min loss of the look-ahead designs have the same origin (too few lasting near misses).
+  \item The survival rule drops \DropMin--\DropMax\% of start points, always more of the alone ones.
+  \item A quarter of high-mountain flights spend time in a group, and group time leans to open flights.
+\end{itemize}}
+
+% =====================================================================================
+\section{Introduction}\label{s:intro}
+\begin{skeleton}
+  \item[The question] Does moving with others change how an animal moves? Asked of pigeons~\cite{nagy2010},
+        baboons~\cite{strandburg2015} and storks~\cite{flack2018}, often by calling each moment of a track ``in a
+        group'' or ``alone'' from proximity~\cite{long2014}. This paper is about that label.
+  \item[Look-ahead] Three natural choices read the future: a contact counts only if it lasts a minimum time;
+        a window is kept only while the group lasts; a moment is placed by its share of the whole track. If the
+        movement shapes that future (a group ends where one route bends away), the comparison can find an effect
+        that company does not produce.
+  \item[The cohort twin] Immortal-time bias~\cite{suissa2008}: a patient called treated from entry must survive to the
+        prescription, so the treatment looks protective. The cure is one time zero for eligibility, label and
+        follow-up, as in a trial~\cite{hernan2016}. On tracks the outcome can end the group, so the sign is not fixed.
+  \item[What we add] A diagnosis; a design that labels from the past only; a known-null test on contacts with no simultaneous
+        companion; a near-miss placebo for shared place; bands against a known contrast at the same lag; a
+        checklist (Box~1).
+  \item[The worked case] Cross-country paragliding~\cite{motion,vilpellet2026}: pilots share thermals and follow each
+        other, tracks are public, and relief already sets a large contrast in how routes spread~\cite{motion}.
+  \item[The path] Seven steps, each answer opening the next question (Fig.~\ref{f:path}); the marker beside each
+        section title gives its step.
+\end{skeleton}
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\input{tikz/groups_path}}
+\caption{The chain of questions of the paper: one box per step, its question (purple) and its answer
+(green).}\label{f:path}
+\end{figure}
+
+% =====================================================================================
+\section{The problem: group labels that read the future\texorpdfstring{\StepMark{1}{7}}{}}\label{s:problem}
+\Question{Where, in a comparison of group and alone moments, can the label read the future?}
+\begin{skeleton}
+  \item[Tool] The comparison of an outcome $Y_t$ measured on the window $[t,t+L]$ (here persistence) between windows
+        labelled group and alone at $t$,
+        \begin{equation*}
+        \Delta=\mathbb{E}_w\!\left[Y_t\mid Z_t=\G\right]-\mathbb{E}_w\!\left[Y_t\mid Z_t=\A\right],
+        \end{equation*}
+        where $Z_t$ is the label and the weights $w$ make the two sets of windows alike in what is known at $t$. The
+        design is past-only when the label, the weights and the decision to keep a window use the tracks up to $t$ only.
+  \item[What it shows] Three designs break this (Fig.~\ref{f:problem}):
+        \begin{itemize}[itemsep=2pt]
+          \item design~1 keeps a window only while it stays inside the group, so it never holds the bend where the
+                group ends;
+          \item design~2 calls a stretch a group only if the contact lasts $\tau^*$; at $t$ a contact that will last
+                and one that will stop share the same past, so the label waits for the future;
+          \item design~3 matches windows on the position in the flight, $(t-a)/(b-a)$ from departure $a$ to landing
+                $b$, so the weight reads how the flight ends.
+        \end{itemize}
+\end{skeleton}
+\begin{figure}[H]\centering
+\resizebox{0.95\textwidth}{!}{\input{tikz/groups_problem}}
+\caption{\textbf{Three ways a group label reads the future, and the cohort twin} (sketches, not real tracks).
+(a) Immortal time~\cite{suissa2008}. (b) Design~1: a window kept only while inside the group never holds the bend
+that ends it. (c) Design~2: the duration rule splits two contacts with the same past by what comes after $t$; a
+past-only label sees only $[t-D,t]$ and calls both group. (d) Design~3: the position divides by the span to landing,
+so two windows in the same state at $t$ get different weights.}\label{f:problem}
+\end{figure}
+\begin{skeleton}
+  \item[Deduction] Keeping a window only if an event after $t$ occurs biases the gap, even if company changes nothing,
+        when that event depends both on the outcome and on the label or a cause of it~\cite{hernan2004}. The end of a
+        group is such an event.
+\end{skeleton}
+\Answer{Three natural designs read the future: design~1 through which windows it keeps, design~2 through the label,
+design~3 through the weights.}
+\AlsoFound{Every design with windows of fixed length, the past-only one too, needs the track to last to $t+L$. This
+biases the gap if company changes how long flights last, or if a cause of being in a group (a strong day, an open
+flight) does. It cannot be removed, only counted per label (Sec.~\ref{s:drop}).}
+
+% =====================================================================================
+\section{Data: soaring flights and group time\texorpdfstring{\StepMark{2}{7}}{}}\label{s:data}
+\Question{Who flies together, and how large would a group effect have to be to matter?}
+\begin{skeleton}
+  \item[Tool] The flights of the companion paper~\cite{motion}: \num{\NFlightsAll} paraglider tracks of the French
+        distance cup~\cite{cfd}, each assigned to lowland, low or high mountains by the relief class under at least
+        80\% of its track. Motion starts at departure, the first exit from 3~km around take-off.
+  \item[Group] The identification keeps contacts that last $\tau^*=\TauStarMin$~min, where chance meetings (same-day
+        tracks shifted in time) make a tenth of the kept contacts.
+  \item[Outcome] Persistence $\alpha^*$ of windows of \WinMin{1000}, \WinMin{2000} or \WinMin{4000}~min, read at
+        \KeyMin{One}, \KeyMin{Two} and \KeyMin{Four}~min. Route measures: heading memory $C(u)$, the mean cosine
+        between headings $u$~km apart, and turn-backs (reversals of at least $120^\circ$) per 100~km.
+  \item[What it shows] In high mountains \ShareFl{HM}\% of flights spend some time in a group, and groups take
+        \gv{ShareHoursGHM}\% of the flight hours (Table~\ref{t:case}). Lowland and low-mountain flights fly in groups
+        less often.
+\end{skeleton}
+\begin{table}[H]
+\caption{Group time per terrain: flights with a departure, flights with group time, share of flight hours in groups,
+and how many more percentage points of group hours than of alone hours sit on open flights (95\% band).}\label{t:case}
+\begin{ruledtabular}
+\begin{tabular}{lcccc}
+terrain & flights & with group time & group share of hours & open flights, group $-$ alone\\
+\hline
+\LL & \num{\GrpNFlightsDepartureLL} & \num{\GrpNFlightsGLL} (\ShareFl{LL}\%) & \gv{ShareHoursGLL}\% & \gvb{CompOpenGminusALL}\\
+\LM & \num{\GrpNFlightsDepartureLM} & \num{\GrpNFlightsGLM} (\ShareFl{LM}\%) & \gv{ShareHoursGLM}\% & \gvb{CompOpenGminusALM}\\
+\HM & \num{\GrpNFlightsDepartureHM} & \num{\GrpNFlightsGHM} (\ShareFl{HM}\%) & \gv{ShareHoursGHM}\% & \gvb{CompOpenGminusAHM}\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+\begin{skeleton}
+  \item[Where it sits] Group time leans to open flights, which are straighter: in high mountains
+        $+$\gvb{CompOpenGminusAHM} percentage points more in groups than alone. High-mountain group windows start
+        \gvb{ClsDistKmGminusATwoZeroZeroZeroHM}~km nearer take-off than alone ones.
+  \item[Deduction] A fair comparison matches elapsed time, distance and the recent route at each moment. A gap held over
+        time changes the spread: if group and alone windows agree at a short lag $\tau_0$, their rms displacements obey,
+        with $\Delta_{\max}$ the largest gap between $\tau_0$ and $\tau$,
+        \begin{equation*}
+        \frac{r_\G(\tau)}{r_\A(\tau)}=\exp\!\int_{\tau_0}^{\tau}\Delta(s)\,d\ln s\;\le\;(\tau/\tau_0)^{\Delta_{\max}},
+        \end{equation*}
+        so a bound on the gap at every lag bounds how much farther a group spreads.
+\end{skeleton}
+\Answer{A quarter of high-mountain flights fly in a group for some time. The yardstick is the relief contrast at the
+same lag as the gap: \RC{One} at 12~min, \RC{Two} at 25~min, \RC{Four} at 46~min. It is the largest well-measured
+difference in how these flights spread, so a group effect that matters for how far pilots get should be a visible
+fraction of it.}
+
+% =====================================================================================
+\section{Design: one time zero for label, follow-up and matching\texorpdfstring{\StepMark{3}{7}}{}}\label{s:design}
+\Question{What must be fixed at time $t$ so that nothing after $t$ enters the comparison?}
+\begin{skeleton}
+  \item[Tool] The target-trial logic of epidemiology~\cite{hernan2016}: one time zero $t$ decides eligibility, label,
+        start of follow-up and weights (Fig.~\ref{f:clean}).
+  \item[Label] Past-only group $\G_D$ and alone $\A_D$ as in the Key, with $D=\TauStarMin$, 20 and 10~min. None was
+        named primary, so a claim must hold across them.
+  \item[Still ahead] The contact rule can rest on fixes up to about 4~min after $t$; reading the labels 4~min earlier
+        changes no gap by more than 0.001. Alone windows come from flights with group time; taking them only after the
+        first contact changes no gap by more than 0.002.
+  \item[Follow-up] Windows start every 5~min and run their full length $L$ whatever happens: the intention-to-treat rule
+        of trials.
+  \item[Weights] Alone windows reweighted to the group windows on elapsed time, hour, distance from take-off and past
+        straightness. Every flight with either label enters (the \emph{headline estimator}); keeping only flights with
+        both (\emph{paired}) is a conservative variant.
+  \item[Known null] The look-ahead rules run on null contacts: time-shifted same-day partners and near misses. Any gap
+        found there is made by the rule, or by what null contacts share with real ones (day, place, corridor: the same
+        line over the ground).
+  \item[Near miss] Three differences: group minus alone (company), near miss minus alone (the place), group minus near
+        miss (what company adds at the same place). Near misses come from \emph{all passers}, before or after the
+        pilot, or from \emph{earlier passers} only, the strictly past-only variant.
+  \item[Bands, rules] 95\% bands of a bootstrap that redraws pilots, days and take-off sites at once; designs compared
+        within each draw. The near-miss rule was written before the run, on $\alpha^*$ only.
+\end{skeleton}
+\begin{figure}[H]\centering
+\resizebox{0.95\textwidth}{!}{\input{tikz/groups_design}}
+\caption{\textbf{The design that reads only the past} (sketches). (a) A window starts at $t$, takes its label from the
+past $[t-D,t]$ and runs a fixed $L$. (b) Who was on the path over the past: a real companion within 2~min, a near-miss
+pilot at the same points 20--60~min apart, nobody for an alone window. (c) Alone windows reweighted to the profile of
+the group windows (one of four variables drawn).}\label{f:clean}
+\end{figure}
+\Answer{Label from the past only, follow every window for a fixed length, weight on states known at $t$, and test every
+design on contacts with no simultaneous companion.}
+
+% =====================================================================================
+\section{Results}\label{s:results}
+
+\subsection{Look-ahead designs find group effects with no simultaneous companion\texorpdfstring{\StepMark{4}{7}}{}}\label{s:bias}
+\Question{What do the natural look-ahead designs find, and is it company?}
+\begin{skeleton}
+  \item[Tool] The high-mountain gap under each design (Fig.~\ref{f:ladder}); the same look-ahead rules on near misses and
+        time-shifted partners (Table~\ref{t:null}); look-ahead minus past-only within each bootstrap draw.
+  \item[What it shows]\leavevmode
+        \begin{itemize}[itemsep=2pt]
+          \item Design~1 (windows kept inside the group) finds group windows straighter: $+$\gvb{EqGapPosTwoZeroZeroZeroHM}
+                over \WinMin{2000}~min, \DOnePct{Two}\% of the relief contrast at that lag.
+          \item Design~2 (stretch label) finds them less straight over \WinMin{4000}~min: \gvb{ItGapWFourZeroZeroZeroHM},
+                \DTwoPct{Four}\% of the contrast.
+          \item Design~3 (position weights): $+$\gvb{PastGapPosThreeEightFourZeroZeroZeroHM} against
+                $+$\gvb{PastGapFullThreeEightFourZeroZeroZeroHM} with elapsed time (\WinMin{4000}~min): not
+                distinguishable; the past-only design drops it for what it reads.
+          \item On near misses, the design-1 rule gives $+$\KNa{NearTwenty}{One} over \WinMin{1000}~min; on real contacts
+                $+$\KNa{RealTwenty}{One}.
+          \item The design-2 label on near misses: $+$\KNb{NearTauStar}{One}; on real contacts $+$\KNb{RealTauStar}{One};
+                on time-shifted partners $+$\KNb{PlaceboTauStar}{One}, a band that includes zero.
+          \item The place alone: under the past-only label near misses sit $+$\NrG{PA}{OneZero}{One} above alone
+                windows (\WinMin{1000}~min, 10-min past).
+          \item Same draws: design~1 minus past-only \DfAMin--\DfAMax{} (6 of 6 cells exclude zero); design~2 minus
+                past-only over \WinMin{4000}~min \DfBMin{} to \DfBMax{} (3 of 3), none at 17 or 33~min: \DiffExclAll{} of 15.
+        \end{itemize}
+\end{skeleton}
+\begin{table}[H]
+\caption{\textbf{Known-null test}, high mountains, \WinMin{1000}-min windows: gap (95\% band) of the look-ahead rules on
+real contacts and on contacts with no simultaneous companion; flights in parentheses. Longer windows: full paper, SI.}\label{t:null}
+\begin{ruledtabular}
+\begin{tabular}{lcc}
+contacts & design-1 rule, lasting 20~min & design-2 label, lasting \TauStarMin~min\\
+\hline
+real & \KNa{RealTwenty}{One} & \KNb{RealTauStar}{One}\\
+near miss & \KNa{NearTwenty}{One} (\KNaN{NearTwenty}{One}) & \KNb{NearTauStar}{One} (\KNbN{NearTauStar}{One})\\
+time-shifted & \KNa{PlaceboTwenty}{One} (\KNaN{PlaceboTwenty}{One}) & \KNb{PlaceboTauStar}{One} (\KNbN{PlaceboTauStar}{One})\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+\begin{figure}[H]\centering
+\IncFig{0.78\textwidth}{design_ladder}
+\caption{\textbf{Gain of look-ahead labels with no simultaneous companion, and none from the past.} Gap $\alpha^*_\G-\alpha^*_\A$ in high mountains, 95\% band, in \% of the relief contrast at the same reading lag. (a) Look-ahead designs on real contacts, near misses and time-shifted contacts (colour); design 1 (circle): window kept while the contact holds; design 2 (square): window followed from the contact label; columns: contacts lasting $\tau^*$ or 20 min; windows of 17 and 33 min; no band is cut. (b) Past-only label, every flight kept, $D=10$, 20, 38.1 min. Tables~\ref{t:null}, \ref{t:bounds}; curves along the lag: Fig.~\ref{f:designs}.}\label{f:ladder}
+\end{figure}
+\begin{skeleton}
+  \item[Deduction] With no simultaneous companion the look-ahead rules still find a gain, larger than with real
+        groups. The place accounts for at most the past-only near-miss value; the rest is made by the label. Over 33 and
+        67~min lasting near misses are too few to test; the design-2 loss stays one cell whose source is not isolated.
+\end{skeleton}
+\Answer{Look-ahead labels manufacture a gain where no companion was present, and they move the estimate for real groups
+away from the past-only one where the difference excludes zero: design 1 up by \DfAMin--\DfAMax{}, design 2 down by \DfBAbsMin--\DfBAbsMax{} in $\alpha^*$.}
+
+\subsection{Labelled from the past, no detectable difference in how flights spread\texorpdfstring{\StepMark{5}{7}}{}}\label{s:bounds}
+\Question{Labelled from the past only, what gap is left on each terrain?}
+\begin{skeleton}
+  \item[Tool] The past-only design on every terrain, three pasts $\times$ three window lengths, every flight kept. The
+        bound is the largest distance of a band end from zero, set against the relief contrast at the same lag
+        (Table~\ref{t:bounds}).
+  \item[What it shows]\leavevmode
+        \begin{itemize}[itemsep=2pt]
+          \item \NPInclCount{} of 27 cells include zero; the exception is high mountains, 10-min past, \WinMin{1000}~min:
+                $+$\NP{OneZero}{One}{HM}.
+          \item High mountains: bands within $\pm$\NBPMinT{HM}--\NBPMaxT{HM}\% of the relief contrast.
+          \item Lowland: within $\pm$\NBPMinT{LL}--\NBPMaxT{LL}\%.
+          \item Low mountains, fewest flights: within $\pm$\NBPMinT{LM}--\NBPMaxT{LM}\%.
+          \item In displacement: if the high-mountain gap stays within \NB{Four}{HM} at every lag, groups spread at most
+                \calc{0}{100*((\GrpItKeyLagFourZeroZeroZeroHM/60)^(\NBE{Four}{HM})-1)}\% farther over \KeyMin{Four}~min.
+          \item The paired variant gives higher points and wider bands (\gv{CellsPastHMNExcl} of 9 high-mountain cells
+                exclude zero).
+        \end{itemize}
+\end{skeleton}
+\begin{table}[H]
+\caption{\textbf{Bands of the past-only design} (every flight kept): largest distance of a 95\% band end from zero over
+the three pasts, in $\alpha^*$, and in parentheses as \% of the relief contrast at the same lag (last row).}\label{t:bounds}
+\begin{ruledtabular}
+\begin{tabular}{lccc}
+ & \WinMin{1000}-min windows & \WinMin{2000}-min windows & \WinMin{4000}-min windows\\
+\hline
+\LL & \NB{One}{LL} (\NBP{One}{LL}\%) & \NB{Two}{LL} (\NBP{Two}{LL}\%) & \NB{Four}{LL} (\NBP{Four}{LL}\%)\\
+\LM & \NB{One}{LM} (\NBP{One}{LM}\%) & \NB{Two}{LM} (\NBP{Two}{LM}\%) & \NB{Four}{LM} (\NBP{Four}{LM}\%)\\
+\HM & \NB{One}{HM} (\NBP{One}{HM}\%) & \NB{Two}{HM} (\NBP{Two}{HM}\%) & \NB{Four}{HM} (\NBP{Four}{HM}\%)\\
+relief contrast & \RCb{One} & \RCb{Two} & \RCb{Four}\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+\begin{figure}[H]\centering
+\IncFig{0.72\textwidth}{bounds_forest}
+\caption{\textbf{Past-only gaps per terrain.} Headline estimator (every flight kept): gap $\alpha^*_\G-\alpha^*_\A$ with 95\% band, in \% of the relief contrast (LL$-$HM: lowland minus high mountains) at the same reading lag; rows terrain $\times$ window length (17, 33, 67 min); markers $D=10$, 20, 38.1 min (light to dark). Grey strips at $\pm10\%$ and $\pm17\%$ are reference marks only; every band ends within $\pm$\NBPMax\%, the high-mountain ones within $\pm$\NBPMaxT{HM}\%. Ring: the one band that excludes zero. Curves along the lag: Fig.~\ref{f:past}.}\label{f:bounds}
+\end{figure}
+\begin{skeleton}
+  \item[Deduction] No terrain shows a difference that holds across pasts and lengths. The bands rule out a group term
+        larger than about \NBPMax\% of the relief contrast at the same lag, and \NBPMaxT{HM}\% in high mountains.
+\end{skeleton}
+\Answer{Labelled from the past only, group and alone windows do not differ detectably in how they spread; every band
+lies within $\pm$\NBPMax\% of the relief contrast at the same lag.}
+
+\subsection{Turn-backs and heading move little}\label{s:route}
+\Question{Does the route itself differ: how often it turns back, how long it keeps its heading?}
+\begin{skeleton}
+  \item[Tool] Turn-back rate ratio, group over alone, and the gap in heading memory over 3~km, paired variant.
+  \item[What it shows]\leavevmode
+        \begin{itemize}[itemsep=2pt]
+          \item \TauStarMin-min past: turn-back rates not distinguishable (high mountains \PT{ThreeEight}{Two}{HM}).
+          \item 10-min past, \WinMin{4000}~min: high-mountain groups turn back slightly less (\PT{OneZero}{Four}{HM}).
+          \item Heading over 3~km: longer in groups in \gv{CellsPastMemHMNExcl} of \gv{CellsPastMemHMNCells}
+                high-mountain cells; 10-min past $+$\PC{Three}{OneZero}{Two}{HM}, about
+                \calc{0}{100*\GrpPastMemGapFullThreeKmOneZeroTwoZeroZeroZeroHM/\GrpPastMemCAThreeKmOneZeroTwoZeroZeroZeroHM}\%
+                of the alone value. No lowland or low-mountain cell excludes zero.
+        \end{itemize}
+\end{skeleton}
+\Answer{Turn-backs and heading move little; with a shorter past, high-mountain group routes turn back slightly less and
+keep their heading slightly longer.}
+
+\subsection{Placebos: the design offset is bounded, and shared place is not excluded\texorpdfstring{\StepMark{6}{7}}{}}\label{s:near}
+\Question{Is any remaining high-mountain gain company, or the place pilots share?}
+\begin{skeleton}
+  \item[Tool] The near miss splits a gain into the place (near miss minus alone) and what company adds there (group
+        minus near miss); the time-shifted placebo bounds the offset of the past-only design.
+  \item[What it shows]\leavevmode
+        \begin{itemize}[itemsep=2pt]
+          \item Time-shifted placebo (10-min past): \PL{OneZero}{Two}{HM}; it excludes offsets beyond about
+                $\pm$\calcp{3}{max(abs(\GrpPastPlGapFullOneZeroTwoZeroZeroZeroHMLo),abs(\GrpPastPlGapFullOneZeroTwoZeroZeroZeroHMHi))}
+                only.
+          \item Near misses are common enough only in high mountains with a 10- or 20-min past (\gv{NearNCellsHM} cells).
+          \item In $\alpha^*$ no group-minus-near-miss cell (what company adds) and no near-miss-minus-alone cell
+                excludes zero (Fig.~\ref{f:near}).
+          \item 17-min windows, 10-min past: near miss minus alone $+$\NrG{PA}{OneZero}{One}, group minus alone
+                $+$\NrG{GA}{OneZero}{One}: not distinguishable.
+          \item 33~min, 10-min past (the figure's reading), all passers: group minus near miss $+$\NrAll{GP}{OneZero}, near
+                miss minus alone \NrAll{PA}{OneZero}.
+          \item Near misses from earlier passers only (strictly past-only), 33~min: group minus near miss
+                $+$\NrPast{GP}{OneZero}, near miss minus alone $+$\NrPast{PA}{OneZero}.
+          \item In that variant group minus alone excludes zero, $+$\NrPast{GA}{OneZero} (Fig.~\ref{f:near}b): its alone
+                set also keeps windows that only a later passer touched.
+          \item The rule's \gv{NearNCellsGPGainHM} company calls all come from heading, none from $\alpha^*$; there
+                near misses also gain over alone windows ($+$\NrC{PA}{OneZero}{One}).
+        \end{itemize}
+\end{skeleton}
+\begin{figure}[H]\centering
+\IncFig{0.8\textwidth}{near_miss}
+\caption{\textbf{Near misses and groups are not distinguishable.} High mountains, windows of 33 min read at 25 min, 95\% band in \% of the relief contrast (LL$-$HM: lowland minus high mountains) at the same lag. $\G-\A$ (real contact against none), $\Pn-\A$ (near miss against none: the place), $\G-\Pn$ (what company adds), for $D=10$ and 20 min. (a) Near misses of all passers; (b) near misses of earlier passers only (strictly past-only label). No column at $D=\TauStarMin$ min: near misses too rare. In (b) $\G-\A$ excludes zero, since alone windows then include those touched only by a later passer; $\G-\Pn$ includes zero in every cell.}\label{f:near}
+\end{figure}
+\begin{skeleton}
+  \item[Deduction] Neither difference excludes zero, so the data cannot say which. Company is not shown, and place is
+        not shown either.
+\end{skeleton}
+\Answer{Place and company stay unseparated; the time-shifted placebo rules out only design offsets as large as the
+look-ahead gain.}
+
+\subsection{What the survival rule drops}\label{s:drop}
+\Question{What does the rule that every window must last to $t+L$ remove, and from which label?}
+\begin{skeleton}
+  \item[Tool] The share of start points dropped by the rule, per terrain, label and design (Table~\ref{t:drop}).
+  \item[What it shows] Over \WinMin{2000}~min it drops \DropMin--\DropMax\% of start points, always more alone than
+        group ones: high mountains, \TauStarMin-min past, \gv{DropPastAThreeEightTwoZeroZeroZeroHMShare}\% of alone
+        and \gv{DropPastGThreeEightTwoZeroZeroZeroHMShare}\% of group start points.
+  \item[Deduction] Matching elapsed time does not match the time left. The rule biases the gap if company changes how
+        long a flight lasts after $t$, or if a cause of being in a group does; neither is tested.
+\end{skeleton}
+\Answer{The survival rule drops more alone windows than group ones; it is reported per label, since no design with
+fixed windows can remove it.}
+
+% =====================================================================================
+\section{Discussion\texorpdfstring{\StepMark{7}{7}}{}}\label{s:disc}
+\Question{What should any study of groups from tracks do?}
+\begin{skeleton}
+  \item[Shown] Look-ahead rules find a gain on near misses, with no simultaneous companion ($+$\KNa{NearTwenty}{One});
+        on real groups they differ from the past-only estimate in \DiffExclAll{} of 15 cells (\ref{s:diff}); labelled from the past,
+        \NPInclCount{} of 27 cells include zero.
+  \item[Likely] The 33-min gain of design~1 and the 67-min loss of design~2 come from their labels too; not tested,
+        lasting near misses are too few.
+  \item[Why the sign] Design~1 keeps the stretches before routes part. Design~2 follows every window, and over
+        \WinMin{4000}~min \calc{0}{100-\GrpItShareContainedGFourZeroZeroZeroHM}\% of its group windows contain the end of
+        their group; past-only windows are followed the same way, so this is a candidate reading only.
+  \item[No fixed sign] In a cohort the immortal span favours the treated. On tracks the outcome can end the exposure, so
+        a look-ahead estimate may be too large or too small, and only a rerun tells which.
+  \item[Ecology] Define exposure from the past only and run every design on null contacts: a tagged pair, a
+        leader and a follower, a shared food patch. The label is a third design choice next to
+        sampling~\cite{he2023} and network tests~\cite{farine2022}.
+  \item[Soaring] A group term in a model of how these flights spread would sit within \NBPMax\% of the relief contrast
+        at the same lag, and within \NBPMaxT{HM}\% in high mountains. Where a climb is found is not tested.
+  \item[Scope] The bounds are for $\alpha^*$ of soaring flights, one sport and one data set, windows of 17~min or more;
+        the checklist is the part that transfers.
+  \item[Limits] No experiment: a gap is an association at $t$. Contacts look up to about 4~min ahead; distance and
+        straightness are interpolated across $t$; the survival rule's paths to a bias are untested; the yardstick is a
+        whole-flight contrast; null contacts have support only in high mountains; over the lowland the wind's
+        drift could hide a group effect.
+\end{skeleton}
+\begin{mdframed}[linecolor=pathA,backgroundcolor=pathA!4,innerleftmargin=8pt,innerrightmargin=8pt]
+\textbf{\textcolor{pathA}{Box 1. Checklist for a group effect estimated from tracks.}}
+\begin{enumerate}[label=\arabic*.,itemsep=2pt]
+  \item \textbf{One time zero}: eligibility, label and start of follow-up at the same $t$. How: list the start points
+        first, attach everything from data up to $t$; a restriction only as a condition on the past.
+  \item \textbf{Label from the past}: group when one contact has covered $[t-D,t]$, several $D$. How: state how far
+        ahead the contact rule looks (here 4~min) and rerun with the label read that much earlier.
+  \item \textbf{Fixed follow-up}: every window followed for the same $L$; never kept by the state it stays in.
+  \item \textbf{Covariates fixed at $t$}: weights on states read at $t$; nothing scaled by the end of the track, nothing
+        interpolated across $t$.
+  \item \textbf{Same survival rule for both labels}. How: per label, start points whose track ends before $t+L$ over
+        all start points with that label; name the plausible path to a bias.
+  \item \textbf{Known-null test}: every design, the reported one included, on null contacts. How: shift partners in
+        time beyond the contact window, or use near misses; for sparse fixes, other days or seasons at the same sites.
+        Report support and the largest null band end. If a band excludes zero, report that estimate as biased and use
+        the past-only one.
+  \item \textbf{Near-miss placebo}: the contact rule at an offset longer than any accepted contact, earlier passers
+        only; report group minus near miss and near miss minus alone.
+  \item \textbf{Bands and decisions}: bootstrap over individuals, days and sites; designs compared within each draw; a
+        null as a band against a known contrast at the same lag, or, without one, against the spread between
+        individuals or a smallest effect of interest fixed before the run; the decision rule before the run. Code: the
+        deposit (Data and code availability).
+\end{enumerate}
+\end{mdframed}
+
+% =====================================================================================
+\section*{Data and code availability}
+Public archive of the Coupe F\'ed\'erale de Distance~\cite{cfd}. Code and derived data will be deposited on publication
+\todo{Matteo: confirm deposit and licence}; the designs are in \texttt{analyses/motion/group/}, the group identification
+in \texttt{methods/group-identification}. Every number is a macro from the frozen outputs. The design needs only tracks
+with times.
+
+% =====================================================================================
+\section*{Methods}
+One or two sentences per method; the full text is in the full paper.
+\begin{enumerate}[label=M\arabic*]
+  \item \label{m:data}\textbf{Data and terrain.} FFVL contest flights~\cite{cfd}, seasons \FirstSeason--\LastSeason,
+        logged every 5~s or faster; a flight takes the relief class~\cite{hammond1964,dikau1991} under at least 80\% of
+        its track; departure is the first exit from 3~km around take-off. The group pipeline has
+        \num{\GrpNFlightsDepartureSum} flights with a departure, against \num{\NFlightsAll} in the companion paper
+        and \num{\GrpNFlightsManifest} in its flight manifest; the manifest lists the flights with a departure; 12 of them have no kept piece with a glide (absent from the companion paper) and 7 have no recorded start time (never seen by the group identification). None of these 19 flights enters the windows analysed here.
+  \item \label{m:phases}\textbf{Phases and route.} A hidden Markov model~\cite{vilpellet2026} labels glide, search and
+        climb; the route joins the glides by the chord of every break, so circling in a thermal is not a change of
+        route.
+  \item \label{m:groups}\textbf{Contacts and groups.} Pilot $j$ is on the path of $i$ when a fix of $j$ within 120~s
+        lies within 500~m horizontally and 300~m vertically, headings within $45^\circ$ in glide; gaps under 2~min are joined,
+        so a contact can rest on fixes up to about 4~min after $t$. A time-shift null sets
+        $\tau^*=\TauStarMin$~min, where chance explains a tenth of kept contacts.
+  \item \label{m:sag}\textbf{Group, alone, solo.} Each phase takes the state of its first second; comparing group and
+        alone time of the same flights removes differences between pilots who fly in groups and those who never do.
+  \item \label{m:itt}\textbf{Windows.} Start every 300~s, run $[t,t+L]$ with $L=1000$, 2000, 4000~s, read at the last
+        lag at or below $0.8L$. Design~1 takes one window of exactly $L$ inside each long enough stretch; design~2 labels
+        a window by the stretch at $t$.
+  \item \label{m:past}\textbf{Past-only label.} Group: one contact with a single partner covers $[t-D,t]$. Alone: no
+        contact overlaps it and the stretch label at $t$ is not group, which removes at most \GrpPastUntouchedOldGShareOneZeroTwoZeroZeroZeroHM\% of the alone windows. With $D=\tau^*$ the label is
+        the identification's own, moved to the past; \gv{PastAgreeOldGThreeEightFourZeroZeroZeroHM}\% of such group
+        windows are also stretch-group windows. Headline: every flight with either label; variants: paired (flights
+        with both), after first contact, labels read 240~s earlier.
+  \item \label{m:rew}\textbf{Weights.} Bins of elapsed time $\times$ hour $\times$ distance from take-off $\times$ past
+        straightness; an alone window in bin $k$ weighs $n_{\G,k}/n_{\A,k}$, recomputed in every bootstrap draw.
+  \item \label{m:placebo}\textbf{Time-shifted placebo.} Same-day flights from take-offs within 10~km, shifted by more
+        than 240~s; the real contact rule on the shifted pair.
+  \item \label{m:near}\textbf{Near-miss placebo.} The contact rule at fixed offsets of 20--60~min, in both orders (earlier
+        passers only is the strictly past-only variant); a cell needs 100
+        flights in group and in near miss. Rule set before the run on $\alpha^*$; heading and turn-backs added with the
+        results.
+  \item \label{m:null}\textbf{Known-null test.} Real, time-shifted and near-miss contacts lasting $\tau^*$ or 20~min; the
+        design-1 window rule and the design-2 label applied to windows that are alone in reality; 100 flights per cell.
+  \item \label{m:alpha}\textbf{Persistence.} Chained MSD~\cite{motion}: weighted squared displacements of all group windows pooled into
+        one MSD, likewise for alone; the gap is the difference of the two slopes. Yardstick: $\alpha^*$ of all flights
+        at the reading lags.
+  \item \label{m:route}\textbf{Heading memory and turn-backs.} $C(u)$ at 1, 3 and 10~km on the route in arc length;
+        turn-backs from 3~km chords, at least $120^\circ$, per 100~km.
+  \item \label{m:boot}\textbf{Uncertainties.} Pigeonhole bootstrap~\cite{owen2007,owen2012} over pilots, days and
+        take-off sites (multinomial counts per factor), group and alone windows of a flight drawn together, designs compared
+        within each draw; 1000 draws (Fig.~\ref{f:boot}).
+\end{enumerate}
+\begin{figure}[H]\centering
+\resizebox{0.45\textwidth}{!}{\input{tikz/pigeonhole_bootstrap}}
+\caption{Pigeonhole bootstrap (sketch), two of its three factors: one draw reweights whole rows and columns of the
+pilot $\times$ day grid; the take-off site is the third.}\label{f:boot}
+\end{figure}
+\begin{enumerate}[label=M\arabic*,resume]
+  \item \label{m:team}\textbf{Team-flight proxy.} Same date, same take-off, same club: groups by arrangement.
+\end{enumerate}
+
+% =====================================================================================
+\clearpage
+\section*{Supporting Information}
+\setcounter{figure}{0}\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{table}{0}\renewcommand{\thetable}{S\arabic{table}}
+\begin{enumerate}[label=S\arabic*]
+  \item \label{s:past}\textbf{Past-only design in full} (Table~\ref{t:past}, headline estimator; Fig.~\ref{f:past}, paired
+        variant). Dropping the pairing lowers the high-mountain points and raises no upper band end. Low-mountain turn-back
+        ratios all lie below 1 with bands that include 1; they come from nested windows of the same flights. Heading over
+        1 and 10~km in high mountains: \PC{One}{ThreeEight}{Two}{HM} and \PC{Ten}{ThreeEight}{Two}{HM}.
+  \item \label{s:variants}\textbf{Eligibility and label-time variants} (high mountains, \TauStarMin-min past,
+        \WinMin{2000}~min): after first contact \NPafc{ThreeEight}{Two}{HM}; paired, labels read 240~s earlier
+        \NPlag{ThreeEight}{Two}{HM}; headline \NP{ThreeEight}{Two}{HM}.
+  \item \label{s:weights}\textbf{Weighting variants} (high mountains, \WinMin{4000}~min, \TauStarMin-min past). Without
+        straightness \gvb{PastGapNoStrThreeEightFourZeroZeroZeroHM}; with chained partners (a chain of successive partners
+        covering the past)
+        \gvb{PastUnionGapFullThreeEightFourZeroZeroZeroHM}.
+  \item \label{s:placebo}\textbf{Time-shifted placebo in full}: high mountains only, with a 10-min past
+        (Table~\ref{t:past}, last row) and a 20-min past (\PL{TwoZero}{Two}{HM}).
+  \item \label{s:nearfull}\textbf{Near-miss placebo in full.} Over \WinMin{4000}~min with a 20-min past, group minus
+        near miss is $+$\NrG{GP}{TwoZero}{Four}. Earlier passers only, \WinMin{2000}~min, 20-min past: group minus near miss
+        $+$\NrPast{GP}{TwoZero}, near miss minus alone $+$\NrPast{PA}{TwoZero}. Company calls: \GrpNearCompanyListHM.
+  \item \label{s:nullfull}\textbf{Known-null test, longer windows} (high mountains, near misses lasting 20~min). Design-1
+        rule over \WinMin{2000}~min: \KNa{NearTwenty}{Two} (real \KNa{RealTwenty}{Two}). Design-2 label over
+        \WinMin{4000}~min: \KNb{NearTwenty}{Four} (real \KNb{RealTwenty}{Four}). Time-shifted contacts lasting that
+        long: too few.
+  \item \label{s:diff}\textbf{Look-ahead minus past-only on the same draws} (high mountains): design~1,
+        \TauStarMin-min past, \WinMin{2000}~min \DfA{ThreeEight}{Two}; design~2, \WinMin{4000}~min
+        \DfB{ThreeEight}{Four}; all 15 cells in the full paper.
+  \item \label{s:d1}\textbf{Design~1 in full} (Fig.~\ref{f:old}). Low mountains $+$\gvb{EqGapPosTwoZeroZeroZeroLM},
+        lowland \gvb{EqGapPosTwoZeroZeroZeroLL}. In high mountains alone minus solo grows with the lag and goes away with
+        position matching: it reflects where the windows sit in the flight.
+  \item \label{s:d2}\textbf{Design~2 in full} (Fig.~\ref{f:designs}, \ref{f:class}). No lowland or low-mountain cell
+        excludes zero. Other contact thresholds in high mountains: \gvb{ItqZeroZeroFiveGapWFourZeroZeroZeroHM} ($q=0.05$),
+        \gvb{ItqZeroTwoGapWFourZeroZeroZeroHM} ($q=0.2$). Within opening class the class is fixed by the landing, so it
+        is a sensitivity check only.
+  \item \label{s:team}\textbf{Team proxy.} Proxy team flights hold \gv{TeamShareHoursGHM}\% of high-mountain group
+        hours; design~2 without them, \gvb{TeamIttGapWithoutFourZeroZeroZeroHM}. Not run on the past-only design.
+  \item \label{s:dropfull}\textbf{Survival rule in full} (Table~\ref{t:drop}). Over \WinMin{4000}~min the shares grow,
+        up to \gv{DropPastAThreeEightFourZeroZeroZeroLMShare}\% of alone start points in low mountains.
+  \item \label{s:later}\textbf{Later, only if needed.} A survival-rule check (start points with at least $2L$ left);
+        distance and straightness from the last route point before $t$; route measures in the air frame and with the
+        headline estimator; the yardstick with the windows' own estimator; group size, leader and follower.
+\end{enumerate}
+
+\begin{table}[H]
+\caption{Gap of $\alpha^*$ under the past-only design at the reading lag, headline estimator (every flight kept),
+95\% bands. Placebo: time-shifted partners on the paired variant, high mountains only.}\label{t:past}
+\begin{ruledtabular}
+\begin{tabular}{llccc}
+terrain & past & \WinMin{1000}~min & \WinMin{2000}~min & \WinMin{4000}~min\\
+\hline
+\LL & \TauStarMin~min & \NP{ThreeEight}{One}{LL} & \NP{ThreeEight}{Two}{LL} & \NP{ThreeEight}{Four}{LL}\\
+    & 20~min          & \NP{TwoZero}{One}{LL}    & \NP{TwoZero}{Two}{LL}    & \NP{TwoZero}{Four}{LL}\\
+    & 10~min          & \NP{OneZero}{One}{LL}    & \NP{OneZero}{Two}{LL}    & \NP{OneZero}{Four}{LL}\\
+\LM & \TauStarMin~min & \NP{ThreeEight}{One}{LM} & \NP{ThreeEight}{Two}{LM} & \NP{ThreeEight}{Four}{LM}\\
+    & 20~min          & \NP{TwoZero}{One}{LM}    & \NP{TwoZero}{Two}{LM}    & \NP{TwoZero}{Four}{LM}\\
+    & 10~min          & \NP{OneZero}{One}{LM}    & \NP{OneZero}{Two}{LM}    & \NP{OneZero}{Four}{LM}\\
+\HM & \TauStarMin~min & \NP{ThreeEight}{One}{HM} & \NP{ThreeEight}{Two}{HM} & \NP{ThreeEight}{Four}{HM}\\
+    & 20~min          & \NP{TwoZero}{One}{HM}    & \NP{TwoZero}{Two}{HM}    & \NP{TwoZero}{Four}{HM}\\
+    & 10~min          & \NP{OneZero}{One}{HM}    & \NP{OneZero}{Two}{HM}    & \NP{OneZero}{Four}{HM}\\
+\HM{} placebo & 10~min & \PL{OneZero}{One}{HM}  & \PL{OneZero}{Two}{HM}    & \PL{OneZero}{Four}{HM}\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Start points dropped by the survival rule, \WinMin{2000}~min windows, in \% of the start points with that
+label: stretch label of design~2 and past-only labels.}\label{t:drop}
+\begin{ruledtabular}
+\begin{tabular}{lcccccccc}
+terrain & \multicolumn{2}{c}{stretch label} & \multicolumn{2}{c}{past \TauStarMin~min} & \multicolumn{2}{c}{past 20~min} & \multicolumn{2}{c}{past 10~min}\\
+ & group & alone & group & alone & group & alone & group & alone\\
+\hline
+\LL & \DpS{G}{LL} & \DpS{A}{LL} & \DpP{G}{ThreeEight}{LL} & \DpP{A}{ThreeEight}{LL} & \DpP{G}{TwoZero}{LL} & \DpP{A}{TwoZero}{LL} & \DpP{G}{OneZero}{LL} & \DpP{A}{OneZero}{LL}\\
+\LM & \DpS{G}{LM} & \DpS{A}{LM} & \DpP{G}{ThreeEight}{LM} & \DpP{A}{ThreeEight}{LM} & \DpP{G}{TwoZero}{LM} & \DpP{A}{TwoZero}{LM} & \DpP{G}{OneZero}{LM} & \DpP{A}{OneZero}{LM}\\
+\HM & \DpS{G}{HM} & \DpS{A}{HM} & \DpP{G}{ThreeEight}{HM} & \DpP{A}{ThreeEight}{HM} & \DpP{G}{TwoZero}{HM} & \DpP{A}{TwoZero}{HM} & \DpP{G}{OneZero}{HM} & \DpP{A}{OneZero}{HM}\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\IncFig{0.7\textwidth}{itt_past}
+\caption{Past-only design along the lag, per terrain (rows) and past window (columns), three window lengths (darker
+for longer). Bottom row: the time-shifted placebo in high mountains. 95\% bands.}\label{f:past}
+\end{figure}
+\begin{figure}[H]\centering
+\IncFig{0.7\textwidth}{itt_windows}
+\caption{Designs 1 and 2 along the lag: rows $L=1000$, 2000, 4000~s, columns terrain. In each panel the weighted
+group--alone gap of design~2 (stretch label, every window followed for $L$; $\A$ weighted on landing-scaled position
+$\times$ hour) and of design~1 (windows kept inside their stretch, weighted on position $\times$ stretch length
+$\times$ hour; no $L=4000$~s). Unweighted and position-only variants are in the frozen JSON. 95\% bands.}\label{f:designs}
+\end{figure}
+\begin{figure}[H]\centering
+\IncFig{0.85\textwidth}{equal_windows}
+\caption{Design~1: top, group minus alone of paired flights, unweighted; bottom, alone minus solo. 95\%
+bands.}\label{f:old}
+\end{figure}
+\begin{figure}[H]\centering
+\IncFig{0.85\textwidth}{itt_by_class}
+\caption{Design~2 within each opening class (open, between, returned) and for all flights; a sensitivity check only,
+since the class is fixed by the landing. 95\% bands.}\label{f:class}
+\end{figure}
+
+\begin{thebibliography}{99}
+\bibitem{motion} [Authors], \emph{How the motion of soaring flight changes with relief} (companion paper, in
+  preparation).
+\bibitem{nagy2010} M. Nagy, Z. \'Akos, D. Biro, and T. Vicsek, Nature \textbf{464}, 890 (2010).
+\bibitem{strandburg2015} A. Strandburg-Peshkin, D. R. Farine, I. D. Couzin, and M. C. Crofoot, Science \textbf{348},
+  1358 (2015).
+\bibitem{flack2018} A. Flack, M. Nagy, W. Fiedler, I. D. Couzin, and M. Wikelski, Science \textbf{360}, 911 (2018).
+\bibitem{long2014} J. A. Long, T. A. Nelson, S. L. Webb, and K. L. Gee, J. Anim. Ecol. \textbf{83}, 1216 (2014).
+\bibitem{he2023} P. He \emph{et al.}, Methods Ecol. Evol. \textbf{14}, 1887 (2023).
+\bibitem{farine2022} D. R. Farine and G. G. Carter, Methods Ecol. Evol. \textbf{13}, 144 (2022).
+\bibitem{suissa2008} S. Suissa, Am. J. Epidemiol. \textbf{167}, 492 (2008).
+\bibitem{hernan2016} M. A. Hern\'an \emph{et al.}, J. Clin. Epidemiol. \textbf{79}, 70 (2016).
+\bibitem{hernan2004} M. A. Hern\'an, S. Hern\'andez-D\'iaz, and J. M. Robins, Epidemiology \textbf{15}, 615 (2004).
+\bibitem{vilpellet2026} J. Vilpellet, A. Darmon, and M. Benzaquen, J. R. Soc. Interface \textbf{23}, 20260227 (2026).
+\bibitem{hammond1964} E. H. Hammond, Ann. Assoc. Am. Geogr. \textbf{54}, 11 (1964).
+\bibitem{dikau1991} R. Dikau, E. E. Brabb, and R. M. Mark, USGS Open-File Report 91-634 (1991).
+\bibitem{owen2007} A. B. Owen, Ann. Appl. Stat. \textbf{1}, 386 (2007).
+\bibitem{owen2012} A. B. Owen and D. Eckles, Ann. Appl. Stat. \textbf{6}, 895 (2012).
+\bibitem{cfd} F\'ed\'eration Fran\c{c}aise de Vol Libre, Coupe F\'ed\'erale de Distance,
+  \url{https://parapente.ffvl.fr/cfd}.
+\end{thebibliography}
+\end{document}
