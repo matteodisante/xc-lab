@@ -1,4 +1,4 @@
-"""The three body figures of the groups paper after the decisive tests (story/judges_groups_v5/figure_requests.md): design_ladder, bounds_forest, near_miss.
+"""The three body figures of the groups paper after the decisive tests (story/groups/judges/judges_groups_v5/figure_requests.md): design_ladder, bounds_forest, near_miss.
 
 All three read relief80_groups_decisive.json (decisive.py) through decisive_quotes.py and share one scale: a gap alpha*_G - alpha*_A in % of the relief contrast LL - HM of alpha* at the
 same reading lag, one reading lag per window length L (L = 1000, 2000, 4000 s, called 17, 33, 67 min). Series per panel: at most three; palette from common/palette.py.

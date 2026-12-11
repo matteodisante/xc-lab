@@ -1,4 +1,4 @@
-"""The table of targets against the model (`out/freeze/targets.json`) and the numbers of the model paper (`story/model_numbers.tex`), from the frozen run JSONs of `ladder.py`.
+"""The table of targets against the model (`out/freeze/targets.json`) and the numbers of the model paper (`story/model/model_numbers.tex`), from the frozen run JSONs of `ladder.py`.
 
 Runs read (names of the files in out/freeze/): the rungs of LADDER `<rung>_full` (all flights with a departure, M5 = exponential leg tail), `M5P_full` (power-law tail),
 the input draws `M5_draws`, `M5P_draws` (one 10% subsample). targets.json: per run and macro the model value, the data value and band, pass; per target T1-T14 the first rung that passes, the ingredients the full model needs
@@ -24,7 +24,7 @@ from analyses.motion.model import numbers as nb
 HERE = Path(__file__).parent
 OUT = HERE / "out" / ("freeze" if fz.FREEZE else "runs")
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")
-TEX = Path(__file__).resolve().parents[3] / "story" / "model_numbers.tex"
+TEX = Path(__file__).resolve().parents[3] / "story" / "model" / "model_numbers.tex"
 SUB = "_full"
 RUN_NAMES = {**{r: f"{r}{SUB}" for r in ld.LADDER}, "M5P": f"M5P{SUB}", "M5_wcal": "M5_wcal"}
 WORD = {"M0": "MZero", "M1": "MOne", "M2": "MTwo", "M2p": "MTwoPaired", "M3": "MThree", "M4": "MFour", "M5": "MFive", "loo_bend": "LooBend", "loo_rev": "LooRev", "loo_wind": "LooWind",
@@ -87,7 +87,7 @@ def build():
     res = {"runs": {k: {"name": RUN_NAMES[k], "flights": r.get("flights"), "wall_min": r["wall_s"] / 60, "pass": sum(v["pass"] for v in r["targets"].values()), "n_targets": len(r["targets"]),
                         "targets": r["targets"]} for k, r in runs.items()},
            "by_target": by_target(runs), "m2_pairing": m2_pairing(runs), "input_draw_band": {"E": draws_band("M5_draws"), "P": draws_band("M5P_draws")},
-           "pass_rule": "model value inside the macro band [Lo, Hi] of story/motion_numbers.tex (the band of the motion freeze); macros without a band: +-25% (T3, T4) or +-5 points (shares); "
+           "pass_rule": "model value inside the macro band [Lo, Hi] of story/motion/motion_numbers.tex (the band of the motion freeze); macros without a band: +-25% (T3, T4) or +-5 points (shares); "
                         "T1 and T2 band floor +-0.01 (outline tolerance)"}
     res["params"] = {"n_boot": 0, "level": None, "runs": {k: r["params"].get("git_sha") for k, r in runs.items()}}
     fz.stamp(res, "relief80, flights with a departure, simulated once each", n_boot=0)

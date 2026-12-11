@@ -13,7 +13,7 @@ lead_glide_slide.pdf (0.62)  the same for height lost per km and turn-backs (the
 thermal_slide.pdf  (0.54)  F_v2_thermal: high mountains; occupied - cold, occupied - recent, recent - cold; MH with band, arrival-weighted, equal weight and
                            MH within hotspot x day x hour (diamond), so that the sign change of occupied - cold with the weighting shows
 glide_slide.pdf    (0.70)  glide length and duration, high mountains, L = 2000 s, D = 10 min: G - A, P - A, G - P, follower - leader (role swap); values and bands
-                           read from story/groups_v2_glide_numbers.tex (generated from out/v7_clock/clock_past_glide.json and out/v8_lead/lead_glide.json)
+                           read from story/groups/groups_v2_glide_numbers.tex (generated from out/v7_clock/clock_past_glide.json and out/v8_lead/lead_glide.json)
 """
 
 import re
@@ -191,9 +191,9 @@ def thermal(t="HM"):
         fits(fig, "thermal_slide", 0.54)
 
 
-# ---------------------------------------------------------------- glides (story/groups_v2_glide_numbers.tex)
+# ---------------------------------------------------------------- glides (story/groups/groups_v2_glide_numbers.tex)
 def glide_macros():
-    tex = (ROOT / "story" / "groups_v2_glide_numbers.tex").read_text()
+    tex = (ROOT / "story" / "groups" / "groups_v2_glide_numbers.tex").read_text()
     out = {}
     for name, val in re.findall(r"\\newcommand\{\\Gv(\w+)\}\{(?:\\ensuremath\{)?([-0-9.]+)\}?\}", tex):
         out[name] = float(val)

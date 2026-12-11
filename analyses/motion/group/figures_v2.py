@@ -1,4 +1,4 @@
-"""Figures of the groups paper v2 (story/judges_groups_v6/decision_v2.md), from the frozen JSONs of v7_clock, v8_lead, v8_thermal and v9_decisive. Colours and symbols: common/palette.py.
+"""Figures of the groups paper v2 (story/groups/judges/judges_groups_v6/decision_v2.md), from the frozen JSONs of v7_clock, v8_lead, v8_thermal and v9_decisive. Colours and symbols: common/palette.py.
 
   F_v2_source   "Where the apparent group gain comes from": HM, L = 1000 s, D = 10 min; mean search duration and landing within L; G - A, P - A (place), G - P (company beyond place), follower - leader
                 (company within a pair). The grey band is +-10% of the relief contrast HM - LL of the same L (only where the outcome has one: search duration).
@@ -7,7 +7,7 @@
   F_v2_clock    the clock of the past-only label, G - A (and P - A where a cell has at least 100 flights) as a fraction of the relief contrast; D = tau* (2285 s), L = 2000 s; HM and LM
 
 A band (95%, three-factor pigeonhole bootstrap, 1000 draws) is divided by the point value of the relief contrast (the contrast is taken as fixed; this is the `gap_over_contrast` of v7_clock). A panel is
-drawn in raw units, and says so, when the band of its relief contrast contains 0 (a fraction of nothing). Figures go to out/figures_v2/ and are copied to story/fig/groups_v2/ (pdf + png).
+drawn in raw units, and says so, when the band of its relief contrast contains 0 (a fraction of nothing). Figures go to out/figures_v2/ and are copied to story/groups/fig/ (pdf + png).
 
     common/memguard.sh 1 uv run python -m analyses.motion.group.figures_v2
 """
@@ -27,7 +27,7 @@ from common import palette
 GA, PA, GP, FL = (palette.GAP[k] for k in ("G-A", "P-A", "G-P", "F-L"))
 MK = palette.GAP_MARKER
 FIG_DIR = nv.SRC / "figures_v2"
-STORY_DIR = nv.HERE.parents[2] / "story" / "fig" / "groups_v2"
+STORY_DIR = nv.HERE.parents[2] / "story" / "groups" / "fig"
 MIN_FLIGHTS = 100  # paired flights of a near-miss cell to be drawn (v9: params/min_flights)
 MINUS = "−"
 GREY_BAND = "#e4e4e4"

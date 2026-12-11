@@ -1,4 +1,4 @@
-"""story/groups_v2_glide_numbers.tex: the glide-length and glide-duration numbers of the groups paper (hypothesis: with company a pilot dares longer glides), one LaTeX macro each.
+"""story/groups/groups_v2_glide_numbers.tex: the glide-length and glide-duration numbers of the groups paper (hypothesis: with company a pilot dares longer glides), one LaTeX macro each.
 
 Reads the two frozen reruns that add the outcomes `glide_length` (km of ground path per glide) and `glide_duration` (s per glide) to the clock of the past-only label (v7_clock_past.py) and to the
 leader and follower contrasts (v8_lead.py): out/v7_clock/clock_past_glide.json and out/v8_lead/lead_glide.json (XC_FREEZE=1, pigeonhole bootstrap pilot x day x take-off site, 1000 draws, 95% band).
@@ -9,7 +9,7 @@ Macro names start with GvGlide and hold letters only (digits spelled out: L = 20
   GvGlideLead<Out><Role><Terr><L>      leader and follower, all windows, lead windows; Role = Swap (role swap), DiD (difference in differences); same Terr and L
   GvGlideYard<Src><Out><L>             the relief yardstick HM - LL of the same outcome at the same L (Src = Clock from the v7 JSON, Lead from the v8 JSON, which reads the v7 one)
 
-    common/memguard.sh 1 uv run python -m analyses.motion.group.glide_numbers_tex      # writes story/groups_v2_glide_numbers.tex
+    common/memguard.sh 1 uv run python -m analyses.motion.group.glide_numbers_tex      # writes story/groups/groups_v2_glide_numbers.tex
 """
 
 import json
@@ -17,7 +17,7 @@ import os
 from pathlib import Path
 
 HERE = Path(__file__).parent
-OUT_TEX = HERE.parents[2] / "story" / "groups_v2_glide_numbers.tex"
+OUT_TEX = HERE.parents[2] / "story" / "groups" / "groups_v2_glide_numbers.tex"
 MAIN = Path("/Users/matteodisante/local_master_thesis/xc-lab/analyses/motion/group/out")
 CLOCK_JSON = Path(os.environ.get("GLIDE_CLOCK_JSON", MAIN / "v7_clock" / "clock_past_glide.json"))
 LEAD_JSON = Path(os.environ.get("GLIDE_LEAD_JSON", MAIN / "v8_lead" / "lead_glide.json"))

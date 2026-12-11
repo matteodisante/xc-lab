@@ -2,7 +2,7 @@
 
     common/memguard.sh 2 uv run python meetings/2026-12/model_paper/fig/surrogate_controls.py
 
-Values come from the frozen macros (story/model_numbers_ground.tex, model_numbers_surrctl.tex, model_numbers_opnull.tex),
+Values come from the frozen macros (story/model/model_numbers_ground.tex, model_numbers_surrctl.tex, model_numbers_opnull.tex),
 so the chart shows the numbers the papers quote. Writes surrogate_controls_slide.pdf beside this script.
 Rows per terrain: the three operators on the data (headline; donors from all flights with a random start; the same donors
 started along the real heading after the farthest point), then the headline operator on model tracks with and without homing.
@@ -24,7 +24,7 @@ from common import palette  # noqa: E402
 
 MACROS = {}
 for name in ("model_numbers_ground", "model_numbers_surrctl", "model_numbers_opnull"):
-    for k, v in re.findall(r"\\newcommand\{\\(\w+)\}\{([-\d.]+)\}", (ROOT / "story" / f"{name}.tex").read_text()):
+    for k, v in re.findall(r"\\newcommand\{\\(\w+)\}\{([-\d.]+)\}", (ROOT / "story" / "model" / f"{name}.tex").read_text()):
         MACROS[k] = float(v)
 
 

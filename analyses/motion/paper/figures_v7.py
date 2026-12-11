@@ -1,4 +1,4 @@
-"""Redraws for the judges' panel v7 (story/judges_motion_v7/decisions.md, item 7): the figures the cold reader flagged, simplified so that each reads at a
+"""Redraws for the judges' panel v7 (story/motion/judges/judges_motion_v7/decisions.md, item 7): the figures the cold reader flagged, simplified so that each reads at a
 glance (at most 3-4 curves per panel). Drawing only: every curve and point is read from the frozen JSONs of out/freeze/, and nothing is recomputed except the
 running integral I(u) of the endless figure, which endless.analyse derives from the frozen C(u) exactly as the frozen run did. Written next to the old
 figures in out/freeze/figures/ under new names (the old ones stay):

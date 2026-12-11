@@ -1,4 +1,4 @@
-"""Tests of glide_numbers_tex.py: the formatting and the names on toy JSONs, then (skipped when the two JSONs are not built) every macro of story/groups_v2_glide_numbers.tex against the JSON value it quotes.
+"""Tests of glide_numbers_tex.py: the formatting and the names on toy JSONs, then (skipped when the two JSONs are not built) every macro of story/groups/groups_v2_glide_numbers.tex against the JSON value it quotes.
 
     common/memguard.sh 1 uv run pytest analyses/motion/group/test_glide_numbers_tex.py
 """

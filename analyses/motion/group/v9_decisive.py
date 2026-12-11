@@ -1,4 +1,4 @@
-"""Decisive tests of the high-mountain search gain (groups v2, answer to story/judges_groups_v6/attack_v2.md and recompute_v2.md).
+"""Decisive tests of the high-mountain search gain (groups v2, answer to story/groups/judges/judges_groups_v6/attack_v2.md and recompute_v2.md).
 
 The candidate: with company the search is 2-3 s shorter in high mountains (v7 clock: mean_search, share_search under the past-only label; v8 thermal: t_climb occupied - cold). Three questions,
 each with the estimators, draws and bands of the existing scripts (imported, not rewritten): v8_thermal (arrivals, classes, units), v8_lead (windows, role swap), v7_clock_past and v6_past (windows, labels,

@@ -7,7 +7,7 @@ Groups (`GROUPS`):
                the way back, the existence (and value) of the half-crossing lag and of the lobe radius R*
   test         alpha* at 9350 s of ALL flights (and alpha*(tau)), the split of the non-open flights (ShareRet, ShareBtw), the turn-back rate of the returned flights, the half-crossing lag, the
                retracing difference, the share of open flights reaching 50 km, and the terrain contrasts of these
-Data values and bands: every one is read at run time from the CURRENT story/motion_numbers.tex (`numbers.band`) and, for the alpha*(tau) curves, from relief80dep_summary.json; the sha256 of the macro file is
+Data values and bands: every one is read at run time from the CURRENT story/motion/motion_numbers.tex (`numbers.band`) and, for the alpha*(tau) curves, from relief80dep_summary.json; the sha256 of the macro file is
 stamped into the params (`motion_numbers_sha256`), and test_ground.py fails when the frozen targets_ground.json no longer match the macros.
 Measures: difference model - data (points for shares and p_0, plain for alpha*, C and the retracing difference) and log-ratio (rates, lags, lengths). The data band is the macro's band; the model band
 is the 2.5-97.5% range of the 30 input draws (10% subsample, common random numbers) carried to the full-run point: point + quantiles(draw - median of the draws). A model value is "inside" when it lies inside the data band, "bands overlap" when the model band meets the data
@@ -34,7 +34,7 @@ from analyses.motion.model import numbers as nb
 HERE = Path(__file__).parent
 OUT = HERE / "out" / ("freeze" if fz.FREEZE else "runs")
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")
-TEX = Path(__file__).resolve().parents[3] / "story" / "model_numbers_ground.tex"
+TEX = Path(__file__).resolve().parents[3] / "story" / "model" / "model_numbers_ground.tex"
 DATA_SUMMARY = Path("/Users/matteodisante/local_master_thesis/xc-lab/analyses/motion/paper/out/freeze/relief80dep_summary.json")
 TERR = es.TERR
 LONG = {"LL": "lowland", "LM": "low", "HM": "high"}  # keys of relief80dep_summary.json

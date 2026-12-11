@@ -1,4 +1,4 @@
-"""Macros of the control variants of the surrogate test (`surrogate.py --variant ...`): story/model_numbers_surrctl.tex.
+"""Macros of the control variants of the surrogate test (`surrogate.py --variant ...`): story/model/model_numbers_surrctl.tex.
 
 Per variant (AllRandom = alldonors_random, AllPost = alldonors_post) and terrain (LL, LM, HM): alpha*(tau) of all flights at 9350 s on the real tracks and on the surrogate tracks, each with its 95% band:
 \\MGSurrCtl<Variant><Real|Surr>Alpha<Terr>, ...Lo, ...Hi. For HM also alpha* at 10 s and 1000 s (...AlphaHMTen, ...AlphaHMThousand, with Lo and Hi), for both variants and for the headline operator
@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 OUT = HERE / "out" / "freeze"
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")
-TEX = HERE.parents[2] / "story" / "model_numbers_surrctl.tex"
+TEX = HERE.parents[2] / "story" / "model" / "model_numbers_surrctl.tex"
 VARIANTS = (("Head", "surrogate"), ("AllRandom", "surrogate_alldonors_random"), ("AllPost", "surrogate_alldonors_post"))
 TERR = ("LL", "LM", "HM")
 LAG_NAME = {10: "Ten", 1000: "Thousand", 9350: "NineThreeFifty"}

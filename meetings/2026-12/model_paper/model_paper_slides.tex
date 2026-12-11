@@ -1,13 +1,13 @@
 % Meeting slides for the model paper "Subdiffusion without traps: the way home of soaring flights" (target:
 % Physical Review Research). Audience: the supervisors, before they read the full paper. The deck follows
-% story/paper_model_full.tex (revised after story/judges_model_v1) and story/paper_model_outline.tex: same sections, order, figures and numbers, and
+% story/model/paper_model_full.tex (revised after story/model/judges/judges_model_v1) and story/model/paper_model_outline.tex: same sections, order, figures and numbers, and
 % the same skeleton (story/plan.md, "Outline and slides follow the prose and the full paper"). Body: title; the opening
 % boxes (question and why it matters, key, answer and also found); the thread diagram; then per section (1/5 ... 5/5) a
 % question slide (purple box + the tool), result slides (one large figure, the message as title, at most two short
 % lines) and an answer slide (deduction, green answer box, grey "also found"); closing: take home and open questions.
 % Appendix grouped by section: the rule, the surrogate, the model and its inputs, the theory derivations, the test,
 % the phase-B air-frame variant, discussion.
-% Numbers: macros only (story/motion_numbers.tex, story/model_numbers_ground.tex prefix MG, story/model_numbers.tex
+% Numbers: macros only (story/motion/motion_numbers.tex, story/model/model_numbers_ground.tex prefix MG, story/model/model_numbers.tex
 % prefix Model). Figures: fig/*_slide.pdf (slide versions), else the paper's files in analyses/motion/model/out/freeze.
 % Beamer setup copied from meetings/2026-12/motion_paper/motion_paper_slides.tex.
 \documentclass[11pt,aspectratio=169]{beamer}
@@ -23,16 +23,16 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing}
 
-\input{../../../story/palette}
-\input{../../../story/motion_numbers}
-\input{../../../story/model_numbers}
-\input{../../../story/model_numbers_ground}
-\input{../../../story/model_numbers_surrctl}
-\input{../../../story/model_numbers_opnull}
+\input{../../../story/common/palette}
+\input{../../../story/motion/motion_numbers}
+\input{../../../story/model/model_numbers}
+\input{../../../story/model/model_numbers_ground}
+\input{../../../story/model/model_numbers_surrctl}
+\input{../../../story/model/model_numbers_opnull}
 % Question, answer and "also found" boxes of the outline (same colours as the thread diagram).
 % amsthm (loaded by beamer) defines \openbox, the QED square; no proofs here, so the outline's openbox environment takes the name.
 \let\openbox\relax
-\input{../../../story/outline_style}
+\input{../../../story/common/outline_style}
 \tcbset{skelbase/.append style={before skip=5pt, after skip=5pt}}
 \graphicspath{{fig/}{../../../analyses/motion/model/out/freeze/figures/}{../../../analyses/motion/unified/report/figures/}}
 
@@ -69,7 +69,7 @@
 \setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
 \setbeamertemplate{itemize subitem}{\textcolor{steel}{\scriptsize$\circ$}}
 \setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.3em}}
-% Progress: \progress{k}, written before \begin{frame}, marks step k of the paper's path (story/tikz/model_path.tex)
+% Progress: \progress{k}, written before \begin{frame}, marks step k of the paper's path (story/model/tikz/model_path.tex)
 % in the title bar (k/5) and in the strip at the bottom; 0 (intro, closing and appendix) shows neither.
 \def\curstep{0}
 \newcommand{\progress}[1]{\gdef\curstep{#1}}
@@ -180,7 +180,7 @@ Soaring flights over high mountains spread \textbf{more slowly than diffusion}, 
 \begin{frame}{The story in five questions}
 \tgt{story}
 \vspace{4mm}
-\tikzfig[0.62\textheight]{../../../story/tikz/model_path}
+\tikzfig[0.62\textheight]{../../../story/model/tikz/model_path}
 \take{Each answer opens the next question; the strip at the bottom and the \textbf{n/5} in the title bar mark the step.}
 \end{frame}
 
@@ -223,7 +223,7 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 \tool{a \textbf{surrogate operator} on all flights with a departure.}
 {\small Every non-open flight keeps its track up to its farthest point; the rest is replaced by outward routes of 200 open flights per terrain ($\ge20$~km out, 500~m polylines), chained, the first along the last 3~km before the farthest point, flown on the \textbf{real clock} of the removed part. Open flights unchanged. Same estimator, same bootstrap.\par}
 \column{.46\textwidth}
-\tikzfig[0.52\textheight]{../../../story/tikz/model_surrogate}
+\tikzfig[0.52\textheight]{../../../story/model/tikz/model_surrogate}
 \end{columns}
 \foot{sketch, not a real track}{\lnk{t:surr}{surrogate details}}
 \end{frame}
@@ -261,7 +261,7 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 \textbf{Route}: $\theta=\varphi+\delta$. Detour $\delta$ relaxes over $\ell_d$ to a von Mises law ($\kappa$): the bending. Course $\varphi$ jumps by near-full reversals; legs with the measured survival.\par\vspace{1.2mm}
 \textbf{Way home}: with the non-open share, at $t_h=\eta T$, steer to take-off with the measured aim. No map.\par}
 \column{.56\textwidth}
-\tikzfig[0.58\textheight]{../../../story/tikz/model_sketch}
+\tikzfig[0.58\textheight]{../../../story/model/tikz/model_sketch}
 \end{columns}
 \foot{sketch}{\lnk{t:inputs}{inputs}\quad\lnk{t:air}{air-frame variant}}
 \end{frame}
@@ -297,7 +297,7 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 
 \begin{frame}{Each ingredient acts at its own time scale}
 \tgt{b4}
-\tikzfig[0.64\textheight]{../../../story/tikz/model_regimes}
+\tikzfig[0.64\textheight]{../../../story/model/tikz/model_regimes}
 \foot{sketch; black: outward walk; dashed: wind; dotted: power-law legs; red: way home}{\lnk{t:long}{long lags}}
 \take{Clock and detour times $\approx$ 2~min on every relief. The \textbf{way home} pulls $\alpha^*$ below $\tfrac12$ on the scale of the flight.}
 \end{frame}
@@ -319,7 +319,7 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 \tool{each real flight flown once in the model, read with the motion paper's \textbf{own code}.}
 {\small Observables declared before the run: checks, consistency, \textbf{tests}. Ingredients added and removed one at a time. Score: model minus data against a tolerance declared before the run.\par}
 \column{.46\textwidth}
-{\renewcommand{\footnotesize}{\fontsize{7.5}{9}\selectfont}\tikzfig[0.58\textheight]{../../../story/tikz/model_pipeline}}
+{\renewcommand{\footnotesize}{\fontsize{7.5}{9}\selectfont}\tikzfig[0.58\textheight]{../../../story/model/tikz/model_pipeline}}
 \end{columns}
 \foot{sketch}{\lnk{t:design}{design and scoring}\quad\lnk{t:targets}{observables}}
 \end{frame}

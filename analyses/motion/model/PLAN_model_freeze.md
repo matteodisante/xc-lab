@@ -1,6 +1,6 @@
 # Model paper: freeze plan (phase A written 2026-12-10; phase B = simulations, not started)
 
-Rule: the model sees real flights and the motion estimators see the model. Inputs come from frozen motion numbers or from `model/out/freeze/*.json` (pigeonhole pilot x day, 1000 draws, 95%, `fz.stamp`); targets T1-T14 are the motion macros of `story/motion_numbers.tex`; no target sets an input.
+Rule: the model sees real flights and the motion estimators see the model. Inputs come from frozen motion numbers or from `model/out/freeze/*.json` (pigeonhole pilot x day, 1000 draws, 95%, `fz.stamp`); targets T1-T14 are the motion macros of `story/motion/motion_numbers.tex`; no target sets an input.
 
 ## 1. Inputs (data source | estimator | script | state)
 - Air legs S(l) per terrain, open and returned | Kaplan-Meier, events = departure + turn-backs, last leg censored, 33 log bins (`referee_tails.leg_histograms/km/window_fit`) on the air route (fixes minus window winds, `wind_air.air_positions`) | `model/air_legs.py` -> `air_legs.json` cells/<T>/<class>/all/a/legs | DONE. Sampler: KM curve below x_end; tail E = exp(-(x-x_end)/ell), P = (x/x_end)^-beta, ell/beta from the window fits, both anchored at S(x_end).

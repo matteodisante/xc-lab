@@ -1,4 +1,4 @@
-"""Tests of report.py: the logic of the table of targets and, where the frozen runs exist, one test per number quoted in story/model_numbers.tex."""
+"""Tests of report.py: the logic of the table of targets and, where the frozen runs exist, one test per number quoted in story/model/model_numbers.tex."""
 
 import json
 import re

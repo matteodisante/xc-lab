@@ -42,7 +42,7 @@ def test_boot_band_contains_value():
     assert lo <= v <= hi and 0 < lo and hi < 1
 
 
-MACROS = {"lowland": (19, 2), "low mountains": (41, 20), "high mountains": (39, 49)}  # \CfdClosedNotRet*, \CfdOpenNotOpen* of story/motion_numbers.tex
+MACROS = {"lowland": (19, 2), "low mountains": (41, 20), "high mountains": (39, 49)}  # \CfdClosedNotRet*, \CfdOpenNotOpen* of story/motion/motion_numbers.tex
 
 
 def test_frozen_json_matches_opening_json_and_macros():

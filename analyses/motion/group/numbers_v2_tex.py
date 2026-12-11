@@ -1,4 +1,4 @@
-"""story/groups_v2_numbers.tex: every number of the groups paper v2 (story/judges_groups_v6/decision_v2.md) as one LaTeX macro each, from the frozen outputs of v7, v8 and v9.
+"""story/groups/groups_v2_numbers.tex: every number of the groups paper v2 (story/groups/judges/judges_groups_v6/decision_v2.md) as one LaTeX macro each, from the frozen outputs of v7, v8 and v9.
 
 Sources (all under analyses/motion/group/out/, three-factor pigeonhole bootstrap pilot x day x take-off site, 1000 draws, 95% percentile bands):
   v7_clock/clock_past.json        clock of the past-only label: G - A (`GA`, real), near miss P - A (`PA`), G - P (`GP`), 12 quantities, L, D, terrain, yardsticks (HM - LL, LM - LL)
@@ -17,7 +17,7 @@ A name that carries a value has `...Lo` and `...Hi` beside it when the JSON has 
 percentage-point value is written without the sign. A name used twice is an error. Derived numbers (value / yardstick) say `computed` in their comment.
 Every JSON number goes through MACROS[name]["ref"] = (file, path, field, scale), which test_numbers_v2_tex.py re-reads independently.
 
-    common/memguard.sh 1 uv run python -m analyses.motion.group.numbers_v2_tex      # writes story/groups_v2_numbers.tex
+    common/memguard.sh 1 uv run python -m analyses.motion.group.numbers_v2_tex      # writes story/groups/groups_v2_numbers.tex
     NUMBERS_V2_SRC=<folder> ...                                                       # another out/ folder
 """
 
@@ -31,7 +31,7 @@ import numpy as np
 from analyses.motion.group.numbers_tex import DIG, fmt
 
 HERE = Path(__file__).parent
-OUT_TEX = HERE.parents[2] / "story" / "groups_v2_numbers.tex"
+OUT_TEX = HERE.parents[2] / "story" / "groups" / "groups_v2_numbers.tex"
 
 
 def _src():

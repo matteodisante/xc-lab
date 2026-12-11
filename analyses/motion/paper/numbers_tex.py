@@ -1,4 +1,4 @@
-"""story/motion_numbers.tex: every number the outline of the motion paper quotes from the freeze outputs, as one LaTeX macro each.
+"""story/motion/motion_numbers.tex: every number the outline of the motion paper quotes from the freeze outputs, as one LaTeX macro each.
 
 Reads analyses/motion/paper/out/freeze/*.json (run_freeze.sh: pigeonhole bootstrap pilot x calendar day, 1000 draws, 95% percentile bands) and writes one
 \\newcommand per number: the value (\\AlphaFlightSixZeroLL), and where the outline quotes a band its ends (\\AlphaFlightSixZeroLLLo, ...Hi). The prose and the full paper take
@@ -6,7 +6,7 @@ numbers only from these macros. Names are words (LaTeX macro names have no digit
 Btw (between), All the opening classes, Alps and Pyr the regions. Each macro carries a comment with the JSON file and key it comes from. Rounding is that of the outline
 (the decimals of each entry below); a percent is written without the sign (89 for 89\\%); a negative number is \\ensuremath{-0.28}.
 
-    common/memguard.sh 1 uv run python -m analyses.motion.paper.numbers_tex          # writes story/motion_numbers.tex
+    common/memguard.sh 1 uv run python -m analyses.motion.paper.numbers_tex          # writes story/motion/motion_numbers.tex
     NUMBERS_SRC=<folder> ...                                                           # another folder of JSONs (development against the lab outputs)
 """
 
@@ -18,7 +18,7 @@ import numpy as np
 
 HERE = Path(__file__).parent
 SRC = Path(os.environ.get("NUMBERS_SRC", HERE / "out" / "freeze"))
-OUT_TEX = HERE.parents[2] / "story" / "motion_numbers.tex"
+OUT_TEX = HERE.parents[2] / "story" / "motion" / "motion_numbers.tex"
 TERR = {"lowland": "LL", "low mountains": "LM", "high mountains": "HM"}
 TSHORT = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}  # summary keys -> names
 SUMMARY_KEY = {"LL": "lowland", "LM": "low", "HM": "high"}

@@ -159,7 +159,7 @@ key number of a bullet, take-home box at the end, status colours of the legend. 
 turns noisy.
 
 Notation and colours, shared by the three papers (Matteo, 2026-12-09):
-- Colours: `common/palette.py` (figures) and `story/palette.tex` (tikz): terrains lowland light green, low
+- Colours: `common/palette.py` (figures) and `story/common/palette.tex` (tikz): terrains lowland light green, low
   mountains dark green, high mountains grey (Alps grey, Pyrenees dark grey); S blue, A aqua, G orange, G-A brown;
   open solid / closed dashed; detour violet, return red; terms of -ln alpha* fixed. Never blue/orange for terrain.
 - Symbols: tau lag (s); u arc-length separation (km); L flight (route) length; alpha*(tau) persistence (local MSD
@@ -348,7 +348,7 @@ Run in the v3 chat (RAM: not while the core run uses its memguard budget).
   otherwise a resumable run_objects rerun, stopped by the deadline. Departure cut measured on the same
   flights (10% subsample if a full rerun is needed), never a core rerun in this session.
 - v3 layout: body two columns, Methods and Supplementary one column (\onecolumngrid), as Matteo asked.
-- Annotations of v1 (story/out/annotations_paper_motion_outline_20261209-145445.md), applied in v3:
+- Annotations of v1 (story/motion/out/applied/annotations_paper_motion_outline_20261209-145445.md), applied in v3:
   open/closed -> rho classes, returned and open side by side; "topology beyond a quarter of an hour"
   rewritten; scored turn points removed from the body (circular); "pilot, wing, day act on pace"
   made precise (speed, not the regime: same pilots keep the terrain contrast); phases in Methods with
@@ -394,19 +394,19 @@ Turn-backs with outcome "return" and >= 20 km of route on both sides (29% of all
 
 ## Route to the end (Matteo, 2026-12-09 night): three papers x (bullets, minimal prose, slides)
 No time limit; autonomous; every adversarial check. Order (each phase committed, logbook at each phase end):
-A. Motion: departure cut finished; deciding tests of the judges (story/judges_v3/): (1) alpha* and C before
+A. Motion: departure cut finished; deciding tests of the judges (story/motion/judges/judges_v3/): (1) alpha* and C before
    dmax per terrain x rho; (2) fixed-length cohorts of C without the rho filter + C in the air frame (is the
    open plateau a drift or selection?); (3) wind coverage in HM and relief at equal wind for all terrains;
    (4) thermal reuse against a density-matched null (climbs of other flights in the same corridor). Then
    number check against JSON (Sonnet), judges round 2 (critic + reader, fresh Opus), close disagreements
    (Sonnet test / Opus arbiter), outline v4 final.
-B. Groups: read the groups outline + Matteo's notes (story/out/annotations_paper_groups_outline_*),
+B. Groups: read the groups outline + Matteo's notes (story/groups/out/applied/annotations_paper_groups_outline_*),
    run G-A per terrain on the relief80 populations with rho classes, team-flight proxy confound, route
    with chords of all breaks; outline v3 groups; judges; close.
-C. Model: the model outline/minimal paper (story/paper_model_*) belonged to another chat until now; Matteo
+C. Model: the model outline/minimal paper (story/model/paper_model_*) belonged to another chat until now; Matteo
    asked for all three here: align it to motion v4 (ingredients measured, come-back = corridor without
    mirror, rho classes, wind), judges, close.
-D. Minimal-prose versions: story/paper_<x>_prose.tex for motion and groups (model already has
+D. Minimal-prose versions: story/<x>/paper_<x>_prose.tex for motion and groups (model already has
    paper_model_minimal.tex: align), same path as the bullets, prose only to link.
 E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), compiled and checked.
 - Coherence (Matteo, 2026-12-09 night): motion is the foundation. Groups and model take from motion its
@@ -444,8 +444,8 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
   groups and cited in model.
 - Freeze = when a paper's outline has its deciding tests and the second judges round closed and no number is expected to move; before its prose version and slides (which quote the numbers). Order: motion (after v4), groups, model. A number changed after the freeze is regenerated alone.
 - Deliverables per paper (Matteo, 2026-12-09 night, replaces D/E above): (1) bullet outline; (2) minimal prose
-  (story/paper_<x>_prose.tex); (3) full paper ready to submit, all prose needed and methods fully explained
-  (story/paper_<x>_full.tex, revtex); (4) slides for the supervisors: body = only the important messages (few
+  (story/<x>/paper_<x>_prose.tex); (3) full paper ready to submit, all prose needed and methods fully explained
+  (story/<x>/paper_<x>_full.tex, revtex); (4) slides for the supervisors: body = only the important messages (few
   slides, one message each, figures), appendix slides = the details and methods to answer questions.
   meetings/2026-12/<x>_paper/. Order per paper after its freeze: prose -> full -> slides.
 - Correction to the come-back result (2026-12-09 night, analyses/motion/paper/out/relief80_thermals.json):
@@ -520,7 +520,7 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Same route and detector as the headline, minus the window wind drift. Open 40-80 km: air rate flat with wind (LL 1.5-1.9, LM 2.2-2.4, HM 3.1-3.7 per 100 km); ground LL falls 17x. HM/LL in air 1.96 [1.51, 2.61] at HM winds. Controls: random direction wind behaves like ground; 1 m/s noise changes nothing (adds ~15% turn-backs in LL).
 - For the model: the pilot steers an air-frame walk with terrain-set turn-back rate (about 2x HM/LL); the ground track = air walk + wind drift. This replaces any special plateau law. Bring to the model chat.
 
-## Model aligned to motion v5 (2026-12-10; edits in story/paper_model_outline.tex v3 and paper_model_minimal.tex, NOT committed: model files belong to the model chat, Matteo decides)
+## Model aligned to motion v5 (2026-12-10; edits in story/model/paper_model_outline.tex v3 and paper_model_minimal.tex, NOT committed: model files belong to the model chat, Matteo decides)
 
 - Decisions: start at departure; air-frame walk + measured wind (MSD_g = MSD_a + <w^2> tau^2 holds only if the air course is independent of wind direction: test it); turn-backs at random places with the measured air rate as a turning operator (declared turn points dropped); homing stage with return share q_T = 1 − open share per terrain (input, the only source of C < 0); no mirror, no thermal memory (corridor only if homing misses the retrace index); bending legs first order, clock second; groups a stated perturbation; ladder M0-M5 + leave-one-out; no fitting on targets.
 - Open limits: lowland returned way out less straight than open (0.82 vs 0.98); LM open plateau above the filtered walk; Alpine corridor if homing misses it.
@@ -537,16 +537,16 @@ E. Slides: three decks in meetings/2026-12/<paper>/ (skill slides-from-report), 
 - Intent-to-treat windows (label G or A at the start, follow L s whatever happens; A reweighted on position decile x hour tercile), flight alpha* gap at 0.8L: HM +0.003 [0.001, 0.005] (L=1000), −0.001 [−0.003, 0.002] (L=2000); LM +0.008, +0.011 [0.004, 0.019]; LL ≈ 0. The same windows kept only when they stay inside G: HM +0.013 [0.010, 0.016]. Richer weights (position x parent length x hour) on the old design: HM 0.026, so the old headline was not a weighting problem; it is conditioning on G lasting (a group ends when the route bends for one member).
 - Clock under ITT: G/A ≈ 1 everywhere (HM glides 1.02, climbs 1.016 per h). Turn-backs G/A at L=2000: HM 1.035, LM 0.79. Carry-over: before−after reweighted 0.000; only G − A_far 0.025 survives (position artefact risk, judges' point 3).
 - Decision: ITT is the estimand of the groups paper (it does not condition on the future). New reading: in high mountains a group lasts while its route is straight, and joining one does not straighten the next half hour; the lowland route is straight already; low mountains show a small gain (+0.011, fewer turn-backs 0.79) — kept as a hypothesis until the groups freeze (1000 draws, 95%), with the reading "companions help where the relief leaves a choice of route" stated as a hypothesis only.
-- Next: groups freeze on ITT (XC_FREEZE=1, story/groups_numbers.tex), then the groups outline rewritten around ITT, then prose, full paper, slides.
+- Next: groups freeze on ITT (XC_FREEZE=1, story/groups/groups_numbers.tex), then the groups outline rewritten around ITT, then prose, full paper, slides.
 
-## Groups story v4 decided (2026-12-10, frozen: `analyses/motion/group/out/freeze/relief80_groups_{v4,v5_class,summary,equal}.json`, macros `story/groups_numbers.tex`)
+## Groups story v4 decided (2026-12-10, frozen: `analyses/motion/group/out/freeze/relief80_groups_{v4,v5_class,summary,equal}.json`, macros `story/groups/groups_numbers.tex`)
 
 - Estimand: ITT windows (label G/A at the start, follow L whatever happens), A reweighted on position decile x hour tercile; robustness: + distance from take-off quintile; class weights as a sensitivity (class may be a mediator).
 - Results (95%, 1000 draws): LL ≈ 0 at every L. LM +0.008 / +0.011 [0.002, 0.019] / +0.007 (L=1000/2000/4000); about half is composition (G sits more on open flights: 45 vs 37%); within class the gain lives in "between" flights; turn-backs G/A 0.69-0.87 pooled, 0.76-0.93 within class (the robust LM effect). HM +0.003 / −0.001 / −0.010 [−0.015, −0.005]; negative inside every class (between −0.017) and after both adjustments; turn-backs G/A ≈ 1.0-1.07; clock slightly faster (glides 1.019, climbs 1.015 per h).
 - The old headline (+0.02 HM on windows contained in G) is conditioning on the group lasting: a group ends when one member's route bends away.
 - Path of the paper: who flies together and where → why the naive comparison is biased (schematic) → ITT by terrain and L → low mountains: fewer turn-backs → high mountains: same turn-backs, slightly faster clock, a small loss over an hour → discussion tied to motion: the terrain sets where routes turn; companions change turn-backs only where the relief leaves a choice (hypothesis). Model consequence: no group term in the minimal model; at most an LM turn-back rate factor.
 
-## Groups judges on outline v4 (2026-12-10, `story/judges_groups_v4/`)
+## Groups judges on outline v4 (2026-12-10, `story/groups/judges/judges_groups_v4/`)
 
 - Verifier (Sonnet): 285 macros, 0 mismatches; 4 claims too strong ("every class": open band includes 0; HM "zero at short L": +0.003 excludes 0; cycles per L; open HM time shares 14 vs 11%); ~9 typed numbers.
 - Critic (Opus): the G/A label uses the future (a contact counts only if it lasts tau* = 38.1 min; 55% of G time is in the first tau* of a stretch; crude split L=4000: early G −0.011, later G +0.017 vs A). HM "loss over an hour" not established; LM fewer turn-backs the most robust. Also: not a within-flight comparison (abstract), forking paths (between = 1 of 9 cells), lowland "nothing to decide" clashes with motion's air-frame turn-backs.
@@ -696,7 +696,7 @@ Deferred, on purpose:
     and give in SI the headline numbers with a rule using the absolute distance too (returned if d_land < 3 km or
     rho < 0.2). Gallery now marks landing (square) and farthest point (x).
 12. Schematics for the methods (Matteo, 2026-12-10: methods must be understood, drawings make it possible): one TikZ
-    schematic per method where it helps (story/tikz/: wind_drift, chained_msd, turnback_detector, memory_pairs,
+    schematic per method where it helps (story/motion/tikz/ and story/common/tikz/: wind_drift, chained_msd, turnback_detector, memory_pairs,
     hmm_phases, route_clock, pigeonhole_bootstrap, endless_regimes, clock_lln, thermal_reuse, mountain_area, crest_*),
     placed next to the method in Methods and, for the key ones (route_clock, chained_msd, turnback_detector,
     endless_regimes), also in the main text or the slides. Rule for all three papers: every method gets a drawing
@@ -750,7 +750,7 @@ each is checked):
   box (same colour in every section); "Also found" set apart (lighter box or marker); the figure right after the item
   that cites it, full width; the opening page as four labelled boxes (question, why, answer, also found); a small
   progress marker (box n of the thread diagram) next to each section title; generous vertical space between items,
-  no dense paragraphs. Same macros and colours (story/palette.tex) in the three outlines.
+  no dense paragraphs. Same macros and colours (story/common/palette.tex) in the three outlines.
   **Outline and slides follow the prose and the full paper** (same sections, order, figures, numbers): they carry
   the paper to the supervisors before they read the full version. The slides use the same skeleton per section:
   a question slide, result slides with one large plot each, an answer slide; the rest in the appendix.
@@ -830,7 +830,7 @@ paragraphs, order of the body, which figures sit in the body). Nothing is cut: w
 
 Titles: 3-4 candidates per paper from the storytelling judge, for the journal above, daring within the calibration
 rule. The framing is applied by the writer before the judges' panel, so the panel judges the framed outline.
-- Groups flight set (2026-12-10, story/judges_groups_v4/manifest_check.md): frozen groups estimates use 43,429 flights,
+- Groups flight set (2026-12-10, story/groups/judges/judges_groups_v4/manifest_check.md): frozen groups estimates use 43,429 flights,
   3 outside motion's population (171 of the 279 pruned are still in the groups cache). Negligible for results; at the
   groups release gate filter the loader with dp.population() and rerun summary, v4, v5, v6, numbers (1-2 h, 4-6 GB),
   and write the flight-ID manifest with its hash (not in code yet).

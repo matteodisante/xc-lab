@@ -1,4 +1,4 @@
-"""Tests of the operator null (`surrogate_model.py`): the operator on synthetic tracks with known answers, and the frozen numbers against the macros of story/model_numbers_opnull.tex."""
+"""Tests of the operator null (`surrogate_model.py`): the operator on synthetic tracks with known answers, and the frozen numbers against the macros of story/model/model_numbers_opnull.tex."""
 
 import json
 import os

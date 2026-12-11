@@ -1,5 +1,5 @@
 """Tests of main_figures.py: the numbers of out/freeze/main_figures.json against the frozen sources (read again here with plain code) and, where the paper quotes them, against
-the macros of story/motion_numbers.tex. Skips when the JSON has not been made (run_freeze.sh main).
+the macros of story/motion/motion_numbers.tex. Skips when the JSON has not been made (run_freeze.sh main).
 
     MEMGUARD_OFF=1 uv run pytest analyses/motion/paper/test_main_figures.py
 """
@@ -14,7 +14,7 @@ import pytest
 HERE = Path(__file__).parent
 SRC = HERE / "out" / "freeze"
 MAIN = SRC / "main_figures.json"
-TEX = HERE.parents[2] / "story" / "motion_numbers.tex"
+TEX = HERE.parents[2] / "story" / "motion" / "motion_numbers.tex"
 needs = pytest.mark.skipif(not MAIN.exists(), reason="out/freeze/main_figures.json missing (run_freeze.sh main)")
 
 

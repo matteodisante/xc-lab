@@ -131,7 +131,7 @@ def test_the_real_repo_has_a_sha():
 
 def test_dirty_looks_at_code_paths_only():
     porcelain = "\n".join([
-        " M story/paper_motion_full.tex", "?? logbook/2026-12.md", " M meetings/2026-12/talk/talk_slides.tex",
+        " M story/motion/paper_motion_full.tex", "?? logbook/2026-12.md", " M meetings/2026-12/talk/talk_slides.tex",
         "?? analyses/motion/paper/out/freeze/x.json", " M analyses/motion/notes.tex", "?? analyses/motion/__pycache__/a.py",
     ])
     assert fz.code_changes(porcelain) == []

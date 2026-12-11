@@ -225,7 +225,7 @@ def main():
     print("done", f"{(time.time() - t0) / 60:.1f} min", flush=True)
 
 
-TEX = Path(__file__).resolve().parents[3] / "story" / "model_numbers_opnull.tex"
+TEX = Path(__file__).resolve().parents[3] / "story" / "model" / "model_numbers_opnull.tex"
 WORDS = {"home": "Home", "nohome": "NoHome"}
 
 

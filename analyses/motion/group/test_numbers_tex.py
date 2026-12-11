@@ -1,4 +1,4 @@
-"""Tests of numbers_tex.py: the formatting, the names, and the macros of story/groups_numbers.tex against the JSONs of out/freeze/ (skipped when the freeze is not there)."""
+"""Tests of numbers_tex.py: the formatting, the names, and the macros of story/groups/groups_numbers.tex against the JSONs of out/freeze/ (skipped when the freeze is not there)."""
 
 import json
 import re

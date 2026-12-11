@@ -1,4 +1,4 @@
-"""Decisive tests of the groups paper (answer to the adversarial review story/judges_groups_v5/attack.md: H1, H2, H4, M2, M3; written 2026-12-11).
+"""Decisive tests of the groups paper (answer to the adversarial review story/groups/judges/judges_groups_v5/attack.md: H1, H2, H4, M2, M3; written 2026-12-11).
 
 Everything reuses the engine of v4.py / v6_past.py (same windows, weights, pigeonhole bootstrap pilot x day x site, 1000 draws, 95% band) and writes ONE new JSON,
 out/[freeze/]relief80_groups_decisive.json (the frozen JSONs are not touched), plus the gap draws of every cell (relief80_groups_decisive_draws.npz) so that differences between

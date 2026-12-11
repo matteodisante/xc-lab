@@ -1,11 +1,11 @@
 % Meeting slides for the motion paper "How the motion of soaring flight changes with relief". Audience: the
-% supervisors, before they read the full paper. The deck follows story/paper_motion_outline.tex (v13, 1adcf79): same
+% supervisors, before they read the full paper. The deck follows story/motion/paper_motion_outline.tex (v13, 1adcf79): same
 % sections, order, figures and numbers, and the same skeleton (story/plan.md, "Outline and slides follow the prose and
 % the full paper"). Body: title; the four opening boxes (question, why it matters, answer, also found); the thread
 % diagram; then per section (1/5 ... 5/5) a question slide (purple box + the tool), result slides (one large figure,
 % the message as title, at most two short lines) and an answer slide (deduction, green answer box, grey "also found");
 % closing: take home and open questions. Appendix: methods first, then the checks of each section in the same order.
-% Numbers: macros of story/motion_numbers.tex only (95% bands, pilot x day x take-off site, 1000 draws).
+% Numbers: macros of story/motion/motion_numbers.tex only (95% bands, pilot x day x take-off site, 1000 draws).
 % Figures: analyses/motion/paper/out/freeze/figures (the paper's files); fig/ holds slide-size versions of paper figures,
 % drawn from the same frozen JSON by fig/slide_figures.py (one panel, or fewer curves, where the paper figure is too dense).
 \documentclass[11pt,aspectratio=169]{beamer}
@@ -21,12 +21,12 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing}
 
-\input{../../../story/palette}
-\input{../../../story/motion_numbers}
+\input{../../../story/common/palette}
+\input{../../../story/motion/motion_numbers}
 % Question, answer and "also found" boxes of the outline (same colours as the thread diagram).
 % amsthm (loaded by beamer) defines \openbox, the QED square; no proofs here, so the outline's openbox environment takes the name.
 \let\openbox\relax
-\input{../../../story/outline_style}
+\input{../../../story/common/outline_style}
 \tcbset{skelbase/.append style={before skip=5pt, after skip=5pt}}
 \graphicspath{{../../../analyses/motion/paper/out/freeze/figures/}{../../../analyses/motion/paper/out/freeze/}{../../../analyses/motion/paper/figures/}{fig/}}
 
@@ -56,7 +56,7 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
 \setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.3em}}
-% Progress: \progress{k}, written before \begin{frame}, marks step k of the paper's path (story/tikz/motion_path.tex)
+% Progress: \progress{k}, written before \begin{frame}, marks step k of the paper's path (story/motion/tikz/motion_path.tex)
 % in the title bar (k/5) and in the strip at the bottom; 0 (intro, closing and appendix) shows neither.
 \def\curstep{0}
 \newcommand{\progress}[1]{\gdef\curstep{#1}}
@@ -189,7 +189,7 @@ Which parts of the motion of an intermittent mover change with the landscape, an
 
 \begin{frame}{A flight is a route run by a clock}
 \tgt{b1}
-\tikzfig[0.66\textheight]{../../../story/tikz/box1_track}
+\tikzfig[0.66\textheight]{../../../story/motion/tikz/box1_track}
 \foot{a sketch, not a real track}{\lnk{t:phases}{phases}\quad\lnk{t:dep}{departure}\quad\lnk{t:routeclock}{route and clock}}
 \take{\textbf{Route}: where the pilot goes; \textbf{clock}: when. Measures start at the \textbf{departure}, 3~km from take-off.}
 \end{frame}
@@ -197,7 +197,7 @@ Which parts of the motion of an intermittent mover change with the landscape, an
 \begin{frame}{The story in five questions}
 \tgt{story}
 \vspace{1mm}
-\tikzfig[0.72\textheight]{../../../story/tikz/motion_path}
+\tikzfig[0.72\textheight]{../../../story/motion/tikz/motion_path}
 \take{Each answer opens the next question; the strip at the bottom and the \textbf{n/5} in the title bar mark the step.}
 \end{frame}
 
@@ -217,13 +217,13 @@ Which parts of the motion of an intermittent mover change with the landscape, an
 
 \begin{frame}{The chained MSD compares each pair of lags on the same pieces}
 \tgt{s1b}
-\tikzfig[0.80\textheight]{../../../story/tikz/chained_msd}
+\tikzfig[0.80\textheight]{../../../story/motion/tikz/chained_msd}
 \end{frame}
 
 \begin{frame}{Lowland flights land far away; mountain flights often return}
 \tgt{b3}
 \key{$\rho=\dfrac{d_{\rm land}}{d_{\max}}$\qquad open: $\rho>0.8$,\quad returned: $\rho<0.2$}
-\tikzfig[0.17\textheight]{../../../story/tikz/rho_kinds}
+\tikzfig[0.17\textheight]{../../../story/common/tikz/rho_kinds}
 \fig[0.42\textheight]{rho_hist_slide}
 \foot{}{\lnk{t:rho}{$\rho$ and the CFD label}}
 \take{Open flights: lowland \textbf{\ShareOpenLL\%}, high mountains \textbf{\ShareOpenHM\%}.}
@@ -254,7 +254,7 @@ Which parts of the motion of an intermittent mover change with the landscape, an
 \vspace{1mm}
 {\normalsize The heading memory $C(u)$ of returned flights; to describe how the return runs, the share of the way back within 1~km of the way out, against a null.\par}
 \column{.50\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/corridor}
+\tikzfig[0.56\textheight]{../../../story/common/tikz/corridor}
 \end{columns}
 \foot{sketches: (a) a mirror of the way out, (b) a corridor around it}{\lnk{t:back}{come-back measures}}
 \end{frame}
@@ -316,7 +316,7 @@ so once $I$ drops below its mean, $\alpha^*<\tfrac12$.\par\vspace{2mm}
 \vspace{0.5mm}
 {\footnotesize A sum: the flight is the route run by the clock, and for a self-similar clock $\alpha^*=\alpha^*_{\rm route}\,\alpha^*_{\rm clock}$. \textbf{Breaks}: what the circling adds beyond the chords; \textbf{error}: what the product misses.\par}
 \column{.53\textwidth}
-\tikzfig[0.50\textheight]{../../../story/tikz/route_clock}
+\tikzfig[0.50\textheight]{../../../story/motion/tikz/route_clock}
 \end{columns}
 \foot{a part of 0.01 is a loss of about 1\%}{\lnk{t:routeclock}{route and clock}\quad\lnk{t:fact}{four parts}}
 \end{frame}
@@ -343,7 +343,7 @@ so once $I$ drops below its mean, $\alpha^*<\tfrac12$.\par\vspace{2mm}
 \Qbox{What does a mountain route do that a lowland route does not, once the wind is accounted for?}
 \begin{columns}[c,onlytextwidth]
 \column{.48\textwidth}
-\tikzfig[0.54\textheight]{../../../story/tikz/turnback_detector}
+\tikzfig[0.54\textheight]{../../../story/motion/tikz/turnback_detector}
 \column{.50\textwidth}
 \tool{\textbf{turn-backs}: reversals $\ge120^\circ$ between 3~km stretches; changes of course whatever the timing.}
 \tool{\textbf{the wind}: a steady wind $\mathbf W$ straightens ground tracks,}
@@ -392,7 +392,7 @@ so once $I$ drops below its mean, $\alpha^*<\tfrac12$.\par\vspace{2mm}
 \vspace{1mm}
 {\normalsize Beyond the flight: $I(u)=\int_0^uC$ (settles at $I_\infty>0$: diffusion) on air legs of open flights, which do not depend on the landing.\par}
 \column{.58\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/endless_regimes}
+\tikzfig[0.56\textheight]{../../../story/motion/tikz/endless_regimes}
 \end{columns}
 \foot{sketch: memory $C(u)$ and its integral $I(u)$ in four cases}{\lnk{t:scales}{scales}}
 \end{frame}
@@ -522,7 +522,7 @@ turn-backs per 100~km & \RateTbWholeLL & \RateTbAllLL\\\bottomrule
 
 \begin{frame}{Phases: glides and breaks}
 \tgt{t:phases}\backlink{b1}
-\tikzfig[0.34\textheight]{../../../story/tikz/hmm_phases}
+\tikzfig[0.34\textheight]{../../../story/motion/tikz/hmm_phases}
 \vspace{1mm}
 {\small
 \begin{itemize}\setlength{\itemsep}{0pt}
@@ -539,13 +539,13 @@ one cycle (min) & \CycleMinLL & \CycleMinLM & \CycleMinHM\\\bottomrule
 
 \begin{frame}{Route and clock}
 \tgt{t:routeclock}\backlink{s3}
-\tikzfig[0.60\textheight]{../../../story/tikz/route_clock}
+\tikzfig[0.60\textheight]{../../../story/motion/tikz/route_clock}
 \foot{(a) flight, (b) route at uniform speed, (c) clock on a line, (d) route run by the clock: $x(t)\approx R(S(t))$}{\lnk{t:fact}{the four terms}\quad\lnk{t:clocklln}{clock asymptote}}
 \end{frame}
 
 \begin{frame}{Chained MSD and $\alpha^*$}
 \tgt{t:msd}\backlink{s1}
-\tikzfig[0.50\textheight]{../../../story/tikz/chained_msd}
+\tikzfig[0.50\textheight]{../../../story/motion/tikz/chained_msd}
 \vspace{1mm}
 {\small
 \begin{itemize}\setlength{\itemsep}{0pt}
@@ -559,7 +559,7 @@ one cycle (min) & \CycleMinLL & \CycleMinLM & \CycleMinHM\\\bottomrule
 \tgt{t:clocklln}\backlink{t:routeclock}
 \begin{columns}[c,onlytextwidth]
 \column{.48\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/clock_lln}
+\tikzfig[0.56\textheight]{../../../story/motion/tikz/clock_lln}
 \column{.50\textwidth}
 \small
 $\langle\Delta S_\tau\rangle=v\tau$ for a stationary clock; finite variance: spread $\propto\sqrt\tau$.\par\vspace{2mm}
@@ -579,7 +579,7 @@ Infinite mean: Mittag-Leffler clock; heavy legs belong to the route.
 \tgt{t:mem}\backlink{b11}
 \begin{columns}[c,onlytextwidth]
 \column{.50\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/memory_pairs}
+\tikzfig[0.56\textheight]{../../../story/motion/tikz/memory_pairs}
 \column{.48\textwidth}
 \small
 Coarse route from departure at 250~m, one weight per flight, routes with $L\ge u/0.8$.\par\vspace{2mm}
@@ -592,7 +592,7 @@ $C_0$: memory with no turn-back between; $C_1$: memory across one turn-back.
 \tgt{t:detector}\backlink{s4}
 \begin{columns}[c,onlytextwidth]
 \column{.48\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/turnback_detector}
+\tikzfig[0.56\textheight]{../../../story/motion/tikz/turnback_detector}
 \column{.50\textwidth}
 \small
 Coarse route: each fix $\ge500$~m from the last kept one.\par\vspace{1.5mm}
@@ -636,7 +636,7 @@ CFD-closed that are returned & \RetGivenCfdClosedLL & \RetGivenCfdClosedLM & \Re
 \tgt{t:air}\backlink{s4}
 \begin{columns}[c,onlytextwidth]
 \column{.48\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/wind_drift}
+\tikzfig[0.56\textheight]{../../../story/motion/tikz/wind_drift}
 \column{.50\textwidth}
 \small
 Wind = drift of climbs ($\ge60$~s) over whole turns, 60~min windows with $\ge2$ climbs; a flight's day wind is its median.\par\vspace{1.5mm}
@@ -650,7 +650,7 @@ Calibration: $k^*$ where the glide airspeed $|\mathbf v_{\rm g}-k\hat{\mathbf W}
 \tgt{t:back}\backlink{s2}
 \begin{columns}[c,onlytextwidth]
 \column{.48\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/corridor}
+\tikzfig[0.56\textheight]{../../../story/common/tikz/corridor}
 \column{.50\textwidth}
 \small
 \textbf{Retrace index}: share of the 20~km after a returning turn-back within 1 (or 3)~km of the 20~km before; rotated and detector nulls.\par\vspace{1.5mm}
@@ -663,7 +663,7 @@ Return climbs in high mountains (2~km zone): \ThermalReuseDataHMExTwo\% near own
 \tgt{t:thermals}\backlink{b5c}
 \begin{columns}[c,onlytextwidth]
 \column{.48\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/thermal_reuse}
+\tikzfig[0.56\textheight]{../../../story/motion/tikz/thermal_reuse}
 \column{.50\textwidth}
 \small
 Return climbs within 500~m of: own outward climbs, other pilots' climbs of the same day, of other days. Nulls: the same climbs shifted 2--10~km along the track (corridor), and rotated.\par\vspace{1.5mm}
@@ -673,7 +673,7 @@ High mountains, climbs within 2~km of the turn-back left out: own \vb{ThermalReu
 
 \begin{frame}{Mountain area of a range}
 \tgt{t:ranges}\backlink{b12}
-\tikzfig[0.46\textheight]{../../../story/tikz/mountain_area}
+\tikzfig[0.46\textheight]{../../../story/motion/tikz/mountain_area}
 \vspace{1mm}
 {\small Height, slope and local-range classes of the UNEP-WCMC definition on 1~km cells (local range within 7~km); holes $\le25$~km$^2$ filled, largest piece kept; Alps and Pyrenees departments.\par}
 \end{frame}
@@ -682,9 +682,9 @@ High mountains, climbs within 2~km of the turn-back left out: own \vb{ThermalReu
 \tgt{t:crestmeth}\backlink{b12}
 \begin{columns}[c,onlytextwidth]
 \column{.56\textwidth}
-\tikzfig[0.62\textheight]{../../../story/tikz/crest_paths}
+\tikzfig[0.62\textheight]{../../../story/motion/tikz/crest_paths}
 \column{.42\textwidth}
-\tikzfig[0.30\textheight]{../../../story/tikz/crest_divides}
+\tikzfig[0.30\textheight]{../../../story/motion/tikz/crest_divides}
 \vspace{1mm}
 {\small Crests: drainage divides, main crests with divide distance $d_d\ge3$~km and hillslope relief $\ge100$~m; paths split at $>135^\circ$.\par}
 \end{columns}
@@ -696,7 +696,7 @@ High mountains, climbs within 2~km of the turn-back left out: own \vb{ThermalReu
 \tgt{t:boot}\backlink{s1}
 \begin{columns}[c,onlytextwidth]
 \column{.48\textwidth}
-\tikzfig[0.56\textheight]{../../../story/tikz/pigeonhole_bootstrap}
+\tikzfig[0.56\textheight]{../../../story/common/tikz/pigeonhole_bootstrap}
 \column{.50\textwidth}
 \small
 Each draw gives every pilot and every calendar day and every take-off site (take-offs joined within 2~km) a count; a flight weighs the product; 1000 draws, 95\% percentile bands.\par\vspace{1.5mm}

@@ -1,4 +1,4 @@
-"""Feasibility gate of the two new group labels of groups v2 (story/groups_v2_plan.md, step 1a). COUNTS ONLY: no outcome (speed, alpha, search time, climb rate) is computed or looked at.
+"""Feasibility gate of the two new group labels of groups v2 (story/groups/groups_v2_plan.md, step 1a). COUNTS ONLY: no outcome (speed, alpha, search time, climb rate) is computed or looked at.
 
 A. Leader and follower on the glide. Candidates: the pair intervals of the contact table BEFORE the duration rule (`intervals_raw.parquet` of the identification run, as v6_past.py reads it),
    of two paragliders of the same relief (profile_80 of populations.parquet: lowland LL, low mountains LM, high mountains HM), both with a glide in the phase table of the paper (dep3km).

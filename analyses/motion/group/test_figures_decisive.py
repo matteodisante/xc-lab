@@ -1,5 +1,5 @@
 """Tests of figures_decisive.py / decisive_quotes.py and of the slide versions (meetings/2026-12/groups_paper/fig/slide_figures.py): the quotes against the frozen JSON and the macros of
-story/groups_numbers.tex, the claims the figures make (one band excluding zero, the strips), and the text sizes. Skipped when the frozen decisive JSON is not there.
+story/groups/groups_numbers.tex, the claims the figures make (one band excluding zero, the strips), and the text sizes. Skipped when the frozen decisive JSON is not there.
 
     common/memguard.sh 1 uv run pytest analyses/motion/group/test_figures_decisive.py
 """
@@ -30,7 +30,7 @@ def raw():
 
 
 def macro(name):
-    return re.search(r"\\newcommand\{\\" + name + r"\}\{([^}]*)\}", (ROOT / "story/groups_numbers.tex").read_text()).group(1)
+    return re.search(r"\\newcommand\{\\" + name + r"\}\{([^}]*)\}", (ROOT / "story/groups/groups_numbers.tex").read_text()).group(1)
 
 
 @needs_json

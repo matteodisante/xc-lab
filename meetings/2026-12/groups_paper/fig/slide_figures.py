@@ -1,6 +1,6 @@
 """Slide-size versions (16:9) of the three body figures of the groups paper, drawn from the frozen decisive-tests JSON (analyses/motion/group/out/freeze/relief80_groups_decisive.json).
 
-Same quantities and scale as the paper figures (analyses/motion/group/figures_decisive.py, figure_requests.md of story/judges_groups_v5): a gap in % of the relief contrast lowland - high mountains at the same
+Same quantities and scale as the paper figures (analyses/motion/group/figures_decisive.py, figure_requests.md of story/groups/judges/judges_groups_v5): a gap in % of the relief contrast lowland - high mountains at the same
 reading lag, L in minutes. Every text is 14 pt AFTER the scaling that groups_paper_slides.tex applies (\\fig fits the picture in \\linewidth = 415 pt and in the stated fraction of
 \\textheight = 252 pt), checked by `fits()`; at most three series per panel; palette from common/palette.py.
 

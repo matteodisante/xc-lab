@@ -1,9 +1,9 @@
-"""story/groups_numbers.tex: every number the groups paper may quote from the freeze outputs, as one LaTeX macro each.
+"""story/groups/groups_numbers.tex: every number the groups paper may quote from the freeze outputs, as one LaTeX macro each.
 
 Reads analyses/motion/group/out/freeze/*.json (run_freeze.sh: XC_FREEZE=1, pigeonhole bootstrap pilot x calendar day x take-off site, 1000 draws, 95% percentile bands) and writes one
 \\newcommand per number: the value (\\GrpItGapWTwoZeroZeroZeroHM) and, where the paper quotes a band, its ends (...Lo, ...Hi). The texts take numbers only from these macros.
 Same style as paper/numbers_tex.py: names are CamelCase words (LaTeX macro names have no digits: L = 2000 s is TwoZeroZeroZero), every name starts with Grp so that the file can be
-loaded with story/motion_numbers.tex; terrains LL, LM, HM (lowland, low mountains, high mountains); populations S (solo flights), A (alone time of flights with a group), G (group time).
+loaded with story/motion/motion_numbers.tex; terrains LL, LM, HM (lowland, low mountains, high mountains); populations S (solo flights), A (alone time of flights with a group), G (group time).
 A comment on each macro gives the JSON file and key. A percent is written without the sign; a negative number is \\ensuremath{-0.28}. A name used twice is an error.
 
 Estimand: intent-to-treat (ITT) windows [t, t + L] labelled G or A at t whatever happens afterwards, paired flights, A reweighted to G on position decile x hour tercile
@@ -11,7 +11,7 @@ Estimand: intent-to-treat (ITT) windows [t, t + L] labelled G or A at t whatever
 robustness. ESS (`Ess`) is the Kish effective sample size of the reweighted A set at the point estimate (flights, or windows); it has no band, because the draws of the bootstrap weigh the
 flights unequally themselves. "Contained": the ITT windows that stay inside their G or A stretch for L s (the bridge to the old design). "Old design" (`Old`, `Eq`): windows cut from inside the stretches.
 
-    common/memguard.sh 1 uv run python -m analyses.motion.group.numbers_tex          # writes story/groups_numbers.tex
+    common/memguard.sh 1 uv run python -m analyses.motion.group.numbers_tex          # writes story/groups/groups_numbers.tex
     NUMBERS_SRC=<folder> ...                                                          # another folder of JSONs (development against the lab outputs)
 """
 
@@ -23,7 +23,7 @@ import numpy as np
 
 HERE = Path(__file__).parent
 SRC = Path(os.environ.get("NUMBERS_SRC", HERE / "out" / "freeze"))
-OUT_TEX = HERE.parents[2] / "story" / "groups_numbers.tex"
+OUT_TEX = HERE.parents[2] / "story" / "groups" / "groups_numbers.tex"
 TERR = {"lowland": "LL", "low": "LM", "high": "HM"}
 POP = ("S", "A", "G")
 CLS = {"open": "Open", "returned": "Ret", "between": "Btw", "unknown": "Unk"}

@@ -1,4 +1,4 @@
-"""Does following another pilot pay? Leader and follower of the contact pairs, compared on route and clock after the roles are known (groups v2, story/groups_v2_plan.md, step 1 A).
+"""Does following another pilot pay? Leader and follower of the contact pairs, compared on route and clock after the roles are known (groups v2, story/groups/groups_v2_plan.md, step 1 A).
 
 Windows. The windows of the gate (v2_gate.py: the past [t - 10 min, t] of a contact pair, t on the 5-min grid of UTC seconds, delayed directional correlation C(delta), Nagy et al. 2010). The label is fixed
 and uses the past only (nothing of what happens after t):

@@ -5,7 +5,7 @@ brown. Lightness falls with relief (L* 79, 61, 28), so the order reads in grey a
 Grey is kept for references, mixed flights and backgrounds. Never blue or orange for terrains: in the slides
 blue/orange mean paraglider/hang glider, and in the group paper they are S and G. In the group paper terrain
 goes into panels and colour is S/A/G, so the lowland green never meets A's green in one panel.
-LaTeX twin: story/palette.tex (same hex codes).
+LaTeX twin: story/common/palette.tex (same hex codes).
 """
 
 TERRAIN = {"lowland": "#9fd38a", "low": "#c08a3e", "high": "#5e3b1f"}
