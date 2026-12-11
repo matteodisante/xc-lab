@@ -191,7 +191,7 @@ def forest_ground(style, keys=None):
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1)
         items = [(plt.Rectangle((0, 0), 1, 1, color="0.5", alpha=0.5, lw=0), "data band (95%)"), (plt.Rectangle((0, 0), 1, 1, color="0.93"), "tolerance: 0.05, 5 points, 15%"),
-                 (plt.Line2D([], [], marker="o", ls="-", color=MODEL, mfc="#c08a3e", mec="black", ms=5), "ground model, 95% of input draws"),
+                 (plt.Line2D([], [], marker="o", ls="-", color=MODEL, mfc="#c08a3e", mec="black", ms=5), "ground model, 95% of input draws (centred)"),
                  (plt.Line2D([], [], marker="D", ls="", mfc="white", mec=BMODEL, ms=3.5), "air-frame model (phase B)")]
         ax.legend(*zip(*items), loc="center left", frameon=False, handlelength=1.4, fontsize=plt.rcParams["legend.fontsize"], labelspacing=0.5)
     save(fig, "forest_ground", style)

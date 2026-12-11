@@ -1,5 +1,5 @@
 """Forest plot of the model against the data (phase C ground model and phase B air-frame model): per observable and terrain the difference model - data (points, alpha*, C) or the log-ratio
-(rates, lags, lengths), with the model band (30 input draws) and the data band as a grey strip around zero. Input, consistency and test groups on separate rows.
+(rates, lags, lengths), with the model band (30 input draws, centred on the model value) and the data band as a grey strip around zero. Input, consistency and test groups on separate rows.
 
     common/memguard.sh 1 python -m analyses.motion.model.forest_ground
 """
@@ -62,7 +62,7 @@ def main():
             axes[i, j].set_title(f"{g}: {kind}", fontsize=9)
             if not axes[i, j].get_yticks().size:
                 axes[i, j].axis("off")
-    fig.suptitle("Ground model (blue, dots) and air-frame model of phase B (orange, diamonds) against the data; bars: 95% of the input draws; grey: data band", fontsize=9)
+    fig.suptitle("Ground model (blue, dots) and air-frame model of phase B (orange, diamonds) against the data; bars: 95% of the input draws, centred on the model value; grey: data band", fontsize=9)
     fig.tight_layout()
     fig.savefig(OUT / "forest_ground.png", dpi=150)
     fig.savefig(rg.SHARED / "forest_ground.png", dpi=150)

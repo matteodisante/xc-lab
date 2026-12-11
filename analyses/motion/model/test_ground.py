@@ -146,3 +146,31 @@ def test_new_macros_are_the_numbers_of_the_frozen_inputs():
         assert int(rows[f"MGFrameAirTbCount{code}"]) == legs[f"{code}/open/40-80km"]["a"]["turnbacks"] and int(rows[f"MGFrameGroundTbCount{code}"]) == legs[f"{code}/open/40-80km"]["g"]["turnbacks"]
         assert 0.0 < float(rows[f"MGOutwardRateOpen{code}"]) < float(rows[f"MGOutwardRateNonopen{code}"]) * 1.0001 + 1e-9
     assert int(rows["MGFrameAirTbCountLL"]) == 1927 and int(rows["MGFrameGroundTbCountLL"]) == 291
+
+
+# ------------------------------------------------------------------------------------------------------------ the draw bands are centred on the point (M6)
+def test_centred_band_carries_the_spread_of_the_draws_to_the_point():
+    draws = np.r_[np.linspace(1.0, 2.0, 41), np.nan]  # a subsample bias: the draws sit around 1.5, the point at 3
+    lo, hi = rg.centred_band(draws, 3.0)
+    assert lo < 3.0 < hi and (hi - lo) == pytest.approx(0.95, abs=0.02)  # the 2.5-97.5% range of linspace(1, 2) is 0.95 wide
+    assert (lo + hi) / 2 == pytest.approx(3.0, abs=1e-6)  # symmetric draws: the band is symmetric around the point
+    assert rg.centred_band(draws, None) is None and rg.centred_band(draws, np.nan) is None and rg.centred_band([np.nan], 1.0) is None
+
+
+@need_targets
+def test_every_model_point_lies_inside_its_centred_band():
+    import json
+
+    res = json.loads(TARGETS.read_text())
+    n = 0
+    for run, r in res["runs"].items():
+        for name, row in r["rows"].items():
+            if row["model_band"] is not None:
+                lo, hi = row["model_band"]
+                assert lo <= row["model"] <= hi, (run, name, row["model"], row["model_band"])
+                n += 1
+    assert n > 60
+    for key in ("contrast_g4", "contrast_phaseB"):
+        for name, c in res.get(key, {}).items():
+            if c.get("model_band"):
+                assert c["model_band"][0] <= c["model"] <= c["model_band"][1], (key, name)
