@@ -280,3 +280,49 @@ def test_json_identities():
                             assert a == pytest.approx(b - c, abs=1e-9)
         sh = [res["all"][t][str(L)]["lead"]["did"]["share_glide"]["value"] + res["all"][t][str(L)]["lead"]["did"]["share_search"]["value"] + res["all"][t][str(L)]["lead"]["did"]["share_climb"]["value"] for t in v8.TERR]
         assert np.allclose(sh, 0.0, atol=1e-9)  # the three shares sum to one before and after: their contrasts sum to zero
+
+
+def test_real_cell_by_plain_loops():
+    """The lowland cell at L = 1000 of the JSON (role swap and DiD point estimates of net speed, turn-backs per hour and glide speed) recomputed with plain loops over the windows and the same features."""
+    path = v8.OUT if v8.OUT.exists() else v8.OUT.with_name("lead.json")
+    if not path.exists() or not (v8.CACHE / "win_stats_L1000.npz").exists():
+        pytest.skip("lead.json or the track statistics not built")
+    from analyses.motion.group import v4
+
+    res = json.loads(path.read_text())["all"]["lowland"]["1000"]["lead"]
+    w = pd.read_parquet(v8.CACHE / "windows.parquet")
+    ft = v4.flight_table()
+    pw, first, last = v8.phase_machinery(ft)
+    X, ok = v8.window_features(w, 1000, pw, first, last)
+    C = v8.v7.COL
+    cols = {"net_speed": (v8.C_DISP, v8.C_LEN, 3.6), "tb_rate": (v8.C_NTB, v8.C_LEN, 3600.0), "glide_speed": (C["dist_glide"], C["span_glide"], 3.6)}
+    sel = np.flatnonzero(w["lead"].to_numpy() & (w["terr"].to_numpy() == 0))
+    role = {}  # (pilot, partner, day, 0 follower / 1 leader) -> sums of numerator and denominator of each outcome
+    did = {k: np.zeros((4, 2)) for k in cols}  # follower after, follower before, leader after, leader before: [numerator, denominator]
+    for i in sel:
+        a_leads = bool(w["a_leads"].iat[i])
+        fa, fb, la, lb = (2, 3, 0, 1) if a_leads else (0, 1, 2, 3)  # interval indices of the follower after / before and the leader after / before
+        pf, pl = (w["pil_b"].iat[i], w["pil_a"].iat[i]) if a_leads else (w["pil_a"].iat[i], w["pil_b"].iat[i])
+        day = w["day"].iat[i]
+        for rk, idx in (((pf, pl, day, 0), fa), ((pl, pf, day, 1), la)):
+            if ok[i, idx]:
+                s = role.setdefault(rk, np.zeros(2 * len(cols)))
+                for j, (num, den, _) in enumerate(cols.values()):
+                    s[2 * j] += X[i, idx, num]
+                    s[2 * j + 1] += X[i, idx, den]
+        if ok[i, [0, 1, 2, 3]].all():
+            for k, (num, den, _) in cols.items():
+                for m, idx in enumerate((fa, fb, la, lb)):
+                    did[k][m] += [X[i, idx, num], X[i, idx, den]]
+    for j, (k, (num, den, f)) in enumerate(cols.items()):
+        deltas = []
+        for (p, q, d, r), s in role.items():
+            if r == 0 and (p, q, d, 1) in role:
+                o = role[(p, q, d, 1)]
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    deltas.append(f * s[2 * j] / s[2 * j + 1] - f * o[2 * j] / o[2 * j + 1])
+        deltas = np.array(deltas)
+        assert res["role_swap"][k]["value"] == pytest.approx(np.mean(deltas[np.isfinite(deltas)]), rel=1e-9, abs=1e-12), k  # an element without the outcome in a role is left out
+        r_ = f * did[k][:, 0] / did[k][:, 1]
+        assert res["did"][k]["value"] == pytest.approx((r_[0] - r_[1]) - (r_[2] - r_[3]), rel=1e-9, abs=1e-12), k
+    assert res["counts"]["pilot_pair_days"] == sum(1 for (p, q, d, r) in role if r == 0 and (p, q, d, 1) in role)
