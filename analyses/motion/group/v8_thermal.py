@@ -509,11 +509,15 @@ def figure_step():
                 yy = ypos[t] - 3
                 ax.plot(d["band"], [yy, yy], color="#7f7f7f", lw=1.1, solid_capstyle="butt")
                 ax.plot([d["est"]], [yy], marker="^", ms=3.6, mfc="white", mec="#7f7f7f", mew=0.9, ls="")
-        ax.set_title(NAME[k], fontsize=6.3)
+        ax.set_title(NAME[k].replace(" (", "\n("), fontsize=6.3)
+        xs = [v for t in ("HM", "LM") for c in ("oc", "or", "rc", "ab") for v in res.get(t, {}).get("full", {}).get("contrasts", {}).get(c, {}).get(k, {}).get("band", [])]
+        if xs:  # the limits follow the two terrains in full; a lowland band that leaves the panel is cut at the edge
+            lim = max(abs(min(xs)), abs(max(xs))) * 1.15
+            ax.set_xlim(-lim, lim)
         ax.tick_params(axis="y", length=0)
         ax.tick_params(axis="x", labelsize=6)
     axes[0].set_yticks([ypos[t] - 1.5 for t, _ in rows])
-    axes[0].set_yticklabels(["high mountains", "low mountains", "lowland\n(descriptive)"], fontsize=6.5)
+    axes[0].set_yticklabels(["high mountains", "low mountains", "lowland (descriptive,\nbands cut at the edge)"], fontsize=6.5)
     axes[0].set_ylim(ypos["LL"] - 4.0, 0.8)
     handles = [plt.Line2D([], [], color=palette.GAP[col], marker=mk, ms=3.6, lw=1.1, label=lab) for lab, col, mk in SERIES.values()]
     handles.append(plt.Line2D([], [], color="#7f7f7f", marker="^", ms=3.6, mfc="white", lw=1.1, label="occupant above - below (within occupied)"))
