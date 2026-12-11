@@ -6,7 +6,7 @@ figures in out/freeze/figures/ under new names (the old ones stay):
   alpha_terrain_dep_v3   alpha*(tau) per terrain: (a) all flights, with the value at 9350 s written at the end of each curve; (b) open flights (zoomed y axis).
   below_half_v2          per terrain: (a) open (solid) and returned (dashed) flights and the way out of returned flights (diamonds); (b) open flights against
                          the >= 3 h cohort and the rho-filtered memory walk.
-  split_terrain_dep_v3   (a) route and clock terms of -ln alpha* of all flights and the |factorization error|, per terrain; (b) the term that leads at each
+  split_terrain_dep_v3   (a) route, clock and breaks terms of -ln alpha* of all flights and the |factorization error|, per terrain; (b) the term that leads at each
                          lag; (c) open flights: route and clock terms at 1000 and 9350 s.
   memory_split_v2        open flights: (a) p_0(u), (b) C_0(u), one curve per terrain.
   comeback_matrix_v2     (a) C(x1, x2) of Alpine returning turn-backs, (b) the detector null, (c) retrace excess by distance after the turn-back.
@@ -194,7 +194,7 @@ def split_v3():
         tm, al = S["terrains"][t]["terms"], S["terrains"][t]["alpha"]
         ok = np.array([l in defined[t] for l in al["lags"]])
         lags = np.array(al["lags"], float)[ok]
-        for k, col, lab in (("topology", ROUTE, "route"), ("dynamics", CLOCK, "clock")):
+        for k, col, lab in (("topology", ROUTE, "route"), ("dynamics", CLOCK, "clock"), ("breaks", BREAKS, "breaks")):
             d = tm["series"][k]
             v = np.array(d["value"], float)[ok]
             lo, hi = (np.clip(np.array(d["band"][i], float)[ok], 1e-4, None) for i in (0, 1))
