@@ -74,6 +74,26 @@ with the home-mode copy carrying an extra bias term toward the take-off.
    from public Movebank data, or bees), or human mobility with preferential return. Same process, its own measured
    parameters; show which terms matter there.
 
+## Step 0 result (2026-12-11, not frozen: pilot x day bootstrap, 200 draws; xc-dynamics 057283c)
+Code and outputs: `v2/heading/` (step0_heading.json, figures m1-m4), `v2/home/` (step0_home.json, figures 1-5).
+- **(a) Heading memory has two sources, split by terrain.**
+  - Wind gives a polar bias. Open flights go downwind: mean cos(heading, downwind) at 2-4 m/s is 0.95 in LL, 0.89 in LM and 0.72 in HM. The drift toward downwind a_w is 0.17 / 0.09 / 0.05 per km (adjacent steps; the lag-2 estimate is lower: 0.09 / 0.06 / 0.04). C(u) of open flights reaches a plateau equal to R² in LL (0.83 at 80 km) and in LM (0.6).
+  - The terrain axis gives an axial (±) lock. The axis field is the structure tensor of the 200 m DEM at σ_i = 3 km. The order above the rotated null is ΔS = 0.15 in LM and 0.31 in HM; it grows with coherence, up to 0.49 (open) and 0.60 (outward) in HM, and is 0 in LL. The drift toward the axis a_n is 0.16 per km in HM, between 0.09 (lag-2) and 0.16 (adjacent); it is 0.07 in LM and ≈ 0 in LL. The null gives about 0.01.
+  - The axial lock holds the heading only as long as the axis field stays correlated along the route, and it does not fix the sign. So in HM C(u) decays (0.26 at 80 km) instead of reaching a plateau.
+  - Heading noise D_θ is 0.06-0.10 per km.
+  - Why v1 missed the memory: its ground walk had neither term.
+- **(b) The switch home is set by the clock in HM.**
+  - Drop-one deviance shares in HM: hour 0.65, distance 0.30, elapsed τ 0.05. Hazard ratio 1.74 [1.62, 1.88] at 16-17 h against 13-14 h. The hazard against τ is flat at ≈ 0.55 per hour, so the switch is near-Poisson in elapsed time and modulated by the solar hour.
+  - LL and LM: distance carries more (0.57 and 0.51). Declared-closed flights are clock-led in every terrain (LL hour 0.82), so the distance effect comes from the declared-open mixture.
+  - corr(τ, d) is 0.77-0.91, so the τ and d effects are not cleanly separated.
+  - Caveat: for triangles, the farthest point is a planned turnpoint, not a decision.
+- **(c)** Answered in motion (durations section): exponential glides, climbs and breaks; searches are neither exponential nor power law.
+- **Consequences for step 1:**
+  - The heading equation gets two smooth potentials, a polar one toward an external field (wind) and an axial one toward a terrain field. Both come with measured strengths.
+  - The home switch rate depends on solar time.
+  - Check in step 1: whether the measured drift and D_θ reproduce the measured stationary alignment (a von Mises with κ = a/D) and the C(u) plateau. This tests the Langevin form of the heading equation.
+  - Open point: a_n and a_w between the adjacent and lag-2 estimates. Measurement noise in the coarse headings inflates the first; decorrelation within 1.5 km attenuates the second. Settle it in step 2 by running the same estimator on simulated routes (estimator-in-the-loop).
+
 ## Rules
 - Simplest model that works.
 - No fake fitting.
