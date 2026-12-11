@@ -60,7 +60,7 @@ N_ASSIGN = 50  # random assignments of the roles of the side-by-side windows
 SEED = 8
 TERR = {"lowland": 0, "low": 1, "high": 2}  # the gate's code of the relief of a flight (LL, LM, HM)
 TERR_NAME = {"lowland": "LL", "low": "LM", "high": "HM"}
-OUTCOMES = ["share_glide", "share_search", "share_climb", "rate_search", "search_found", "mean_search", "climb_rate", "glide_loss", "glide_speed", "net_speed", "tb_rate"]
+OUTCOMES = ["share_glide", "share_search", "share_climb", "rate_search", "search_found", "mean_search", "climb_rate", "glide_loss", "glide_speed", "glide_length", "glide_duration", "net_speed", "tb_rate"]
 UNITS = {**v7.UNITS, "net_speed": "km/h", "tb_rate": "per hour"}
 EXTRA = ["disp", "n_tb", "len_s"]  # the columns after v7.COLS of a window feature row
 NCOL = len(v7.COLS) + len(EXTRA)
@@ -558,7 +558,7 @@ def tally(res):
 
 NAME = {"share_glide": "share of time in glides", "share_search": "share of time in searches", "share_climb": "share of time in climbs", "rate_search": "searches per hour",
         "search_found": "searches from a glide that end in a climb", "mean_search": "mean search duration (s)", "climb_rate": "mean climb rate (m/s)", "glide_loss": "height lost per km glided (m/km)",
-        "glide_speed": "glide ground speed (km/h)", "net_speed": "net speed over the window (km/h)", "tb_rate": "turn-backs per hour"}
+        "glide_speed": "glide ground speed (km/h)", "glide_length": "mean glide length (km)", "glide_duration": "mean glide duration (s)", "net_speed": "net speed over the window (km/h)", "tb_rate": "turn-backs per hour"}
 
 
 def figures(res=None):

@@ -14,6 +14,8 @@ Outcomes of a window [t, t + L] (viewer clock, from `phase_states.parquet`, the 
   climb_rate         m/s: height gained / time of the climbs that start in the window (from the first to the last fix of each climb)
   glide_loss         m/km: height lost / ground path length of the glides that start in the window
   glide_speed        km/h: ground path length / time of the glides that start in the window
+  glide_length       km: mean ground path length per glide, over the glides that start in the window and have a geometry (the hypothesis: with company a pilot dares longer glides)
+  glide_duration     s: mean duration per glide, over all the glides that start in the window
 Altitude and path come from the cleaned fixes (`derived/fixes.parquet`: z, E, N), one pass over the 43 GB file for the phases of the flights of the ITT table (`phase_geom.parquet`, built once by --geometry).
 Every quantity is a ratio of sums over the windows of a group, weighted by the draws of the bootstrap (and, for A, by the bin weights), as in v4.compare_clock; reference minus other, with the same draws.
 
@@ -63,13 +65,13 @@ GEOM_KINDS = ("glide", "climb")
 VARIANT = "full"
 KEY6 = 1e6  # s, key = cell * KEY6 + t of the phase index (as v4.PhaseIndex)
 QUANTITIES = ([f"share_{k}" for k in KINDS] + [f"rate_{k}" for k in KINDS]
-              + ["search_found", "search_end_climb", "mean_search", "climb_rate", "glide_loss", "glide_speed"])
+              + ["search_found", "search_end_climb", "mean_search", "climb_rate", "glide_loss", "glide_speed", "glide_length", "glide_duration"])
 UNITS = {**{f"share_{k}": "share" for k in KINDS}, **{f"rate_{k}": "per hour" for k in KINDS}, "search_found": "share", "search_end_climb": "share", "mean_search": "s",
-         "climb_rate": "m/s", "glide_loss": "m/km", "glide_speed": "km/h"}
+         "climb_rate": "m/s", "glide_loss": "m/km", "glide_speed": "km/h", "glide_length": "km", "glide_duration": "s"}
 COMPARISONS = {"real": "G_past - A_past", "near": "P_past - A_past (near miss, A clean of near misses)", "GP": "G_past - P_past"}
 # the columns of the window feature matrix A
 COLS = ["o_glide", "o_search", "o_climb", "n_glide", "n_search", "n_climb", "d_search", "n_s_climb", "n_s_glide", "n_found", "n_failed",
-        "dz_climb", "span_climb", "dz_glide", "dist_glide", "span_glide"]
+        "dz_climb", "span_climb", "dz_glide", "dist_glide", "span_glide", "n_glide_geo", "d_glide"]
 COL = {c: i for i, c in enumerate(COLS)}
 
 
@@ -190,7 +192,8 @@ class PhaseWindows:
         feats = {"n_glide": is_g, "n_search": is_s, "n_climb": is_c, "d_search": self.dur * is_s,
                  "n_s_climb": is_s & np.isin(cls, ["found", "refound"]), "n_s_glide": is_s & np.isin(cls, ["failed", "exit"]),
                  "n_found": is_s & (cls == "found"), "n_failed": is_s & (cls == "failed"),
-                 "dz_climb": geo["dz"] * is_c, "span_climb": geo["span"] * is_c, "dz_glide": geo["dz"] * is_g, "dist_glide": geo["dist"] * is_g, "span_glide": geo["span"] * is_g}
+                 "dz_climb": geo["dz"] * is_c, "span_climb": geo["span"] * is_c, "dz_glide": geo["dz"] * is_g, "dist_glide": geo["dist"] * is_g, "span_glide": geo["span"] * is_g,
+                 "n_glide_geo": is_g & (t["dist"].notna().to_numpy() if "dist" in t else np.zeros(len(t), bool)), "d_glide": self.dur * is_g}
         self.cum = {k: np.r_[0.0, np.cumsum(np.asarray(v, float))] for k, v in feats.items()}
         self.cum_dur = [np.r_[0.0, np.cumsum(self.dur * (self.kind == j))] for j in range(3)]
         self.geometry_missing = float(np.mean((t["dist"].isna() | (t["dist"] == 0)).to_numpy()[is_g | is_c])) if "dist" in t and (is_g | is_c).any() else float("nan")
@@ -231,6 +234,8 @@ def quantities(R):
         out["climb_rate"] = c("dz_climb") / c("span_climb")
         out["glide_loss"] = -c("dz_glide") / (c("dist_glide") / 1000)
         out["glide_speed"] = c("dist_glide") / c("span_glide") * 3.6
+        out["glide_length"] = c("dist_glide") / 1000 / c("n_glide_geo")
+        out["glide_duration"] = c("d_glide") / c("n_glide")
     return out
 
 

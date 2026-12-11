@@ -88,6 +88,24 @@ def test_window_features_and_every_outcome_on_a_toy_window():
     assert q["glide_speed"][0] == pytest.approx(1300 / 198 * 3.6)
 
 
+def test_glide_length_and_duration_on_a_toy_window():
+    pw = v7.PhaseWindows(toy_table(), {7: 0, 9: 1})
+    # window [0, 700) of flight 7: the glides start at 0 (100 s, 400 m), 260 (100 s, 1000 m), 400 (100 s, 300 m), 540 (60 s, 240 m): 1940 m and 360 s over 4 glides
+    q = v7.quantities(pw.features([0], [0.0], 700))
+    assert q["glide_length"][0] == pytest.approx(1.94 / 4) and q["glide_duration"][0] == pytest.approx(360 / 4)
+    # window [50, 450): the glides that start in it are 260 and 400 (the one at 0 started before the window): 0.65 km and 100 s
+    q = v7.quantities(pw.features([0], [50.0], 400))
+    assert q["glide_length"][0] == pytest.approx(0.65) and q["glide_duration"][0] == pytest.approx(100.0)
+    # no glide starts in [100, 250): undefined
+    q = v7.quantities(pw.features([0], [100.0], 150))
+    assert np.isnan(q["glide_length"][0]) and np.isnan(q["glide_duration"][0])
+    # a glide without geometry still counts in the duration, not in the length (the mean is over the glides that have a path)
+    t = toy_table()
+    t.loc[3, ["dz", "dist", "span"]] = np.nan  # the glide 260-360
+    q = v7.quantities(v7.PhaseWindows(t, {7: 0, 9: 1}).features([0], [50.0], 400))
+    assert q["glide_length"][0] == pytest.approx(0.3) and q["glide_duration"][0] == pytest.approx(100.0)
+
+
 def test_a_search_inside_a_thermal_counts_in_end_climb_only_and_a_window_cuts_phases():
     pw = v7.PhaseWindows(toy_table(), {7: 0, 9: 1})
     # window [480, 580): glide 480-500 (20), search exit 500-540 (40), glide 540-580 (40); starts: search 500 (exit), glide 540
@@ -266,7 +284,7 @@ def test_json_identities():
                     w = c["w"]
                     s = sum(w[f"share_{k}"]["diff"]["value"] for k in v7.KINDS)
                     assert np.isnan(s) or s == pytest.approx(0.0, abs=1e-9)  # NaN: a cell with no common support at the point estimate
-                    for q in v7.QUANTITIES:
+                    for q in (q for q in v7.QUANTITIES if q in w):  # a JSON older than the glide outcomes lacks them
                         r, o, d = w[q]["ref"]["value"], w[q]["oth"]["value"], w[q]["diff"]["value"]
                         if np.isfinite(r) and np.isfinite(o):
                             assert d == pytest.approx(r - o, abs=1e-9)

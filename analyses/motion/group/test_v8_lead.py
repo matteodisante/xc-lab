@@ -93,12 +93,13 @@ def row(**kw):
 
 def test_outcomes_of_a_row():
     r = row(o_glide=600, o_search=100, o_climb=300, n_glide=3, n_search=2, n_climb=4, d_search=150, n_found=1, n_failed=1, dz_climb=150, span_climb=150, dz_glide=-90, dist_glide=9000, span_glide=450,
-            disp=5000, n_tb=1, len_s=1000)
+            n_glide_geo=3, d_glide=600, disp=5000, n_tb=1, len_s=1000)
     q = v8.quantities(r[None])
     assert q["share_glide"][0] == pytest.approx(0.6) and q["share_search"][0] == pytest.approx(0.1) and q["share_climb"][0] == pytest.approx(0.3)
     assert q["rate_search"][0] == pytest.approx(2 / (1000 / 3600))
     assert q["search_found"][0] == pytest.approx(0.5) and q["mean_search"][0] == pytest.approx(75.0)
     assert q["climb_rate"][0] == pytest.approx(1.0) and q["glide_loss"][0] == pytest.approx(10.0) and q["glide_speed"][0] == pytest.approx(9000 / 450 * 3.6)
+    assert q["glide_length"][0] == pytest.approx(3.0) and q["glide_duration"][0] == pytest.approx(200.0)  # 9 km and 600 s over 3 glides
     assert q["net_speed"][0] == pytest.approx(5000 / 1000 * 3.6) and q["tb_rate"][0] == pytest.approx(3.6)
     assert set(q) == set(v8.OUTCOMES)
 
@@ -274,7 +275,7 @@ def test_json_identities():
             for src in ("lead", "side"):
                 for key in ("role_swap", "did", "follower_change", "leader_change"):
                     d = cell[src]
-                    for o in v8.OUTCOMES:  # DiD = follower change - leader change
+                    for o in (o for o in v8.OUTCOMES if o in d["did"]):  # DiD = follower change - leader change (a JSON older than the glide outcomes lacks them)
                         a, b, c = d["did"][o]["value"], d["follower_change"][o]["value"], d["leader_change"][o]["value"]
                         if np.isfinite([a, b, c]).all():
                             assert a == pytest.approx(b - c, abs=1e-9)
