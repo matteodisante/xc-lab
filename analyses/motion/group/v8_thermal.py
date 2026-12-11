@@ -1,7 +1,8 @@
 """Does arriving at a thermal that another pilot already marks help? (groups v2, part B, story/groups_v2_plan.md). Within the same hotspot and day.
 
 Hotspots and arrivals are those of the gate (v2_gate.py: hotspots.parquet, the 5 s tracks of pass 1, R = 300 m, an arrival = the first track point inside the disc of a visit, not in a climb, re-entries within 120 s are
-one visit). The classes of an arrival at time t use only what happened before t, by OTHER pilots (other flight and other pilot) at track points inside the disc:
+one visit). The discs of neighbouring hotspots overlap: a track point is assigned to the NEAREST hotspot within 300 m (cKDTree.query with distance_upper_bound in batch_arrivals), and the disc of a variant is the radius R
+around that hotspot, so an arrival and the points that classify it belong to one hotspot only. The classes of an arrival at time t use only what happened before t, by OTHER pilots (other flight and other pilot) at track points inside the disc:
     occupied (0)  another pilot was in a climb phase inside the disc in [t - PRE, t)
     recent (1)    nobody inside the disc in [t - PRE, t), but another pilot climbed inside it in [t - PAST, t - PRE)   (recently active, unmarked)
     cold (2)      nobody inside the disc in [t - PRE, t) and nobody climbed in [t - PAST, t - PRE)
