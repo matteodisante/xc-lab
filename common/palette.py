@@ -14,7 +14,10 @@ COAST = "#c2a35a"
 
 # Group paper: solo flights, alone time, group time, and the two gaps.
 POP = {"S": "#2a78d6", "A": "#1baf7a", "G": "#eb6834"}
-GAP = {"G-A": "#8c2f0f", "A-S": "#1baf7a", "G-S": "#eb6834"}
+GAP = {"G-A": "#8c2f0f", "A-S": "#1baf7a", "G-S": "#eb6834",
+       # groups v2: near miss minus alone (place), group minus near miss (company beyond place), follower minus leader (company within a pair)
+       "P-A": "#7f7f7f", "G-P": "#1f8a99", "F-L": "#0b0b0b"}
+GAP_MARKER = {"G-A": "o", "P-A": "s", "G-P": "D", "F-L": "^", "G-S": "o", "A-S": "D"}  # P-A is drawn open (white face): it is the placebo
 
 # Courses: open drawn solid, closed dashed, in the terrain colour (a style, so it never clashes with terrain).
 COURSE_STYLE = {"open": "-", "closed": "--"}
