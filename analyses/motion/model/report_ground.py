@@ -7,6 +7,8 @@ Groups (`GROUPS`):
                the way back, the existence (and value) of the half-crossing lag and of the lobe radius R*
   test         alpha* at 9350 s of ALL flights (and alpha*(tau)), the split of the non-open flights (ShareRet, ShareBtw), the turn-back rate of the returned flights, the half-crossing lag, the
                retracing difference, the share of open flights reaching 50 km, and the terrain contrasts of these
+Data values and bands: every one is read at run time from the CURRENT story/motion_numbers.tex (`numbers.band`) and, for the alpha*(tau) curves, from relief80dep_summary.json; the sha256 of the macro file is
+stamped into the params (`motion_numbers_sha256`), and test_ground.py fails when the frozen targets_ground.json no longer match the macros.
 Measures: difference model - data (points for shares and p_0, plain for alpha*, C and the retracing difference) and log-ratio (rates, lags, lengths). The data band is the macro's band; the model band
 is the 2.5-97.5% range of the 30 input draws (10% subsample, common random numbers). A model value is "inside" when it lies inside the data band, "bands overlap" when the model band meets the data
 band; no count is made. Wind classes (WindG*, WindRetGround*) are not scored: the ground route contains the wind.
@@ -14,6 +16,7 @@ band; no count is made. Wind classes (WindG*, WindRetGround*) are not scored: th
     XC_FREEZE=1 common/memguard.sh 1 python -m analyses.motion.model.report_ground
 """
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -169,10 +172,12 @@ def build():
         res["contrast_phaseB"] = contrasts(res["runs"]["M5"]["rows"], drawsB["draws"] if drawsB else None)
         res["alpha_curves_phaseB"] = alpha_curves("M5_full")
     res["inputs"] = inputs_table()
+    res["air_vs_ground"] = air_vs_ground()
     res["open_vs_all_outward"] = open_vs_all(res["runs"])
     res["surrogate"] = surrogate_summary()
     res["params"] = {"n_boot": 0, "level": None, "runs": {k: r["params"].get("git_sha") for k, r in runs.items()}}
-    fz.stamp(res, "relief80, flights with a departure, simulated once each (ground frame, phase C; phase B for comparison)", n_boot=0)
+    fz.stamp(res, "relief80, flights with a departure, simulated once each (ground frame, phase C; phase B for comparison)", n_boot=0,
+             motion_numbers_sha256=hashlib.sha256(nb.TEX.read_bytes()).hexdigest(), data_summary_mtime=DATA_SUMMARY.stat().st_mtime if DATA_SUMMARY.exists() else None)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "targets_ground.json").write_text(json.dumps(res, indent=1, default=float))
     if fz.FREEZE:
@@ -239,9 +244,11 @@ def inputs_table():
     """The measured inputs (outward part, all flights and open flights only) and the calibrated parameters, as read from the frozen files."""
     try:
         o, c = nb.frozen("outward_legs.json"), nb.frozen("calibration_ground.json")
+        brk, eta = nb.frozen("break_speed.json"), nb.frozen("eta.json")
     except FileNotFoundError:
         return None
     res = {}
+    full = {"LL": "lowland", "LM": "low mountains", "HM": "high mountains"}
     for code in TERR:
         L = {}
         for g in ("open", "all", "nonopen"):
@@ -250,9 +257,25 @@ def inputs_table():
                 L[g] = {"flights": cell["flights"], "rate_per_100km": cell["rate_per_100km"], "S_at_km": cell["legs"]["S_at_km"], "x_end_km": cell["legs"]["x_end_km"], "kept_fit": cell["legs"]["kept"],
                         "home_cos": cell["home_cos"], "C_0_at_km": cell.get("C_0", {}).get("at_km"), "mean_cos_turnback": cell.get("C_0", {}).get("mean_cos_turnback")}
         cal = c["terrains"][code]
-        res[code] = {"outward": L, "calibrated": {k: cal[k] for k in ("kappa", "ell_d_m", "eps_scale_rad", "kappa_h")},
+        res[code] = {"outward": L, "break_speed_ground": brk["terrains"][full[code]]["v_ground_mean"]["value"], "eta_median_nonopen": eta["terrains"][full[code]]["not_open"]["median"]["value"],
+                     "calibrated": {k: cal[k] for k in ("kappa", "ell_d_m", "eps_scale_rad", "kappa_h")},
                      "hazard_ratio": {"mean": float(np.mean(cal["ratio"])), "min": float(np.min(cal["ratio"])), "max": float(np.max(cal["ratio"]))}, "fit": cal["fit"]}
     return res
+
+
+def air_vs_ground():
+    """The turn-backs of the open flights between 40 and 80 km after the departure, counted on the same flights in the air frame and on the ground (air_legs.json): per terrain flights, turn-backs, km after
+    the departure and rate per 100 km with the 95% band of the motion freeze (three factors)."""
+    try:
+        cells = nb.frozen("air_legs.json")["cells"]
+    except FileNotFoundError:
+        return None
+    out = {}
+    for code in TERR:
+        c = cells[f"{code}/open/40-80km"]
+        out[code] = {k: {"flights": c[f]["flights"], "turnbacks": c[f]["turnbacks"], "km_after": c[f]["km_after"], "rate_per_100km": c[f]["rate_per_100km"]["value"],
+                         "rate_band": c[f]["rate_per_100km"].get("band")} for k, f in (("air", "a"), ("ground", "g"))}
+    return out
 
 
 def fmt(v):
@@ -290,6 +313,18 @@ def tex_lines(res):
     for code, c in (res["inputs"] or {}).items():
         for k, v in c["calibrated"].items():
             rows.append((f"MGCal{k.replace('_', '')}{code}", fmt(v), f"targets_ground.json:inputs/{code}/calibrated/{k}"))
+        rows.append((f"MGBreakSpeed{code}", fmt(c["break_speed_ground"]), f"targets_ground.json:inputs/{code}/break_speed_ground (break chord speed on the ground, m/s)"))
+        rows.append((f"MGEtaMedian{code}", fmt(c["eta_median_nonopen"]), f"targets_ground.json:inputs/{code}/eta_median_nonopen (median of t_h/T, flights that do not stay open)"))
+        for g, w in (("open", "Open"), ("nonopen", "Nonopen"), ("all", "All")):
+            if g in c["outward"]:
+                rows.append((f"MGOutwardRate{w}{code}", fmt(c["outward"][g]["rate_per_100km"]["value"]), f"targets_ground.json:inputs/{code}/outward/{g}/rate_per_100km/value (outward turn-backs per 100 km, point value)"))
+    for code, c in (res.get("air_vs_ground") or {}).items():
+        for fr, w in (("air", "Air"), ("ground", "Ground")):
+            d = c[fr]
+            src = f"targets_ground.json:air_vs_ground/{code}/{fr}"
+            rows += [(f"MGFrame{w}TbCount{code}", fmt(d["turnbacks"]), src + "/turnbacks"), (f"MGFrame{w}Km{code}", fmt(d["km_after"]), src + "/km_after"), (f"MGFrame{w}TbRate{code}", fmt(d["rate_per_100km"]), src + "/rate_per_100km")]
+            if d["rate_band"]:
+                rows += [(f"MGFrame{w}TbRate{code}Lo", fmt(d["rate_band"][0]), src + "/rate_band"), (f"MGFrame{w}TbRate{code}Hi", fmt(d["rate_band"][1]), src + "/rate_band")]
     return [r for r in rows if r[1] is not None]
 
 

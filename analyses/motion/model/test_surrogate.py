@@ -52,3 +52,28 @@ def test_replace_after_turns_a_reversal_into_the_donor_walk():
 def test_far_piece_is_the_farthest_point_over_all_pieces():
     plist = [{"xy": straight(100)}, {"xy": straight(100) + [5000.0, 0.0]}]
     assert su.far_piece(plist) == (1, 99)
+
+
+def test_alpha_rows_with_flight_cells_equals_piece_cells_and_does_not_depend_on_the_block():
+    """Cells are flights (one weight per flight, shared by its pieces); the draws are multiplied in blocks."""
+    from analyses.motion.model import estimate as es
+
+    rng = np.random.default_rng(5)
+    nf, K = 40, len(es.LAGS)
+    fid = np.repeat(np.arange(nf), rng.integers(1, 4, nf))  # 1-3 pieces per flight
+    P = len(fid)
+    T = rng.uniform(2e4, 6e4, P)
+    n = np.where(es.LAGS[None, :] <= 1e4, 10000 - es.LAGS[None, :], 0) * np.ones((P, 1), int)
+    s2 = rng.uniform(1.0, 2.0, (P, es.NOBJ, K)) * es.LAGS[None, None, :] ** 1.5 * n[:, None, :]
+    chunk = {"flight_id": fid, "n": n, "sum2": s2, "T": T}
+    W = rng.integers(0, 3, (7, nf)).astype(np.float32)
+    lags, a_flight, fl = su.alpha_rows(chunk, fid, W, nf, 5)
+    lags2, a_piece, _ = su.alpha_rows(chunk, np.arange(P), W[:, fid], P, 5)
+    assert np.isfinite(a_flight).sum() > 8 and np.allclose(a_flight, a_piece, equal_nan=True)
+    old = su.BLOCK
+    su.BLOCK = 3
+    try:
+        _, a_blocks, _ = su.alpha_rows(chunk, fid, W, nf, 5)
+    finally:
+        su.BLOCK = old
+    assert np.allclose(a_flight, a_blocks, equal_nan=True) and a_flight.shape[0] == 8

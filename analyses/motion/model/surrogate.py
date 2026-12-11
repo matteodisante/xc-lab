@@ -5,9 +5,10 @@ Every non-open flight (rho <= 0.8) keeps its real track up to the farthest point
 REAL clock of the way home (the arc length S(t) of the real piece, glides as flown and breaks along their chord: `objects.piece_objects`; the glide flags are kept). Open flights keep their real
 track. alpha*(tau) of ALL flights is computed with the estimators of `estimate.py` (`piece_sum2`, `aggregate.chain`) on the real tracks and on the surrogate tracks, per terrain, with the freeze
 bootstrap (pigeonhole pilot x day, 1000 draws, 95%) on the same sample of flights. If the dip of alpha* below 1/2 disappears with the way home replaced, the walk without a goal does not make it.
-A random sample of `FRAC` of the flights of each terrain is read (the pieces are read from the raw tracks, about 0.1 s per flight).
+A random sample of `FRAC` of the flights of each terrain is read (default all flights; the pieces are read from the raw tracks, about 0.1 s per flight); the bootstrap is the three-factor freeze one
+(pilot x day x take-off site, `relief80_common.TwoWay` under XC_FREEZE=1), the cell of a piece is its flight, so a draw weighs the pieces of a flight alike.
 
-    XC_FREEZE=1 common/memguard.sh 1.5 python -m analyses.motion.model.surrogate --workers 3
+    XC_FREEZE=1 common/memguard.sh 4 python -m analyses.motion.model.surrogate --workers 4
 """
 
 import argparse
@@ -40,7 +41,8 @@ from analyses.motion.unified import relief80_legs as rl
 HERE = Path(__file__).parent
 OUT = HERE / "out" / ("freeze" if fz.FREEZE else "")
 SHARED = Path("/Volumes/SSD_DATA/xc-lab/motion/model/freeze")
-FRAC = 0.25
+FRAC = 1.0  # share of the flights read (the 2026-12-10 run used 0.25 and the two-factor bootstrap)
+BLOCK = 100  # draws multiplied with the sums at a time (keeps the weights of a block in memory)
 SEED = 20261212
 N_DONOR = 200
 MIN_DONOR_M = 20e3
@@ -193,9 +195,9 @@ def cohort_arrays(rec, which):
 
 
 def alpha_rows(chunk, cell, W, n_cells, min_flights):
-    """alpha*(tau) of the object flight, row 0 the point and one row per weight vector of W (draws, cells): (lags, (1 + draws, lags))."""
+    """alpha*(tau) of the object flight, row 0 the point and one row per weight vector of W (draws, cells): (lags, (1 + draws, lags)). `cell`: the cell (a flight) of each piece."""
     M, _, _, _, F = agg.stream([chunk], cell, np.empty(0, int), np.inf, agg.SUPPORT, n_cells, n_objects=es.NOBJ, load=lambda f: f)
-    rows = np.vstack([np.ones((1, n_cells)), W]) @ M
+    rows = np.vstack([np.ones((1, n_cells)) @ M] + [W[i:i + BLOCK].astype(np.float64) @ M for i in range(0, len(W), BLOCK)])
     ok = (chunk["n"] > 0) & (chunk["T"][:, None] >= es.LAGS / agg.SUPPORT)
     fl = np.array([np.unique(chunk["flight_id"][ok[:, j]]).size for j in range(len(es.LAGS))])
     logs = agg.chain(rows, fl, min_flights, es.NOBJ)
@@ -238,23 +240,25 @@ def main():
     row_of = pos.reindex(fid).to_numpy()
     n_boot = fz.nboot(200)
     tw = rc.TwoWay(table.assign(date=table["date"]), n_boot=n_boot, seed=rc.SEED)
-    Wf = np.array([tw.w(b) for b in range(n_boot)])  # (draws, flights)
     res = {"definition": __doc__.split("\n\n")[0], "terrains": {}, "params": {"n_boot": n_boot, "frac": a.frac, "seed": SEED, "donors": {c: len(DONORS[t]) for t, c in enumerate(TERR)}}}
     for t, code in enumerate(TERR):
         sel = np.flatnonzero(terr.to_numpy()[row_of] == t)
         sub = [rec[i] for i in sel]
-        W = Wf[:, row_of[sel]]
-        cell = np.arange(len(sub))
+        fr = np.flatnonzero(terr.to_numpy() == t)  # the flights of the terrain: one cell each
+        W = np.empty((n_boot, len(fr)), np.float32)  # integer products of multinomial counts, exact in float32
+        for b in range(n_boot):
+            W[b] = tw.w(b)[fr]
+        cell = np.searchsorted(fr, row_of[sel])
         out = {"pieces": len(sub), "flights": int(len(set(r[0] for r in sub))), "nonopen_flights": int(sum(G["nonopen"][r[0]] for r in {r[0]: r for r in sub}.values()))}
         for name, which in (("real", 0), ("surrogate", 1)):
-            lags, al, fl = alpha_rows(cohort_arrays(sub, which), cell, W, len(sub), max(int(100 * a.frac), 20))
+            lags, al, fl = alpha_rows(cohort_arrays(sub, which), cell, W, len(fr), max(int(100 * a.frac), 20))
             lo, hi = fz.band(al[1:])
             out[name] = {"lags": lags.tolist(), "alpha": al[0].tolist(), "band": [lo.tolist(), hi.tolist()], "flights_at_lag": fl.tolist(),
                          "min_alpha": float(np.nanmin(al[0])), "min_lag": int(lags[int(np.nanargmin(al[0]))]), "below_half": [int(l) for l, v in zip(lags, al[0]) if v < 0.5],
                          "min_alpha_draws": fz.lo_hi(np.nanmin(al[1:], axis=1))}
         res["terrains"][code] = out
         print(code, out["pieces"], {k: (out[k]["min_alpha"], out[k]["min_lag"], out[k]["min_alpha_draws"]) for k in ("real", "surrogate")}, flush=True)
-    fz.stamp(res, "relief80, 25% sample of the flights with a departure; non-open flights: way home after the farthest point replaced by outward legs of the terrain", n_boot=n_boot, seeds={"seed": SEED})
+    fz.stamp(res, f"relief80, {100 * a.frac:.0f}% of the flights with a departure; non-open flights: way home after the farthest point replaced by outward legs of the terrain", n_boot=n_boot, seeds={"seed": SEED})
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "surrogate.json").write_text(json.dumps(res, indent=1))
     if fz.FREEZE:
