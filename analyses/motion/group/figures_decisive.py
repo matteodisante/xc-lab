@@ -3,7 +3,7 @@
 All three read relief80_groups_decisive.json (decisive.py) through decisive_quotes.py and share one scale: a gap alpha*_G - alpha*_A in % of the relief contrast LL - HM of alpha* at the
 same reading lag, one reading lag per window length L (L = 1000, 2000, 4000 s, called 17, 33, 67 min). Series per panel: at most three; palette from common/palette.py.
 
-  design_ladder  a  look-ahead designs on real contacts and on contacts where company is impossible (near misses, time-shifted placebo), high mountains, L = 17 and 33 min:
+  design_ladder  a  look-ahead designs on real contacts and on contacts with no simultaneous companion (near misses, time-shifted placebo), high mountains, L = 17 and 33 min:
                     colour = contact set, marker = design (1 rule: a window is kept only while the contact holds; 2 label: a window is group when its contact will last),
                     one column per contact duration (tau*, 20 min), the axis runs far enough that no band is cut;
                  b  the past-only label (unpaired, headline estimator), high mountains, D = 10, 20, 38.1 min, L = 17, 33, 67 min.
@@ -146,7 +146,7 @@ def design_ladder(Q=None):
         a1.spines["left"].set_visible(False)
         a0.set_yticks(list(mid.values()), [f"{dq.L_MIN[L]} min" for L in mid])
         a0.tick_params(axis="y", labelleft=True)
-        fig.text(0.0, 0.995, "a   label from the future, company impossible", ha="left", va="top", fontweight="bold")
+        fig.text(0.0, 0.995, "a   label from the future, no simultaneous companion", ha="left", va="top", fontweight="bold")
         handles = [Line2D([], [], marker="o", ls="", ms=3.6, color=FRAME[f][0], label=FRAME_NAME[f]) for f in FRAME]
         leg = fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 0.965), ncol=3, frameon=False, handletextpad=0.1, columnspacing=0.8, borderaxespad=0.1)
         fig.add_artist(leg)
