@@ -1,21 +1,18 @@
-"""Slide-size versions of three body figures of the groups paper, drawn from the frozen JSON (analyses/motion/group/out/freeze).
+"""Slide-size versions (16:9) of the three body figures of the groups paper, drawn from the frozen decisive-tests JSON (analyses/motion/group/out/freeze/relief80_groups_decisive.json).
 
-Same quantities as the paper figures (analyses/motion/group/figures_outline.py, figures_near.py); every text at 14 pt, one row of at most
-three panels and at most three series per panel, so each reads at a glance on a 16:9 slide. Colours from common/palette.py.
+Same quantities and scale as the paper figures (analyses/motion/group/figures_decisive.py, figure_requests.md of story/judges_groups_v5): a gap in % of the relief contrast LL - HM at the same
+reading lag, L in minutes. Every text is 14 pt AFTER the scaling that groups_paper_slides.tex applies (\\fig fits the picture in \\linewidth = 415 pt and in the stated fraction of
+\\textheight = 252 pt), checked by `fits()`; at most three series per panel; palette from common/palette.py.
 
     common/memguard.sh 1 uv run python meetings/2026-12/groups_paper/fig/slide_figures.py
     FIG_SRC=<folder of the frozen JSONs> ...   (default: analyses/motion/group/out/freeze of the repository, or of the main checkout if run from a worktree)
 
-design_ladder_slide.pdf  the high-mountain gap under five designs at L = 2000 and 4000 s (as figures_outline.design_ladder); no legend: the slide's footnote gives light/dark L, grey strip and dotted line
-bounds_forest_slide.pdf  the past-only gap in % of alpha* per terrain (three panels), rows L, D = 38.1 min filled and 10 min open, dotted line = relief contrast (as figures_outline.bounds_forest; no legend, the slide's footnote gives it)
-near_miss_slide.pdf      high mountains: gap G-A, P-A and G-P at the key lag, rows L, one panel per past D = 10 and 20 min (the paper figure draws the curves along the lag; the key-lag
-                         values are the ones the text quotes, \\NrG{..}). Both panels and all three series of the paper figure are kept.
+design_ladder_slide.pdf  (frame 0.60 of the height)  the known-null test on one panel: design-1 rule (contacts lasting 20 min) and design-2 label (lasting tau* = 38.1 min), L = 17 min,
+                         high mountains, on real contacts, near misses and time-shifted contacts; the paper figure adds L = 33 min, both durations and the past-only panel b
+bounds_forest_slide.pdf  (0.57)  the past-only headline estimator per terrain (three panels), rows L = 17, 33, 67 min, D = 10, 20, 38.1 min in three shades (no legend: the slide's footnote gives light to dark = 10, 20, 38.1 min; no room at 14 pt), grey strips at +-10% and +-17%, a ring on the cell whose band excludes 0
+near_miss_slide.pdf      (0.64)  high mountains, L = 33 min: G - A, P - A, G - P for D = 10 and 20 min, near misses of all passers (left) and of earlier passers only (right)
 """
 
-import json
-import os
-import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -23,165 +20,120 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import to_rgb
 from matplotlib.lines import Line2D
 
 HERE = Path(__file__).parent
 ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT))
-from common import palette  # noqa: E402
+from analyses.motion.group import decisive_quotes as dq  # noqa: E402
+from analyses.motion.group import figures_decisive as fd  # noqa: E402
 
-
-def main_checkout():
-    """The repository whose out/ holds the frozen JSONs: this one, or the main checkout when run from a git worktree."""
-    if (ROOT / "analyses/motion/group/out/freeze").exists():
-        return ROOT
-    common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--git-common-dir"], capture_output=True, text=True, check=True).stdout.strip()
-    return (ROOT / common).resolve().parent
-
-
-SRC = Path(os.environ.get("FIG_SRC", main_checkout() / "analyses/motion/group/out/freeze"))
-MOTION_NUMBERS = ROOT / "story" / "motion_numbers.tex"
-TAU_STAR, D_SHORT = "2285", "600"  # D in s: 38.1 and 10 min
-TERR = ("lowland", "low", "high")
-LABEL = {"lowland": "lowland", "low": "low mtn.", "high": "high mtn."}
-OBJ = "flight"
 SIZE = 14
-GREY = "#8a8a8a"
+LINE_W, TEXT_H = 415.4, 252.1  # pt: \linewidth and \textheight of groups_paper_slides.tex
+MS = 4.2
 
 
 def big():
-    """rc settings for figures drawn at the final size of a beamer 16:9 frame (about 5.9 in wide): every text at SIZE pt."""
-    return plt.rc_context({"font.size": SIZE, "axes.labelsize": SIZE, "axes.titlesize": SIZE, "xtick.labelsize": SIZE, "ytick.labelsize": SIZE, "legend.fontsize": SIZE,
-                           "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": 0.8, "mathtext.default": "regular", "pdf.fonttype": 42})
+    return fd.rc(SIZE)
 
 
-def J(name):
-    return json.loads((SRC / name).read_text())
+def fits(fig, name, frac):
+    """Save fig as <name>_slide.pdf and return the smallest text size in pt once the deck has scaled the picture to the frame (width 415.4 pt, height frac x 252.1 pt)."""
+    bb = fig.get_tightbbox(fig.canvas.get_renderer())
+    w, h = (bb.width + 2 * fd.PAD_IN) * 72, (bb.height + 2 * fd.PAD_IN) * 72
+    scale = min(1.0, LINE_W / w, frac * TEXT_H / h)
+    eff = fd.min_font(fig) * scale
+    print(f"{name}_slide: {w:.0f} x {h:.0f} pt (limit {LINE_W:.0f} x {frac * TEXT_H:.0f}), scale {scale:.2f}, smallest text {eff:.1f} pt")
+    assert eff >= SIZE - 0.05, f"{name}: text {eff:.1f} pt after scaling"
+    fd.save(fig, name + "_slide", HERE, png=False)
+    return eff
 
 
-def tint(color, share):
-    return tuple(1 - share * (1 - c) for c in to_rgb(color))
+# ---------------------------------------------------------------- design ladder
+LADDER_ROWS = (("d1c", "t20", "design 1, $\\geq$ 20 min"), ("d2", "tstar", "design 2, $\\geq$ 38.1 min"))
+LADDER_XLIM = (-16, 53)
 
 
-def motion_macro(name):
-    """Value of \\newcommand{\\name}{value} of story/motion_numbers.tex."""
-    return float(re.search(r"\\newcommand\{\\" + name + r"\}\{([^}]*)\}", MOTION_NUMBERS.read_text()).group(1))
-
-
-def alpha_1000():
-    return {"lowland": motion_macro("AlphaFlightOneZeroZeroZeroLL"), "low": motion_macro("AlphaFlightOneZeroZeroZeroLM"), "high": motion_macro("AlphaFlightOneZeroZeroZeroHM")}
-
-
-def past_gap(P, L, t, D, variant="full"):
-    """Quote {value, band} of the past-only gap of the flight object (A weighted as `variant`), or None."""
-    a = P[str(L)][t].get(D, {}).get("real", {}).get("alpha", {}).get(variant)
-    return a["key"][OBJ]["w"]["gap"] if a and a.get("key") else None
-
-
-def bound(P, t, D, variant="full", Ls=(1000, 2000, 4000)):
-    """Largest |band end| of the past-only gap over the L (the grey strip of the ladder)."""
-    ends = []
-    for L in Ls:
-        q = past_gap(P, L, t, D, variant)
-        if q:
-            ends += [abs(q["band"][0]), abs(q["band"][1])]
-    return max(ends)
-
-
-def design_ladder():
-    E, V, P = J("relief80_groups_equal.json")["results"], J("relief80_groups_v4.json")["test1_itt"], J("relief80_groups_v6_past.json")
-    Ls = (2000, 4000)
-    rows = [
-        ("1  windows kept", {L: E[str(L)]["high"]["gap"]["paired_w G-A"][OBJ]["at_0.8_L"] for L in Ls}),
-        ("bridge", {L: V["q0.1_contained"][str(L)]["high"]["key"][OBJ]["w"]["gap"] for L in Ls}),
-        ("2  stretch label", {L: V["q0.1"][str(L)]["high"]["key"][OBJ]["w"]["gap"] for L in Ls}),
-        ("3  landing weights", {L: past_gap(P, L, "high", TAU_STAR, "pos") for L in Ls}),
-        ("past-only", {L: past_gap(P, L, "high", TAU_STAR, "full") for L in Ls}),
-    ]
-    a = alpha_1000()
-    relief, b = a["lowland"] - a["high"], bound(P, "high", TAU_STAR)
-    shade = {2000: 0.6, 4000: 1.0}
+def design_ladder(Q):
+    L = 1000
     with big():
-        fig, ax = plt.subplots(figsize=(6.0, 2.1))
-        ax.axvspan(-b, b, color="#B8B8B8", alpha=0.35, lw=0, zorder=0)
-        ax.axvline(0, color="0.4", lw=0.7, zorder=1)
-        ax.axvline(relief, color="k", lw=1.2, ls=(0, (2, 2)), zorder=1)
-        for i, (_, q) in enumerate(rows):
-            y = len(rows) - 1 - i
-            for L, dy in ((2000, 0.17), (4000, -0.17)):
-                g = q[L]
-                if g:
-                    ax.errorbar([g["value"]], [y + dy], xerr=[[g["value"] - g["band"][0]], [g["band"][1] - g["value"]]], fmt="o", ms=5, color=tint(palette.GAP["G-A"], shade[L]), capsize=2.5, lw=1.6, zorder=3)
-        ax.set_yticks(range(len(rows)), [r[0] for r in rows][::-1])
-        ax.set(xlim=(-0.035, 0.15), ylim=(-0.55, len(rows) - 0.45), xlabel=r"$\alpha^*_G-\alpha^*_A$ (high mountains)")
-        ax.set_xticks([0, 0.05, 0.10, 0.15], ["0", "0.05", "0.10", "0.15"])
+        fig, ax = plt.subplots(figsize=(5.75, 1.95))
+        fig.subplots_adjust(left=0.215, right=0.995, top=0.995, bottom=0.27)
+        fd.zero_line(ax)
+        ticks, y = [], 0.0
+        for g, (des, tau, title) in enumerate(LADDER_ROWS):
+            for f, (color, marker, lab) in fd.FRAME.items():
+                fd.point(ax, -y, Q.t2(L, des, f, tau), color, marker, True, ms=MS, lw=1.5, cap=2, xlim=LADDER_XLIM)
+                ticks.append((-y, {"real": "real", "near": "near miss", "plc": "time-shifted"}[f]))
+                y += 1
+            ax.text(0.99, 1 - g * 0.5 - 0.02, title, transform=ax.transAxes, ha="right", va="top", fontweight="bold")
+            y += 0.45
+        ax.set(xlim=LADDER_XLIM, ylim=(-(y - 0.45) + 0.45, 0.55), xlabel="gap, % of LL $-$ HM contrast")
+        ax.set_yticks([t[0] for t in ticks], [t[1] for t in ticks])
         ax.tick_params(axis="y", length=0)
-        fig.savefig(HERE / "design_ladder_slide.pdf", bbox_inches="tight")
-        plt.close(fig)
+        ax.set_xticks([0, 20, 40])
+        fits(fig, "design_ladder", 0.60)
 
 
-def bounds_forest():
-    P = J("relief80_groups_v6_past.json")
-    a = alpha_1000()
-    relief_pct = 100 * (a["lowland"] - a["high"]) / a["high"]
+# ---------------------------------------------------------------- bounds forest
+FOREST_XLIM = (-14, 21)
+SLIDE_TERR = {"lowland": "lowland", "low": "low mtn.", "high": "high mtn."}
+
+
+def bounds_forest(Q):
     Ls = (1000, 2000, 4000)
     with big():
-        fig, axes = plt.subplots(1, 3, figsize=(6.0, 2.1), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.12, top=0.86, bottom=0.27, left=0.14, right=0.99))
-        for ax, t in zip(axes, TERR):
-            color = tint(palette.TERRAIN[t], 1.0) if t != "lowland" else "#4f9a3a"
-            ax.axvline(0, color="0.4", lw=0.7, zorder=1)
-            ax.axvline(relief_pct, color="k", lw=1.2, ls=(0, (2, 2)), zorder=1)
+        fig, axes = plt.subplots(1, 3, figsize=(5.75, 1.95), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.07, left=0.13, right=0.995, top=0.85, bottom=0.255))
+        for ax, t in zip(axes, fd.TERR):
+            ax.axvspan(-fd.SIXTH, fd.SIXTH, color=fd.GREY, alpha=0.18, lw=0, zorder=0)
+            ax.axvspan(-fd.TENTH, fd.TENTH, color=fd.GREY, alpha=0.32, lw=0, zorder=0)
+            fd.zero_line(ax)
             for i, L in enumerate(Ls):
-                for D, dy, filled in ((TAU_STAR, 0.17, True), (D_SHORT, -0.17, False)):
-                    q = past_gap(P, L, t, D)
-                    if not q:
-                        continue
-                    v, lo, hi = (100 * x / a[t] for x in (q["value"], *q["band"]))
-                    ax.errorbar([v], [-(i + dy)], xerr=[[v - lo], [hi - v]], fmt="o", ms=5, mfc=color if filled else "white", mec=color, color=color, capsize=2.5, lw=1.6, zorder=3)
-            ax.set(xlim=(-8, 19), ylim=(-(len(Ls) - 0.45), 0.55))
-            ax.set_xticks([0, 10], ["0", "10"])
-            ax.set_title(LABEL[t], pad=3)
+                for D, off in zip(fd.D_ORDER, (-0.27, 0, 0.27)):
+                    q = Q.t1(L, t, D)
+                    fd.point(ax, -i + off, q, fd.d_color(D), ms=3.6, lw=1.3, cap=1.5, xlim=FOREST_XLIM)
+                    if dq.excludes_zero(q):
+                        ax.plot([q["value"]], [-i + off], "o", ms=7.5, mfc="none", mec="k", mew=0.9, zorder=4)
+            ax.set(xlim=FOREST_XLIM, ylim=(-len(Ls) + 0.5, 0.5))
+            ax.set_xticks([-10, 0, 10])
+            ax.set_title(SLIDE_TERR[t], pad=2)
             ax.tick_params(axis="y", length=0)
-        axes[0].set_yticks([-i for i in range(len(Ls))], [str(L) for L in Ls])
-        axes[0].set_ylabel("$L$ (s)")
-        fig.supxlabel(r"gap $\alpha^*_G-\alpha^*_A$ (% of $\alpha^*$ of the terrain)", fontsize=SIZE, y=-0.06)
-        fig.savefig(HERE / "bounds_forest_slide.pdf", bbox_inches="tight")
-        plt.close(fig)
+        axes[0].set_yticks([-i for i in range(len(Ls))], [str(dq.L_MIN[L]) for L in Ls])
+        axes[0].set_ylabel("$L$ (min)")
+        fig.supxlabel("gap, % of LL $-$ HM contrast", fontsize=SIZE, y=-0.03)
+        fits(fig, "bounds_forest", 0.57)
 
 
-def near_miss():
-    res = J("relief80_groups_v6_near.json")
-    Ds = [int(d) for d in res["params"]["D_s"] if int(d) < 1500]  # D = 10 and 20 min; at 38.1 min the near misses are too rare (as the paper figure)
-    Ls = [int(L) for L in res["params"]["Ls"]]
-    series = (("GA", palette.GAP["G-A"], "G $-$ A"), ("PA", "#52514e", "P $-$ A"), ("GP", "#2a78d6", "G $-$ P"))
+# ---------------------------------------------------------------- near miss
+NEAR_XLIM = (-30, 30)
+SHORT = {"GA": "G $-$ A", "PA": "P $-$ A", "GP": "G $-$ P"}
+
+
+def near_miss(Q):
     with big():
-        fig, axes = plt.subplots(1, len(Ds), figsize=(6.0, 2.4), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.12, top=0.74, bottom=0.25, left=0.14, right=0.99))
-        for ax, D in zip(axes, Ds):
-            ax.axvline(0, color="0.4", lw=0.7, zorder=1)
-            for i, L in enumerate(Ls):
-                cell = res.get(str(L), {}).get("high", {}).get(str(D))
-                for (k, color, _), dy in zip(series, (0.25, 0, -0.25)):
-                    a = (cell[k].get("alpha") or {}) if cell else {}
-                    if not a or not a.get("key"):
-                        continue
-                    g = a["key"][OBJ]["w"]["gap"]
-                    ax.errorbar([g["value"]], [-(i + dy)], xerr=[[g["value"] - g["band"][0]], [g["band"][1] - g["value"]]], fmt="o", ms=5, color=color, capsize=2.5, lw=1.6, zorder=3)
-            ax.set(ylim=(-(len(Ls) - 0.45), 0.55))
-            ax.set_title(f"past $D$ = {D // 60} min", pad=3)
+        fig, axes = plt.subplots(1, 2, figsize=(5.75, 2.2), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.08, left=0.125, right=0.995, top=0.7, bottom=0.235))
+        for ax, (label, title) in zip(axes, (("near_all", "all passers"), ("near_past", "earlier passers only"))):
+            fd.zero_line(ax)
+            rows = fd.near_rows(Q, label)
+            for i, D in enumerate(rows):
+                for (c, color, marker, _), dy in zip(fd.SERIES, (-0.25, 0, 0.25)):
+                    fd.point(ax, -i - dy, rows[D][c], color, marker, True, ms=MS, lw=1.5, cap=2, xlim=NEAR_XLIM)
+            ax.set(xlim=NEAR_XLIM, ylim=(-1.55, 0.55))
+            ax.set_xticks([-20, 0, 20])
+            ax.set_title(title, pad=3)
             ax.tick_params(axis="y", length=0)
             ax.spines["left"].set_visible(ax is axes[0])
-            ax.set_xlabel(r"$\alpha^*$ gap")
-        axes[0].set_yticks([-i for i in range(len(Ls))], [str(L) for L in Ls])
-        axes[0].set_ylabel("$L$ (s)")
-        handles = [Line2D([], [], marker="o", ls="", ms=5, color=c, label=lab) for _, c, lab in series]
-        fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, handletextpad=0.2, columnspacing=1.2, bbox_to_anchor=(0.55, 1.0), fontsize=SIZE - 1)
-        fig.savefig(HERE / "near_miss_slide.pdf", bbox_inches="tight")
-        plt.close(fig)
+        axes[0].set_yticks([0, -1], ["10", "20"])
+        axes[0].set_ylabel("$D$ (min)")
+        fig.supxlabel("difference, % of LL $-$ HM contrast", fontsize=SIZE, y=-0.02)
+        handles = [Line2D([], [], marker=m, ls="", ms=MS, color=c, label=SHORT[k]) for k, c, m, _ in fd.SERIES]
+        fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, handletextpad=0.1, columnspacing=1.2, bbox_to_anchor=(0.56, 1.02))
+        fits(fig, "near_miss", 0.64)
 
 
 if __name__ == "__main__":
-    design_ladder()
-    bounds_forest()
-    near_miss()
+    Q = dq.Quotes()
+    design_ladder(Q)
+    bounds_forest(Q)
+    near_miss(Q)
     print("drawn: design_ladder_slide, bounds_forest_slide, near_miss_slide")

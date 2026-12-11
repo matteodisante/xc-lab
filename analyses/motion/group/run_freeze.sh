@@ -52,7 +52,7 @@ for s in "${steps[@]}"; do
     dropped)  $G 4 $M $G_PKG.itt_dropped --stage candidates --workers 3 > $LOG/dropped.log 2>&1   # start points dropped by the survival rule: candidates (cache on SSD_DATA), then the counts
               if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
               $G 6 $M $G_PKG.itt_dropped --stage count >> $LOG/dropped.log 2>&1 ;;
-    figures2) for f in figures_outline figures_near figures_v5; do $G 1.5 $M $G_PKG.$f >> $LOG/figures2.log 2>&1; done ;;  # design_ladder + bounds_forest, near_miss, itt_by_class
+    figures2) for f in figures_decisive figures_v5; do $G 1.5 $M $G_PKG.$f >> $LOG/figures2.log 2>&1; done ;;  # design_ladder, bounds_forest, near_miss (decisive JSON), itt_by_class
     v5)       if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
               $G 6 $M $G_PKG.v5_class > $LOG/v5_class.log 2>&1 ;;
     near)     if [ -f "$ITT4000/PARAMETERS.md" ]; then export XC_ITT4000=1; fi
