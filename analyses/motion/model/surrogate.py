@@ -9,6 +9,10 @@ A random sample of `FRAC` of the flights of each terrain is read (default all fl
 (pilot x day x take-off site, `relief80_common.TwoWay` under XC_FREEZE=1), the cell of a piece is its flight, so a draw weighs the pieces of a flight alike.
 
     XC_FREEZE=1 common/memguard.sh 4 python -m analyses.motion.model.surrogate --workers 4
+
+Control variants (`--variant`, output `surrogate_<variant>.json`), against the objection that the operator has built-in pushes toward faster spreading that need no goal:
+  alldonors_random: donors are the outward parts of ALL flights of the terrain (open and non-open, at least MIN_DONOR_ALL_M of outward route); the replacement leaves the farthest point in a random direction.
+  alldonors_post:   the same donors; the replacement leaves in the direction the real flight left the farthest point in (displacement over the first HEAD_M of arc after it; random if under MIN_HEAD_M).
 """
 
 import argparse
@@ -46,14 +50,31 @@ BLOCK = 100  # draws multiplied with the sums at a time (keeps the weights of a 
 SEED = 20261212
 N_DONOR = 200
 MIN_DONOR_M = 20e3
+MIN_DONOR_ALL_M = 3e3  # floor of outward route of a donor in the control variants
 HEAD_M = 3000.0  # arc length over which a heading is read
+MIN_HEAD_M = 100.0  # shortest displacement that gives a heading
+# variant: (donors from all flights, floor of outward route [m], start heading: "arrival" = real heading of the way to the farthest point, "random", "post" = real heading of the way after it)
+VARIANTS = {"default": (False, MIN_DONOR_M, "arrival"), "alldonors_random": (True, MIN_DONOR_ALL_M, "random"), "alldonors_post": (True, MIN_DONOR_ALL_M, "post")}
 TERR = ("LL", "LM", "HM")
 G = {}
 
 
 # ------------------------------------------------------------------------------------------------------------ pieces of the method
-def donor_paths(per_terrain=N_DONOR, seed=SEED):
-    """{terrain index: [path (n, 2) coarse points of the outward part of an open flight, from its departure]} of random open flights with at least MIN_DONOR_M of outward route."""
+def accept_donor(opening_class, l_out, all_flights, floor):
+    """A flight is a donor when its outward route is at least `floor` m long and it is open (the default) or any flight (`all_flights`)."""
+    return bool((all_flights or opening_class == "open") and l_out >= floor)
+
+
+def pick_donors(cands, per_terrain, rng):
+    """`per_terrain` of the candidate paths, at random (all of them when there are fewer)."""
+    if len(cands) <= per_terrain:
+        return list(cands)
+    return [cands[i] for i in np.sort(rng.choice(len(cands), per_terrain, replace=False))]
+
+
+def donor_paths(per_terrain=N_DONOR, seed=SEED, all_flights=False, floor=MIN_DONOR_M):
+    """{terrain index: [path (n, 2) coarse points of the outward part of a flight, from its departure]}: the first `per_terrain` random open flights with at least MIN_DONOR_M of outward route (default);
+    with `all_flights`, a random sample of `per_terrain` of the candidates among ALL flights of the terrain with at least `floor` of outward route (all chunks are read)."""
     fl = rc.load_flights(with_profile90=False)
     d = pd.read_parquet(dp.TABLE, columns=["flight_id", "s_dep", "opening_class"])
     terr = fl["profile_80"].map({"lowland": 0, "low mountains": 1, "high mountains": 2}).fillna(-1).to_numpy().astype(int)
@@ -66,20 +87,22 @@ def donor_paths(per_terrain=N_DONOR, seed=SEED):
         oc, ot = np.r_[0, np.cumsum(z["n_coarse"])], np.r_[0, np.cumsum(z["n_tb"])]
         for r in range(n):
             i = base + r
-            if terr[i] < 0 or d["opening_class"].iat[i] != "open" or np.isnan(d["s_dep"].iat[i]) or len(out[terr[i]]) >= per_terrain or rng.random() > 0.08:
+            if terr[i] < 0 or (not all_flights and d["opening_class"].iat[i] != "open") or np.isnan(d["s_dep"].iat[i]) or (not all_flights and len(out[terr[i]]) >= per_terrain) or rng.random() > 0.08:
                 continue
             a, b = oc[r], oc[r + 1]
             cs, cx, cy = (z[k][a:b].astype(float) for k in ("cs", "cx", "cy"))
             f_ = ou.outward_features(cs, cx, cy, np.zeros(0), np.zeros(0), d["s_dep"].iat[i])
-            if f_ is None or f_["L_out"] < MIN_DONOR_M:
+            if f_ is None or not accept_donor(d["opening_class"].iat[i], f_["L_out"], all_flights, floor):
                 continue
             k = f_["k_far"]
             cut = rl.cut_route(cs, cx, cy, np.zeros(0), np.zeros(0), d["s_dep"].iat[i])
             m = np.searchsorted(cut[0], f_["L_out"], side="right")
             out[terr[i]].append(np.c_[cut[1][:m] - cut[1][0], cut[2][:m] - cut[2][0]])
         base += n
-        if all(len(v) >= per_terrain for v in out.values()):
+        if not all_flights and all(len(v) >= per_terrain for v in out.values()):
             break
+    if all_flights:
+        out = {t: pick_donors(v, per_terrain, rng) for t, v in out.items()}
     return out
 
 
@@ -110,18 +133,33 @@ def donor_route(rng, donors, need_m, theta0):
     return np.vstack(pts)
 
 
-def replace_after(xy, glide, i_far, donors, rng):
+def start_heading(xy, i_far, rng, start="arrival"):
+    """Direction in which the replacement leaves xy[i_far]: "arrival" = real displacement over the last HEAD_M of arc of the way to it, "post" = real displacement over the first HEAD_M of arc after it,
+    "random" = uniform; random too when the real displacement is under MIN_HEAD_M."""
+    if start != "random":
+        if start == "arrival":
+            back = xy[: i_far + 1]
+            arc = np.r_[0.0, np.cumsum(np.hypot(*np.diff(back, axis=0).T))] if len(back) > 1 else np.zeros(1)
+            j = int(np.searchsorted(arc, arc[-1] - HEAD_M))
+            v = xy[i_far] - back[min(j, len(back) - 1)]
+        else:
+            fwd = xy[i_far:]
+            arc = np.r_[0.0, np.cumsum(np.hypot(*np.diff(fwd, axis=0).T))] if len(fwd) > 1 else np.zeros(1)
+            j = int(np.searchsorted(arc, HEAD_M))
+            v = fwd[min(j, len(fwd) - 1)] - fwd[0]
+        if np.hypot(*v) > MIN_HEAD_M:
+            return float(np.arctan2(v[1], v[0]))
+    return float(rng.uniform(0, 2 * np.pi))
+
+
+def replace_after(xy, glide, i_far, donors, rng, start="arrival"):
     """Positions of a piece with the part from index i_far replaced: the donor route travelled with the real arc-length clock of the part (piece_objects `clock`), starting at xy[i_far]; the heading
-    at the start is the real one over the last HEAD_M of the way to the farthest point (random if none). Returns xy unchanged when the part does not move."""
+    at the start is given by `start_heading`. Returns xy unchanged when the part does not move."""
     made = ob.piece_objects(xy[i_far:], glide[i_far:])
     if made is None:
         return xy
     S = made[0]["clock"]
-    back = xy[: i_far + 1]
-    arc = np.r_[0.0, np.cumsum(np.hypot(*np.diff(back, axis=0).T))] if len(back) > 1 else np.zeros(1)
-    j = int(np.searchsorted(arc, arc[-1] - HEAD_M))
-    v = xy[i_far] - back[min(j, len(back) - 1)]
-    theta0 = float(np.arctan2(v[1], v[0])) if np.hypot(*v) > 100 else float(rng.uniform(0, 2 * np.pi))
+    theta0 = start_heading(xy, i_far, rng, start)
     path = donor_route(rng, donors, S[-1] + 1.0, theta0)
     parc = np.r_[0.0, np.cumsum(np.hypot(*np.diff(path, axis=0).T))]
     new = np.c_[np.interp(S, parc, path[:, 0]), np.interp(S, parc, path[:, 1])] + xy[i_far]
@@ -140,7 +178,7 @@ def far_piece(plist):
     return best[1], best[2]
 
 
-def flight_records(plist, t_dep, nonopen, donors, rng):
+def flight_records(plist, t_dep, nonopen, donors, rng, start="arrival"):
     """[(n, sum2, T, n_s, sum2_s, T_s)] one entry per piece after the cut: the real sums and the sums of the surrogate (the same piece when the flight is open)."""
     jf, kf = far_piece(plist)
     out = []
@@ -156,7 +194,7 @@ def flight_records(plist, t_dep, nonopen, donors, rng):
         if nonopen and j >= jf:
             i_far = max(kf - int(round(t0 - p["t0"])), 0) if j == jf else 0
             if i_far < len(xy) - 1:
-                xs = replace_after(xy, glide, i_far, donors, rng)
+                xs = replace_after(xy, glide, i_far, donors, rng, start)
                 s = es.piece_sum2(xs, glide) or r
         out.append((*r, *s))
     return out
@@ -181,7 +219,7 @@ def process(job):
             if np.isnan(t_dep) or not plist:
                 continue
             rng = np.random.default_rng(np.random.SeedSequence([SEED, int(row.flight_id)]))
-            for r in flight_records(plist, t_dep, G["nonopen"].get(int(row.flight_id), False), G["donors"][G["terr"][int(row.flight_id)]], rng):
+            for r in flight_records(plist, t_dep, G["nonopen"].get(int(row.flight_id), False), G["donors"][G["terr"][int(row.flight_id)]], rng, VARIANTS[G["variant"]][2]):
                 rec.append((int(row.flight_id), *r))
         except Exception as e:  # a flight that fails is left out of both sets
             print(f"flight {row.flight_id}: {type(e).__name__}: {e}", flush=True)
@@ -210,7 +248,10 @@ def main():
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--frac", type=float, default=FRAC)
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--variant", choices=list(VARIANTS), default="default")
     a = ap.parse_args()
+    all_donors, floor, _ = VARIANTS[a.variant]
+    G["variant"] = a.variant
     t0 = time.time()
     table, _ = selection.selected()
     dep = pd.read_parquet(dp.TABLE, columns=["flight_id", "opening_class", "terrain"])
@@ -225,7 +266,7 @@ def main():
     G["nonopen"] = {int(f): c != "open" for f, c in zip(table["flight_id"], info.loc[table["flight_id"], "opening_class"])}
     G["terr"] = dict(zip(table["flight_id"].astype(int), terr.astype(int)))
     global DONORS
-    DONORS = donor_paths()
+    DONORS = donor_paths(all_flights=all_donors, floor=floor)
     print(f"{len(table)} flights, donors {[len(DONORS[t]) for t in range(3)]} {time.time() - t0:.0f} s", flush=True)
     jobs = [(i, table.iloc[k:k + 100]) for i, k in enumerate(range(0, len(table), 100))]
     rec = []
@@ -258,12 +299,21 @@ def main():
                          "min_alpha_draws": fz.lo_hi(np.nanmin(al[1:], axis=1))}
         res["terrains"][code] = out
         print(code, out["pieces"], {k: (out[k]["min_alpha"], out[k]["min_lag"], out[k]["min_alpha_draws"]) for k in ("real", "surrogate")}, flush=True)
-    fz.stamp(res, f"relief80, {100 * a.frac:.0f}% of the flights with a departure; non-open flights: way home after the farthest point replaced by outward legs of the terrain", n_boot=n_boot, seeds={"seed": SEED})
+    note = f"relief80, {100 * a.frac:.0f}% of the flights with a departure; non-open flights: way home after the farthest point replaced by outward legs of the terrain"
+    fname = "surrogate.json"
+    if a.variant != "default":
+        res["params"]["variant"] = {"name": a.variant, "donors_from_all_flights": all_donors, "donor_floor_m": floor, "start_heading": VARIANTS[a.variant][2]}
+        note += f"; control variant {a.variant}"
+        fname = f"surrogate_{a.variant}.json"
+    if a.limit:  # a trial run never overwrites a result or reaches the shared folder
+        fname = fname.replace(".json", f"_limit{a.limit}.json")
+    fz.stamp(res, note, n_boot=n_boot, seeds={"seed": SEED})
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "surrogate.json").write_text(json.dumps(res, indent=1))
-    if fz.FREEZE:
+    (OUT / fname).write_text(json.dumps(res, indent=1))
+    if fz.FREEZE and not a.limit:
         SHARED.mkdir(parents=True, exist_ok=True)
-        (SHARED / "surrogate.json").write_bytes((OUT / "surrogate.json").read_bytes())
+        if a.variant == "default" or not (SHARED / fname).exists():
+            (SHARED / fname).write_bytes((OUT / fname).read_bytes())
 
 
 if __name__ == "__main__":

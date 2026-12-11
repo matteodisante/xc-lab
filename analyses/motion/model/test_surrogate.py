@@ -77,3 +77,59 @@ def test_alpha_rows_with_flight_cells_equals_piece_cells_and_does_not_depend_on_
     finally:
         su.BLOCK = old
     assert np.allclose(a_flight, a_blocks, equal_nan=True) and a_flight.shape[0] == 8
+
+
+# ------------------------------------------------------------------------------------------------------------ control variants
+def test_variants_table_default_is_the_headline_operator():
+    assert su.VARIANTS["default"] == (False, 20e3, "arrival")
+    assert su.VARIANTS["alldonors_random"] == (True, 3e3, "random")
+    assert su.VARIANTS["alldonors_post"] == (True, 3e3, "post")
+
+
+def test_donor_floor_and_pool():
+    # default: open flights with at least 20 km; control: any flight with at least 3 km
+    assert su.accept_donor("open", 25e3, False, 20e3) and not su.accept_donor("open", 15e3, False, 20e3)
+    assert not su.accept_donor("closed_fai", 50e3, False, 20e3)
+    assert su.accept_donor("closed_fai", 4e3, True, 3e3) and su.accept_donor("open", 3e3, True, 3e3)
+    assert not su.accept_donor("closed_fai", 2.9e3, True, 3e3) and not su.accept_donor("open", 2.9e3, True, 3e3)
+
+
+def test_pick_donors_takes_the_requested_number_without_repeats_and_all_when_few():
+    cands = [np.full((2, 2), float(i)) for i in range(50)]
+    got = su.pick_donors(cands, 10, np.random.default_rng(0))
+    ids = [int(g[0, 0]) for g in got]
+    assert len(ids) == 10 and len(set(ids)) == 10
+    assert len(su.pick_donors(cands[:4], 10, np.random.default_rng(0))) == 4
+
+
+def corner_track():
+    """6 km east, then 6 km north, 10 m steps: the farthest point is the corner (index 600)."""
+    east = np.c_[np.arange(0, 6000, 10.0), np.zeros(600)]
+    north = np.c_[np.full(600, 6000.0), np.arange(0, 6000, 10.0)]
+    return np.vstack([east, north])
+
+
+def test_start_heading_random_post_and_arrival_on_a_track_with_a_known_answer():
+    xy, rng = corner_track(), np.random.default_rng(4)
+    assert su.start_heading(xy, 600, rng, "arrival") == pytest.approx(0.0, abs=0.02)  # arrived heading east
+    assert su.start_heading(xy, 600, rng, "post") == pytest.approx(np.pi / 2, abs=0.02)  # left heading north
+    th = [su.start_heading(xy, 600, np.random.default_rng(k), "random") for k in range(200)]
+    assert 0 <= min(th) and max(th) < 2 * np.pi and np.std(th) > 1.5  # uniform on the circle, whatever the track
+
+
+def test_start_heading_post_is_random_when_the_real_piece_hardly_moves():
+    xy = np.vstack([straight(300), np.tile(straight(300)[-1], (50, 1)) + np.random.default_rng(0).normal(0, 1, (50, 2))])  # ends in a hover
+    th = {su.start_heading(xy, 299, np.random.default_rng(k), "post") for k in range(5)}
+    assert len(th) == 5  # no heading: a new random one each time
+
+
+def test_replace_after_post_leaves_in_the_real_departure_direction():
+    xy = corner_track()
+    glide = np.ones(len(xy), bool)
+    donors = [straight(4000, 10.0)]
+    new = su.replace_after(xy, glide, 600, donors, np.random.default_rng(1), "post")
+    v = new[800] - new[600]
+    assert np.arctan2(v[1], v[0]) == pytest.approx(np.pi / 2, abs=0.1)
+    new_a = su.replace_after(xy, glide, 600, donors, np.random.default_rng(1), "arrival")
+    v = new_a[800] - new_a[600]
+    assert np.arctan2(v[1], v[0]) == pytest.approx(0.0, abs=0.1)
