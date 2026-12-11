@@ -56,6 +56,14 @@ with the home-mode copy carrying an extra bias term toward the take-off.
      class.
    - (b) The hazard of turning home against clock time, elapsed time and distance.
    - (c) The dwell-time laws of glide/search/climb (Markov or not).
+   - Already known from the motion paper (motion-v1-final); reuse it and do not redo it.
+     - (c) is answered: glides, climbs and breaks have exponential tails; searches fit neither an exponential nor a
+       power law (motion, durations section).
+     - (a) is partly answered: routes lie near crest lines (motion Sec. "turns", crest share and the rotated null), but
+       matching heading memory to the crest network failed and was dropped. The model needs a local axis field it can
+       use in an equation, and the strength with which that field holds headings. These are new input measurements.
+     - (b) was left open on purpose (motion is descriptive). The hazard of turning home is a model input.
+   - New measurements go in the model paper as measured inputs, citing motion; the motion paper is not reopened.
 1. **Fix the process.** The ingredients are those the diagnosis supports; every one carries a claim that depends on it.
    Write the kinetic equation.
 2. **Exact simulation** of the kinetic process with the measured parameters.
