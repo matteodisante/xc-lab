@@ -4,9 +4,10 @@ All three read relief80_groups_decisive.json (decisive.py) through decisive_quot
 same reading lag, one reading lag per window length L (L = 1000, 2000, 4000 s, called 17, 33, 67 min). Series per panel: at most three; palette from common/palette.py.
 
   design_ladder  a  look-ahead designs on real contacts and on contacts where company is impossible (near misses, time-shifted placebo), high mountains, L = 17 and 33 min:
-                    design 1 rule (a window is kept only while the contact holds), design 2 label (a window is group when its contact will last), contacts lasting tau* and 20 min;
+                    colour = contact set, marker = design (1 rule: a window is kept only while the contact holds; 2 label: a window is group when its contact will last),
+                    one column per contact duration (tau*, 20 min), the axis runs far enough that no band is cut;
                  b  the past-only label (unpaired, headline estimator), high mountains, D = 10, 20, 38.1 min, L = 17, 33, 67 min.
-  bounds_forest  the past-only headline estimator in all terrains and L, D = 10, 20, 38.1 min; strips at +-10% and +-17% of the contrast (the "tenth" and the "sixth" of the text).
+  bounds_forest  the past-only headline estimator in all terrains and L, D = 10, 20, 38.1 min (dark sequential triple); strips at +-10% and +-17% of the contrast (the "tenth" and the "sixth" of the text), labelled on the plot.
   near_miss      group - alone (GA), near miss - alone (PA) and group - near miss (GP), high mountains, L = 33 min, D = 10 and 20 min, near misses of all passers (a) and of earlier passers only (b).
 
 Drawn at 3.6 in, text >= 7.5 pt: scaled to the 3.4 in column of the two-column version it stays >= 7 pt, and in the one-column versions (0.72-0.8 of 7.08 in) it is larger.
@@ -36,10 +37,12 @@ TERR = ("lowland", "low", "high")
 TERR_NAME = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
 GREY = "#b8b8b8"
 REAL, NEAR, PLC = palette.GAP["G-A"], "#52514e", "#9a9a9a"  # real contacts, near misses, time-shifted placebo
-FRAME = {"real": (REAL, "o", "real contacts"), "near": (NEAR, "s", "near misses"), "plc": (PLC, "^", "time-shifted")}
+FRAME = {"real": (REAL, "o", "real contacts"), "near": (NEAR, "s", "near misses"), "plc": (PLC, "^", "time-shifted")}  # colour, marker, name (marker used by the slide version)
+FRAME_NAME = {"real": "real contacts", "near": "near misses", "plc": "time-shifted contacts"}
+DESIGN_MARKER = {"d1c": "o", "d2": "s"}
 SERIES = (("GA", REAL, "o", "group $-$ alone"), ("PA", NEAR, "s", "near miss $-$ alone"), ("GP", "#2a78d6", "D", "group $-$ near miss"))
 D_ORDER = ("600", "1200", "2285")  # D = 10, 20, 38.1 min
-D_SHADE = {"600": 0.45, "1200": 0.72, "2285": 1.0}
+D_SHADE = {"600": 0.6, "1200": 1.0, "2285": 1.45}  # share of the G-A colour (palette.GAP): below 1 tints it, above 1 darkens it; every D is visible on white
 XLABEL = "gap $\\alpha^*_G-\\alpha^*_A$, % of the LL $-$ HM contrast at the same lag"
 
 
@@ -48,7 +51,8 @@ def tint(color, share):
 
 
 def d_color(D):
-    return tint(palette.GAP["G-A"], D_SHADE[D])
+    sh, c = D_SHADE[D], palette.GAP["G-A"]
+    return tint(c, sh) if sh <= 1 else tuple(x * (2 - sh) for x in to_rgb(c))
 
 
 def rc(size=SIZE):
@@ -91,7 +95,9 @@ def min_font(fig):
 
 
 # ---------------------------------------------------------------- design ladder
-LADDER_A_XLIM = (-22, 45)
+LADDER_A_XLIM = (-26, 68)  # holds every band (lowest -23.4, highest 64.3)
+LADDER_A_TICKS = (-20, 0, 20, 40, 60)
+LADDER_B_XLIM = (-15, 15)
 LADDER_A_GROUPS = (("d1c", 1000), ("d1c", 2000), ("d2", 1000), ("d2", 2000))
 DESIGN_NAME = {"d1c": "design 1", "d2": "design 2"}
 TAU_ORDER = ("tstar", "t20")
@@ -102,42 +108,62 @@ def ladder_a_rows(Q):
     return [(des, L, {f: {tau: Q.t2(L, des, f, tau) for tau in TAU_ORDER} for f in FRAME}) for des, L in LADDER_A_GROUPS]
 
 
+def ladder_a_layout():
+    """[(L, f, des, y)] of panel a (top to bottom) and {L: y of the middle of its block}: per window length three contact sets, each with its design 1 and design 2 row."""
+    pair, frame_gap, group_gap = 0.34, 0.62, 0.9
+    out, mid, y = [], {}, 0.0
+    for L in (1000, 2000):
+        top = y
+        for f in FRAME:
+            for des in DESIGN_MARKER:
+                out.append((L, f, des, y))
+                y -= pair
+            y -= frame_gap - pair
+        mid[L] = (top + y + frame_gap) / 2 - pair / 2
+        y -= group_gap - frame_gap
+    return out, mid, y + group_gap - frame_gap
+
+
 def design_ladder(Q=None):
     Q = Q or dq.Quotes()
-    pitch, sub, dy = 1.3, 0.3, 0.085
+    layout, mid, ybot = ladder_a_layout()
     with rc():
-        fig, (a, b) = plt.subplots(2, 1, figsize=(W_IN, 4.6), sharex=True, gridspec_kw=dict(height_ratios=[1.9, 1.0], hspace=0.3, left=0.2, right=0.985, top=0.885, bottom=0.11))
-        zero_line(a)
-        ticks = []
-        for g, (des, L, cells) in enumerate(ladder_a_rows(Q)):
-            y0 = -g * pitch
-            ticks.append((y0 - sub, f"{DESIGN_NAME[des]}\n{dq.L_MIN[L]} min"))
-            for k, f in enumerate(FRAME):
-                color, marker, _ = FRAME[f]
-                for tau, off, filled in (("tstar", dy, True), ("t20", -dy, False)):
-                    if cells[f][tau]:
-                        point(a, y0 - k * sub + off, cells[f][tau], color, marker, filled, xlim=LADDER_A_XLIM)
-            if g:
-                a.axhline(y0 + 0.5 * (pitch - 3 * sub) + 0.5 * sub + 0.18, color=GREY, lw=0.4, zorder=0)
-        a.set(xlim=LADDER_A_XLIM, ylim=(-3 * pitch - 0.85, 0.35))
-        a.set_yticks([t[0] for t in ticks], [t[1] for t in ticks])
-        a.tick_params(axis="y", length=0)
-        a.set_title("a   label from the future, company impossible", loc="left", fontweight="bold", pad=3)
-        handles = [Line2D([], [], marker=m, ls="", ms=3.6, color=c, label=lab) for c, m, lab in FRAME.values()]
-        handles += [Line2D([], [], marker="o", ls="", ms=3.6, color="0.3", label="lasting $\\tau^*$"), Line2D([], [], marker="o", ls="", ms=3.6, mfc="white", mec="0.3", label="lasting 20 min")]
-        a.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.02, 1.09), ncol=3, frameon=False, handletextpad=0.1, columnspacing=0.8, labelspacing=0.25, borderaxespad=0.1)
+        fig = plt.figure(figsize=(W_IN, 4.6))
+        gs = fig.add_gridspec(2, 2, height_ratios=[2.1, 0.95], hspace=0.62, wspace=0.07, left=0.125, right=0.97, top=0.835, bottom=0.095)
+        a0, a1 = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
+        b = fig.add_subplot(gs[1, :])
+        for a, (tau, title) in zip((a0, a1), (("tstar", "contacts lasting $\\tau^*$"), ("t20", "contacts lasting 20 min"))):
+            zero_line(a)
+            for L, f, des, y in layout:
+                q = Q.t2(L, des, f, tau)
+                if q:
+                    point(a, y, q, FRAME[f][0], DESIGN_MARKER[des], True, xlim=LADDER_A_XLIM)
+            a.axhline(0.5 * (mid[1000] + mid[2000]), color=GREY, lw=0.4, zorder=0)
+            a.set(xlim=LADDER_A_XLIM, ylim=(ybot - 0.2, 0.4))
+            a.set_xticks(LADDER_A_TICKS)
+            a.tick_params(axis="y", length=0, labelleft=False)
+            a.set_title(title, pad=3)
+        a1.spines["left"].set_visible(False)
+        a0.set_yticks(list(mid.values()), [f"{dq.L_MIN[L]} min" for L in mid])
+        a0.tick_params(axis="y", labelleft=True)
+        fig.text(0.0, 0.995, "a   label from the future, company impossible", ha="left", va="top", fontweight="bold")
+        handles = [Line2D([], [], marker="o", ls="", ms=3.6, color=FRAME[f][0], label=FRAME_NAME[f]) for f in FRAME]
+        leg = fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 0.965), ncol=3, frameon=False, handletextpad=0.1, columnspacing=0.8, borderaxespad=0.1)
+        fig.add_artist(leg)
+        handles = [Line2D([], [], marker=DESIGN_MARKER[d], ls="", ms=3.6, mfc="none", mec="k", color="k", label=DESIGN_NAME[d]) for d in DESIGN_MARKER]
+        fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 0.925), ncol=2, frameon=False, handletextpad=0.1, columnspacing=0.8, borderaxespad=0.1)
         zero_line(b)
         Ls = (1000, 2000, 4000)
         for i, L in enumerate(Ls):
             for D, off in zip(D_ORDER, (-0.24, 0, 0.24)):
-                q = Q.t1(L, "high", D)
-                point(b, -i + off, q, d_color(D), xlim=LADDER_A_XLIM)
-        b.set(xlim=LADDER_A_XLIM, ylim=(-len(Ls) + 0.45, 0.6), xlabel=XLABEL)
+                point(b, -i + off, Q.t1(L, "high", D), d_color(D), xlim=LADDER_B_XLIM)
+        b.set(xlim=LADDER_B_XLIM, ylim=(-len(Ls) + 0.45, 0.6))
+        b.set_xlabel(XLABEL, ha="right", x=1.0)  # right-aligned: the label is wider than the axes
         b.set_yticks([-i for i in range(len(Ls))], [f"{dq.L_MIN[L]} min" for L in Ls])
         b.tick_params(axis="y", length=0)
         b.set_title("b   label from the past", loc="left", fontweight="bold")
         handles = [Line2D([], [], marker="o", ls="", ms=3.6, color=d_color(D), label=f"$D$ = {dq.D_MIN[D]} min") for D in D_ORDER]
-        b.legend(handles=handles, loc="upper right", frameon=False, handletextpad=0.1, labelspacing=0.2, borderaxespad=0.1)
+        b.legend(handles=handles, loc="center left", frameon=False, handletextpad=0.1, labelspacing=0.2, borderaxespad=0.1)
         save(fig, "design_ladder")
 
 
@@ -155,10 +181,10 @@ def bounds_forest(Q=None):
     Q = Q or dq.Quotes()
     cells = forest_rows(Q)
     Ls = (1000, 2000, 4000)
-    gap = 0.8
+    gap = 1.3
     with rc():
-        fig, ax = plt.subplots(figsize=(W_IN, 3.6))
-        fig.subplots_adjust(left=0.2, right=0.985, top=0.87, bottom=0.115)
+        fig, ax = plt.subplots(figsize=(W_IN, 4.0))
+        fig.subplots_adjust(left=0.2, right=0.985, top=0.9, bottom=0.105)
         ax.axvspan(-SIXTH, SIXTH, color=GREY, alpha=0.18, lw=0, zorder=0)
         ax.axvspan(-TENTH, TENTH, color=GREY, alpha=0.32, lw=0, zorder=0)
         zero_line(ax)
@@ -181,10 +207,12 @@ def bounds_forest(Q=None):
         ax.tick_params(axis="y", length=0)
         for name, yy in groups:
             ax.text(-0.215, yy, name, transform=ax.get_yaxis_transform(), rotation=90, ha="center", va="center", fontweight="bold")
-        for x, lab in ((TENTH, "$\\pm$10%"), (SIXTH, "$\\pm$17%")):
-            ax.text(x, 1.01, lab, transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=SIZE, color="0.35")
+        for k, (x, share) in enumerate(((TENTH, "10"), (SIXTH, "17"))):  # each strip labelled in the gap under its terrain block, with a span arrow
+            yy = -(3 * k + 2.5 + gap * k + gap / 2)
+            ax.annotate("", (-x, yy - 0.28), (x, yy - 0.28), arrowprops=dict(arrowstyle="<->", color="0.25", lw=0.7, shrinkA=0, shrinkB=0))
+            ax.text(0, yy + 0.06, f"$\\pm${share}% of the relief contrast", ha="center", va="center", color="0.2", fontsize=SIZE)
         handles = [Line2D([], [], marker="o", ls="", ms=3.6, color=d_color(D), label=f"$D$ = {dq.D_MIN[D]} min") for D in D_ORDER]
-        ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.02, 1.07), ncol=3, frameon=False, handletextpad=0.1, columnspacing=0.8, borderaxespad=0.1)
+        ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.02, 1.02), ncol=3, frameon=False, handletextpad=0.1, columnspacing=0.8, borderaxespad=0.1)
         save(fig, "bounds_forest")
 
 

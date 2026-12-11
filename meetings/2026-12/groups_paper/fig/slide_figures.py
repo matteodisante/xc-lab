@@ -62,8 +62,8 @@ def design_ladder(Q):
         fd.zero_line(ax)
         ticks, y = [], 0.0
         for g, (des, tau, title) in enumerate(LADDER_ROWS):
-            for f, (color, marker, lab) in fd.FRAME.items():
-                fd.point(ax, -y, Q.t2(L, des, f, tau), color, marker, True, ms=MS, lw=1.5, cap=2, xlim=LADDER_XLIM)
+            for f, (color, _, lab) in fd.FRAME.items():  # colour = contact set, marker = design (as in the paper figure)
+                fd.point(ax, -y, Q.t2(L, des, f, tau), color, fd.DESIGN_MARKER[des], True, ms=MS, lw=1.5, cap=2, xlim=LADDER_XLIM)
                 ticks.append((-y, {"real": "real", "near": "near miss", "plc": "time-shifted"}[f]))
                 y += 1
             ax.text(0.99, 1 - g * 0.5 - 0.02, title, transform=ax.transAxes, ha="right", va="top", fontweight="bold")

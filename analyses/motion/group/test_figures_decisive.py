@@ -79,6 +79,17 @@ def test_the_known_null_rows_are_the_decisive_cells(Q, raw):
 
 
 @needs_json
+def test_no_band_of_the_ladder_is_cut_and_every_d_is_visible_on_white(Q):
+    lo, hi = fd.LADDER_A_XLIM
+    qs = [q for _, _, cells in fd.ladder_a_rows(Q) for per_tau in cells.values() for q in per_tau.values() if q]
+    assert len(qs) == 21 and min(q["lo"] for q in qs) > lo and max(q["hi"] for q in qs) < hi
+    qb = [Q.t1(L, "high", D) for L in (1000, 2000, 4000) for D in fd.D_ORDER]
+    assert min(q["lo"] for q in qb) > fd.LADDER_B_XLIM[0] and max(q["hi"] for q in qb) < fd.LADDER_B_XLIM[1]
+    lum = [sum(fd.d_color(D)) / 3 for D in fd.D_ORDER]  # light to dark, and even the lightest well below white
+    assert lum[0] > lum[1] > lum[2] and lum[0] < 0.65
+
+
+@needs_json
 def test_near_miss_contrasts_are_read_at_1500_s(Q, raw):
     for label in ("near_all", "near_past"):
         for D in ("600", "1200"):
