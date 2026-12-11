@@ -27,6 +27,8 @@
 \input{../../../story/motion_numbers}
 \input{../../../story/model_numbers}
 \input{../../../story/model_numbers_ground}
+\input{../../../story/model_numbers_surrctl}
+\input{../../../story/model_numbers_opnull}
 % Question, answer and "also found" boxes of the outline (same colours as the thread diagram).
 % amsthm (loaded by beamer) defines \openbox, the QED square; no proofs here, so the outline's openbox environment takes the name.
 \let\openbox\relax
@@ -41,6 +43,10 @@
 % Full model (phase C, rung g4); \AF is the exponent of all flights at 9350 s.
 \newcommand{\G}[1]{\nm{MGGFour#1}}
 \newcommand{\AF}{AlphaFlightNineThreeFiveZero}
+% Lift of the headline surrogate on the data, high mountains (surrogate minus real, from the two macros).
+\newcommand{\MGSurrLiftAlphaHM}{\fpeval{round(\MGSurrSurrAlphaHM-\MGSurrRealAlphaHM,2)}}
+% A model value outside the data band (bold, in the tables of observables).
+\newcommand{\ob}[1]{{\boldmath\bfseries#1}}
 \newcommand{\MSD}{\mathrm{MSD}}
 \newcommand{\e}{\mathbf e}
 \newcommand{\w}{\mathbf w}
@@ -158,9 +164,9 @@ Soaring flights over high mountains spread \textbf{more slowly than diffusion}, 
 \tgt{a0}\vspace{-4mm}
 \begin{openbox}{pathA}{Answer}\small
 \begin{itemize}\setlength{\itemsep}{0.2em}
-\item Replacing the part \textbf{after the farthest point} lifts all high-mountain flights from \vb{MGSurrRealAlphaHM} to \vb{MGSurrSurrAlphaHM} (headline operator, an upper bound). \todo{CTL}
+\item Replacing the part \textbf{after the farthest point} lifts all high-mountain flights from \vb{MGSurrRealAlphaHM} to \vb{MGSurrCtlAllPostSurrAlphaHM} (real start), up to \MGSurrSurrAlphaHM{} in other versions. On goal-free model tracks the operator adds only \MGOpNullNoHomeLiftAlphaHM.
 \item Known rule: with stationary steps, $\alpha^*<\tfrac12$ needs \textbf{negative} heading memory. \textbf{Poisson} reversals never give it; a \textbf{rhythm}, a \textbf{goal} or a \textbf{boundary} can.
-\item A minimal model: \textbf{order} right, \textbf{sizes} wrong; its way home carries its mountain fall, its clock almost nothing. Goal reading: a hypothesis (no map).
+\item A minimal model: \textbf{order} right, \textbf{sizes} about half right; its way home carries its mountain fall, its clock almost nothing. Goal reading: a hypothesis (no map).
 \end{itemize}
 \end{openbox}
 \begin{openbox}{skelFound}{Also found on the way}\footnotesize
@@ -229,11 +235,18 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 \take{High mountains at 9350~s: real \textbf{\vb{MGSurrRealAlphaHM}}, surrogate \textbf{\vb{MGSurrSurrAlphaHM}}. Low mountains: real band below $\tfrac12$ from 9350~s, surrogate above; lowland not distinguishable.}
 \end{frame}
 
+\begin{frame}{Is the lift built into the operator? Little of it}
+\tgt{b2c}
+\fig[0.56\textheight]{surrogate_controls_slide}
+\foot{data: three operators; model: headline operator on its own tracks; bands: before above, after below}{\lnk{t:surrnum}{numbers}\quad\lnk{t:surr}{variants}}
+\take{High mountains: every version lifts the data above $\tfrac12$ (\MGSurrRealAlphaHM{} $\to$ \MGSurrCtlAllPostSurrAlphaHM--\MGSurrSurrAlphaHM); with no goal the model gains only \MGOpNullNoHomeLiftAlphaHM{} (data \MGSurrLiftAlphaHM). Low mountains: the real-start version is not distinguishable from the real tracks.}
+\end{frame}
+
 \begin{frame}{2\enspace The way home: the answer}
 \tgt{a2}
-\deduce{The operator changes more than the way home: any finite track turns inward after its farthest point; the donor continues outward; donors are long open routes; the coarse donor lifts $\alpha^*$ even at lags of seconds. The lift is an \textbf{upper bound}.}
-\Abox{With the headline operator, yes: the fall below $\tfrac12$ is carried by the part \textbf{after the farthest point}. \todo{CTL}}
-\Fbox{Controls running: donors from all flights ($\ge3$~km), random or real start heading; the same operator on model tracks with and without homing. Goal, boundary or end of day: the model asks.}
+\deduce{The operator changes more than the way home (radial turning point, outward start, long open donors, coarse path). Two donor variants and the same operator on goal-free model tracks measure how much: \textbf{little} in the high mountains.}
+\Abox{In the high mountains, yes: the fall below $\tfrac12$ is carried by the part \textbf{after the farthest point}, beyond what the operator does to tracks without a goal.}
+\Fbox{Low mountains: the most conservative version is not distinguishable from the real tracks. A rhythm, a goal or a boundary: the data do not say; the model asks.}
 \end{frame}
 
 %% ================================================================== 3 THE MODEL
@@ -325,7 +338,7 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 \take{\normalsize Pairs beyond tolerance: bending \MGBreaksBending, reversals \MGBreaksReversals, way home \MGBreaksHoming, clock \textbf{\MGBreaksClock}.}
 \end{frame}
 
-\begin{frame}{Sizes wrong: about half the contrast, too few returned flights}
+\begin{frame}{Sizes about half right: half the contrast, too few returned flights}
 \tgt{b7}
 {\centering\adjustbox{max width=\linewidth,max totalheight=0.66\textheight}{\includegraphics[trim=0 150 0 0,clip]{forest_ground_slide}}\par}
 \foot{model minus data; band: data 95\%; grey strip: tolerance}{\lnk{t:forest}{all tests}}
@@ -352,12 +365,12 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 \tgt{th}
 \vspace{3mm}
 \begin{itemize}\setlength{\itemsep}{1.4em}\large
-\item On the real tracks the fall below $\tfrac12$ is carried by the part \textbf{after the farthest point}: replaced, high-mountain flights stay above $\tfrac12$ (\MGSurrSurrAlphaHM{} against \MGSurrRealAlphaHM, headline operator).
+\item On the real tracks the fall below $\tfrac12$ is carried by the part \textbf{after the farthest point}: replaced, high-mountain flights rise from \MGSurrRealAlphaHM{} to \MGSurrCtlAllPostSurrAlphaHM--\MGSurrSurrAlphaHM; on goal-free model tracks the operator adds only \MGOpNullNoHomeLiftAlphaHM.
 \item Known rule: a stationary walk spreads slower than diffusion only after its heading memory turns \textbf{negative}; \textbf{Poisson} reversals never do it, a \textbf{rhythm}, a \textbf{goal} or a \textbf{boundary} can.
-\item A minimal model gets the \textbf{order} right and the \textbf{sizes} wrong; its way home carries its fall, its clock almost nothing.
+\item A minimal model gets the \textbf{order} right and the \textbf{sizes} about half right; its way home carries its fall, its clock almost nothing.
 \end{itemize}
 \vfill
-{\footnotesize\color{ink2}Limits: why pilots come home is an input; no map, so no boundary in the model; route and clock independent; one outward walk per terrain; the surrogate operator changes more than the way home. \lnk{t:travel}{what travels}\par}
+{\footnotesize\color{ink2}Limits: why pilots come home is an input; no map, so no boundary in the model; route and clock independent; one outward walk per terrain; in low mountains the most conservative surrogate is not distinguishable from the real tracks. \lnk{t:travel}{what travels}\par}
 \end{frame}
 
 \begin{frame}{Open questions}
@@ -384,10 +397,10 @@ Reversals multiply the memory by a \textbf{turn factor}: $C=C_0\,G$, $G(u)=\lang
 {\footnotesize\textbf{Body} (five sections, one message each)\par\vspace{0.5mm}
 \scriptsize\renewcommand{\arraystretch}{1.08}\begin{tabular}{@{}p{0.96\linewidth}@{}}
 \textbf{1} Only negative memory pushes $\alpha^*$ below $\tfrac12$ (known); Poisson reversals never give it. \textcolor{ink2}{Fig.\ turn factor}\\
-\textbf{2} With the part after the farthest point replaced, high-mountain flights stay above $\tfrac12$. \textcolor{ink2}{Fig.\ surrogate}\\
+\textbf{2} With the part after the farthest point replaced, high-mountain flights stay above $\tfrac12$, in every version of the operator. \textcolor{ink2}{Fig.\ surrogate; Table controls}\\
 \textbf{3} A route, a clock and a goal, every input measured. \textcolor{ink2}{Figs.\ sketch, inputs; Table inputs}\\
 \textbf{4} Kinetic, telegraph, drift--diffusion; clock second order. \textcolor{ink2}{Fig.\ regimes}\\
-\textbf{5} In the model the way home carries the fall; order right, sizes wrong. \textcolor{ink2}{Figs.\ ladder, ablation, forest; Table observables}\\
+\textbf{5} In the model the way home carries the fall; order right, sizes about half right. \textcolor{ink2}{Figs.\ ladder, ablation, forest; Table observables}\\
 \end{tabular}\par}
 \column{.46\textwidth}
 {\footnotesize\textbf{Appendix of these slides}\par\vspace{0.5mm}
@@ -448,27 +461,28 @@ Exact reversals: $I_\infty=\mathrm{Var}\,L/(2\langle L\rangle)$; regular back-an
 \divider{2\enspace The way home}{the surrogate}
 \begin{frame}{How the surrogate is built}
 \tgt{t:surr}\backlink{s2}
-{\normalsize
-\begin{itemize}\setlength{\itemsep}{0.6em}
+{\small
+\begin{itemize}\setlength{\itemsep}{0.45em}
 \item All flights with a departure. Every non-open flight ($\rho\le0.8$) keeps its real track up to its \textbf{farthest point} from take-off.
 \item Donors: outward routes of \textbf{200 open flights per terrain} with at least 20~km of outward route, coarse polylines (500~m), mirrored at random, chained so that each continues the heading of the one before; the first leaves along the last 3~km before the farthest point.
-\item The donor is travelled on the \textbf{real arc-length clock} of the removed part: same duration, same speeds.
-\item Open flights keep their tracks. Chained estimator, bootstrap over pilots, calendar days and take-off sites (1000 draws) on both sets.
-\item The operator changes more than the way home (radial turning point, outward start, straight donors, coarse path): its lift is an \textbf{upper bound}. \todo{CTL}
+\item The donor is travelled on the \textbf{real arc-length clock} of the removed part. Open flights keep their tracks. Same estimator and bootstrap (1000 draws) on both sets.
+\item The operator changes more than the way home (radial turning point, outward start, long open donors, coarse path). \textbf{Controls}: donors from the outward part of all flights ($\ge3$~km out), first donor at a \textbf{random} heading or along the \textbf{real} heading after the farthest point; and the headline operator on the model's own tracks, with and without its way home (bootstrap over flights).
 \end{itemize}\par}
 \end{frame}
 
 \begin{frame}{Surrogate: numbers per terrain}
 \tgt{t:surrnum}\backlink{b2}
-\vspace{4mm}
-{\centering\normalsize\renewcommand{\arraystretch}{1.5}
-\begin{tabular}{@{}lll@{}}\toprule
-$\alpha^*$ of all flights at 9350~s & real tracks & after farthest point replaced\\\midrule
-lowland & \vb{MGSurrRealAlphaLL} & \vb{MGSurrSurrAlphaLL}\\
-low mountains & \vb{MGSurrRealAlphaLM} & \vb{MGSurrSurrAlphaLM}\\
-high mountains & \vb{MGSurrRealAlphaHM} & \vb{MGSurrSurrAlphaHM}\\\bottomrule
+{\centering\footnotesize\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}llll@{}}\toprule
+$\alpha^*$ of all flights at 9350~s & lowland & low mountains & high mountains\\\midrule
+data, real tracks & \vb{MGSurrRealAlphaLL} & \vb{MGSurrRealAlphaLM} & \vb{MGSurrRealAlphaHM}\\
+data, headline operator & \vb{MGSurrSurrAlphaLL} & \vb{MGSurrSurrAlphaLM} & \vb{MGSurrSurrAlphaHM}\\
+data, random start & \vb{MGSurrCtlAllRandomSurrAlphaLL} & \vb{MGSurrCtlAllRandomSurrAlphaLM} & \vb{MGSurrCtlAllRandomSurrAlphaHM}\\
+data, real start & \vb{MGSurrCtlAllPostSurrAlphaLL} & \vb{MGSurrCtlAllPostSurrAlphaLM} & \vb{MGSurrCtlAllPostSurrAlphaHM}\\\midrule
+model with way home & \nm{MGOpNullHomeBeforeAlphaLL} $\to$ \nm{MGOpNullHomeAfterAlphaLL} & \nm{MGOpNullHomeBeforeAlphaLM} $\to$ \nm{MGOpNullHomeAfterAlphaLM} & \nm{MGOpNullHomeBeforeAlphaHM} $\to$ \nm{MGOpNullHomeAfterAlphaHM}\\
+model without way home & \nm{MGOpNullNoHomeBeforeAlphaLL} $\to$ \nm{MGOpNullNoHomeAfterAlphaLL} & \nm{MGOpNullNoHomeBeforeAlphaLM} $\to$ \nm{MGOpNullNoHomeAfterAlphaLM} & \nm{MGOpNullNoHomeBeforeAlphaHM} $\to$ \nm{MGOpNullNoHomeAfterAlphaHM}\\\bottomrule
 \end{tabular}\par}
-\take{High mountains: the real point estimate is below $\tfrac12$ from 7630~s on, its band from 9350~s on; the surrogate never is. Low mountains: the real band reaches below $\tfrac12$ from 9350~s on, the surrogate band stays above. Lowland: not distinguishable.}
+\take{High mountains: the real point estimate is below $\tfrac12$ from 7630~s on, its band from 9350~s on; no surrogate is. Short lags move little (10~s: \MGSurrCtlHeadRealAlphaHMTen{} $\to$ at most \MGSurrCtlHeadSurrAlphaHMTen). Model rows: before $\to$ after the headline operator, 95\% bands in the paper. Lowland: not distinguishable.}
 \end{frame}
 
 %% ------------------------------------------------------------------ 3
@@ -579,12 +593,12 @@ $\kappa_h$ & $\kappa$ of the way home & \MGCalkappahLL{} / \MGCalkappahLM{} / \M
 \begin{frame}{Design, scoring, uncertainty}
 \tgt{t:design}\backlink{s5}
 {\small
-\begin{itemize}\setlength{\itemsep}{0.4em}
-\item The kinetic propagator meets the data only if space is homogeneous, window starts stationary, long lags do not select flights, and flights are alike. \textbf{None holds}: model and data meet only through the same estimators on the same flights.
-\item Each flight with a departure simulated once from its departure, own duration and terrain; a straight 3~km stub from take-off, so that $\rho$ and first passage are measured as in the data. Tracks at 1~s with glide flags. The model never sees $\rho$.
+\begin{itemize}\setlength{\itemsep}{0.1em}
+\item The kinetic propagator meets the data only if space is homogeneous, window starts stationary, long lags do not select flights, and flights are alike. \textbf{None holds}: they meet only through the same estimators on the same flights.
+\item Each flight with a departure simulated once from its departure, own duration and terrain; a 3~km stub from take-off, so $\rho$ and first passage are measured as in the data; the model never sees $\rho$.
 \item \textbf{No pass count}: each observable as model minus data, tolerance declared before the run (0.05 on exponents, 5 points on shares, 15\% on rates); the same for the lowland--high-mountain change.
-\item Bands: data, bootstrap over pilots, calendar days and take-off sites; model, 30 input draws on 10\% subsamples, centred on the full-sample value \todo{STATUS}. Seeds fixed.
-\item Unit tests against closed forms: straight route ballistic, constant wind, Poisson memory, von Mises $A$, clock share and speeds, leg survival and tail, homing ends at take-off.
+\item Bands: data, bootstrap over pilots, calendar days and take-off sites; model, 30 input draws on 10\% subsamples, centred on the full-sample value (each point in its own band); seeds fixed.
+\item Unit tests against closed forms: straight route, constant wind, Poisson memory, von Mises $A$, clock, leg survival and tail, homing.
 \end{itemize}\par}
 \end{frame}
 
@@ -593,23 +607,23 @@ $\kappa_h$ & $\kappa$ of the way home & \MGCalkappahLL{} / \MGCalkappahLM{} / \M
 {\centering\scriptsize\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}llll@{}}\toprule
 group & observable & data \LL{} / \LM{} / \HM & model \LL{} / \LM{} / \HM\\\midrule
-check & no reversal at 10~km, open (\%) & \PZeroOpenTenKmLL{} / \PZeroOpenTenKmLM{} / \PZeroOpenTenKmHM & \G{PZeroOpenTenKmLL} / \G{PZeroOpenTenKmLM} / \G{PZeroOpenTenKmHM}\\
-check & turn-backs per 100~km, open & \RateTbOpenLL{} / \RateTbOpenLM{} / \RateTbOpenHM & \G{RateTbOpenLL} / \G{RateTbOpenLM} / \G{RateTbOpenHM}\\
-consistency & $\alpha^*$ 9350~s, open & \AlphaOpenNineThreeFiveZeroLL{} / \AlphaOpenNineThreeFiveZeroLM{} / \AlphaOpenNineThreeFiveZeroHM & \G{AlphaOpenNineThreeFiveZeroLL} / \G{AlphaOpenNineThreeFiveZeroLM} / \G{AlphaOpenNineThreeFiveZeroHM}\\
-consistency & $C$ at 10~km, open & \CAllOpenTenKmLL{} / \CAllOpenTenKmLM{} / \CAllOpenTenKmHM & \G{CAllOpenTenKmLL} / \G{CAllOpenTenKmLM} / \G{CAllOpenTenKmHM}\\
-consistency & min $C$, open & \CMinOpenLL{} / \CMinOpenLM{} / \CMinOpenHM & \G{CMinOpenLL} / \G{CMinOpenLM} / \G{CMinOpenHM}\\
-consistency & min $C$, returned & \CMinRetLL{} / \CMinRetLM{} / \CMinRetHM & \G{CMinRetLL} / \G{CMinRetLM} / \G{CMinRetHM}\\
-consistency & $C$ across a reversal, returned & \CrossTenDataRetLL{} / \CrossTenDataRetLM{} / \CrossTenDataRetAlps & \G{CrossTenDataRetLL} / \G{CrossTenDataRetLM} / \G{CrossTenDataRetHM}\\
+check & no reversal at 10~km, open (\%) & \PZeroOpenTenKmLL{} / \PZeroOpenTenKmLM{} / \PZeroOpenTenKmHM & \ob{\G{PZeroOpenTenKmLL}} / \ob{\G{PZeroOpenTenKmLM}} / \ob{\G{PZeroOpenTenKmHM}}\\
+check & turn-backs per 100~km, open & \RateTbOpenLL{} / \RateTbOpenLM{} / \RateTbOpenHM & \ob{\G{RateTbOpenLL}} / \ob{\G{RateTbOpenLM}} / \G{RateTbOpenHM}\\
+consistency & $\alpha^*$ 9350~s, open & \AlphaOpenNineThreeFiveZeroLL{} / \AlphaOpenNineThreeFiveZeroLM{} / \AlphaOpenNineThreeFiveZeroHM & \ob{\G{AlphaOpenNineThreeFiveZeroLL}} / \G{AlphaOpenNineThreeFiveZeroLM} / \ob{\G{AlphaOpenNineThreeFiveZeroHM}}\\
+consistency & $C$ at 10~km, open & \CAllOpenTenKmLL{} / \CAllOpenTenKmLM{} / \CAllOpenTenKmHM & \ob{\G{CAllOpenTenKmLL}} / \ob{\G{CAllOpenTenKmLM}} / \ob{\G{CAllOpenTenKmHM}}\\
+consistency & min $C$, open & \CMinOpenLL{} / \CMinOpenLM{} / \CMinOpenHM & \ob{\G{CMinOpenLL}} / \ob{\G{CMinOpenLM}} / \ob{\G{CMinOpenHM}}\\
+consistency & min $C$, returned & \CMinRetLL{} / \CMinRetLM{} / \CMinRetHM & \G{CMinRetLL} / \G{CMinRetLM} / \ob{\G{CMinRetHM}}\\
+consistency & $C$ across a reversal, returned & \CrossTenDataRetLL{} / \CrossTenDataRetLM{} / \CrossTenDataRetAlps & \G{CrossTenDataRetLL} / \ob{\G{CrossTenDataRetLM}} / \G{CrossTenDataRetHM}\\
 consistency & returned: radius MSD stops (km) & \EndlessRStarKmRetLL{} / \EndlessRStarKmRetLM{} / \EndlessRStarKmRetHM & \G{EndlessRStarKmRetLL} / \G{EndlessRStarKmRetLM} / \G{EndlessRStarKmRetHM}\\
-test & $\alpha^*$ 9350~s, all flights & \AlphaFlightNineThreeFiveZeroLL{} / \AlphaFlightNineThreeFiveZeroLM{} / \AlphaFlightNineThreeFiveZeroHM & \G{\AF LL} / \G{\AF LM} / \G{\AF HM}\\
+test & $\alpha^*$ 9350~s, all flights & \AlphaFlightNineThreeFiveZeroLL{} / \AlphaFlightNineThreeFiveZeroLM{} / \AlphaFlightNineThreeFiveZeroHM & \ob{\G{\AF LL}} / \G{\AF LM} / \ob{\G{\AF HM}}\\
 test & share returned (\%) & \ShareRetLL{} / \ShareRetLM{} / \ShareRetHM & \G{ShareRetLL} / \G{ShareRetLM} / \G{ShareRetHM}\\
 test & share in-between (\%) & \ShareBtwLL{} / \ShareBtwLM{} / \ShareBtwHM & \G{ShareBtwLL} / \G{ShareBtwLM} / \G{ShareBtwHM}\\
-test & turn-backs per 100~km, returned & \RateTbRetLL{} / \RateTbRetLM{} / \RateTbRetHM & \G{RateTbRetLL} / \G{RateTbRetLM} / \G{RateTbRetHM}\\
+test & turn-backs per 100~km, returned & \RateTbRetLL{} / \RateTbRetLM{} / \RateTbRetHM & \ob{\G{RateTbRetLL}} / \ob{\G{RateTbRetLM}} / \ob{\G{RateTbRetHM}}\\
 test & returned: lag of $\alpha^*=\tfrac12$ (min) & \HalfCrossMinRetLL{} / \HalfCrossMinRetLM{} / \HalfCrossMinRetHM & \G{HalfCrossMinRetLL} / \G{HalfCrossMinRetLM} / \G{HalfCrossMinRetHM}\\
-test & retrace excess at 1~km & \RetraceOneDiffAllLL{} / \RetraceOneDiffAllLM{} / \RetraceOneDiffAllAlps & \G{RetraceOneDiffAllLL} / \G{RetraceOneDiffAllLM} / \G{RetraceOneDiffAllHM}\\
-test & open flights reaching 50~km & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpenLM{} / \ReachShareFiveZeroKmOpenHM & \G{ReachShareFiveZeroKmOpenLL} / \G{ReachShareFiveZeroKmOpenLM} / \G{ReachShareFiveZeroKmOpenHM}\\\bottomrule
+test & retrace excess at 1~km & \RetraceOneDiffAllLL{} / \RetraceOneDiffAllLM{} / \RetraceOneDiffAllAlps & \G{RetraceOneDiffAllLL} / \ob{\G{RetraceOneDiffAllLM}} / \G{RetraceOneDiffAllHM}\\
+test & open flights reaching 50~km & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpenLM{} / \ReachShareFiveZeroKmOpenHM & \G{ReachShareFiveZeroKmOpenLL} / \G{ReachShareFiveZeroKmOpenLM} / \ob{\G{ReachShareFiveZeroKmOpenHM}}\\\bottomrule
 \end{tabular}\par}
-\foot{high mountains: data of the Alps for memory across a reversal and retrace excess, model all high mountains; in/out of band \todo{STATUS}}{}
+\foot{\textbf{bold}: model outside the data band; no data band for shares, half-crossing lag, radius; \HM{} Alps rows not scored}{}
 \end{frame}
 
 \begin{frame}{Building the model up, per terrain}
@@ -654,9 +668,9 @@ data & \vb{\AF LL} & \vb{\AF LM} & \vb{\AF HM}\\\bottomrule
 {\footnotesize
 \begin{itemize}\setlength{\itemsep}{0.4em}
 \item \textbf{Order right}: all tests but two change lowland $\to$ high mountains in the data's direction; returned share changes by \nm{MGGFourContrastShareRetModel} points (data \nm{MGGFourContrastShareRetData}), in-between by \nm{MGGFourContrastShareBtwModel} (data \nm{MGGFourContrastShareBtwData}).
-\item \textbf{Sizes wrong}: returned share too low (\G{ShareRetLL}, \G{ShareRetLM}, \G{ShareRetHM}\% against \ShareRetLL, \ShareRetLM, \ShareRetHM\%); open high-mountain flights reach 50~km too often (\G{ReachShareFiveZeroKmOpenHM} against \ReachShareFiveZeroKmOpenHM).
+\item \textbf{Sizes about half right}: returned share too low (\G{ShareRetLL}, \G{ShareRetLM}, \G{ShareRetHM}\% against \ShareRetLL, \ShareRetLM, \ShareRetHM\%); open high-mountain flights reach 50~km too often (\G{ReachShareFiveZeroKmOpenHM} against \ReachShareFiveZeroKmOpenHM).
 \item \textbf{Return timing off}: returned turn-backs per 100~km fall with relief in the data (\RateTbRetLL{} $\to$ \RateTbRetHM), not in the model (\G{RateTbRetLL}, \G{RateTbRetLM}, \G{RateTbRetHM}); half crossing: data later with relief, model no monotone trend. Mountain ways back stay closer to the way out than the model's: a corridor, a hypothesis not added.
-\item \textbf{Consistency}: returned negative memory reproduced (\G{CMinRetHM} against \CMinRetHM); open minimum memory too low (low mountains \G{CMinOpenLM} against \CMinOpenLM) \todo{STATUS}; in high mountains open and non-open outward rates are close, so the low open memory there stays unexplained.
+\item \textbf{Consistency}: returned negative memory within tolerance (\G{CMinRetHM} against \vb{CMinRetHM}, just outside the band); open exponent within tolerance on every relief; open minimum memory too low on every relief, beyond band and tolerance (low mountains \G{CMinOpenLM} against \vb{CMinOpenLM}); in high mountains open and non-open outward rates are close, so the low open memory there stays unexplained.
 \item Inputs from open flights alone: open turn-back rate \nm{MGGFourOpenRateTbOpenLL} (lowland) and \nm{MGGFourOpenRateTbOpenLM} (low mountains) per 100~km, against \RateTbOpenLL{} and \RateTbOpenLM{} in the data; the open memory does not follow.
 \end{itemize}\par}
 \end{frame}

@@ -21,6 +21,8 @@
 \input{motion_numbers}
 \input{model_numbers}
 \input{model_numbers_ground}
+\input{model_numbers_surrctl}
+\input{model_numbers_opnull}
 \setcounter{secnumdepth}{2}
 \graphicspath{{../analyses/motion/unified/report/figures/}{../analyses/motion/model/out/freeze/figures/}}
 \newcommand{\LL}{\textsc{ll}}   % lowland
@@ -37,6 +39,10 @@
 % Model (phase C, full model g4) and phase-B values; \AF is the exponent of all flights at 9350 s.
 \newcommand{\G}[1]{\nm{MGGFour#1}}
 \newcommand{\AF}{AlphaFlightNineThreeFiveZero}
+% Lift of the headline surrogate on the data, high mountains (surrogate minus real, from the two macros).
+\newcommand{\MGSurrLiftAlphaHM}{\fpeval{round(\MGSurrSurrAlphaHM-\MGSurrRealAlphaHM,2)}}
+% A model value outside the data band (bold, in the tables of observables).
+\newcommand{\ob}[1]{{\boldmath\bfseries#1}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 % A figure of the model freeze, or a framed placeholder while it is being drawn.
 \newcommand{\ModelFig}[3]{\IfFileExists{../analyses/motion/model/out/freeze/figures/#1.pdf}%
@@ -60,17 +66,20 @@
 Subdiffusion is usually traced to traps, crowding or confinement. Cross-country paraglider flights over high mountains
 spread more slowly than diffusion beyond about two hours, although nothing in their motion holds them. We change the
 real tracks: the part of each non-open flight after its farthest point from take-off is replaced by outward legs of the
-same terrain. With this operator the exponent of the mean squared displacement of all high-mountain flights at 2.6~h
-rises from \vb{MGSurrRealAlphaHM} to \vb{MGSurrSurrAlphaHM} and stays above one half at every lag: the fall below one
-half is carried by the part after the farthest point. \todo{CTL} A known rule says why such a part matters: with
+same terrain. The exponent of the mean squared displacement of all high-mountain flights at 2.6~h then rises from
+\vb{MGSurrRealAlphaHM} to \vb{MGSurrCtlAllPostSurrAlphaHM} when the replacement leaves along the real heading after
+the farthest point, and up to \MGSurrSurrAlphaHM{} in the other versions of the operator. On goal-free model tracks the
+headline operator lifts it by only \MGOpNullNoHomeLiftAlphaHM, against \MGSurrLiftAlphaHM{} on the data. The fall below one half is carried by the part after the
+farthest point, beyond what the operator does to tracks without a goal. A known rule says why such a part matters: with
 stationary increments the local exponent falls below one half only after the heading memory turns negative, which
 reversals at Poisson places with symmetric turn angles never do, while a rhythm, a goal or a boundary can. A minimal
 kinetic model with a route measured over the ground, a glide--climb clock and a way home of measured share, timing and
 aim, flown on every real flight and read with the same estimators, gets the order of the terrains. Removing its way
 home lifts its high-mountain exponent from \G{\AF HM} to \nm{MGLooHome\AF HM}; its clock, the nearest thing to a
 trap, changes almost nothing. The model has no map, so reading the real part as a goal is a hypothesis. The model is
-qualitative: about half the measured contrast between lowland and high mountains, too few returned flights, and
-return timing that does not follow the terrain.
+qualitative: it gives about half the measured change of the exponent from lowland to high mountains
+(\nm{MGGFourContrastAlphaFlightNineThreeFiveZeroModel} against \nm{MGGFourContrastAlphaFlightNineThreeFiveZeroData}),
+too few returned flights, and return timing that does not follow the terrain.
 \end{abstract}
 \maketitle
 
@@ -102,9 +111,11 @@ endless.
 
 We ask whether the part of the flights after their farthest point from take-off, which holds the way home, is what
 slows the spreading of all flights, a population that no selection on the landing defines. First without a model: on
-the real tracks we replace that part by outward legs of the same terrain (Sec.~\ref{s:home}). With this operator the
-high-mountain exponent rises from \MGSurrRealAlphaHM{} to \MGSurrSurrAlphaHM{} and stays above one half at every lag.
-The operator also changes more than the way home, so this lift is an upper bound, and we state what it contains. To
+the real tracks we replace that part by outward legs of the same terrain (Sec.~\ref{s:home}). Across three versions of
+this operator the high-mountain exponent rises from \MGSurrRealAlphaHM{} to between \MGSurrCtlAllPostSurrAlphaHM{} and
+\MGSurrSurrAlphaHM, and its point estimate stays above one half at every lag. The operator changes more than the way
+home, so we also apply it to model tracks that have no goal: there it lifts the exponent by \MGOpNullNoHomeLiftAlphaHM,
+against \MGSurrLiftAlphaHM{} on the data with the same operator. To
 say why such a part must matter, we recall a rule (Sec.~\ref{s:rule}): for a walk with stationary increments,
 $\MSD''=2C$ in arc length, with $C$ the heading memory, so the local exponent can drop below $\frac12$ only after $C$
 has turned negative. This is known: with stationary increments subdiffusion needs a negative velocity autocorrelation
@@ -120,7 +131,7 @@ with a route, a clock and a way home, every input measured (Sec.~\ref{s:model}),
 known regimes at increasing lags (Sec.~\ref{s:theory}). We fly every real flight in the model, pass the simulated
 tracks through the motion paper's estimators, and remove each ingredient in turn (Sec.~\ref{s:test}). Without its way
 home the model's exponent of all flights stays above one half on the same flights and durations, and its clock changes
-almost nothing. The model gets the order of the terrains right and the sizes wrong, most clearly in when and how often
+almost nothing. The model gets the order of the terrains right and the sizes about half right; it misses most clearly when and how often
 flights come home.
 
 The theory we use is known material, gathered in the form we need. What is new is its use: the turn factor read as a
@@ -291,8 +302,8 @@ To ask whether that part carries the fall below one half without a model, we cha
 
 \emph{Operator.} All flights with a departure enter (the first exit from 3~km of take-off, as in the motion paper).
 Each non-open flight ($\rho\le0.8$) keeps its real track up to its farthest point from take-off; the part after it is
-replaced by outward legs of the same terrain (Fig.~\ref{f:surrogate}, left). The donors are the outward routes
-(departure to farthest point) of 200 open flights per terrain, drawn at random among those with at least 20~km of
+replaced by outward legs of the same terrain (Fig.~\ref{f:surrogate}, left). In the headline operator the donors are the
+outward routes (departure to farthest point) of 200 open flights per terrain, drawn at random among those with at least 20~km of
 outward route, taken as the coarse polylines of the motion pipeline (one point every 500~m). They are mirrored at
 random and chained, each continuing the heading of the one before. The first leaves the farthest point along the
 direction of the last 3~km flown before it (at random when that direction is undefined). The donor polyline is
@@ -315,20 +326,53 @@ finite track has: after it any track stays inside its largest radius. The first 
 heading, from the point where the real radial speed is zero. The donors are long outward routes of open flights, which
 turn back less often than the outward part of flights that come home (Sec.~\ref{s:test}). And the coarse donor polyline
 replaces a finer real path: the surrogate raises $\alpha^*$ also at lags of seconds to minutes
-(Fig.~\ref{f:surrogate}), where the large-scale geometry of the way home cannot matter. The rise from
-\MGSurrRealAlphaHM{} to \MGSurrSurrAlphaHM{} is therefore the lift with the headline operator, an upper bound on the
-effect of the part after the farthest point.
+(Fig.~\ref{f:surrogate}), where the large-scale geometry of the way home cannot matter. Each of these would lift the
+exponent of a track with no goal; the controls below measure how much.
 
-\emph{Controls.} \todo{CTL} Two variants change the donors and the start: donors from the outward part of all flights
-with at least 3~km of outward route, leaving either at a random heading or along the real heading just after the
-farthest point. The same operator applied to model tracks with and without homing (Sec.~\ref{s:test}) gives the lift
-that a walk with no goal, on the same flights and durations, receives from the operator alone; only the lift beyond it
-belongs to the way home.
+\emph{Controls} (Table~\ref{t:surrctl}). Two variants change the donors and the start. Their donors are the outward
+parts of all flights of the terrain with at least 3~km of outward route, open or not, and the first donor leaves either
+at a random heading or along the real heading just after the farthest point, where the real flight went. In the high
+mountains the exponent of all flights at 9350~s rises from \vb{MGSurrRealAlphaHM} to \vb{MGSurrCtlAllPostSurrAlphaHM}
+with the real start and to \vb{MGSurrCtlAllRandomSurrAlphaHM} with a random start, against \vb{MGSurrSurrAlphaHM} with
+the headline operator: the lift survives every version. In the low mountains the variant with the real start gives
+\vb{MGSurrCtlAllPostSurrAlphaLM}, which overlaps the real band \bd{MGSurrRealAlphaLM}: there it is not distinguishable
+from the real tracks. Over the lowland no version moves the exponent (\MGSurrCtlAllPostSurrAlphaLL{} with the real
+start, \MGSurrCtlAllRandomSurrAlphaLL{} with a random one). At short lags every version moves the high-mountain
+exponent little: from \MGSurrCtlHeadRealAlphaHMTen{} to at most \MGSurrCtlHeadSurrAlphaHMTen{}
+at 10~s, and from \MGSurrCtlHeadRealAlphaHMThousand{} to
+\MGSurrCtlAllPostSurrAlphaHMThousand--\MGSurrCtlHeadSurrAlphaHMThousand{} at 1000~s. Last, the headline operator is
+applied to the model's own tracks (Sec.~\ref{s:test}), one per real flight, with 95\% bands from a bootstrap over
+flights. With the model's way home the high-mountain exponent rises from \vb{MGOpNullHomeBeforeAlphaHM} to
+\vb{MGOpNullHomeAfterAlphaHM}. Without it, on tracks with no goal but the same flights, durations and finite ends, it
+rises from \vb{MGOpNullNoHomeBeforeAlphaHM} to \vb{MGOpNullNoHomeAfterAlphaHM}: a lift of
+\vb{MGOpNullNoHomeLiftAlphaHM}, against \MGOpNullHomeLiftAlphaHM{} with the way home and \MGSurrLiftAlphaHM{} on the
+data. The operator by itself explains little of the lift.
 
-With the headline operator the fall of the exponent of all flights below one half is carried by the part of the
-tracks after the farthest point. The surrogate does not say what in that part does it, a goal, a boundary or the end
-of the day, nor whether a way back that wanders would do the same. Sec.~\ref{s:test} asks what a way home that steers
-to take-off does in a model.
+In the high mountains, then, the fall of the exponent of all flights below one half is carried by the part of the
+tracks after the farthest point, beyond what the operator does to tracks without a goal. The data do not say what in
+that part does it, a rhythm, a goal or a boundary such as a valley that ends or thermals that fade late in the day,
+nor whether a way back that wanders would do the same. Sec.~\ref{s:test} asks what a way home that steers to take-off
+does in a model.
+
+\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\caption{Controls of the surrogate operator: exponent $\alpha^*$ of all flights at 9350~s with its 95\% band. Data:
+bootstrap over pilots, calendar days and take-off sites; the real tracks are the same in every version. Model: the
+ground model's own tracks, one per real flight, bootstrap over flights. Headline operator: donors are outward routes
+of 200 open flights with at least 20~km out, first donor along the arrival heading. Random and real start: donors from
+the outward part of all flights with at least 3~km out, first donor at a random heading or along the real heading
+after the farthest point.}\label{t:surrctl}
+\begin{tabular}{@{}llll@{}}\toprule
+ & lowland & low mountains & high mountains\\\midrule
+data, real tracks & \vb{MGSurrRealAlphaLL} & \vb{MGSurrRealAlphaLM} & \vb{MGSurrRealAlphaHM}\\
+data, headline operator & \vb{MGSurrSurrAlphaLL} & \vb{MGSurrSurrAlphaLM} & \vb{MGSurrSurrAlphaHM}\\
+data, random start & \vb{MGSurrCtlAllRandomSurrAlphaLL} & \vb{MGSurrCtlAllRandomSurrAlphaLM} & \vb{MGSurrCtlAllRandomSurrAlphaHM}\\
+data, real start & \vb{MGSurrCtlAllPostSurrAlphaLL} & \vb{MGSurrCtlAllPostSurrAlphaLM} & \vb{MGSurrCtlAllPostSurrAlphaHM}\\\midrule
+model with way home, own tracks & \vb{MGOpNullHomeBeforeAlphaLL} & \vb{MGOpNullHomeBeforeAlphaLM} & \vb{MGOpNullHomeBeforeAlphaHM}\\
+model with way home, headline operator & \vb{MGOpNullHomeAfterAlphaLL} & \vb{MGOpNullHomeAfterAlphaLM} & \vb{MGOpNullHomeAfterAlphaHM}\\
+model without way home, own tracks & \vb{MGOpNullNoHomeBeforeAlphaLL} & \vb{MGOpNullNoHomeBeforeAlphaLM} & \vb{MGOpNullNoHomeBeforeAlphaHM}\\
+model without way home, headline operator & \vb{MGOpNullNoHomeAfterAlphaLL} & \vb{MGOpNullNoHomeAfterAlphaLM} & \vb{MGOpNullNoHomeAfterAlphaHM}\\\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{figure*}[t]\centering
 \begin{minipage}[c]{0.3\textwidth}\centering
@@ -583,8 +627,11 @@ never sees $\rho$.
 
 \emph{Three groups of observables}, declared in code before the run (Table~\ref{t:targets}). \emph{Checks} on the
 simulation: the open turn-back rate and the share of open pairs with no reversal at 10~km. Neither is a calibration
-input: the reversal law is calibrated on the outward leg survival of all flights, so a miss here is a failed check
-\todo{STATUS}. \emph{Consistency} observables follow
+input: the reversal law is calibrated on the outward leg survival of all flights, so a miss here is a failed check.
+The open turn-back rate fails over the lowland and the low mountains (\G{RateTbOpenLL} and \G{RateTbOpenLM} per
+100~km, against \vb{RateTbOpenLL} and \vb{RateTbOpenLM}) and passes in the high mountains (\G{RateTbOpenHM} against
+\vb{RateTbOpenHM}). The share of open pairs with no reversal at 10~km is within the tolerance on every relief and
+outside each narrow data band (low mountains \G{PZeroOpenTenKmLM}\% against \vb{PZeroOpenTenKmLM}\%). \emph{Consistency} observables follow
 from the inputs through renewal, factorisation, the detector or the selection by landing: memory and exponent of open
 flights, the negative memory of returned flights, their memory across a reversal and the radius where their MSD stops
 growing. \emph{Tests} are what the inputs do not fix: the exponent of all flights at 9350~s and its curve
@@ -604,7 +651,8 @@ for exponents and memories, points for shares and a log-ratio for rates, with a 
 (0.05, 5 points, and 15\% for rates). The same is done for the change from lowland to high mountains. The data band is
 the motion paper's bootstrap over pilots, calendar days and take-off sites; the model band comes from 30 draws of that
 bootstrap for the inputs, each run on a 10\% subsample, with the spread of the draws centred on the full-sample model
-value \todo{STATUS}. Seeds are fixed per run and flight. Unit tests check the simulator against
+value (the value plus the quantiles of the draws minus their median), so every model point lies inside its own band.
+Table~\ref{t:targets} marks in bold the model values outside the data band. Seeds are fixed per run and flight. Unit tests check the simulator against
 closed forms: a straight route is ballistic, a constant wind adds its drift, Poisson reversals give the exponential
 memory of Eq.~(\ref{eq:poisson}), the detours have the von Mises mean cosine $A$, the clock has the requested time share
 and speeds, legs follow the requested survival and tail, and homing ends at take-off.
@@ -623,7 +671,7 @@ consistent with the rule (the rule does not cover this rung: its legs have the m
 flights). The way home brings it to \nm{MGGThree\AF HM}, and the clock leaves it at \G{\AF HM}. The data reach
 \vb{\AF HM}. The model's high-mountain exponent falls below one half only at lags beyond 9350~s, later than the data's
 (Fig.~\ref{f:alpha}c). In the low mountains the same steps give \nm{MGGTwo\AF LM}, \nm{MGGThree\AF LM} and
-\G{\AF LM}, against \vb{\AF LM} in the data, inside the wide data band \todo{STATUS}. So the model gets the order and
+\G{\AF LM}, against \vb{\AF LM} in the data, inside the wide data band, near its upper edge. So the model gets the order and
 the direction of each step, and in the high mountains not the size.
 
 Over the lowland the full model is too slow: \G{\AF LL} against \vb{\AF LL}. Its outward routes turn back too often
@@ -631,7 +679,7 @@ for open flights (\G{RateTbOpenLL} against \RateTbOpenLL{} per 100~km), because 
 flights. Over the lowland and the low mountains the outward routes of non-open flights turn back far more often than
 those of open flights (\MGOutwardRateNonopenLL{} against \MGOutwardRateOpenLL{} per 100~km over the lowland,
 \MGOutwardRateNonopenLM{} against \MGOutwardRateOpenLM{} in the low mountains), and the all-flight inputs mix the two.
-Without reversals the lowland exponent is \nm{MGLooRev\AF LL}, at the data \todo{STATUS}.
+Without reversals the lowland exponent is \nm{MGLooRev\AF LL}, inside the data band \bd{\AF LL}.
 
 \begin{figure*}[t]\centering
 \ModelFig{alpha_model_data}{\textwidth}{alpha*(tau) of all flights per terrain: data band, full model, model without
@@ -688,16 +736,17 @@ tolerance declared before the run where the data have no band, marked $\dagger$)
 
 \subsection{What the model meets and what it misses}\label{s:forest}
 Fig.~\ref{f:forest} compares the full model with the data on every test observable, and Table~\ref{t:targets} lists
-the values.
+the values, with the model values outside the data band in bold. The model is a qualitative account: it gets the
+order of the terrains right, the sizes about half right, and the return timing wrong.
 
 \emph{Order right.} On every test observable but two (below), the model changes from lowland to high mountains in the
 direction of the data (for the retrace excess, the data's high-mountain value is that of the Alps). The change of the returned share from lowland to high mountains is \nm{MGGFourContrastShareRetModel} points in the model and
 \nm{MGGFourContrastShareRetData} in the data, that of the in-between share \nm{MGGFourContrastShareBtwModel} and
 \nm{MGGFourContrastShareBtwData}. The share of open lowland flights that reach 50~km is inside the data band
 (\G{ReachShareFiveZeroKmOpenLL} against \vb{ReachShareFiveZeroKmOpenLL}), and so is the lowland retrace excess
-\todo{STATUS}.
+(\G{RetraceOneDiffAllLL} against \vb{RetraceOneDiffAllLL}).
 
-\emph{Sizes wrong.} The exponent of all flights changes by \nm{MGGFourContrastAlphaFlightNineThreeFiveZeroModel} from
+\emph{Sizes about half right.} The exponent of all flights changes by \nm{MGGFourContrastAlphaFlightNineThreeFiveZeroModel} from
 lowland to high mountains in the model and by \nm{MGGFourContrastAlphaFlightNineThreeFiveZeroData} in the data: about
 half the contrast. The returned share is too low on every relief (\G{ShareRetLL}, \G{ShareRetLM}, \G{ShareRetHM}\%
 against \ShareRetLL, \ShareRetLM, \ShareRetHM\%), and the in-between share too high: the share of non-open flights
@@ -705,17 +754,22 @@ is about right, since it is an input, but too few of them land near take-off. Op
 (\G{ReachShareFiveZeroKmOpenHM} against \ReachShareFiveZeroKmOpenHM).
 
 \emph{Return timing and its terrain trend wrong.} Returned flights in the data turn back less often per kilometre as
-the relief grows (\RateTbRetLL, \RateTbRetLM, \RateTbRetHM{} per 100~km); in the model they do not (\G{RateTbRetLL},
+the relief grows (\RateTbRetLL, \RateTbRetLM, \RateTbRetHM{} per 100~km); in the model they do not, and lie outside the data band on every relief (\G{RateTbRetLL},
 \G{RateTbRetLM}, \G{RateTbRetHM}). Their exponent crosses one half later as the relief grows, \HalfCrossMinRetLL,
 \HalfCrossMinRetLM{} and \HalfCrossMinRetHM~min; in the model it does not, with no monotone trend
 (\G{HalfCrossMinRetLL}, \G{HalfCrossMinRetLM}, \G{HalfCrossMinRetHM}~min). In the mountains the real way back stays closer to the way out than the model's (retrace
 excess \RetraceOneDiffAllLM{} in the low mountains, \G{RetraceOneDiffAllLM} in the model). A way back confined near the
 way out, a corridor, would raise it; we report it as a hypothesis and do not add it.
 
-\emph{Consistency.} The negative memory of returned flights is reproduced (\G{CMinRetLL}, \G{CMinRetLM},
-\G{CMinRetHM} against \CMinRetLL, \CMinRetLM, \CMinRetHM), as the selection by landing implies, and so is the exponent
-of open flights within the tolerance \todo{STATUS}. The minimum memory of open flights is too low on every relief
-(\G{CMinOpenLM} against \CMinOpenLM{} in the low mountains) \todo{STATUS}. Over the lowland and the low mountains one
+\emph{Consistency.} The negative memory of returned flights is reproduced within the tolerance on every relief
+(\G{CMinRetLL}, \G{CMinRetLM}, \G{CMinRetHM} against \CMinRetLL, \CMinRetLM, \CMinRetHM), as the selection by landing
+implies; in the high mountains it lies just outside the narrow data band \bd{CMinRetHM}. The exponent of open flights
+is within the tolerance on every relief and inside the data band only in the low mountains (\G{AlphaOpenNineThreeFiveZeroHM}
+against \vb{AlphaOpenNineThreeFiveZeroHM} in the high mountains). The memory across a reversal of returned flights is
+too weak in the low mountains (\G{CrossTenDataRetLM} against \vb{CrossTenDataRetLM}). The open memory at 10~km is
+outside the data band on every relief and beyond the tolerance in the high mountains (\G{CAllOpenTenKmHM} against
+\vb{CAllOpenTenKmHM}), and the minimum memory of open flights is too low on every relief, beyond band and tolerance
+(\G{CMinOpenLM} against \vb{CMinOpenLM} in the low mountains). Over the lowland and the low mountains one
 outward walk per terrain makes open flights as bent and reversing as the outward part of non-open flights. In the high
 mountains the outward turn-back rates of open and non-open flights are close (\MGOutwardRateOpenHM{} and
 \MGOutwardRateNonopenHM{} per 100~km), so this mixing does not explain the high-mountain open memory (\G{CMinOpenHM}
@@ -735,24 +789,24 @@ data's 95\% band (bootstrap over pilots, calendar days and take-off sites); ligh
 \begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Observables per terrain, lowland / low mountains / high mountains: frozen motion numbers (95\% bands
 in~\cite{motion}) and the full model, in the three groups of Sec.~\ref{s:sim} (checks, consistency, tests). Where the
-high-mountain data are those of the Alps, the model value is that of all high-mountain flights.}\label{t:targets}
+high-mountain data are those of the Alps, the model value is that of all high-mountain flights. Bold: model value outside the data band. The shares, the half-crossing lag and the radius have no data band and are scored against the tolerance; the high-mountain entries compared with the Alps are not scored.}\label{t:targets}
 \begin{tabular}{@{}llll@{}}\toprule
 group & observable & data \LL{} / \LM{} / \HM & model \LL{} / \LM{} / \HM\\\midrule
-check & share of pairs with no reversal at 10~km, open (\%) & \PZeroOpenTenKmLL{} / \PZeroOpenTenKmLM{} / \PZeroOpenTenKmHM & \G{PZeroOpenTenKmLL} / \G{PZeroOpenTenKmLM} / \G{PZeroOpenTenKmHM}\\
-check & ground turn-backs per 100~km, open & \RateTbOpenLL{} / \RateTbOpenLM{} / \RateTbOpenHM & \G{RateTbOpenLL} / \G{RateTbOpenLM} / \G{RateTbOpenHM}\\
-consistency & $\alpha^*$ at 9350~s, open & \AlphaOpenNineThreeFiveZeroLL{} / \AlphaOpenNineThreeFiveZeroLM{} / \AlphaOpenNineThreeFiveZeroHM & \G{AlphaOpenNineThreeFiveZeroLL} / \G{AlphaOpenNineThreeFiveZeroLM} / \G{AlphaOpenNineThreeFiveZeroHM}\\
-consistency & $C$ at 10~km, open & \CAllOpenTenKmLL{} / \CAllOpenTenKmLM{} / \CAllOpenTenKmHM & \G{CAllOpenTenKmLL} / \G{CAllOpenTenKmLM} / \G{CAllOpenTenKmHM}\\
-consistency & minimum of $C$, open & \CMinOpenLL{} / \CMinOpenLM{} / \CMinOpenHM & \G{CMinOpenLL} / \G{CMinOpenLM} / \G{CMinOpenHM}\\
-consistency & minimum of $C$, returned & \CMinRetLL{} / \CMinRetLM{} / \CMinRetHM & \G{CMinRetLL} / \G{CMinRetLM} / \G{CMinRetHM}\\
-consistency & memory across a reversal $C(10,10)$, returned (\HM{} data: Alps) & \CrossTenDataRetLL{} / \CrossTenDataRetLM{} / \CrossTenDataRetAlps & \G{CrossTenDataRetLL} / \G{CrossTenDataRetLM} / \G{CrossTenDataRetHM}\\
+check & share of pairs with no reversal at 10~km, open (\%) & \PZeroOpenTenKmLL{} / \PZeroOpenTenKmLM{} / \PZeroOpenTenKmHM & \ob{\G{PZeroOpenTenKmLL}} / \ob{\G{PZeroOpenTenKmLM}} / \ob{\G{PZeroOpenTenKmHM}}\\
+check & ground turn-backs per 100~km, open & \RateTbOpenLL{} / \RateTbOpenLM{} / \RateTbOpenHM & \ob{\G{RateTbOpenLL}} / \ob{\G{RateTbOpenLM}} / \G{RateTbOpenHM}\\
+consistency & $\alpha^*$ at 9350~s, open & \AlphaOpenNineThreeFiveZeroLL{} / \AlphaOpenNineThreeFiveZeroLM{} / \AlphaOpenNineThreeFiveZeroHM & \ob{\G{AlphaOpenNineThreeFiveZeroLL}} / \G{AlphaOpenNineThreeFiveZeroLM} / \ob{\G{AlphaOpenNineThreeFiveZeroHM}}\\
+consistency & $C$ at 10~km, open & \CAllOpenTenKmLL{} / \CAllOpenTenKmLM{} / \CAllOpenTenKmHM & \ob{\G{CAllOpenTenKmLL}} / \ob{\G{CAllOpenTenKmLM}} / \ob{\G{CAllOpenTenKmHM}}\\
+consistency & minimum of $C$, open & \CMinOpenLL{} / \CMinOpenLM{} / \CMinOpenHM & \ob{\G{CMinOpenLL}} / \ob{\G{CMinOpenLM}} / \ob{\G{CMinOpenHM}}\\
+consistency & minimum of $C$, returned & \CMinRetLL{} / \CMinRetLM{} / \CMinRetHM & \G{CMinRetLL} / \G{CMinRetLM} / \ob{\G{CMinRetHM}}\\
+consistency & memory across a reversal $C(10,10)$, returned (\HM{} data: Alps) & \CrossTenDataRetLL{} / \CrossTenDataRetLM{} / \CrossTenDataRetAlps & \G{CrossTenDataRetLL} / \ob{\G{CrossTenDataRetLM}} / \G{CrossTenDataRetHM}\\
 consistency & returned: radius where the MSD stops growing (km) & \EndlessRStarKmRetLL{} / \EndlessRStarKmRetLM{} / \EndlessRStarKmRetHM & \G{EndlessRStarKmRetLL} / \G{EndlessRStarKmRetLM} / \G{EndlessRStarKmRetHM}\\
-test & $\alpha^*$ at 9350~s, all flights & \AlphaFlightNineThreeFiveZeroLL{} / \AlphaFlightNineThreeFiveZeroLM{} / \AlphaFlightNineThreeFiveZeroHM & \G{\AF LL} / \G{\AF LM} / \G{\AF HM}\\
+test & $\alpha^*$ at 9350~s, all flights & \AlphaFlightNineThreeFiveZeroLL{} / \AlphaFlightNineThreeFiveZeroLM{} / \AlphaFlightNineThreeFiveZeroHM & \ob{\G{\AF LL}} / \G{\AF LM} / \ob{\G{\AF HM}}\\
 test & share returned (\%) & \ShareRetLL{} / \ShareRetLM{} / \ShareRetHM & \G{ShareRetLL} / \G{ShareRetLM} / \G{ShareRetHM}\\
 test & share in-between (\%) & \ShareBtwLL{} / \ShareBtwLM{} / \ShareBtwHM & \G{ShareBtwLL} / \G{ShareBtwLM} / \G{ShareBtwHM}\\
-test & ground turn-backs per 100~km, returned & \RateTbRetLL{} / \RateTbRetLM{} / \RateTbRetHM & \G{RateTbRetLL} / \G{RateTbRetLM} / \G{RateTbRetHM}\\
+test & ground turn-backs per 100~km, returned & \RateTbRetLL{} / \RateTbRetLM{} / \RateTbRetHM & \ob{\G{RateTbRetLL}} / \ob{\G{RateTbRetLM}} / \ob{\G{RateTbRetHM}}\\
 test & returned: lag where $\alpha^*=\frac12$ (min) & \HalfCrossMinRetLL{} / \HalfCrossMinRetLM{} / \HalfCrossMinRetHM & \G{HalfCrossMinRetLL} / \G{HalfCrossMinRetLM} / \G{HalfCrossMinRetHM}\\
-test & retrace excess at 1~km (\HM{} data: Alps) & \RetraceOneDiffAllLL{} / \RetraceOneDiffAllLM{} / \RetraceOneDiffAllAlps & \G{RetraceOneDiffAllLL} / \G{RetraceOneDiffAllLM} / \G{RetraceOneDiffAllHM}\\
-test & share of open flights reaching 50~km & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpenLM{} / \ReachShareFiveZeroKmOpenHM & \G{ReachShareFiveZeroKmOpenLL} / \G{ReachShareFiveZeroKmOpenLM} / \G{ReachShareFiveZeroKmOpenHM}\\\bottomrule
+test & retrace excess at 1~km (\HM{} data: Alps) & \RetraceOneDiffAllLL{} / \RetraceOneDiffAllLM{} / \RetraceOneDiffAllAlps & \G{RetraceOneDiffAllLL} / \ob{\G{RetraceOneDiffAllLM}} / \G{RetraceOneDiffAllHM}\\
+test & share of open flights reaching 50~km & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpenLM{} / \ReachShareFiveZeroKmOpenHM & \G{ReachShareFiveZeroKmOpenLL} / \G{ReachShareFiveZeroKmOpenLM} / \ob{\G{ReachShareFiveZeroKmOpenHM}}\\\bottomrule
 \end{tabular}
 \end{table*}
 
@@ -805,7 +859,8 @@ length: $\lambda\ln(L/\lambda)$ for exponential tails against $L^{1/\mu}$ for po
 \emph{Limits.} Why pilots come home is an input (share, time, aim). The model has no map: no crests, valleys or thermal
 sources. Route and clock are independent, which the motion paper found to cost little. One outward walk per terrain
 cannot give returned flights a way out different from that of open ones. The surrogate operator changes more than the
-way home (Sec.~\ref{s:home}), and its longest lags rest on few flights. Groups are left out; the companion group study bounds their effect on
+way home: on goal-free model tracks it adds little, but in the low mountains its most conservative version is not
+distinguishable from the real tracks (Sec.~\ref{s:home}); its longest lags rest on few flights. Groups are left out; the companion group study bounds their effect on
 $\alpha^*$ near the tolerance of these comparisons.
 
 % =====================================================================================

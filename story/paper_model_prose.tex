@@ -16,6 +16,8 @@
 \input{motion_numbers}
 \input{model_numbers}
 \input{model_numbers_ground}
+\input{model_numbers_surrctl}
+\input{model_numbers_opnull}
 \graphicspath{{../analyses/motion/unified/report/figures/}{../analyses/motion/model/out/freeze/figures/}}
 \newcommand{\MSD}{\mathrm{MSD}}
 \newcommand{\e}{\mathbf e}
@@ -26,6 +28,10 @@
 \newcommand{\G}[1]{\nm{MGGFour#1}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \newcommand{\AF}{AlphaFlightNineThreeFiveZero}
+% Lift of the headline surrogate on the data, high mountains (surrogate minus real, from the two macros).
+\newcommand{\MGSurrLiftAlphaHM}{\fpeval{round(\MGSurrSurrAlphaHM-\MGSurrRealAlphaHM,2)}}
+% A model value outside the data band (bold, in the tables of observables).
+\newcommand{\ob}[1]{{\boldmath\bfseries#1}}
 \newcommand{\ModelFig}[3]{\IfFileExists{../analyses/motion/model/out/freeze/figures/#1.pdf}%
   {\includegraphics[width=#2]{#1}}%
   {\fbox{\parbox{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\footnotesize [Figure being drawn: #1.pdf.
@@ -41,8 +47,10 @@
 Subdiffusion is usually traced to traps, crowding or confinement. Soaring flights over high mountains spread more
 slowly than diffusion, with nothing in their motion that holds them. On the real tracks, replacing the part of each
 non-open flight after its farthest point from take-off with outward legs of the same terrain lifts their exponent from
-\MGSurrRealAlphaHM{} to \MGSurrSurrAlphaHM: with this operator, the fall below one half is carried by the part after the
-farthest point. \todo{CTL} A known rule says why: for a walk with stationary increments, an exponent below one half
+\MGSurrRealAlphaHM{} to between \MGSurrCtlAllPostSurrAlphaHM{} and \MGSurrSurrAlphaHM, depending on how the replacement is
+built. On model tracks without a goal the same operation lifts it by only \MGOpNullNoHomeLiftAlphaHM, against \MGSurrLiftAlphaHM{} on the
+data. So the fall below one half is carried by the part after the farthest point, beyond what the operator does by
+itself. A known rule says why: for a walk with stationary increments, an exponent below one half
 means that the heading memory has turned negative, which turning at Poisson places with symmetric angles never does,
 even with full reversals; a rhythm, a goal or a boundary can. A minimal model with a route, a clock and a way home,
 every input measured, gets the order of the terrains; its way home carries its mountain fall, while its clock, the
@@ -111,7 +119,7 @@ exponent of all flights, which no landing selects.
 Open flights show no rhythm over the ground, so a goal or a boundary is left, and both act after a flight's farthest
 point. We test that part by changing the tracks. On all flights with a departure, every flight that does not land far
 away keeps its real track up to its farthest point from take-off; after that point the track is replaced by outward
-legs of the same terrain (Fig.~\ref{f:surrogate}). The donors are the outward routes of 200 open flights per terrain
+legs of the same terrain (Fig.~\ref{f:surrogate}). In the headline version the donors are the outward routes of 200 open flights per terrain
 with at least 20~km of outward route, as coarse polylines; they are chained, the first leaving along the direction of
 the last 3~km before the farthest point, and flown on the real clock of the removed piece. Open flights stay as they
 are. Bands come from the motion paper's bootstrap over pilots, calendar days and take-off sites.
@@ -124,11 +132,16 @@ home, nothing changes that the bands can see.
 
 The operator changes more than the way home. Every finite track turns inward after its farthest point, goal or not;
 the first donor continues outward from there; the donors are long, straight open routes; and the coarse donor raises
-$\alpha^*$ even at lags of seconds, where the way home's geometry cannot matter. So the rise is the lift with this
-headline operator, an upper bound on what the part after the farthest point does. \todo{CTL} Two variants take donors
-from all flights with at least 3~km of outward route and start them at a random heading or along the real heading
-after the farthest point, and the same operator applied to model tracks with and without homing measures what it adds
-to a walk with no goal. What in that part does it, a goal, a boundary or the end of the day, is the model's question.
+$\alpha^*$ even at lags of seconds, where the way home's geometry cannot matter. Each of these would lift a track with no
+goal too, so we measure how much. Two variants take their donors from the outward part of all flights with at least
+3~km of outward route and start them at a random heading or along the real heading after the farthest point. In the
+high mountains the exponent still rises, to \vb{MGSurrCtlAllPostSurrAlphaHM} with the real start and
+\vb{MGSurrCtlAllRandomSurrAlphaHM} with a random one. In the low mountains the real-start variant gives
+\vb{MGSurrCtlAllPostSurrAlphaLM}, not distinguishable from the real \vb{MGSurrRealAlphaLM}. Applied to the model's own
+tracks, the headline operator lifts the high-mountain exponent by \MGOpNullHomeLiftAlphaHM{} when the model has a way
+home and by only \MGOpNullNoHomeLiftAlphaHM{} when it has none, against \MGSurrLiftAlphaHM{} on the data. The operator
+by itself explains little of the lift: in the high mountains the fall below one half is carried by the part after the
+farthest point. What in that part does it, a rhythm, a goal or a boundary, is the model's question.
 
 \begin{figure*}[t]\centering
 \begin{minipage}[c]{0.3\textwidth}\centering
