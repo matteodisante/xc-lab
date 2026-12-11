@@ -1,0 +1,124 @@
+% 5-minute update, Monday 14 December 2026: the thermal features of the visualization tool, the two papers presented
+% in October (Arakawa & Schubert 1974, Neggers et al. 2003), four papers on birds as atmospheric
+% sensors, the satellite cloud data in use.
+% Figures: make_figs/ (fig_planes3d.py: 3D crossings; fig_density_hrv.py: density and HRV).
+% Data: /Volumes/SSD_DATA/xc-viewer-data (viewer products), /Volumes/SSD_DATA/soaring-data/clouds (HRV).
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{mathpazo}
+\usefonttheme{serif}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,microtype}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\graphicspath{{fig/}}
+
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{steel}{RGB}{74,96,121}
+\definecolor{answer}{HTML}{1E7B34}
+\setbeamercolor{structure}{fg=steel}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=steel}
+\setbeamercolor{takeaway}{fg=ink,bg=answer!9!white}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.5em}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=7.4mm,dp=2.4mm,center]{frametitle}\large\insertframetitle\strut\end{beamercolorbox}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,text=white,inner sep=0pt,xshift=-2.3mm,yshift=-4.2mm] at(current page.north east){\small\insertframenumber};
+  \end{tikzpicture}}
+\setbeamertemplate{footline}{}
+
+\newcommand{\take}[1]{\par\vfill\begin{beamercolorbox}[wd=\textwidth,sep=4pt]{takeaway}\small\textbf{\textcolor{answer}{Take home.}} #1\end{beamercolorbox}}
+\newcommand{\fig}[2][0.62\textheight]{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics{#2}}\par}
+\newcommand{\capt}[1]{{\centering\small\color{ink2}#1\par}}
+\newcommand{\paper}[2]{\textbf{#1}\par\vspace{0.6mm}{\small #2}\par}
+
+\author{Authors}
+\title{Thermals from flight tracks}
+\hypersetup{pdftitle={Thermals from flight tracks},colorlinks=true,urlcolor=steel,linkcolor=steel}
+
+\begin{document}
+
+%% ------------------------------------------------------------------ 1 the visualization tool
+\begin{frame}{Visualization tool: where the thermals are}
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\column{.635\textwidth}
+\capt{\textbf{At a given height}: climbing pilots}
+\vspace{1mm}
+\fig[0.78\textheight]{planes2d_summer.png}
+\column{.35\textwidth}
+\capt{\textbf{On the ground}: climbing time}
+\vspace{1mm}
+\fig[0.78\textheight]{density_map.png}
+\end{columns}
+\vspace{1mm}
+\capt{5\,km cell east of Lake Annecy, $45.82$--$45.87^\circ$N, $6.22$--$6.29^\circ$E}
+\capt{left: 1 Jun--31 Aug 2020, 08--19 h Paris, height above lowest ground \ · \ right: flights 2002--2026}
+\end{frame}
+
+%% ------------------------------------------------------------------ 2 the two papers presented in October
+\begin{frame}{Two papers from October}
+\vspace{3mm}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{Arakawa \& Schubert 1974}\par\vspace{2mm}
+\begin{itemize}
+\item[\textcolor{steel}{What}] Cumuli are plumes rising from the \textbf{subcloud mixed layer}; their buoyancy, summed over height ($A$), sets the energy of convection.
+\item[\textcolor{answer}{Us}] Pilots climb inside the subcloud layer: the highest climbs give a \textbf{lower bound on its depth} during the day; climb rate vs height shows \textbf{how strong the dry thermals are} below the clouds.
+\end{itemize}
+\column{.48\textwidth}
+\textbf{Neggers et al.\ 2003}\par\vspace{2mm}
+\begin{itemize}
+\item[\textcolor{steel}{What}] In simulations, cumulus sizes follow a \textbf{power law} ($-1.7$) up to a scale break of 0.4--1.3\,km, which grows during the day; mid-size clouds carry most of the cover.
+\item[\textcolor{answer}{Us}] Same statistics for the \textbf{thermals} in our crossings, and a test: does the break follow the layer depth given by the climbs? Our cloud images see only clouds above $\approx 2$\,km.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------------ 3 four papers on birds
+\begin{frame}{Four papers: soaring birds as atmospheric sensors}
+\vspace{2mm}
+\begin{itemize}\setlength{\itemsep}{6mm}
+\item \textbf{Weinzierl et al.\ 2016}, \emph{Ecol.\ Evol.}: wind speed and direction from the drift of a bird's circles in a thermal, checked against ECMWF $\to$ \textbf{wind at each of our thermals}.
+\item \textbf{Treep et al.\ 2016}, \emph{BAMS}: GPS tracks of soaring birds as weather observations: wind and convective velocity $w_*$ $\to$ \textbf{strength of the thermals}.
+\item \textbf{Scacco et al.\ 2019}, \emph{R.\ Soc.\ Open Sci.}: where storks find uplift, predicted from terrain and land cover alone, mapped over Europe $\to$ \textbf{baseline for our climb maps}.
+\item \textbf{Nagy et al.\ 2018}, \emph{Phil.\ Trans.\ B}: all storks of a flock in the same thermal map how its airflow varies $\to$ \textbf{inner structure from our groups}.
+\end{itemize}
+\end{frame}
+
+%% ------------------------------------------------------------------ 4 the cloud data
+\begin{frame}{Satellite clouds: the useful data}
+\fig[0.50\textheight]{overlay.png}
+\capt{each image $42\times52$\,km \ · \ {\color{orange}orange} $19\times28$\,km \ · \ {\color{cyan!70!black}cyan} $5\times5$\,km (slide 1) \ · \ pixel $1.1\times1.7$\,km}
+\capt{25 Jul 2020, as the satellite sees it \ · \ clouds appear 3--6\,km north (parallax)}
+\capt{grey = HRV reflectance: black $\le5\%$ (ground) $\to$ white $\ge50\%$ (cloud, or bright ground)}
+\vspace{2mm}
+{\small
+\textbf{\textcolor{steel}{Data}} \ Meteosat HRV: \textbf{every 5 min}, 2008--today, free \ · \ 2012--2022 already cut from a public copy (Open Climate Fix); later years from EUMETSAT, heavier to download\par\vspace{1mm}
+\textbf{\textcolor{answer}{Use}} \ \ \textbf{cumuli and climbing pilots}, same place and time\par}
+\end{frame}
+
+%% ------------------------------------------------------------------ 4-bis parallax corrected
+\begin{frame}{Cumuli, terrain and climbing pilots}
+\begin{columns}[T]
+\column{.60\textwidth}
+\centering\includegraphics[height=0.80\textheight]{overlay_parallax.png}
+\column{.38\textwidth}\small
+\vspace{2mm}
+{\color{red}$\circ$} \textbf{top of one climb}, in the 15\,min before the image\par\vspace{3mm}
+{\color{blue!40!gray}clouds}: reflectance $>25\%$ at 0, $-5$, $-10$, $-15$\,min; \textbf{darker = in more images}\par\vspace{3mm}
+terrain: relief shaded, contours at 1000, 1500, 2000\,m\par\vspace{3mm}
+clouds moved back \textbf{4.2\,km south} (parallax, cloud top 3.2\,km)\par\vspace{3mm}
+25 Jul 2020 \ · \ {\color{cyan!70!black}cyan}: cell of slide 1\par\vspace{3mm}
+{\color{red!70!black}\textbf{Procedure drafted with Claude, not yet verified.}}
+\end{columns}
+\end{frame}
+
+\end{document}
