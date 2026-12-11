@@ -27,7 +27,9 @@ start a search in the disc or arrive below the set median altitude.
 
 ## Title and framing (Matteo, revised: the paper sells the counter-intuitive result; the slides tell the November story)
 **Paper (full, prose, bullet).**
-- Title: "Flying together does not change how soaring pilots fly". It is broad because the tests are broad. On the
+- Title (final, after the cold reader v2): "Flying together leaves no detectable mark on how soaring pilots fly". It
+  states the same message, calibrated: the search bands are loose, so "does not change" overclaimed.
+- Earlier title: "Flying together does not change how soaring pilots fly". It is broad because the tests are broad. On the
   route: persistence (α*), turn-backs and speed. On the clock: search time and success, climb rate, glide length,
   duration, speed and loss. The title "...faster" was rejected as too narrow (Matteo). Landing (staying up) is a
   separate outcome; its small residual is stated in the abstract as not attributable to company. Nobody outside the
