@@ -539,11 +539,12 @@ def clock_step(terrains=("high", "low"), Ls=T3_L, Ds=T3_D, only=None):
                 ok = base_ok & (E.elapsed >= D) & ~np.isnan(E.sstr)
                 for t in terrains:
                     inside = ok & (E.terrain == t)
-                    ri, oi = v4.paired_idx(E, g & inside, a & inside)
-                    c = compare_cols(E, A, ri, oi, Dm, v6.SPECS["full"], land_q)
-                    res.setdefault("landing", {}).setdefault(str(L), {}).setdefault(t, {})[str(D)] = {"G_past-A_past": slim(c), "tail_share_ref": float(landed[ri].mean()) if len(ri) else None,
-                                                                                                         "tail_share_oth": float(landed[oi].mean()) if len(oi) else None}
-                    print(f"  landing L={L} D={D} {t}: flights {c['counts']['flights'] if c else 0}, {time.time() - t0:.0f} s", flush=True)
+                    cellp = res.setdefault("landing", {}).setdefault(str(L), {}).setdefault(t, {}).setdefault(str(D), {})
+                    for kind, (ref, oth) in {"G_past-A_past": (g, a), "P_past-A_past": (p, a_clean), "G_past-P_past": (g, p)}.items():
+                        ri, oi = v4.paired_idx(E, ref & inside, oth & inside)
+                        c = compare_cols(E, A, ri, oi, Dm, v6.SPECS["full"], land_q)
+                        cellp[kind] = slim(c)
+                        print(f"  landing L={L} D={D} {t} {kind}: flights {c['counts']['flights'] if c else 0}, {time.time() - t0:.0f} s", flush=True)
                     path.write_text(json.dumps(res))
             del E, A
         if "search" in (only or ("landing", "search")):
