@@ -264,7 +264,8 @@ def test_json_identities():
                         continue
                     n_cells += 1
                     w = c["w"]
-                    assert sum(w[f"share_{k}"]["diff"]["value"] for k in v7.KINDS) == pytest.approx(0.0, abs=1e-9)
+                    s = sum(w[f"share_{k}"]["diff"]["value"] for k in v7.KINDS)
+                    assert np.isnan(s) or s == pytest.approx(0.0, abs=1e-9)  # NaN: a cell with no common support at the point estimate
                     for q in v7.QUANTITIES:
                         r, o, d = w[q]["ref"]["value"], w[q]["oth"]["value"], w[q]["diff"]["value"]
                         if np.isfinite(r) and np.isfinite(o):
