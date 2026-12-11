@@ -1,0 +1,23 @@
+% The yardstick: relief contrast (high mountains - lowland, glide speed, L = 2000 s) as 100%, and the G - A band (D = 10 min) on the same scale.
+% Numbers from the macros of groups_v2_numbers.tex; the axis is the difference from the lowland value (lowland = 0), 0.75 cm per km/h.
+\providecolor{pathA}{HTML}{1E7B34}
+\begin{tikzpicture}[font=\normalsize, >={Stealth[length=2.4mm]}]
+  \def\sc{0.75}
+  \begingroup\def\ensuremath#1{#1}%
+  \xdef\C{\fpeval{0.75*(\GvYardClockHMLLGlideSpeedTwoZeroZeroZero)}}%
+  \xdef\Blo{\fpeval{0.75*(\GvClockGAGlideSpeedHMTwoZeroZeroZeroSixZeroZeroLo)}}%
+  \xdef\Bhi{\fpeval{0.75*(\GvClockGAGlideSpeedHMTwoZeroZeroZeroSixZeroZeroHi)}}\endgroup
+  % axis
+  \draw[->, black!60, line width=0.8pt] (\C-1.2,0) -- (1.6,0) node[right, black!70] {glide speed};
+  \fill (0,0) circle (3pt) node[below=3pt] {lowland};
+  \fill[steel] (\C,0) circle (3pt) node[below=3pt] {high mountains};
+  % relief contrast: the gap, 100%
+  \draw[<->, steel, line width=1.6pt] (\C,1.0) -- (0,1.0);
+  \draw[steel, dashed] (\C,0) -- (\C,1.2); \draw[steel, dashed] (0,0) -- (0,1.2);
+  \node[steel, above, align=center] at (\C/2,1.15) {\textbf{relief contrast} $=100\%$\\[-1pt]\small \Vn{YardClockHMLLGlideSpeedTwoZeroZeroZero}~km/h};
+  % the G - A band on the same scale
+  \fill[pathA!25] (\Blo,-1.55) rectangle (\Bhi,-1.15);
+  \draw[pathA, line width=1.4pt] (\Blo,-1.55) rectangle (\Bhi,-1.15);
+  \draw[black!40, dotted] (0,0) -- (0,-1.15);
+  \node[pathA, anchor=west, align=left] at (\Bhi+0.3,-1.35) {$\G-\A$ band: \textbf{\Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero}\%} of the contrast};
+\end{tikzpicture}

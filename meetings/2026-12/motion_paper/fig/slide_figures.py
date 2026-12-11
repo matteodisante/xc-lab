@@ -221,6 +221,24 @@ def c_route():
     plt.close(fig)
 
 
+def c_returned():
+    """C(u) of the route of returned flights per terrain, linear axis: C < 0 on the way home (same data as c_route, returned only)."""
+    g = load("relief80dep_opening.json")["legs"]["groups"]
+    fig, ax = plt.subplots(figsize=(6.4, 3.2))
+    for t, c, lab in TERR:
+        d = g[f"{t}/returned"]["decomp_flight"]
+        u = np.array(d["u_m"]) / 1e3
+        cc = d["curves"]["C_all"]
+        k = u <= 60
+        ax.fill_between(u[k], np.array(cc["band"][0], float)[k], np.array(cc["band"][1], float)[k], color=c, alpha=0.25, lw=0)
+        ax.plot(u[k], np.array(cc["value"], float)[k], color=c, lw=2.0, label=lab)
+    ax.axhline(0, color="#8a8a8a", lw=0.8)
+    ax.set(xlim=(0, 60), ylim=(-0.4, 1.0), xlabel=r"arc length $u$ (km)", ylabel=r"heading memory $C(u)$")
+    ax.legend(frameon=False, loc="upper right")
+    fig.savefig(HERE / "c_returned_slide.pdf")
+    plt.close(fig)
+
+
 def wind():
     c = load("relief80_wind_air.json")["cells"]
     winds = ["0-2", "2-3", "3-4", ">4"]
@@ -304,7 +322,7 @@ def crests():
         fig, axes = plt.subplots(1, 2, figsize=(5.9, 2.7))
         ax = axes[0]
         d = np.array(sh["deltas_m"], float)
-        for q, col, lab, ls in ((sh["within_real"], c_route, f"routes {100 * sh['at_250']['within_real']['value']:.0f}%", "-"), (sh["within_null"], c_null, f"null {100 * sh['at_250']['within_null']['value']:.0f}%", "--")):
+        for q, col, lab, ls in ((sh["within_real"], c_route, "routes", "-"), (sh["within_null"], c_null, "null: routes turned and moved", "--")):
             ax.fill_between(d, q["band"][0], q["band"][1], color=col, alpha=0.25, lw=0)
             ax.plot(d, q["value"], color=col, lw=2.4, ls=ls, label=lab)
         a = sh["at_250"]
@@ -324,6 +342,25 @@ def crests():
         ax.legend(frameon=False, loc="upper right", handlelength=1.4)
         fig.tight_layout(w_pad=0.8)
         fig.savefig(HERE / "crests_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def crests_share():
+    """Left panel of crests() alone (relief80dep_crests.json, share/all), legend without numbers."""
+    sh = load("relief80dep_crests.json")["share"]["all"]
+    c_route, c_null = palette.TERRAIN["high"], "#8a8a8a"
+    with big():
+        fig, ax = plt.subplots(figsize=(5.6, 3.0))
+        d = np.array(sh["deltas_m"], float)
+        for q, col, lab, ls in ((sh["within_real"], c_route, "routes", "-"), (sh["within_null"], c_null, "null: routes turned and moved", "--")):
+            ax.fill_between(d, q["band"][0], q["band"][1], color=col, alpha=0.25, lw=0)
+            ax.plot(d, q["value"], color=col, lw=2.4, ls=ls, label=lab)
+        ax.axvline(250, color="#999999", lw=0.8, ls=":", zorder=0)
+        ax.set(xlabel="distance d to a crest (m)", ylabel="share of length within d", xlim=(100, 1000), ylim=(0, 1))
+        ax.set_xticks([250, 500, 1000])
+        ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
+        ax.legend(frameon=False, loc="lower right", handlelength=1.4)
+        fig.savefig(HERE / "crests_share_slide.pdf", bbox_inches="tight")
         plt.close(fig)
 
 
@@ -428,9 +465,11 @@ if __name__ == "__main__":
     thermals()
     rho_hist()
     c_route()
+    c_returned()
     wind()
     split()
     crests()
+    crests_share()
     legs_air_ground()
     regime()
     print("drawn: all *_slide.pdf")

@@ -1,0 +1,789 @@
+% Meeting slides for the groups paper v2, "Flying together leaves no detectable mark on how soaring pilots fly". Audience: the supervisors,
+% who saw the November deck (meetings/2026-11/group_story). Binding: story/groups/judges/judges_groups_v6/decision_v2.md ("Slides: they open
+% with the November strategy and why it misled"). The deck follows story/groups/paper_groups_full.tex: same chain of questions
+% (story/groups/tikz/groups_v2_path.tex, redrawn in two rows as tikz/path_slide.tex), same figures (slide versions in fig/, drawn by
+% fig/slide_figures_v2.py from the same JSON nodes; v1 figures by fig/slide_figures.py) and the same macros. The v1 deck is in
+% archive/groups_paper_slides_v1.tex.
+% Body: title; the thread; 1 November (the strategy, its two results, the answer); 2 why it was not right (three look-ahead
+% sketches, the near miss, the near-miss test, keep/change); 3 the new strategy (controls, past-only label, ladder, leader and
+% follower, marked thermal) and the past-only results; 4 place; 5 information (leader/follower, thermal, glides); 6 the answer
+% with the bounds; 7 also found; limits; the hypothesis; take home. Appendix: methods, then every table of the paper.
+% Numbers: macros of story/groups/groups_v2_numbers.tex, groups_v2_glide_numbers.tex, groups_numbers.tex, motion_numbers.tex,
+% through story/groups/groups_macros.tex and the paper's helper macros copied below. Design constants (500 m, 2 min, D, L) typed.
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{mathpazo}
+\usefonttheme{serif}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,microtype}
+\usepackage{adjustbox}
+\usepackage{siunitx}
+\sisetup{group-separator={,},group-minimum-digits=4}
+\usepackage{xfp}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing,decorations.markings,patterns}
+
+\input{../../../story/common/palette}
+\input{../../../story/motion/motion_numbers}
+\input{../../../story/groups/groups_numbers}
+\input{../../../story/groups/groups_v2_numbers}
+\input{../../../story/groups/groups_v2_glide_numbers}
+\input{../../../story/groups/groups_macros}
+% amsthm (loaded by beamer) defines \openbox, the QED square; no proofs here, so the outline's openbox environment takes the name.
+\let\openbox\relax
+\input{../../../story/common/outline_style}
+\tcbset{skelbase/.append style={before skip=4pt, after skip=4pt}}
+\graphicspath{{fig/}{../../../story/groups/fig/}{../../../analyses/motion/group/out/freeze/figures/}}
+
+% Helper macros of story/groups/paper_groups_full.tex (copied as they are).
+\newcommand{\V}[1]{\vb{Gv#1}}
+\newcommand{\Vn}[1]{\nm{Gv#1}}
+\newcommand{\FarPct}[2]{\calc{0}{100*max(abs(\csname Gv#1Lo\endcsname),abs(\csname Gv#1Hi\endcsname))/abs(\csname Gv#2\endcsname)}}
+\newcommand{\Ck}[4]{\V{Clock#2#1HM#3#4}}
+\newcommand{\Ld}[3]{\V{Land#1HM#2#3}}
+\newcommand{\Sn}[2]{\V{SearchNostr#1MeanSearchHM#2SixZeroZero}}
+\newcommand{\Sw}[3]{\V{SwapAllLeadRoleSwap#1#2#3}}
+\newcommand{\Th}[3]{\V{ThermalHM#1#2#3MH}}
+\newcommand{\Tw}[4]{\V{ThermalHM#1#2#3#4}}
+% A thermal share (fraction) in percentage points with its band: #1 Gv name without Gv.
+\newcommand{\Pp}[1]{\calcp{1}{100*\csname Gv#1\endcsname}~[\calcp{1}{100*\csname Gv#1Lo\endcsname},\,\calcp{1}{100*\csname Gv#1Hi\endcsname}]}
+
+% November colours (meetings/2026-11/group_story), used by the two November sketches.
+\definecolor{blueI}{HTML}{2A78D6}
+\definecolor{orangeJ}{HTML}{EB6834}
+\definecolor{aqua}{HTML}{1BAF7A}
+\definecolor{muted}{HTML}{9A9893}
+% Sober palette as in the motion deck: ink on white, one steel accent; questions purple, answers green.
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{steel}{RGB}{74,96,121}
+\definecolor{steellight}{RGB}{192,206,220}
+\definecolor{question}{HTML}{7B2D8E}
+\definecolor{answer}{HTML}{1E7B34}
+
+\setbeamercolor{structure}{fg=steel}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=steel}
+\setbeamercolor{takeaway}{fg=ink,bg=answer!9!white}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.3em}}
+% Progress: \progress{k}, written before \begin{frame}, marks step k of the paper's path (tikz/path_slide.tex) in the title
+% bar (k/7) and in the strip at the bottom; 0 (title, thread, closing, appendix) and 8 (limits, hypothesis) show neither.
+\def\curstep{0}
+\newcommand{\progress}[1]{\gdef\curstep{#1}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=7.4mm,dp=2.4mm,center]{frametitle}\parbox{0.78\paperwidth}{\centering\fontsize{11.5}{13}\selectfont\insertframetitle\strut}\end{beamercolorbox}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,text=white,inner sep=0pt,xshift=-2.3mm,yshift=-4.2mm] at(current page.north east){\small\ifnum\curstep>0\relax\ifnum\curstep<8\relax\textbf{\curstep/7}\enspace\textperiodcentered\enspace\fi\fi\insertframenumber};
+  \end{tikzpicture}}
+\newcommand{\stepitem}[2]{\ifnum\curstep=#1\relax\colorbox{steellight}{\textcolor{steel}{\textbf{#2}}}\else\ifnum\curstep>#1\relax\textcolor{ink2}{#2}\else\textcolor{black!35}{#2}\fi\fi}
+\newcommand{\stepsep}{\textcolor{black!35}{\enspace$\rightarrow$\enspace}}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.4mm,dp=0.9mm,center]{}%
+  \ifnum\curstep>0\relax\ifnum\curstep<8\relax{\fontsize{6.5}{7}\selectfont\setlength{\fboxsep}{0.8pt}%
+  \stepitem{1}{1\, better?}\stepsep\stepitem{2}{2\, real?}\stepsep\stepitem{3}{3\, past only}\stepsep%
+  \stepitem{4}{4\, company or place?}\stepsep\stepitem{5}{5\, information}\stepsep\stepitem{6}{6\, answer}\stepsep%
+  \stepitem{7}{7\, also found}}\fi\fi
+  \end{beamercolorbox}}
+
+% Helpers: take-home box, figures, footer with links.
+\newcommand{\key}[1]{{\centering #1\par}\vspace{0.8mm}}
+\newcommand{\take}[1]{\par\vfill\begin{beamercolorbox}[wd=\textwidth,sep=4pt]{takeaway}\normalsize #1\end{beamercolorbox}}
+\newcommand{\Qbox}[1]{\begin{questionbox}\large\textbf{\textcolor{pathQ}{Question.}}\enspace #1\end{questionbox}}
+\newcommand{\Abox}[1]{\begin{answerbox}\large\textbf{\textcolor{pathA}{Answer.}}\enspace #1\end{answerbox}}
+\newcommand{\fig}[2][0.62\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics{#2}}\par}}
+\newcommand{\tikzfig}[2][0.62\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\input{#2}}\par}}
+% One panel of a sketch per overlay, scaled up to the frame width (text of the sketches is \scriptsize at natural size).
+\newcommand{\panelfig}[2][0.66\textheight]{{\centering\adjustbox{width=\linewidth,max totalheight=#1}{\input{#2}}\par}}
+\newcommand{\widepanel}[1]{{\centering\makebox[\linewidth]{\adjustbox{width=0.97\paperwidth,max totalheight=0.66\textheight}{\input{#1}}}\par}}
+\newcommand{\tgt}[1]{\hypertarget{#1}{}}
+\newcommand{\lnk}[2]{\hyperlink{#1}{$\to$ #2}}
+\newcommand{\foot}[2]{\par\vspace{0.5mm}{\fontsize{8}{9.5}\selectfont\color{ink2}#1\hfill#2\par}}
+\newcommand{\backlink}[1]{\begin{tikzpicture}[remember picture,overlay]\node[anchor=north east,inner sep=0pt,xshift=-7mm,yshift=-11.5mm]at(current page.north east){\hyperlink{#1}{\small$\leftarrow$ back}};\end{tikzpicture}}
+\newcommand{\divider}[2]{\begin{frame}[plain]\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,align=center]at(current page.center){{\huge\bfseries #1}\\[3mm]{\Large #2}};
+\end{tikzpicture}\end{frame}}
+% Appendix tables: one size, fitted to the frame width.
+\newcommand{\tabfit}[2][0.80\textheight]{{\centering\footnotesize\renewcommand{\arraystretch}{1.25}\adjustbox{max width=\linewidth,max totalheight=#1}{#2}\par}}
+
+\hypersetup{pdftitle={Flying together leaves no detectable mark on how soaring pilots fly},pdfauthor={Authors},colorlinks=true,urlcolor=steel,linkcolor=steel}
+
+
+\begin{document}
+
+%% ------------------------------------------------------------------ title
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \fill[steellight](current page.south west)rectangle([yshift=20mm]current page.south east);
+ \node[text=white,align=center,text width=.86\paperwidth]at([yshift=12mm]current page.center)
+   {{\huge\bfseries Flying together leaves no detectable mark on how soaring pilots fly}\\[5mm]
+    {\Large From the November group story to a test that holds}\\[2mm]
+    {\large groups paper, \num{\GrpNFlightsDepartureSum} paraglider flights over lowland, low and high mountains}};
+ \node[text=steel,align=center]at([yshift=10mm]current page.south)
+   {{\normalsize Authors}\\[1.5mm]{\footnotesize December 2026 \textperiodcentered{} numbers from the frozen runs}};
+\end{tikzpicture}
+\end{frame}
+
+\progress{0}
+\begin{frame}{The story in seven questions}
+\tgt{story}
+\tikzfig[0.78\textheight]{tikz/path_slide}
+\foot{}{\hyperlink{words}{$\to$ words used}\quad\lnk{contents}{contents}}
+\end{frame}
+
+\begin{frame}{Words and symbols used throughout}
+\tgt{words}
+\vspace{1mm}
+{\setlength{\fboxsep}{5pt}\colorbox{steellight!35}{\parbox{\dimexpr\linewidth-10pt}{\small\color{ink}\renewcommand{\arraystretch}{1.2}%
+\begin{tabular}{@{}p{0.2\linewidth}p{0.74\linewidth}@{}}
+$\G$, group window & one contact with the same partner covers the past $D$ before $t$\\
+$\A$, alone & no contact in that past\\
+$\Pn$, near miss & another pilot passed the same points 20--60~min apart; the two never met\\
+$\Sl$, solo & a flight with no group time (November figures)\\
+$D$, $L$ & the past the label reads; the window after $t$ that is measured\\
+relief contrast & the yardstick: high mountains minus lowland, same quantity, same $L$\\
+LL, LM, HM & lowland, low mountains, high mountains\\
+MH & Mantel--Haenszel: differences inside each hotspot-day, averaged with weights large where both classes are well filled\\
+cell, primary & one outcome $\times$ terrain $\times$ $D$ $\times$ $L$; chosen in advance as the main estimate
+\end{tabular}}}\par}
+\end{frame}
+
+%% ================================================================== 1 NOVEMBER
+\progress{1}
+\begin{frame}{November: a group is a contact that lasts $\tau^*=\TauStarMin$~min}
+\tgt{s1}
+\begin{columns}[c,onlytextwidth]
+\column{.38\textwidth}\centering
+\adjustbox{max width=\linewidth}{\input{tikz/nov_contact}}\par\vspace{2mm}
+{\normalsize contact: another pilot within \textbf{500~m and 2~min} of the path, same heading\par}
+\column{.58\textwidth}\centering
+\adjustbox{max width=\linewidth}{\input{tikz/nov_flights}}
+\end{columns}
+\vspace{3mm}
+\key{\Large $X_\G-X_\Sl={\color{gapGA}\underbrace{(X_\G-X_\A)}_{\text{the group}}}+\underbrace{(X_\A-X_\Sl)}_{\text{the flights}}$}
+\take{Group: a contact that lasts \textbf{$\tau^*$ in total}. Group effect: \textbf{$\G-\A$}, the same flights in a group or alone.}
+\end{frame}
+
+\begin{frame}{November: group time looked more persistent}
+\tgt{b1a}
+\key{\large $\alpha^*(\tau)=\tfrac12\,d\ln\MSD/d\ln\tau$:\enspace 1 straight, $\tfrac12$ diffusion}
+\fig[0.52\textheight]{nov_persistent}
+\foot{the November figure: $\alpha^*$ of solo ($\Sl$), alone ($\A$) and group ($\G$) time, every flight, 90\% bands}{}
+\take{November reading: in a group, routes are \textbf{straighter} from a few minutes on.}
+\end{frame}
+
+\begin{frame}{November: in a group the clock looked faster}
+\tgt{b1b}
+\fig[0.66\textheight]{nov_clock}
+\foot{the November figure: share of time per phase (left); $\G-\A$ and $\A-\Sl$ per ground class, 90\% bands (right)}{}
+\take{November reading: \textbf{more climbing}, less gliding and searching; shorter glides and searches.}
+\end{frame}
+
+\begin{frame}{1\enspace Better? The November answer}
+\tgt{a1}
+\Qbox{Do pilots in company fly better?}
+\vspace{2mm}
+{\normalsize The natural comparison, rerun on the paper's flights: label each stretch group or alone, keep windows that stay in
+their stretch, weight alone windows by their position in the flight.\par}
+\vspace{2mm}
+\Abox{It says \textbf{yes}: high-mountain group windows are straighter, $\alpha^*_\G-\alpha^*_\A=+$\gvb{EqGapPosTwoZeroZeroZeroHM} (design~1, contacts lasting $\tau^*$, \WinMin{2000}-min windows), \DOnePct{Two}\% of the relief contrast at the same lag.}
+\foot{relief contrast: $\alpha^*$ lowland minus high mountains (motion paper), the largest known factor}{\lnk{t:d1}{in full}}
+\end{frame}
+
+%% ================================================================== 2 WHY IT WAS NOT RIGHT
+\progress{2}
+\begin{frame}{The November label read the future in three ways}
+\tgt{s2}
+\only<1>{\panelfig[0.62\textheight]{tikz/groups_problem_b}}\only<2>{\panelfig[0.62\textheight]{tikz/groups_problem_c}}%
+\only<3>{\panelfig[0.62\textheight]{tikz/groups_problem_d}}\only<4>{\panelfig[0.62\textheight]{tikz/groups_problem_a}}
+\take{\only<1>{\textbf{Design 1, windows kept inside the group}: the group ends where one route bends away, so no kept window holds the bend.}%
+\only<2>{\textbf{Design 2, the $\tau^*$ rule}: at $t$ a contact that will last and one that will stop look the same; the label waits for the future.}%
+\only<3>{\textbf{Design 3, matching on the position in the flight}: $(t-a)/(b-a)$ uses the landing $b$, so the weights depend on how the flight ends.}%
+\only<4>{The cohort twin: \textbf{immortal time}. ``Treated'' from entry, a patient must first survive to the prescription.}}
+\foot{sketches, not real tracks}{}
+\end{frame}
+
+\begin{frame}{A near miss: the same place at another time, with no companion}
+\tgt{b2a}
+\vspace{-1mm}
+\widepanel{tikz/groups_design_b}
+\take{A pilot who passed the \textbf{same points 20--60~min apart} and was never in contact: the place without the company.}
+\end{frame}
+
+\begin{frame}{Pilots who never met get a larger gain than real groups}
+\tgt{b2b}
+\key{\normalsize the same look-ahead rules, run on contacts with \textbf{no simultaneous companion}}
+\fig[0.50\textheight]{design_ladder_slide}
+\foot{high mountains, 17-min windows, 95\% bands; design 1: windows kept inside the group; design 2: the $\tau^*$ rule; time-shifted: a same-day track moved by a random delay}{\lnk{t:null}{table}}
+\take{Design~1, contacts lasting 20~min, 17-min windows: near misses $+$\V{OldNearGapHMOneZeroZeroZero}, real groups $+$\V{OldRealGapHMOneZeroZeroZero}. \textbf{The label makes the gain.}}
+\end{frame}
+
+\begin{frame}{2\enspace Real? What we keep and what changes}
+\tgt{a2}
+\Abox{Not shown: the November labels read the future, and give a larger gain to pilots who never met.}
+\vspace{2mm}
+\begin{columns}[t,onlytextwidth]
+\column{.46\textwidth}
+{\large\textbf{We keep}\par}\vspace{1mm}
+\begin{itemize}\normalsize
+\item the \textbf{contact detection}: 500~m, 2~min, same heading
+\item the flights, the terrain classes, $\alpha^*$
+\item the relief contrast as the \textbf{yardstick}
+\end{itemize}
+\column{.50\textwidth}
+{\large\textbf{We change}\par}\vspace{1mm}
+\begin{itemize}\normalsize
+\item the \textbf{label}: read from the past only
+\item the \textbf{comparison}: near misses, pairs, hotspot-days
+\item every window followed for a fixed length $L$
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%% ================================================================== 3 THE NEW STRATEGY AND PAST ONLY
+\progress{3}
+\begin{frame}{The new strategy: each source of a false gain gets its own control}
+\tgt{s3}
+\Qbox{How do we compare without the future, the place and the moment?}
+\vspace{2mm}
+{\centering\normalsize\renewcommand{\arraystretch}{1.55}\begin{tabular}{@{}p{0.2\linewidth}p{0.36\linewidth}p{0.38\linewidth}@{}}\toprule
+source & how it fakes a gain & control\\\midrule
+\textbf{the label} & it reads what happens after $t$ & label from $[t-D,t]$ only\\
+\textbf{the place} & pilots meet where the lift is & \textbf{near miss}: same points, another time\\
+\textbf{the moment} & same air, a good day & \textbf{within a pair}, \textbf{within one hotspot and day}\\\bottomrule
+\end{tabular}\par}
+\foot{}{\lnk{t:past}{label and weights}\quad\lnk{t:boot}{bands}}
+\end{frame}
+
+\begin{frame}{The new label reads only the past}
+\tgt{b3a}
+\vspace{-1mm}
+\widepanel{tikz/groups_design_a}
+\take{$\G_D$: one contact has covered $[t-D,t]$, \textbf{$D=10$, 20, \TauStarMin~min}; every window then runs a fixed $L$, whatever happens.}
+\end{frame}
+
+\begin{frame}{Four comparisons, each holding more fixed}
+\tgt{b3b}
+\vspace{2mm}
+\tikzfig[0.70\textheight]{tikz/ladder_slide}
+\take{Going down, \textbf{less is left for company} to explain. Bands: 95\%, pilots $\times$ days $\times$ take-off sites redrawn.}
+\end{frame}
+
+\begin{frame}{Leader and follower: one pilot flies the other's line}
+\tgt{b3c}
+\only<1>{\panelfig[0.62\textheight]{tikz/lead_a}}\only<2>{\panelfig[0.62\textheight]{tikz/lead_b}}\only<3>{\panelfig[0.62\textheight]{tikz/lead_c}}
+\take{\only<1>{The follower copies the leader's \textbf{heading a delay later}: the classic leader--follower signal.}%
+\only<2>{Lead window: the delayed copy beats the synchronous one; \textbf{the label reads only the past 10~min}.}%
+\only<3>{\textbf{Role swap}: the same pilot as follower minus as leader, same partner, same day.}}
+\foot{sketches}{\lnk{t:lead}{method}}
+\end{frame}
+
+\begin{frame}{The marked thermal: arrivals at one hotspot on one day}
+\tgt{b3d}
+\only<1>{\panelfig[0.62\textheight]{tikz/thermal_a}}\only<2>{\panelfig[0.62\textheight]{tikz/thermal_b}}
+\take{\only<1>{A \textbf{hotspot}: at least 10 climbs on at least 3 days, within 300~m.}%
+\only<2>{Arrivals compared \textbf{within one hotspot and one day}: occupied against cold.}}
+\foot{sketches}{\lnk{t:hot}{method}}
+\end{frame}
+
+\begin{frame}{Labelled from the past, group and alone routes are not distinguishable}
+\tgt{b3e}
+\fig[0.64\textheight]{bounds_forest_slide}
+\foot{$\alpha^*_\G-\alpha^*_\A$, 95\% bands; light to dark $D=10$, 20, \TauStarMin~min; grey $\pm10\%$, $\pm17\%$: scale marks; ring: excludes 0}{\lnk{t:bounds}{table}}
+\take{\NPInclCount{} of 27 bands include zero; high mountains: every band within \textbf{$\pm$\NBPMaxT{HM}\%} of the contrast.}
+\end{frame}
+
+\begin{frame}{With a past-only label, no clock quantity moves detectably}
+\tgt{b3f}
+\only<1>{\fig[0.62\textheight]{clock_search_slide}}\only<2>{\fig[0.62\textheight]{clock_glide_slide}}
+\foot{$\G-\A$, $D=\tau^*$, $L=2000$~s, 95\% bands; bold: \% of the relief contrast (grey $\pm$10\%); plain: raw units}{\lnk{t:clock}{all pasts}}
+\take{\only<1>{Searches: no quantity moves detectably; in high mountains the mean-search band reaches \textbf{\Vn{ClockFarEndOverContrastGAMeanSearchHMTwoZeroZeroZeroTauStar}\%} of the contrast ($D=\tau^*$, $L=2000$~s).}%
+\only<2>{High mountains, $D=\tau^*$, $L=2000$~s: glide speed within \textbf{\Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroTauStar}\%}, climb rate \textbf{\Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroTauStar}\%}; with $D=10$~min: \Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero}\% and \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\%.}}
+\end{frame}
+
+\begin{frame}{3\enspace Past only: the answer}
+\tgt{a3}
+\Qbox{What is left with labels from the past, on route and clock?}
+\vspace{1mm}
+{\normalsize With the shorter pasts, high mountains, $D=10$~min:\par}
+\vspace{1mm}
+\begin{itemize}\normalsize
+\item mean search $\G-\A$: \Ck{MeanSearch}{GA}{OneZeroZeroZero}{SixZeroZero}~s ($L=1000$~s), \Ck{MeanSearch}{GA}{TwoZeroZeroZero}{SixZeroZero}~s ($L=2000$~s)
+\item landing within 1000~s $\G-\A$: \Ld{GA}{OneZeroZeroZero}{SixZeroZero} percentage points
+\end{itemize}
+\Abox{\textbf{Almost nothing}: searches 2--3~s shorter in high mountains, and fewer landings.}
+\foot{}{\lnk{t:search}{search}\quad\lnk{t:land}{landing}}
+\end{frame}
+
+%% ================================================================== 4 COMPANY OR PLACE
+\progress{4}
+\begin{frame}{Near misses match the group's gains in point value}
+\tgt{b4}
+\fig[0.55\textheight]{source_slide}
+\foot{high mountains, 10-min past, $L=1000$~s, 95\% bands; grey: $\pm$10\% of the relief contrast in search}{}\foot{search, follower $-$ leader \V{SwapAllLeadRoleSwapMeanSearchHMOneZeroZeroZero}~s: no detectable difference, but the band does not exclude a gain of the $\G-\A$ size}{\lnk{t:search}{search}\quad\lnk{t:land}{landing}}
+\take{Search: near miss $\Pn-\A$ \Sn{PA}{OneZeroZeroZero}~s, as large in point value; the near-miss band reaches zero. $\G-\Pn$ \Sn{GP}{OneZeroZeroZero}~s. \textbf{The point estimates follow the place.}}
+\end{frame}
+
+%% ================================================================== 5 INFORMATION
+\progress{5}
+\begin{frame}{Follower and leader do not differ detectably}
+\tgt{b5a}
+\only<1>{\fig[0.62\textheight]{lead_speed_slide}}\only<2>{\fig[0.62\textheight]{lead_glide_slide}}
+\foot{high mountains, $L=2000$~s, 95\% bands; positive: the direction of the relief contrast}{\lnk{t:leadfull}{checks, tallies}}
+\take{\only<1>{\Vn{TallyLeadAllLeadRoleSwapHitsAll}/\Vn{TallyLeadAllLeadRoleSwapCells} cells exclude zero; net speed $+$\Sw{NetSpeed}{HM}{TwoZeroZeroZero}~km/h, within \textbf{\Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}\%} of the contrast ($L=2000$~s).}%
+\only<2>{Height lost per km and turn-backs do not differ detectably either; turn-backs within \textbf{\Vn{SwapAllLeadRoleSwapTbRateFarEndOverContrastHMTwoZeroZeroZero}\%} of the contrast.}}
+\end{frame}
+
+\begin{frame}{A marked thermal: no established gain in finding the climb}
+\tgt{b5b}
+\fig[0.54\textheight]{thermal_slide}
+\foot{high mountains, hotspot $\times$ day; dot, band: MH 95\%; square: by arrivals; triangle: equal weight; diamond: by hour}{\lnk{t:therm}{tables}}
+\take{\small Occupied $-$ cold: MH \Pp{ThermalHMAllOCFoundMH} points; equal weight \calcp{1}{100*\GvThermalHMAllOCFoundEqual}, by hour \calcp{1}{100*\GvThermalHMHourSetsOCFoundMH}: \textbf{the sign depends on the weighting}.\\
+Occupied $-$ recent $+$\Pp{ThermalHMAllORFoundMH}, recent $-$ cold \Pp{ThermalHMAllRCFoundMH}: thermals just left are found less often.}
+\end{frame}
+
+\begin{frame}{Glides are not detectably longer in company}
+\tgt{b5c}
+\fig[0.63\textheight]{glide_slide}
+\foot{high mountains, $D=10$~min, $L=2000$~s, 95\% bands; grey: $\pm$10\% of the relief contrast in duration}{\lnk{t:answer}{answer table}}
+\take{Glide length: $\G-\A$ $+$\V{GlideClockLengthGAHMTwoZeroZeroZeroTenMin}~km, follower $-$ leader $+$\V{GlideLeadLengthSwapHMTwoZeroZeroZero}~km.}
+\end{frame}
+
+%% ================================================================== 6 ANSWER
+\progress{6}
+\begin{frame}{Flying together leaves no detectable mark on how pilots fly}
+\tgt{a6}
+\vspace{-1mm}
+\Abox{\normalsize The apparent gains were \textbf{the future in the label} and \textbf{the place and moment} pilots share.}
+\vspace{-1mm}
+{\centering\footnotesize\renewcommand{\arraystretch}{1.08}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}lllcc@{}}\toprule
+ & outcome & comparison, past $D$, window $L$ & difference & band end, \% of contrast\\\midrule
+\textcolor{answer}{\textbf{tight}} & net speed (km/h) & follower $-$ leader, $L=2000$~s & \Sw{NetSpeed}{HM}{TwoZeroZeroZero} & \textbf{\Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}}\\
+ & glide speed (km/h) & $\G-\A$, $D=10$~min, $L=2000$~s & \Ck{GlideSpeed}{GA}{TwoZeroZeroZero}{SixZeroZero} & \textbf{\Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero}}\\
+ & climb rate (m/s) & $\G-\A$, $D=10$~min, $L=2000$~s & \Ck{ClimbRate}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\\
+ & climb rate (m/s) & follower $-$ leader, $L=2000$~s & \Sw{ClimbRate}{HM}{TwoZeroZeroZero} & \Vn{SwapAllLeadRoleSwapClimbRateFarEndOverContrastHMTwoZeroZeroZero}\\
+ & persistence $\alpha^*$ & $\G-\A$, every $D$ and $L$ & -- & $\le$\NBPMaxT{HM}\\\midrule
+\textcolor{orange!80!black}{\textbf{loose}} & mean search (s) & $\G-\A$, $D=10$~min, $L=1000$~s & \Sn{GA}{OneZeroZeroZero} & \FarPct{SearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\\
+ & mean search (s) & $\G-\Pn$, $D=10$~min, $L=1000$~s & \Sn{GP}{OneZeroZeroZero} & \FarPct{SearchNostrGPMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\\\midrule
+\textcolor{ink2}{\textbf{residual}} & landing (points) & $\G-\Pn$, $D=10$~min, $L=1000$~s & \Ld{GP}{OneZeroZeroZero}{SixZeroZero} & --\\\bottomrule
+\end{tabular}}\par}
+\vspace{0.3mm}
+{\scriptsize\textbf{tight}: within about a tenth of the relief contrast\enspace\textperiodcentered\enspace\textbf{loose}: a search change of half the contrast is not excluded; point estimates follow the place\enspace\textperiodcentered\enspace\textbf{residual}: two pilots up at once also signal that the air holds, so it is not attributed to company\par}
+\foot{high mountains, 95\% bands; relief contrast $\ge$\calc{0}{100/\GvSwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}$\times$ the net-speed band end}{\lnk{t:answer}{full table}}
+\end{frame}
+
+%% ================================================================== 7 ALSO FOUND
+\progress{7}
+\begin{frame}{Pilots who fly together take turns in front}
+\tgt{b7a}
+\vspace{4mm}
+\tikzfig[0.30\textheight]{tikz/roles_slide}
+\vspace{5mm}
+\begin{itemize}\large\setlength{\itemsep}{0.6em}
+\item \textbf{\Vn{RoleSingleRunShareAll}\%} of the runs with the same leader last a single 10-min window
+\item \textbf{\Vn{RoleFlipTwoZeroZeroZeroAll}\%} of consecutive lead windows within 2000~s swap the leader
+\end{itemize}
+\foot{all terrains, \num{\GvRoleNPairsOfWindowsTwoZeroZeroZeroAll} pairs of windows}{\lnk{t:lead}{method}}
+\take{The leader is \textbf{a position on the line} more than a trait of the pilot.}
+\end{frame}
+
+\begin{frame}{Thermals just left by others are found less often}
+\tgt{b7b}
+\fig[0.54\textheight]{thermal_slide}
+\foot{green rows: recently active (a climb 5--20~min before, nobody inside now) minus cold; diamond: sets by hour}{\lnk{t:therm}{every subset}}
+\take{Recent $-$ cold: \Pp{ThermalHMAllRCFoundMH} points, negative in every subset. Air, need or reading others: \textbf{not separated}.}
+\end{frame}
+
+%% ================================================================== CLOSING
+\progress{8}
+\begin{frame}{Limits}
+\tgt{lim}
+\begin{itemize}\large\setlength{\itemsep}{0.9em}
+\item \textbf{Proximity is not cooperation}: arranged teams are not isolated (same take-off, date and club: \gv{TeamShareHoursGHM}\% of high-mountain group hours).
+\item \textbf{Thermal estimate} depends on the weighting and on the set definition.
+\item \textbf{Leader--follower} tests an asymmetric benefit; a gain both share cancels.
+\item No experiment: every difference is an association at $t$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{A hypothesis: company pays where uplift is hard to predict}
+\tgt{hyp}
+\vspace{-2mm}
+\begin{openbox}{pathQ}{Hypothesis}\normalsize
+Social information pays when private information is poor. Over relief, uplift is tied to the terrain, and pilots carry instruments and experience.
+\end{openbox}
+\begin{openbox}{pathA}{Consistent with}\normalsize
+The relief effect is at least \textbf{\calc{0}{100/\GvSwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}$\times$} the speed bounds (follower $-$ leader, net speed). This fits the hypothesis without testing it.
+\end{openbox}
+\begin{openbox}{skelWhy}{Prediction for pilots and animals}\normalsize
+The gain from company \textbf{grows where uplift is unpredictable}: flat land, sea crossings, juvenile or inexperienced flyers.
+Our lowland cells are too thin to test it (\num{\GvSwapAllLeadNPilotPairDaysLLTwoZeroZeroZero} pilot-pair-days).
+\end{openbox}
+\end{frame}
+
+\progress{0}
+\begin{frame}{Take home}
+\tgt{home}
+\vspace{3mm}
+\begin{itemize}\setlength{\itemsep}{0.55em}\normalsize
+\item The November label \textbf{read the future}: on pilots who never met it gives $+$\Vn{OldNearGapHMOneZeroZeroZero} in $\alpha^*$, on real groups $+$\Vn{OldRealGapHMOneZeroZeroZero} (design~1, 20-min contacts, 17-min windows).
+\item With labels from the past, what remains (shorter searches, fewer landings) is \textbf{matched in point value by near misses}.
+\item Within a pair, and at one hotspot on one day, \textbf{no detectable gain} of company.
+\item Bounds: \textbf{tight} on speed, route and climb (about a tenth of the relief contrast); \textbf{loose} on the search (half to the whole); landing keeps a \textbf{residual} of \Ld{GP}{OneZeroZeroZero}{SixZeroZero} points, not attributed to company.
+\item Also found: pilots take turns in front; thermals just left are found less often.
+\item Next test: where uplift is hard to predict.
+\end{itemize}
+\end{frame}
+
+%% ================================================================== APPENDIX
+\appendix
+\progress{0}
+\divider{Appendix}{methods, then every table of the paper}
+\begin{frame}{Contents of the appendix}
+\tgt{contents}\backlink{story}
+\begin{columns}[t,onlytextwidth]
+\column{.32\textwidth}
+{\normalsize\textbf{Methods}\par\vspace{1mm}\small
+\hyperlink{t:data}{data and contacts}\\ \hyperlink{t:past}{past-only label, weights}\\ \hyperlink{t:near}{near miss, known null}\\
+\hyperlink{t:out}{outcomes, yardstick}\\ \hyperlink{t:lead}{leader and follower}\\ \hyperlink{t:hot}{hotspots, Mantel--Haenszel}\\
+\hyperlink{t:boot}{bands}\par}
+\column{.32\textwidth}
+{\normalsize\textbf{Tables}\par\vspace{1mm}\small
+\hyperlink{t:case}{group time}\\ \hyperlink{t:null}{known-null test}\\ \hyperlink{t:diff}{look-ahead minus past-only}\\
+\hyperlink{t:bounds}{route bounds}\\ \hyperlink{t:nearpast}{near misses in $\alpha^*$}\\ \hyperlink{t:clock}{clock}\\
+\hyperlink{t:search}{search}\\ \hyperlink{t:land}{landing}\par}
+\column{.32\textwidth}
+{\normalsize\phantom{T}\par\vspace{1mm}\small
+\hyperlink{t:leadfull}{leader and follower}\\ \hyperlink{t:therm}{thermal}\\ \hyperlink{t:thermsub}{thermal weightings}\\
+\hyperlink{t:answer}{the answer}\\ \hyperlink{t:drop}{survival rule}\\ \hyperlink{t:d1}{design 1 in full}\\ \hyperlink{t:box}{checklist}\par}
+\end{columns}
+\end{frame}
+
+\divider{A\enspace Methods}{}
+\begin{frame}{Data and contacts}
+\tgt{t:data}\backlink{s1}
+\begin{columns}[c,onlytextwidth]
+\column{.62\textwidth}
+\begin{itemize}\footnotesize
+\item FFVL contest archive (CFD), paragliders, seasons \FirstSeason--\LastSeason, logged every 5~s or faster; the flights of the motion paper.
+\item Terrain: the Hammond relief class under $\ge80\%$ of the track; lowland = plains + hills. Motion from departure (first exit from 3~km).
+\item Phases glide, search, climb: hidden Markov model, refitted at 5~s.
+\item Contact: a fix of $j$ within 120~s of $t$, within 500~m horizontally and 300~m vertically, headings within $45^\circ$ in glide; gaps under 2~min joined, so a contact can rest on fixes $\sim$4~min after $t$.
+\item $\tau^*=\TauStarMin$~min: where chance meetings (same-date tracks shifted $>240$~s) make a tenth of the kept contacts.
+\end{itemize}
+\column{.34\textwidth}\centering
+\adjustbox{max width=\linewidth}{\input{tikz/nov_contact}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Past-only label and weights}
+\tgt{t:past}\backlink{s3}
+\begin{columns}[c,onlytextwidth]
+\column{.50\textwidth}
+\begin{itemize}\small
+\item $\G_D$: one interval with a single partner covers $[t-D,t]$; $\A_D$: no interval of the pilot overlaps $[t-D,t]$ and the stretch label is not group.
+\item $D=10$, 20, \TauStarMin~min; windows every 300~s, at least $D$ after departure; $L=1000$, 2000, 4000~s.
+\item Weights: elapsed time (deciles) $\times$ hour (terciles) $\times$ distance from take-off (quintiles) $\times$ past straightness (quintiles); an alone window in bin $k$ weighs $n_{\G,k}/n_{\A,k}$.
+\item Every flight with a window of either label enters.
+\end{itemize}
+\column{.47\textwidth}\centering
+\adjustbox{max width=\linewidth,max totalheight=0.6\textheight}{\input{tikz/groups_design_c}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Near miss and the known-null test}
+\tgt{t:near}\backlink{b2b}
+\begin{itemize}
+\item \textbf{Near miss} $\Pn_D$: the contact rule at fixed offsets $|r|=20$, 30, 40, 50, 60~min; an interval covers $[t-D,t]$, no real contact overlaps it, the stretch label is not group; then $\A_D$ excludes near misses too. A cell needs 100 flights in each set.
+\item \textbf{Known-null test}: the look-ahead rules on three frames of contacts lasting $\tau^*$ or 20~min: real, time-shifted (a same-date flight shifted $>240$~s, take-offs within 10~km), near misses; in the null frames a window enters only if alone in reality for all of $[t,t+L]$.
+\item Design 1: windows inside a stretch $\ge L$, position weights; design 2: the stretch label at $t$, followed for $L$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Outcomes and yardstick}
+\tgt{t:out}\backlink{b3f}
+\begin{itemize}\small
+\item Route: $\alpha^*$, slope of the pooled weighted MSD at the last lag below $0.8L$; turn-backs ($\ge120^\circ$ between 3-km chords); net speed = displacement over $L$ / $L$.
+\item Clock: share of time in glide, search, climb; mean search; share of searches from a glide that end in a climb; climb rate; glide speed; height lost per km; mean glide length and duration. Each a ratio of sums over the windows of a set.
+\item Landing: the flight ends within $L$ after $t$ (the outcome the survival rule removes).
+\item Yardstick: high mountains minus lowland, same outcome, same $L$ (for $\alpha^*$: lowland minus high mountains at the same lag). Net speed \V{YardLeadHMLLNetSpeedTwoZeroZeroZero}~km/h, glide speed \V{YardClockHMLLGlideSpeedTwoZeroZeroZero}~km/h, climb rate $+$\V{YardClockHMLLClimbRateTwoZeroZeroZero}~m/s, mean search $+$\V{YardClockHMLLMeanSearchTwoZeroZeroZero}~s ($L=2000$~s).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Leader and follower}
+\tgt{t:lead}\backlink{b3c}
+\begin{itemize}\small
+\item Over the past 10~min of a contact, on a 2-s clock: $C(\delta)=\langle\mathbf{u}_a(s)\cdot\mathbf{u}_b(s+\delta)\rangle$ over glide fixes, $\delta\in[-60,60]$~s, at least 60 common fixes.
+\item Lead window: $C(\delta^*)\ge0.8$, $|\delta^*|\ge6$~s, $C(\delta^*)-C(0)\ge0.05$. Side by side: $C(0)\ge0.8$, no lead, roles at random (a check, zero by construction).
+\item High mountains: median $|\delta^*|$ \Vn{GateAllClearMedianAbsDeltaSHM}~s, median $C(0)=\Vn{GateAllClearMedianCZeroHM}$, \Vn{GateAllFollowerBehindShareHM}\% of followers behind the leader; \num{\GvSwapAllLeadNWindowsHMTwoZeroZeroZero} lead windows, \num{\GvSwapAllLeadNPilotPairDaysHMTwoZeroZeroZero} pilot-pair-days.
+\item Role swap (primary): per pilot-pair-day, follower minus leader for the same pilot, equal weights. Before and after: (follower after $-$ before) $-$ (leader after $-$ before).
+\item Role alternation: \num{\GvRolePairsWithBothLeadersAll} of \num{\GvRolePairsWithLeadWindowsAll} pairs with lead windows have both pilots in front at some time.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Hotspots and the Mantel--Haenszel contrast}
+\tgt{t:hot}\backlink{b3d}
+\begin{itemize}\small
+\item Hotspot: greedy clusters of climb centres, radius 300~m, $\ge10$ climbs on $\ge3$ days. Arrival: first point inside, not in a climb; re-entries within 120~s are one visit.
+\item High mountains: \num{\GvGateHotspotsHM} hotspots, \num{\GvThermalAllArrivalsHM} arrivals: \num{\GvThermalAllOccupiedHM} occupied, \num{\GvThermalAllRecentHM} recently active, \num{\GvThermalAllColdHM} cold.
+\item Found: a climb starts inside the disc within 300~s; \Vn{ThermalClassHMColdFound}\% of cold arrivals find one.
+\end{itemize}
+\key{\large $\Delta_{\mathrm{MH}}=\dfrac{\sum_s w_s\,(\bar y_{1s}-\bar y_{0s})}{\sum_s w_s},\qquad w_s=\dfrac{n_{1s}\,n_{0s}}{n_{1s}+n_{0s}}$}
+{\small sets $s$: hotspot $\times$ day; variants: $w_s=n_{1s}+n_{0s}$ (arrival-weighted), $w_s=1$ (equal weight), hotspot $\times$ day $\times$ hour.\par}
+\end{frame}
+
+\begin{frame}{Bands: pigeonhole bootstrap}
+\tgt{t:boot}\backlink{s3}
+\begin{columns}[c,onlytextwidth]
+\column{.48\textwidth}
+\tikzfig[0.56\textheight]{../../../story/common/tikz/pigeonhole_bootstrap}
+\column{.50\textwidth}
+\begin{itemize}
+\item Each draw gives pilots, calendar days and take-off sites (2~km clusters) multinomial counts; a flight weighs the product.
+\item 1000 draws, 95\% percentile bands; two designs compared within each draw.
+\item Cells with fewer than 100 flights (or pilot-pair-days) are not used.
+\end{itemize}
+\end{columns}
+\foot{sketch: two of the three factors}{}
+\end{frame}
+
+\divider{B\enspace Tables}{every table of the paper}
+\begin{frame}{Group time per terrain}
+\tgt{t:case}\backlink{s1}
+\vspace{3mm}
+\tabfit{\normalsize\begin{tabular}{@{}lccc@{}}\toprule
+terrain & flights & with group time & group share of hours\\\midrule
+\LL & \num{\GrpNFlightsDepartureLL} & \num{\GrpNFlightsGLL} (\ShareFl{LL}\%) & \gv{ShareHoursGLL}\%\\
+\LM & \num{\GrpNFlightsDepartureLM} & \num{\GrpNFlightsGLM} (\ShareFl{LM}\%) & \gv{ShareHoursGLM}\%\\
+\HM & \num{\GrpNFlightsDepartureHM} & \num{\GrpNFlightsGHM} (\ShareFl{HM}\%) & \gv{ShareHoursGHM}\%\\\bottomrule
+\end{tabular}}
+\foot{identification's groups, contacts lasting $\tau^*$}{}
+\end{frame}
+
+\begin{frame}{Known-null test}
+\tgt{t:null}\backlink{b2b}
+\tabfit{\begin{tabular}{@{}llcc@{}}\toprule
+rule, window & contacts & lasting $\tau^*$ & lasting 20~min\\\midrule
+design-1 rule, \WinMin{1000}~min & real & \KNa{RealTauStar}{One} & \KNa{RealTwenty}{One}\\
+ & near miss & \KNa{NearTauStar}{One} (\KNaN{NearTauStar}{One}) & \KNa{NearTwenty}{One} (\KNaN{NearTwenty}{One})\\
+ & time-shifted & \KNa{PlaceboTauStar}{One} (\KNaN{PlaceboTauStar}{One}) & \KNa{PlaceboTwenty}{One} (\KNaN{PlaceboTwenty}{One})\\
+design-2 label, \WinMin{1000}~min & real & \KNb{RealTauStar}{One} & \KNb{RealTwenty}{One}\\
+ & near miss & \KNb{NearTauStar}{One} (\KNbN{NearTauStar}{One}) & \KNb{NearTwenty}{One} (\KNbN{NearTwenty}{One})\\
+ & time-shifted & \KNb{PlaceboTauStar}{One} (\KNbN{PlaceboTauStar}{One}) & \KNb{PlaceboTwenty}{One} (\KNbN{PlaceboTwenty}{One})\\
+design-1 rule, \WinMin{2000}~min & real & \KNa{RealTauStar}{Two} & \KNa{RealTwenty}{Two}\\
+ & near miss & \KNa{NearTauStar}{Two} (\KNaN{NearTauStar}{Two}) & \KNa{NearTwenty}{Two} (\KNaN{NearTwenty}{Two})\\
+design-2 label, \WinMin{2000}~min & real & \KNb{RealTauStar}{Two} & \KNb{RealTwenty}{Two}\\
+ & near miss & \KNb{NearTauStar}{Two} (\KNbN{NearTauStar}{Two}) & \KNb{NearTwenty}{Two} (\KNbN{NearTwenty}{Two})\\
+ & time-shifted & -- (\KNbN{PlaceboTauStar}{Two}) & \KNb{PlaceboTwenty}{Two} (\KNbN{PlaceboTwenty}{Two})\\
+design-2 label, \WinMin{4000}~min & real & \KNb{RealTauStar}{Four} & \KNb{RealTwenty}{Four}\\
+ & near miss & \KNb{NearTauStar}{Four} (\KNbN{NearTauStar}{Four}) & \KNb{NearTwenty}{Four} (\KNbN{NearTwenty}{Four})\\
+ & time-shifted & -- (\KNbN{PlaceboTauStar}{Four}) & \KNb{PlaceboTwenty}{Four} (\KNbN{PlaceboTwenty}{Four})\\\bottomrule
+\end{tabular}}
+\foot{high mountains, $\alpha^*_\G-\alpha^*_\A$, 95\% bands; flights with a $\G$ window in brackets; ``--'': fewer than 100 flights}{}
+\end{frame}
+
+\begin{frame}{Look-ahead minus past-only, within each draw}
+\tgt{t:diff}\backlink{b2b}
+\vspace{2mm}
+\tabfit{\begin{tabular}{@{}lccccc@{}}\toprule
+past $D$ & \multicolumn{2}{c}{design~1 $-$ past-only} & \multicolumn{3}{c}{design~2 $-$ past-only}\\
+ & $L=1000$~s & $L=2000$~s & $L=1000$~s & $L=2000$~s & $L=4000$~s\\\midrule
+\TauStarMin~min & \DfA{ThreeEight}{One} & \DfA{ThreeEight}{Two} & \DfB{ThreeEight}{One} & \DfB{ThreeEight}{Two} & \DfB{ThreeEight}{Four}\\
+20~min & \DfA{TwoZero}{One} & \DfA{TwoZero}{Two} & \DfB{TwoZero}{One} & \DfB{TwoZero}{Two} & \DfB{TwoZero}{Four}\\
+10~min & \DfA{OneZero}{One} & \DfA{OneZero}{Two} & \DfB{OneZero}{One} & \DfB{OneZero}{Two} & \DfB{OneZero}{Four}\\\bottomrule
+\end{tabular}}
+\foot{high mountains, $\alpha^*$, 95\% bands; \DiffExclAll{} of 15 exclude zero}{}
+\end{frame}
+
+\begin{frame}{Route bounds of the past-only design}
+\tgt{t:bounds}\backlink{b3e}
+\vspace{2mm}
+\tabfit{\normalsize\begin{tabular}{@{}lccc@{}}\toprule
+ & $L=1000$~s (\KeyMin{One}~min) & $L=2000$~s (\KeyMin{Two}~min) & $L=4000$~s (\KeyMin{Four}~min)\\\midrule
+\LL & \NB{One}{LL} (\NBP{One}{LL}\%) & \NB{Two}{LL} (\NBP{Two}{LL}\%) & \NB{Four}{LL} (\NBP{Four}{LL}\%)\\
+\LM & \NB{One}{LM} (\NBP{One}{LM}\%) & \NB{Two}{LM} (\NBP{Two}{LM}\%) & \NB{Four}{LM} (\NBP{Four}{LM}\%)\\
+\HM & \NB{One}{HM} (\NBP{One}{HM}\%) & \NB{Two}{HM} (\NBP{Two}{HM}\%) & \NB{Four}{HM} (\NBP{Four}{HM}\%)\\\midrule
+relief contrast & \RCb{One} & \RCb{Two} & \RCb{Four}\\\bottomrule
+\end{tabular}}
+\foot{largest $|$95\% band end$|$ of $\alpha^*_\G-\alpha^*_\A$ over the three pasts; in brackets \% of the relief contrast at the same lag. Turn-backs, high mountains: ratio \PT{ThreeEight}{Two}{HM}}{}
+\end{frame}
+
+\begin{frame}{Near misses in route persistence}
+\tgt{t:nearpast}\backlink{b2a}
+\vspace{2mm}
+\tabfit[0.30\textheight]{\normalsize\begin{tabular}{@{}llccc@{}}\toprule
+past $D$ & near-miss label & $\G-\A$ & $\Pn-\A$ & $\G-\Pn$\\\midrule
+10~min & all passers & \NrAll{GA}{OneZero} & \NrAll{PA}{OneZero} & \NrAll{GP}{OneZero}\\
+       & earlier passers only & \NrPast{GA}{OneZero} & \NrPast{PA}{OneZero} & \NrPast{GP}{OneZero}\\
+20~min & all passers & \NrAll{GA}{TwoZero} & \NrAll{PA}{TwoZero} & \NrAll{GP}{TwoZero}\\
+       & earlier passers only & \NrPast{GA}{TwoZero} & \NrPast{PA}{TwoZero} & \NrPast{GP}{TwoZero}\\\bottomrule
+\end{tabular}}
+\vspace{2mm}
+\fig[0.40\textheight]{near_miss_slide}
+\foot{high mountains, \WinMin{2000}~min, $\alpha^*$, 95\% bands}{}
+\end{frame}
+
+\begin{frame}{Clock under the past-only label}
+\tgt{t:clock}\backlink{b3f}
+\tabfit{\begin{tabular}{@{}llcccc@{}}\toprule
+$L$ & past $D$ & share searching & mean search (s) & climb rate (m/s) & glide speed (km/h)\\\midrule
+1000~s & 10~min & \Ck{ShareSearch}{GA}{OneZeroZeroZero}{SixZeroZero} & \Ck{MeanSearch}{GA}{OneZeroZeroZero}{SixZeroZero} & \Ck{ClimbRate}{GA}{OneZeroZeroZero}{SixZeroZero} & \Ck{GlideSpeed}{GA}{OneZeroZeroZero}{SixZeroZero}\\
+ & 20~min & \Ck{ShareSearch}{GA}{OneZeroZeroZero}{OneTwoZeroZero} & \Ck{MeanSearch}{GA}{OneZeroZeroZero}{OneTwoZeroZero} & \Ck{ClimbRate}{GA}{OneZeroZeroZero}{OneTwoZeroZero} & \Ck{GlideSpeed}{GA}{OneZeroZeroZero}{OneTwoZeroZero}\\
+ & \TauStarMin~min & \Ck{ShareSearch}{GA}{OneZeroZeroZero}{TauStar} & \Ck{MeanSearch}{GA}{OneZeroZeroZero}{TauStar} & \Ck{ClimbRate}{GA}{OneZeroZeroZero}{TauStar} & \Ck{GlideSpeed}{GA}{OneZeroZeroZero}{TauStar}\\
+2000~s & 10~min & \Ck{ShareSearch}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Ck{MeanSearch}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Ck{ClimbRate}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Ck{GlideSpeed}{GA}{TwoZeroZeroZero}{SixZeroZero}\\
+ & 20~min & \Ck{ShareSearch}{GA}{TwoZeroZeroZero}{OneTwoZeroZero} & \Ck{MeanSearch}{GA}{TwoZeroZeroZero}{OneTwoZeroZero} & \Ck{ClimbRate}{GA}{TwoZeroZeroZero}{OneTwoZeroZero} & \Ck{GlideSpeed}{GA}{TwoZeroZeroZero}{OneTwoZeroZero}\\
+ & \TauStarMin~min & \Ck{ShareSearch}{GA}{TwoZeroZeroZero}{TauStar} & \Ck{MeanSearch}{GA}{TwoZeroZeroZero}{TauStar} & \Ck{ClimbRate}{GA}{TwoZeroZeroZero}{TauStar} & \Ck{GlideSpeed}{GA}{TwoZeroZeroZero}{TauStar}\\\bottomrule
+\end{tabular}}
+\foot{$\G-\A$, high mountains, full weights, 95\% bands; \Vn{TallyVSevenRealWHighSearchHitsAll} of the \Vn{TallyVSevenRealWAllHitsAll} cells (of \Vn{TallyVSevenRealWAllCells}) that exclude zero are the high-mountain search}{}
+\end{frame}
+
+\begin{frame}{The search gain: seasons, weights and near misses}
+\tgt{t:search}\backlink{b4}
+\vspace{2mm}
+\tabfit{\normalsize\begin{tabular}{@{}llcc@{}}\toprule
+comparison & set & $L=1000$~s & $L=2000$~s\\\midrule
+$\G-\A$ & all seasons, full weights & \V{SearchFullAllYearsMeanSearchHMOneZeroZeroZeroSixZeroZero} & \V{SearchFullAllYearsMeanSearchHMTwoZeroZeroZeroSixZeroZero}\\
+ & seasons to 2017 & \V{SearchFullYearsOneMeanSearchHMOneZeroZeroZeroSixZeroZero} & \V{SearchFullYearsOneMeanSearchHMTwoZeroZeroZeroSixZeroZero}\\
+ & seasons from 2018 & \V{SearchFullYearsTwoMeanSearchHMOneZeroZeroZeroSixZeroZero} & \V{SearchFullYearsTwoMeanSearchHMTwoZeroZeroZeroSixZeroZero}\\
+ & no straightness weight & \Sn{GA}{OneZeroZeroZero} & \Sn{GA}{TwoZeroZeroZero}\\
+$\Pn-\A$ & no straightness weight & \Sn{PA}{OneZeroZeroZero} & \Sn{PA}{TwoZeroZeroZero}\\
+$\G-\Pn$ & no straightness weight & \Sn{GP}{OneZeroZeroZero} & \Sn{GP}{TwoZeroZeroZero}\\\bottomrule
+\end{tabular}}
+\foot{mean search (s), high mountains, $D=10$~min, 95\% bands}{}
+\end{frame}
+
+\begin{frame}{Landing within $L$}
+\tgt{t:land}\backlink{b4}
+\vspace{2mm}
+\tabfit{\normalsize\begin{tabular}{@{}llccc@{}}\toprule
+$L$ & past $D$ & $\G-\A$ & $\Pn-\A$ & $\G-\Pn$\\\midrule
+1000~s & 10~min & \Ld{GA}{OneZeroZeroZero}{SixZeroZero} & \Ld{PA}{OneZeroZeroZero}{SixZeroZero} & \Ld{GP}{OneZeroZeroZero}{SixZeroZero}\\
+ & 20~min & \Ld{GA}{OneZeroZeroZero}{OneTwoZeroZero} & \Ld{PA}{OneZeroZeroZero}{OneTwoZeroZero} & \Ld{GP}{OneZeroZeroZero}{OneTwoZeroZero}\\
+ & \TauStarMin~min & \Ld{GA}{OneZeroZeroZero}{TauStar} & \Ld{PA}{OneZeroZeroZero}{TauStar} & \Ld{GP}{OneZeroZeroZero}{TauStar}\\
+2000~s & 10~min & \Ld{GA}{TwoZeroZeroZero}{SixZeroZero} & \Ld{PA}{TwoZeroZeroZero}{SixZeroZero} & \Ld{GP}{TwoZeroZeroZero}{SixZeroZero}\\
+ & 20~min & \Ld{GA}{TwoZeroZeroZero}{OneTwoZeroZero} & \Ld{PA}{TwoZeroZeroZero}{OneTwoZeroZero} & \Ld{GP}{TwoZeroZeroZero}{OneTwoZeroZero}\\
+ & \TauStarMin~min & \Ld{GA}{TwoZeroZeroZero}{TauStar} & \Ld{PA}{TwoZeroZeroZero}{TauStar} & \Ld{GP}{TwoZeroZeroZero}{TauStar}\\\bottomrule
+\end{tabular}}
+\foot{percentage points, high mountains, 95\% bands; with $D=\tau^*$ the near-miss cells hold \num{\GvLandNPAFlightsHMOneZeroZeroZeroTauStar} flights}{}
+\end{frame}
+
+\begin{frame}{Leader and follower: tallies and checks}
+\tgt{t:leadfull}\backlink{b5a}
+\tabfit[0.24\textheight]{\begin{tabular}{@{}lcccc@{}}\toprule
+set & role swap, lead & before--after, lead & role swap, side by side & before--after, side by side\\\midrule
+all pairs & \Vn{TallyLeadAllLeadRoleSwapHitsAll}/\Vn{TallyLeadAllLeadRoleSwapCells} & \Vn{TallyLeadAllLeadDidHitsAll}/\Vn{TallyLeadAllLeadDidCells} & \Vn{TallyLeadAllSideRoleSwapHitsAll}/\Vn{TallyLeadAllSideRoleSwapCells} & \Vn{TallyLeadAllSideDidHitsAll}/\Vn{TallyLeadAllSideDidCells}\\
+without 2020 & \Vn{TallyLeadNoTwoZeroTwoZeroLeadRoleSwapHitsAll}/\Vn{TallyLeadNoTwoZeroTwoZeroLeadRoleSwapCells} & \Vn{TallyLeadNoTwoZeroTwoZeroLeadDidHitsAll}/\Vn{TallyLeadNoTwoZeroTwoZeroLeadDidCells} & \Vn{TallyLeadNoTwoZeroTwoZeroSideRoleSwapHitsAll}/\Vn{TallyLeadNoTwoZeroTwoZeroSideRoleSwapCells} & \Vn{TallyLeadNoTwoZeroTwoZeroSideDidHitsAll}/\Vn{TallyLeadNoTwoZeroTwoZeroSideDidCells}\\
+loggers $\le2$~s & \Vn{TallyLeadDtLeTwoLeadRoleSwapHitsAll}/\Vn{TallyLeadDtLeTwoLeadRoleSwapCells} & \Vn{TallyLeadDtLeTwoLeadDidHitsAll}/\Vn{TallyLeadDtLeTwoLeadDidCells} & \Vn{TallyLeadDtLeTwoSideRoleSwapHitsAll}/\Vn{TallyLeadDtLeTwoSideRoleSwapCells} & \Vn{TallyLeadDtLeTwoSideDidHitsAll}/\Vn{TallyLeadDtLeTwoSideDidCells}\\\bottomrule
+\end{tabular}}
+\vspace{1mm}
+\fig[0.48\textheight]{F_v2_lead}
+\foot{cells whose 95\% band excludes zero, 11 outcomes $\times$ 3 terrains $\times$ 2 lengths; figure: the paper's, with the side-by-side checks}{\lnk{t:leadLM}{low mountains}}
+\end{frame}
+
+\begin{frame}{Leader and follower in low mountains}
+\tgt{t:leadLM}\backlink{t:leadfull}
+\fig[0.72\textheight]{F_v2_lead_LM}
+\foot{role swap, net speed $+$\Sw{NetSpeed}{LM}{TwoZeroZeroZero}~km/h (\Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastLMTwoZeroZeroZero}\% of the contrast with the lowland), \num{\GvSwapAllLeadNPilotPairDaysLMTwoZeroZeroZero} pilot-pair-days}{}
+\end{frame}
+
+\begin{frame}{Arrivals at hotspots, every outcome}
+\tgt{t:therm}\backlink{b5b}
+\tabfit{\begin{tabular}{@{}lccc@{}}\toprule
+outcome & occupied $-$ cold & recently active $-$ cold & occupied $-$ recently active\\\midrule
+climb found within 300~s & \Th{All}{OC}{Found} & \Th{All}{RC}{Found} & \Th{All}{OR}{Found}\\
+time to climb (s) & \Th{All}{OC}{TClimb} & \Th{All}{RC}{TClimb} & \Th{All}{OR}{TClimb}\\
+climb rate, first 3~min (m/s) & \Th{All}{OC}{RateThree} & \Th{All}{RC}{RateThree} & \Th{All}{OR}{RateThree}\\
+height gained (m) & \Th{All}{OC}{Dz} & \Th{All}{RC}{Dz} & \Th{All}{OR}{Dz}\\
+net speed, 2000~s (km/h) & \Th{All}{OC}{Speed} & \Th{All}{RC}{Speed} & \Th{All}{OR}{Speed}\\
+search starts in the disc & \Th{All}{OC}{Srch} & \Th{All}{RC}{Srch} & \Th{All}{OR}{Srch}\\
+landing within 30~min & \Th{All}{OC}{LandThreeZero} & \Th{All}{RC}{LandThreeZero} & \Th{All}{OR}{LandThreeZero}\\
+arrival altitude (m) & \Th{All}{OC}{Z} & \Th{All}{RC}{Z} & \Th{All}{OR}{Z}\\\bottomrule
+\end{tabular}}
+\foot{high mountains, within hotspot $\times$ day, Mantel--Haenszel, 95\% bands; shares as fractions; low mountains, found: \V{ThermalLMAllOCFoundMH} (O$-$C), \V{ThermalLMAllRCFoundMH} (R$-$C)}{\lnk{t:thermfig}{figure}}
+\end{frame}
+
+\begin{frame}{Finding the climb under three weightings and four set definitions}
+\tgt{t:thermsub}\backlink{b5b}
+\tabfit{\begin{tabular}{@{}llcccc@{}}\toprule
+arrivals & weights & found, O$-$C & time (s), O$-$C & found, R$-$C & time (s), R$-$C\\\midrule
+all & MH & \Tw{All}{OC}{Found}{MH} & \Tw{All}{OC}{TClimb}{MH} & \Tw{All}{RC}{Found}{MH} & \Tw{All}{RC}{TClimb}{MH}\\
+ & arrival & \Tw{All}{OC}{Found}{Arrival} & \Tw{All}{OC}{TClimb}{Arrival} & \Tw{All}{RC}{Found}{Arrival} & \Tw{All}{RC}{TClimb}{Arrival}\\
+ & equal & \Tw{All}{OC}{Found}{Equal} & \Tw{All}{OC}{TClimb}{Equal} & \Tw{All}{RC}{Found}{Equal} & \Tw{All}{RC}{TClimb}{Equal}\\
+search in the disc & MH & \Tw{SearchStart}{OC}{Found}{MH} & \Tw{SearchStart}{OC}{TClimb}{MH} & \Tw{SearchStart}{RC}{Found}{MH} & \Tw{SearchStart}{RC}{TClimb}{MH}\\
+below median alt. & MH & \Tw{BelowMedian}{OC}{Found}{MH} & \Tw{BelowMedian}{OC}{TClimb}{MH} & \Tw{BelowMedian}{RC}{Found}{MH} & \Tw{BelowMedian}{RC}{TClimb}{MH}\\
+sets by hour & MH & \Tw{HourSets}{OC}{Found}{MH} & \Tw{HourSets}{OC}{TClimb}{MH} & \Tw{HourSets}{RC}{Found}{MH} & \Tw{HourSets}{RC}{TClimb}{MH}\\\bottomrule
+\end{tabular}}
+\foot{high mountains, 95\% bands; O: occupied, R: recently active, C: cold}{}
+\end{frame}
+
+\begin{frame}{The marked thermal, high and low mountains}
+\tgt{t:thermfig}\backlink{t:therm}
+\fig[0.74\textheight]{F_v2_thermal}
+\end{frame}
+
+\begin{frame}{The answer in numbers}
+\tgt{t:answer}\backlink{a6}
+\tabfit[0.74\textheight]{\begin{tabular}{@{}llcc@{}}\toprule
+outcome & comparison & difference & band end, \% of contrast\\\midrule
+persistence $\alpha^*$ & $\G-\A$, every $D$ and $L$ & -- & $\le$\NBPMaxT{HM}\\
+glide speed (km/h) & $\G-\A$, $L=2000$~s & \Ck{GlideSpeed}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero}\\
+climb rate (m/s) & $\G-\A$, $L=2000$~s & \Ck{ClimbRate}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\\
+glide length (km) & $\G-\A$, $L=2000$~s & \V{GlideClockLengthGAHMTwoZeroZeroZeroTenMin} & --\\
+glide duration (s) & $\G-\A$, $L=2000$~s & \V{GlideClockDurationGAHMTwoZeroZeroZeroTenMin} & \FarPct{GlideClockDurationGAHMTwoZeroZeroZeroTenMin}{GlideYardClockDurationTwoZeroZeroZero}\\
+mean search (s) & $\G-\A$, $L=1000$~s & \Sn{GA}{OneZeroZeroZero} & \FarPct{SearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\\
+ & $\Pn-\A$ & \Sn{PA}{OneZeroZeroZero} & \FarPct{SearchNostrPAMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\\
+ & $\G-\Pn$ & \Sn{GP}{OneZeroZeroZero} & \FarPct{SearchNostrGPMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\\
+landing within $L$ (points) & $\G-\A$, $L=1000$~s & \Ld{GA}{OneZeroZeroZero}{SixZeroZero} & --\\
+ & $\Pn-\A$ & \Ld{PA}{OneZeroZeroZero}{SixZeroZero} & --\\
+ & $\G-\Pn$ & \Ld{GP}{OneZeroZeroZero}{SixZeroZero} & --\\
+net speed (km/h) & follower $-$ leader, $L=2000$~s & \Sw{NetSpeed}{HM}{TwoZeroZeroZero} & \Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}\\
+climb rate (m/s) & follower $-$ leader & \Sw{ClimbRate}{HM}{TwoZeroZeroZero} & \Vn{SwapAllLeadRoleSwapClimbRateFarEndOverContrastHMTwoZeroZeroZero}\\
+mean search (s) & follower $-$ leader & \Sw{MeanSearch}{HM}{TwoZeroZeroZero} & \Vn{SwapAllLeadRoleSwapMeanSearchFarEndOverContrastHMTwoZeroZeroZero}\\
+glide length (km) & follower $-$ leader & \V{GlideLeadLengthSwapHMTwoZeroZeroZero} & --\\
+glide duration (s) & follower $-$ leader & \V{GlideLeadDurationSwapHMTwoZeroZeroZero} & \FarPct{GlideLeadDurationSwapHMTwoZeroZeroZero}{GlideYardLeadDurationTwoZeroZeroZero}\\
+landing within $L$ (points) & follower $-$ leader & \V{LandSwapRoleSwapHMTwoZeroZeroZero} & --\\
+climb found within 300~s & occupied $-$ cold & \Th{All}{OC}{Found} & --\\
+time to climb (s) & occupied $-$ cold, search in the disc & \Th{SearchStart}{OC}{TClimb} & --\\\bottomrule
+\end{tabular}}
+\foot{high mountains, past-only labels with the 10-min past ($\alpha^*$: every past), 95\% bands; ``--'': no relief contrast for that outcome}{}
+\end{frame}
+
+\begin{frame}{What the survival rule drops}
+\tgt{t:drop}\backlink{lim}
+\vspace{2mm}
+\tabfit{\begin{tabular}{@{}lcccccccc@{}}\toprule
+ & \multicolumn{2}{c}{stretch label} & \multicolumn{2}{c}{past \TauStarMin~min} & \multicolumn{2}{c}{past 20~min} & \multicolumn{2}{c}{past 10~min}\\
+ & $\G$ & $\A$ & $\G$ & $\A$ & $\G$ & $\A$ & $\G$ & $\A$\\\midrule
+\LL & \DpS{G}{LL} & \DpS{A}{LL} & \DpP{G}{ThreeEight}{LL} & \DpP{A}{ThreeEight}{LL} & \DpP{G}{TwoZero}{LL} & \DpP{A}{TwoZero}{LL} & \DpP{G}{OneZero}{LL} & \DpP{A}{OneZero}{LL}\\
+\LM & \DpS{G}{LM} & \DpS{A}{LM} & \DpP{G}{ThreeEight}{LM} & \DpP{A}{ThreeEight}{LM} & \DpP{G}{TwoZero}{LM} & \DpP{A}{TwoZero}{LM} & \DpP{G}{OneZero}{LM} & \DpP{A}{OneZero}{LM}\\
+\HM & \DpS{G}{HM} & \DpS{A}{HM} & \DpP{G}{ThreeEight}{HM} & \DpP{A}{ThreeEight}{HM} & \DpP{G}{TwoZero}{HM} & \DpP{A}{TwoZero}{HM} & \DpP{G}{OneZero}{HM} & \DpP{A}{OneZero}{HM}\\\bottomrule
+\end{tabular}}
+\foot{\% of start points whose flight ends before $t+L$, $L=2000$~s; landing is reported as its own outcome}{}
+\end{frame}
+
+\begin{frame}{Design 1 in full: the November comparison}
+\tgt{t:d1}\backlink{a1}
+\fig[0.55\textheight]{equal_windows}
+\foot{top: group $-$ alone, unweighted; bottom: alone $-$ solo}{}
+{\small High mountains, position-weighted: $+$\gvb{EqGapPosOneZeroZeroZeroHM}, $+$\gvb{EqGapPosTwoZeroZeroZeroHM}, $+$\gvb{EqGapPosFourZeroZeroZeroHM} ($L=1000$, 2000, 4000~s).\par}
+\end{frame}
+
+\begin{frame}{Checklist for a group effect estimated from tracks}
+\tgt{t:box}\backlink{home}
+\begin{enumerate}\small\setlength{\itemsep}{0.45em}
+\item \textbf{One time zero}: eligibility, label, start of follow-up and weights at the same $t$, from data up to $t$.
+\item \textbf{Label from the past}: a minimum contact duration met by $t$; several pasts, none primary.
+\item \textbf{Fixed follow-up}: every window the same length; report the outcome the survival rule removes (landing) on its own.
+\item \textbf{Known-null test}: every design on contacts with no simultaneous companion; a gain there is the design or the place.
+\item \textbf{Place and moment}: near misses ($\G-\Pn$), within pairs, within place $\times$ day sets.
+\item \textbf{Bands against a known contrast}: bootstrap over individuals, days and sites; dependent cells as one result.
+\end{enumerate}
+\end{frame}
+
+\end{document}

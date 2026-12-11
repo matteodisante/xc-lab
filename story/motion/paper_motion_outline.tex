@@ -33,6 +33,8 @@
 \newcommand{\nm}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\errmessage{Undefined number: #1}\fi}
 \newcommand{\bd}[1]{[\nm{#1Lo},\,\nm{#1Hi}]}
 \newcommand{\vb}[1]{\nm{#1}~\bd{#1}}
+% Text rewritten after Matteo's PDF notes of 2026-12-11, in blue until he has read it.
+\newcommand{\chg}[1]{\textcolor{blue}{#1}}  % unused now; wrap new text in it
 
 \begin{document}
 \sloppy\raggedbottom
@@ -75,14 +77,20 @@ time scales? We ask it of \num{\NFlightsAll} paraglider flights over French lowl
   \item \emph{Persistence} $\alpha^*(\tau)=\frac12\,d\ln\MSD/d\ln\tau$, the local slope of the mean squared
         displacement at lag $\tau$: 1 for a straight line, $\frac12$ for diffusion, below $\frac12$ the spread grows
         more slowly than diffusion, negative the displacement shrinks as the lag grows (a flight heading home).
-  \item We quote it at 2.6~h, close to the mean flight and reached by all and open flights on every terrain. The value
-        moves with the lag: in high mountains \AlphaFlightOneZeroZeroZeroHM{} at 1000~s, \AlphaFlightNineThreeFiveZeroHM{}
+  \item Persistence depends on the lag, so a single number needs a chosen lag. We report $\alpha^*$ at the lag
+        $\tau=2.6$~h: close to the mean flight duration, and still covered by enough flights, all and open, on every
+        terrain. The value moves with the lag: in high mountains \AlphaFlightOneZeroZeroZeroHM{} at 1000~s, \AlphaFlightNineThreeFiveZeroHM{}
         at 2.6~h, \AlphaFlightLagHM{} at the last lag (Fig.~\ref{f:alpha}a).
   \item \emph{Open} flights land far from take-off, \emph{returned} flights near it (landing distance over the largest
         distance reached above 0.8 or below 0.2). A \emph{turn-back} is a reversal of at least $120^\circ$ between the
         3~km stretches before and after a point.
-  \item The \emph{air frame} is the track with the wind's drift removed; the wind is read from the drift of the pilot's
-        own climbs, and its scale is calibrated per terrain.
+  \item The \emph{air frame} is the track as seen from the moving air: the ground track minus the distance the
+        wind has carried the glider. To build it we need the wind. While a pilot circles in a climb, the glider is
+        carried by the wind, so the drift of the climbs gives the wind. This estimate can be somewhat too strong or
+        too weak for the glides between climbs, so we multiply it by a correction factor $k$, one per terrain. We
+        choose $k$ with a simple check: through the air a glider flies at about the same speed in every direction. If
+        the wind is underestimated, glides with the wind look faster than glides against it; if it is overestimated,
+        the reverse. The right $k$ is the one at which this difference vanishes.
 \end{itemize}}
 
 \OpenBox{pathA}{Answer}{%
@@ -90,9 +98,12 @@ time scales? We ask it of \num{\NFlightsAll} paraglider flights over French lowl
   \item The timing barely changes: pilots make nearly the same number of glides per hour on every terrain (lowland
         \GlidesPerHourLL, high mountains \GlidesPerHourHM). The stop-and-go rhythm costs at most a few percent of
         persistence and leads only in the lowland, between \ClockAboveRouteFromLL{} and \ClockAboveRouteToLL~s.
-  \item The shape of the path changes in high mountains. Over the ground, routes that land far from take-off turn back
-        \vb{RateTbOpenHM} times per 100~km there and \vb{RateTbOpenLL} in the lowland, and still \vb{WindRatioCalmHM}
-        times as often on calm days. Through the air the ratio depends on the wind scale within its plausible range:
+  \item In high mountains routes reverse their course more often. Over the ground, routes that land far from
+        take-off turn back \vb{RateTbOpenHM} times per 100~km in high mountains and \vb{RateTbOpenLL} in the lowland,
+        nearly 20 times fewer. Part of this gap is the wind: it straightens lowland routes, which turn back
+        \WindGroundFallLL{} times less often on windy days than on calm ones, while mountain routes change much less.
+        So without wind the gap shrinks but stays: on calm days high mountains turn back \vb{WindRatioCalmHM} times as
+        often as the lowland. Through the air the ratio depends on the wind scale within its plausible range:
         \vb{AirCalRatioHM} at the calibrated scale, \vb{AirCalRatioHMFOne} at a scale 10\% higher, all below 1 from
         20\%. So the air frame cannot decide whether the excess survives once the drift is removed; the claim rests on
         the ground rates and on calm days. High-mountain routes lie near crest lines.
@@ -104,16 +115,22 @@ time scales? We ask it of \num{\NFlightsAll} paraglider flights over French lowl
 
 \OpenBox{skelFound}{Also found on the way}{%
 \begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
-  \item Splitting tracks by where they end is a selection: the way out of the flights that come home stays persistent,
-        so their fall below $\frac12$ is the signature of homing; no anomalous-diffusion mechanism is needed.
+  \item Splitting tracks by where they end is a selection, so we read the two legs of the flights that come home
+        apart. Their way out stays superdiffusive (high mountains $\alpha^*=\vb{AlphaOutwardRetTwoSevenSixZeroHM}$ at
+        46~min); only the way back falls below $\frac12$. The fall below $\frac12$ is therefore the return home itself
+        and needs no anomalous-diffusion mechanism. The superdiffusion of the way out does need one: the route keeps
+        its heading over many kilometres, the heading memory of Sec.~\ref{s:intro}.
   \item On the way home, high-mountain climbs return to fixed places: \vb{ThermalReuseDataHMExTwo}\% of return climbs
         lie within 500~m of an outward climb, against \vb{ThermalReuseCorridorNullHMExTwo}\% with the outward climbs
-        moved along the same corridor (climbs within 2~km of the turn-back left out). Other pilots' climbs of that day
-        show a similar excess, with no sign of a personal memory. In the Alps the way back also keeps to the corridor
+        moved along the same corridor (climbs within 2~km of the turn-back left out). The climbs of the other
+        pilots who flew the same corridor on the same day show a similar excess: the pilot climbs again where anyone
+        climbed that day, with no sign of a personal memory of the own way out. In the Alps the way back also keeps to the corridor
         of the way out.
-  \item Reversals of a carried mover move with the frame: scaling the wind estimate by 0.8 to 1.2 moves the air ratio of
-        high mountains to lowland from \WindScaleRatioDownHM{} to \WindScaleRatioUpHM, so a drift-free check, here calm
-        days, carries the claim.
+  \item For a mover carried by wind or current, the number of reversals counted in the moving medium depends
+        strongly on how well the flow is known. Here, making the wind estimate 20\% weaker or 20\% stronger moves the
+        air-frame ratio of high-mountain to lowland turn-backs from \WindScaleRatioDownHM{} to \WindScaleRatioUpHM,
+        from a large excess to none. A claim about reversals must then rest on a check that needs no wind estimate:
+        here the ground rates on calm days.
 \end{itemize}}
 
 % =====================================================================================

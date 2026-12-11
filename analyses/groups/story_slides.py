@@ -520,12 +520,13 @@ def gap_panel(ax, ph, stat, title, ylabel):
     class_axis(ax, ylabel)
 
 
-def dyn_time():
+def dyn_time(gaps=("G - A", "A - S"), name="dyn_time"):
     """Left: the share of the time in glide, search, climb and exit of S, A and G on every flight. Right: G - A (top) and A - S
-    (bottom) of the three main shares per class and on every flight, with 90% bands."""
+    (bottom) of the three main shares per class and on every flight, with 90% bands; `gaps=("G - A",)` keeps the G - A panel
+    alone, at full height (the groups paper deck)."""
     ph = phase_data()
     fig = plt.figure(figsize=(WIDE, 2.5))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.5, 1], hspace=0.2, wspace=0.28)
+    gs = fig.add_gridspec(len(gaps), 2, width_ratios=[1.5, 1], hspace=0.2, wspace=0.28)
     left = fig.add_subplot(gs[:, 0])
     for y, (short, color) in enumerate((("S", S), ("A", A), ("G", G))):
         x0 = 0
@@ -542,17 +543,17 @@ def dyn_time():
         tick.set(color=color, fontsize=11, fontweight="bold")
     left.tick_params(axis="y", length=0)
     left.spines[["top", "right", "left"]].set_visible(False)
-    for row, gap in enumerate(("G - A", "A - S")):
+    for row, gap in enumerate(gaps):
         ax = fig.add_subplot(gs[row, 1])
         for j, (_, stat, c) in enumerate(PHASES[:3]):
             for i, k in enumerate(KEYS):
                 bar(ax, i + (j - 1) * 0.26, None, ph[k]["gaps"][gap][stat], True, c, ms=4.5)
         class_axis(ax, gap.replace("-", "−") + " (pts)")
-        if row == 0:
+        if row < len(gaps) - 1:
             ax.set_xticklabels([])
     fig.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in PHASES], labels=[n for n, _, _ in PHASES], frameon=False,
                loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.0), handlelength=1.2, columnspacing=1.2)
-    write(fig, "dyn_time", rect=(0, 0, 1, 0.92))
+    write(fig, name, rect=(0, 0, 1, 0.92))
 
 
 FIND_ROWS = ((0, "Found more reliably?", None),
