@@ -23,3 +23,8 @@ The lag-2 estimate is itself attenuated (the heading decorrelates over 1.5 km; o
 
 Run (repo root, `PYTHONPATH=.`, every command through `common/memguard.sh`): `axis_field` (15 s per σ_i, 1.3 GB), `heading --stage build --workers 4` (106 s wall, memguard 5.5 GB), `--stage summary` (5 s), `--stage figures`; `--sample 0.02` for a debug run.
 Frame Lambert-93 throughout (DEM, wind, `lx`, `ly`); `z["i"]` of the turn-back cache indexes populations.parquet, the flights row is chunk offset + position.
+
+## Step 1b (inputs of the process, `inputs.py`, 2026-12-11)
+`inputs.py --stage build|summary|figures` (same populations and bootstrap as step 0; per-flight sums on `/Volumes/SSD_DISANTE/xc-lab/model_v2/inputs_flights_dep3km_si3`, 99 s build with 6 workers, 23 s summary) writes
+`out/step1b/inputs.json` and one figure per item: i1 heading noise G(u) = σ_η² + D u, i2 κ_n from I1/I0 = ΔS, i3 goal direction held out and κ_g(|w|), i4 relaxation of cos 2ψ fluctuations against the
+heading SDE, i5 reset at stops, i6 axis correlation length against random straight lines. Tests in `test_inputs.py`. Stops use the coarse (500 m) polyline of the cache, not the raw fixes.

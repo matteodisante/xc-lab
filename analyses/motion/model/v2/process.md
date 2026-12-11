@@ -88,6 +88,57 @@ With f_{s,m}(x, θ, t) and, for Q, the age a, f_{Q,m}(x, θ, a, t):
 5. The axis correlation length ℓ_n along the routes, and along the axis lines of the field.
 6. The step-0 home hazard re-run on simulated trips and on a no-homing null: this goes in step 2, with the simulator.
 
+## 8. Measured inputs (step 1b, 2026-12-11; `v2/heading/out/step1b/inputs.json`, open flights, pilot × day bootstrap with 200 draws, not frozen)
+
+**Heading diffusion.** From G(u) = σ_η² + D u (u ≤ 3 km):
+
+| terrain | D (per km) | σ_η² (wiggle) |
+|---|---|---|
+| LL | 0.026 [0.025, 0.028] | 0.018 |
+| LM | 0.040 [0.039, 0.043] | 0.021 |
+| HM | 0.044 [0.042, 0.045] | 0.023 |
+
+- This is half the one-step value of step 0, and it agrees with the estimator check, which said the true D is small.
+- D falls with the wind speed; in LL it goes from 0.046 to 0.024.
+
+**Axial lock.** κ_n by coherence bin, from the lowest bin to the highest:
+
+| terrain | κ_n | a_n c (per km) |
+|---|---|---|
+| HM | 0.27, 0.46, 0.81, 1.12 | 0.026-0.081 |
+| LM | 0.10, 0.25, 0.42, 0.73 | 0.008-0.057 |
+| LL | 0 | 0 |
+
+**Goal.**
+- The held-out first-half chord predicts the second half about as well as the downwind direction: in LL at 2-4 m/s, 0.817 against 0.814. So θ_g ≈ θ_w plus scatter, with κ_g rising with |w|: in LL 2.2, 8.5 and 23.5; in HM 0.8, 1.8 and 2.7.
+- The pull follows from the held-out order through I₁/I₀(a_g/D) = ⟨cos(θ − θ_g)⟩. In LL at 2-4 m/s this gives κ ≈ 3 and a_g ≈ 0.08 per km. That is a lower bound, because a held-out θ_g is a noisy goal.
+
+**Stops do not freeze the heading.**
+- The cosine across a stop falls with its duration (<2, 2-5, 5-10 and >10 min):
+  - HM climbs: 0.86, 0.75, 0.61 and 0.47, against 0.87-0.77 for glide-glide pairs. Short climbs keep the heading.
+  - HM searches: 0.63, 0.50, 0.41 and 0.28. A search resets the heading even when it is short.
+  - LL resets less: climbs 0.91 to 0.70.
+- **Decision.** In C and Q, θ diffuses in time at a rate D_C or D_Q, and Q starts with a reset kernel of mean cosine A_Q ≈ 0.7. This replaces "θ frozen" and the general kernel R. The two parameters per stop type come from these curves.
+- **Consequence for §5.1:** the subordination x(t) = X(T_M(t)) is no longer exact. The persistence time picks up the stop terms.
+
+**Langevin test (relaxation of cos 2ψ fluctuations).** Data against the prediction with a homogeneous axis:
+
+| terrain, coherence | data | homogeneous prediction |
+|---|---|---|
+| HM, c 0.4-0.6 | 5.3 km | 5.1 km |
+| HM, c > 0.6 | 8.3 km | 5.8 km |
+
+- The Langevin form holds at moderate coherence. At high coherence the lock lasts 1.4-1.9 times longer than predicted.
+
+**The routes follow the axis lines.**
+- The axis correlation length along HM routes is ℓ_n = 28.9 km [27.2, 31.1]. Along random straight lines from the same starts it is 11.4 km.
+- In LL and LM the routes and random lines agree (about 10 km).
+- With the field's own ℓ_n, a simulated walker relaxes about twice as fast as the data.
+
+**Open question, decided by the first run of step 2.**
+- Does the local pull, with the measured a_n c and D on the real axis field, make walkers follow the axis lines? The test is whether the simulated route ℓ_n reaches about 29 km in HM.
+- If not, the terrain needs a second term: attraction in x toward the guide lines (crests and valleys). Motion shows routes lie near crest lines. That is the guided regime of §5.3. It enters only if this test fails.
+
 ## 7. Known theory (cite, do not claim)
 - Persistence and stops: Lovely-Dahlquist 1975; Taktikos et al. 2013; Großmann et al. 2016; Detcheverry 2017; Schnitzer 1993; Angelani 2013.
 - Biased walks in fields: Codling-Plank-Benhamou 2008 (BCRW); Hillen-Painter 2013; Takatori-Brady 2014; Coffey-Kalmykov (Langevin in periodic potentials, I₁/I₀).
