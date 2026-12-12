@@ -625,6 +625,11 @@ def wind():
     g = A["controls"]["cells"]["LL"]["open"]["40-80km"]
     put("WindRandomFallLL", g["0-2"]["n_rate_per_100km"]["value"] / g[">4"]["n_rate_per_100km"]["value"], 0, "relief80_wind_air.json:controls/cells/LL/open/40-80km: n_rate(0-2) / n_rate(>4)")
     put("WindGroundFallLL", g["0-2"]["g_rate_per_100km"]["value"] / g[">4"]["g_rate_per_100km"]["value"], 0, "relief80_wind_air.json:controls/cells/LL/open/40-80km: g_rate(0-2) / g_rate(>4)")
+    # Matteo 2026-12-12: how windy each terrain is, as the share of open 40-80 km flights on calm (0-2 m/s) and windy (>4 m/s) days
+    for tt in ("LL", "LM", "HM"):
+        a = A["cells"][tt]["open"]["40-80km"]
+        for k, K in (("0-2", "Calm"), (">4", "Windy")):
+            put(name("WindShare", K, tt), 100 * a[k]["flights"] / a["covered"]["flights"], 0, f"relief80_wind_air.json:cells/{tt}/open/40-80km: 100 flights({k}) / flights(covered) (percent)")
     # referee round 2 (items 1-4, 45): the noise control per class, the covered open flights in both frames, the relief contrast of C(10 km)
     for tt in ("LL", "LM", "HM"):
         c = A["controls"]["cells"][tt]["open"]["40-80km"]
