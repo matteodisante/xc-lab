@@ -98,8 +98,8 @@ time scales? Asked of \num{\NFlightsAll} paraglider flights over French lowland,
         (Sec.~\ref{s:split}, \ref{s:order}).
   \item Over the ground, open routes turn back \vb{RateTbOpenHM} times
         per 100~km in high mountains and \vb{RateTbOpenLL} in the lowland, nearly 20 times fewer (\ref{s:rates}). Most
-        of this gap goes with the wind. The lowland is windy (\WindShareWindyLL\% of its open flights on days above
-        4~m/s, \WindShareWindyHM\% in high mountains), and its ground rate falls \WindGroundFallLL-fold from calm to windy
+        of this gap goes with the wind. The lowland is windy (median day's wind \WindMedianLL~m/s, \WindMedianHM{} in
+        high mountains), and its ground rate falls \WindGroundFallLL-fold from calm to windy
         days while its air rate shows no trend: the drift straightens the turns seen from the ground. On calm days high
         mountains still turn back \vb{WindRatioCalmHM} times as often as the lowland, and this excess is the relief's
         share. Through the air the ratio is \vb{AirCalRatioHM} at the calibrated wind scale and \vb{AirCalRatioHMFOne} at
@@ -109,9 +109,9 @@ time scales? Asked of \num{\NFlightsAll} paraglider flights over French lowland,
         landing fields keep pilots near known ground.
   \item After 2.6~h high-mountain flights as a whole spread more slowly than diffusion
         ($\alpha^*=\vb{AlphaFlightNineThreeFiveZeroHM}$). The fall comes from the flights that come home, whose
-        displacement shrinks on the way back while the way out stays persistent. More mountain flights plausibly
-        come home because crests end, landing fields are few, closed courses score more and the weak wind lets pilots
-        fly back.
+        displacement shrinks on the way back while the way out stays persistent. On every terrain fewer
+        flights come home as the wind grows; on calm days \WindShareComeHomeCalmLL\% do in the lowland and
+        \WindShareComeHomeCalmHM\% in high mountains.
 \end{itemize}}
 
 \OpenPart{lblPlain}{Why it matters}{%
@@ -227,9 +227,10 @@ displacements rescaled by their rms keep one shape in the mountains only (SI, \r
 \section{Flights that come home fall below one half on the way back\texorpdfstring{\StepMark{2}{5}}{}}\label{s:home}
 \begin{QA}\Question{Which flights fall below diffusion, and how?}
 \Answer{The flights that come home. Returned and between flights (landing at less than 0.8 of their largest distance) are
-\ShareComeHomeHM\% of high-mountain flights and carry the pooled gap; their displacement shrinks on the way back. More mountain
-flights plausibly come home because crests end, landing fields are few, retrieval is long, closed courses score more,
-and the weak mountain wind lets a pilot fly back.}\end{QA}
+\ShareComeHomeHM\% of high-mountain flights and carry the pooled gap; their displacement shrinks on the way back. On every terrain
+fewer flights come home as the wind grows, and the lowland flies on windy days, so most of the gap goes with the wind; on
+calm days high mountains still come home more often, plausibly because crests end, landing fields are few and closed
+courses score more.}\end{QA}
 \begin{figure*}[t]\centering
 \IncFig{0.6\textwidth}{below_half_v2}
 \caption{Returned flights fall below $\frac12$ on the way back, open flights stay high. (a) $\alpha^*(\tau)$ of open
@@ -277,12 +278,17 @@ along the track, and climbs of other days in the same corridor. Shares with no e
 text quotes them with a 2~km zone, which lowers data and nulls alike (\ref{s:thermals}). 95\% bands.}\label{f:thermal}
 \end{figure*}
 \begin{skeleton}
+  \item[What it shows] Fewer flights come home as the day's wind grows (Fig.~\ref{f:windshare}a,b): from calm days
+        to above 4~m/s, lowland \vb{WindShareComeHomeCalmLL} to \WindShareComeHomeFourLL\%, high mountains
+        \vb{WindShareComeHomeCalmHM} to \WindShareComeHomeFourHM\%; median day's wind \WindMedianLL{} and \WindMedianHM~m/s.
   \item[Deduction] A flight that lands near take-off has a displacement that shrinks at lags close to its duration,
         whatever its course. In the heading memory this is $C<0$ across the farthest point, so $I(s)$ falls; the local slope
         of $\MSD(s)=2\int_0^sI$ is $I(s)$ over its mean on $[0,s]$, so $\alpha^*<\frac12$ once $I$ drops below that mean
         (heuristic: it assumes a memory that depends on $u$ alone, and $\alpha^*$ is in time while $C$ is in arc length).
         The fall is homing; no anomalous diffusion is needed, and neither is the Alpine corridor: lowland and low-mountain
-        returned flights cross $\frac12$ too.
+        returned flights cross $\frac12$ too. Most of the terrain gap in coming home goes with the wind; the direction
+        is not separated (flying home means flying into the wind, and on calm days pilots may choose a course that
+        returns). Plausible explanations of the calm-day excess are those of the turn-backs (\ref{s:turns}).
 \end{skeleton}
 \AlsoFound{\emph{On the way home, climbs return to fixed places.}
 \begin{itemize}[itemsep=1pt, topsep=2pt]
@@ -340,6 +346,14 @@ factorization error, at most \FactMaxOneZeroZeroZero, comes from the alignment o
 
 % =====================================================================================
 \clearpage % starts Sec. V at a page top: heading, Question and Take-home stay in one column (revisit if the text above changes)
+\begin{figure}[t]\centering
+\IncFig{\columnwidth}{wind_share}
+\caption{The lowland flies on windy days, and on every terrain fewer flights come home as the wind grows. (a) Day's
+wind per terrain, share of flights per 0.5~m/s; triangles, medians. (b) Share of flights that come home ($\rho\le0.8$)
+per class of the day's wind. (c) Route length through the air over route length over the ground, open flights of
+40--80~km, at the nominal wind estimate. (a, b) All flights with a wind estimate, weighted by the coverage of their
+opening class (\ref{m:wind}). 95\% bands.}\label{f:windshare}
+\end{figure}
 \begin{figure*}[t]\centering
 \IncFig{0.58\textwidth}{wind_terrain}
 \caption{Over the ground the wind straightens open routes, most in the lowland (\WindGroundFallLL-fold fewer turn-backs
@@ -379,6 +393,9 @@ mountains differ from the lowland over the ground only.}\end{QA}
         \begin{itemize}[itemsep=2pt]
           \item Over the ground, rates and calm-day ratio: Take-home (Fig.~\ref{f:wind}a,b); low mountains on calm days
                 \WindRatioCalmLM, band reaching 1 (\ref{s:rates}).
+          \item Through the air an open lowland route is \vb{WindAirOverGroundCovLL} of its ground length
+                (\vb{WindAirOverGroundFourLL} above 4~m/s), a high-mountain one \vb{WindAirOverGroundCovHM}, at the
+                nominal wind (Fig.~\ref{f:windshare}c).
           \item Through the air, high mountains: Take-home; low mountains \vb{AirCalRatioLM} at the calibrated scale.
                 Speed-to-fly can only push the true scale up (MacCready: 10--20\% higher is plausible): at 20\% the
                 high-mountain ratio is \vb{AirCalRatioHMFTwo} (Fig.~\ref{f:wind}c, Table~\ref{t:airf}, \ref{s:air}).
@@ -389,8 +406,8 @@ mountains differ from the lowland over the ground only.}\end{QA}
 \end{skeleton}
 \begin{skeleton}
   \item[Deduction] Most of the raw gap goes with the wind: the lowland flies mostly on windy days
-        (\WindShareWindyLL\% above 4~m/s, against \WindShareWindyHM\% in high mountains), and the drift straightens its
-        ground tracks (\ref{s:air}). High-mountain relief adds turn-backs beyond the drift: ground rates and calm days
+        (median day's wind \WindMedianLL~m/s, against \WindMedianHM{} in high mountains), and the drift straightens
+        its ground tracks and carries much of their length (\ref{s:air}). High-mountain relief adds turn-backs beyond the drift: ground rates and calm days
         carry this. Through the air the ratio is above 1 at the calibrated scale and below 1 at 10--20\% higher, so the
         air frame cannot decide whether the excess survives. The crest test measures proximity; whether
         routes follow the crests' direction is not measured. Crest lines and thermal sources lie on the same
@@ -406,7 +423,8 @@ $r_\text{ret}\approx100~\text{km}/(2D)$; at matched length the reliefs are not d
 pilots show the same relief ratio as all pilots (SI, \ref{m:same}, \ref{s:samepilots}).}
 
 % =====================================================================================
-\begin{figure}[tbp]\centering
+\clearpage % starts Sec. VI at a page top: heading, Question and Take-home stay in one column (revisit if the text above changes)
+\begin{figure}[t]\centering
 \IncFig{0.95\columnwidth}{regime_map}
 \caption{Within a flight open routes stay superdiffusive and returned routes cross $\frac12$ before the mean flight
 ends. $\alpha^*(\tau)$ per class and terrain (colour); black bar: $\alpha^*=\frac12$. Markers: one clock cycle, about
@@ -617,7 +635,10 @@ it.}\label{f:corridor}
         large in weak climbs and small in strong ones ($f=\SpeedToFlyFAtZeroFive$, \SpeedToFlyFAtOne{} and \SpeedToFlyFAtTwo{} at climbs of 0.5, 1 and 2~m/s). We
         model the bias as a relative scale $k^*(1+f)$, $f$ from 0 to 0.5; the MacCready estimate is additive, $k^*+f$,
         and the two differ by the factor $k^*$ (\AirCalKHM--\AirCalKLL). In high mountains the drift of climbs may
-        differ from the flow along the slopes, so the air frame is a sensitivity range.
+        differ from the flow along the slopes, so the air frame is a sensitivity range. The wind cache holds only
+        \WindCovBetweenLL--\WindCovBetweenHM\% of the between flights, so in Fig.~\ref{f:windshare}a,b each flight is
+        weighted by the inverse coverage of its terrain and opening class; the pooled shares are reproduced within half
+        a percentage point.
 \end{enumerate}
 \begin{figure}[tbp]\centering
 \resizebox{0.8\linewidth}{!}{\input{tikz/wind_drift}}

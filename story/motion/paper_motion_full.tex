@@ -271,11 +271,27 @@ without mirroring the way out: at most about \MirrorFractionmirror\% of Alpine r
 
 The pooled \HM{} value (\AlphaFlightNineThreeFiveZeroHM) is carried by the flights that do not land far away, returned
 and between flights ($\rho\le0.8$), which are \ShareComeHomeHM\% of high-mountain flights; returned flights alone are
-\ShareRetLL\%, \ShareRetLM\% and \ShareRetHM\% of each terrain. Plausible explanations of why more
-mountain flights come home are several, and the data do not separate them. Routes follow crests, which end and lead
-back. Landing in the mountains is not free: fields are few, on the valley floors, and retrieval from a far valley is
-long, so a pilot may prefer to land near take-off. Closed courses score more. Flying back means flying into the wind,
-which the weak mountain wind allows and a sustained lowland wind hinders. The task each pilot set for the day is not in the data.
+\ShareRetLL\%, \ShareRetLM\% and \ShareRetHM\% of each terrain. 
+
+\begin{figure}[t]\centering
+\IncFig{\columnwidth}{wind_share}
+\caption{The lowland flies on windy days, and on every terrain fewer flights come home as the wind grows. (a) Day's
+wind per terrain, share of flights per 0.5~m/s; triangles, medians. (b) Share of flights that come home ($\rho\le0.8$)
+per class of the day's wind. (c) Route length through the air over route length over the ground, open flights of
+40--80~km, at the nominal wind estimate. (a, b) All flights with a wind estimate, weighted by the coverage of their
+opening class (\ref{m:wind}). 95\% bands.}\label{f:windshare}
+\end{figure}
+
+The share that comes home falls with the day's wind on every terrain (Fig.~\ref{f:windshare}b): from
+\WindShareComeHomeCalmLL\% on calm days (0--2~m/s) to \WindShareComeHomeFourLL\% above 4~m/s in the lowland, and from
+\WindShareComeHomeCalmHM\% to \WindShareComeHomeFourHM\% in high mountains. The lowland flies on windy days (median day's
+wind \vb{WindMedianLL}~m/s, against \vb{WindMedianHM}~m/s in high mountains; Fig.~\ref{f:windshare}a), so most of the
+gap in this share goes with the wind, as for turn-backs (\ref{s:turns}). On calm days a smaller gap remains:
+\vb{WindShareComeHomeCalmLL}\% in the lowland, \vb{WindShareComeHomeCalmHM}\% in high mountains. The direction is not
+separated: flying home means flying into the wind, and on calm days pilots may also choose a course that returns.
+Plausible explanations of the calm-day excess are those of the turn-backs: routes follow crests, which end and lead
+back; landing fields are few, on the valley floors, and retrieval from a far valley is long; closed courses score
+more. The task each pilot set for the day is not in the data.
 
 Selection builds part of the open values (Fig.~\ref{f:half}b). Memory walks with each terrain's measured memory length
 and speed, filtered by $\rho$ in the same way, reach \AlphaWalkOpenNineThreeFiveZeroLL,
@@ -448,12 +464,15 @@ Returned lowland flights are the shortest (median net displacement at 3~h \Range
 and \RangeDThreeHKmRetHM~km), so their pooled rate is the highest. At matched length, routes of 40--80~km, the returned
 rates are \vb{RateTbRetMatchedLL}, \vb{RateTbRetMatchedLM} and \vb{RateTbRetMatchedHM}: not distinguishable.
 
-The lowland is also the windy terrain, so the raw contrast of open flights mixes relief and wind. Of the open flights of
-40--80~km, \WindShareWindyLL\% fly on days above 4~m/s in the lowland and \WindShareWindyHM\% in high mountains, where
-\WindShareCalmHM\% fly on calm days (0--2~m/s). We compare them at equal wind (Fig.~\ref{f:wind}). The ground \LL{} rate
+The lowland is also the windy terrain, so the raw contrast of open flights mixes relief and wind. The median day's
+wind is \vb{WindMedianLL}~m/s in the lowland, \vb{WindMedianLM} in low mountains and \vb{WindMedianHM} in high
+mountains, and \WindClassShareFourLL\% of lowland flights fly on days above 4~m/s (Fig.~\ref{f:windshare}a). We compare
+open flights of 40--80~km at equal wind (Fig.~\ref{f:wind}). The ground \LL{} rate
 falls by more than an order of magnitude from calm to windy days (point estimate \WindGroundFallLL-fold, from few
-turn-backs on windy days; Fig.~\ref{f:wind}a), while its air rate shows no trend with the wind (Fig.~\ref{f:wind}c): the
-drift shrinks the turns seen from the ground, Eq.~(\ref{e:msdwind}). Returned flights do not straighten
+turn-backs on windy days; Fig.~\ref{f:wind}a), while its air rate shows no trend with the wind (Fig.~\ref{f:wind}c):
+the drift shrinks the turns seen from the ground, Eq.~(\ref{e:msdwind}). The drift also carries much of the distance:
+through the air an open lowland route is \vb{WindAirOverGroundCovLL} of its ground length (\vb{WindAirOverGroundFourLL}
+above 4~m/s), a high-mountain one \vb{WindAirOverGroundCovHM}, at the nominal wind estimate (Fig.~\ref{f:windshare}c). Returned flights do not straighten
 (Fig.~\ref{f:wind}b). Most of the raw gap between the terrains therefore goes with the wind. It does not all go: over
 the ground the \HM{} rate exceeds the \LL{} rate in every wind class, and on calm days the ratio is
 \vb{WindRatioCalmHM}; in low mountains it is \WindRatioCalmLM, with a band that reaches 1. The evidence that
@@ -1076,7 +1095,11 @@ wind of a window is the vector mean of its climb winds when it holds at least tw
 none has no estimate. The day's wind of a flight is the median speed of its windows with an estimate. As a check, the glide airspeed after removing the wind is \WindAirspeedHM, \WindAirspeedLM{} and
 \WindAirspeedLL~m/s (\HM, \LM, \LL), close to the trim speed of a paraglider. Flights are compared in classes of the day's wind
 (0--2, 2--3, 3--4 and above 4~m/s) on open and returned flights with a route of 40--80~km after departure. Cells with
-fewer than 30 flights are not shown. A ratio ``at the winds of high mountains'' weights each wind class by the
+fewer than 30 flights are not shown. The wind cache holds nearly all open and returned flights but only
+\WindCovBetweenLL, \WindCovBetweenLM{} and \WindCovBetweenHM\% of the between flights (\LL, \LM, \HM), so in
+Fig.~\ref{f:windshare}a,b each flight is weighted by the inverse share of the flights of its terrain and opening class
+that have a wind; the weighted shares of flights that come home reproduce the pooled ones within half a percentage
+point. A ratio ``at the winds of high mountains'' weights each wind class by the
 kilometres that high mountains fly in it. The air frame removes the drift of the wind from every fix,
 \begin{equation}
 x_\text{air}(t)=x(t)-\int_0^t\mathbf W(t')\,dt',

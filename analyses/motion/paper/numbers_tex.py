@@ -666,6 +666,32 @@ def wind():
         put(name("WindAirspeed", tt), W["air_frame"]["terrains"][tt]["covered"]["median_speed_air_ms"], 1, f"relief80_wind.json:air_frame/terrains/{tt}/covered/median_speed_air_ms")
 
 
+def wind_share():
+    """The day's wind per terrain (relief80_wind_share.json, wind_share.py; built only when the JSON exists) and the air / ground route length of the open 40-80 km flights per wind class
+    (relief80_wind_air.json:cells/<T>/open/40-80km/<class>/route_length_air_over_ground; `Cov` = all classes pooled)."""
+    cn = {"0-2": "Calm", "2-3": "Two", "3-4": "Three", ">4": "Four"}
+    for tt in ("LL", "LM", "HM"):
+        a = J("relief80_wind_air.json")["cells"][tt]["open"]["40-80km"]
+        for k, K in {**cn, "covered": "Cov"}.items():
+            if k in a:
+                putq(name("WindAirOverGround", K, tt), a[k]["route_length_air_over_ground"], 2, f"relief80_wind_air.json:cells/{tt}/open/40-80km/{k}/route_length_air_over_ground")
+    if not (SRC / "relief80_wind_share.json").exists():
+        return
+    S = J("relief80_wind_share.json")["terrains"]
+    f = "relief80_wind_share.json:terrains"
+    cov = J("relief80_wind_share.json")["coverage"]
+    for tt in ("LL", "LM", "HM"):
+        # the wind cache holds few `between` flights; the shares weight each flight by 1 / coverage of its rho class
+        put(name("WindCovBetween", tt), 100 * cov[tt]["between"]["share"], 0, f"relief80_wind_share.json:coverage/{tt}/between/share (percent)")
+        putq(name("WindMedian", tt), S[tt]["median_wind"], 1, f"{f}/{tt}/median_wind")
+        for k, K in cn.items():
+            putq(name("WindClassShare", K, tt), S[tt]["class_share"][k], 0, f"{f}/{tt}/class_share/{k}", scale=100)
+            if S[tt]["come_home"][k]["value"] is not None:  # a cell under 30 flights is null
+                putq(name("WindShareComeHome", K, tt), S[tt]["come_home"][k], 0, f"{f}/{tt}/come_home/{k}", scale=100)
+            if S[tt]["returned"][k]["value"] is not None:
+                putq(name("WindShareRet", K, tt), S[tt]["returned"][k], 0, f"{f}/{tt}/returned/{k}", scale=100)
+
+
 def first_passage():
     F = J("relief80_fpt_rho.json")["cells"]
     for t, tt in TERR.items():
@@ -1115,7 +1141,7 @@ def words_zone(z):
 
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra, regions_terms, air_legs,
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, wind_share, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra, regions_terms, air_legs,
               deciding_wind_scale, deciding_detector_sens, deciding_returned_duration, deciding_takeoff_cluster, deciding_crest_match, air_calibrated):
         f()
     return MACROS

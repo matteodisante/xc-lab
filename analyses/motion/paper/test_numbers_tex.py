@@ -508,3 +508,28 @@ def test_speed_to_fly_f_macros_equal_the_json(built):
         assert built[f"SpeedToFlyFAt{K}"]["value"] == pytest.approx(S[f"climb_{k}"]) and built[f"SpeedToFlyFAt{K}"]["dec"] == 2
     assert built["SpeedToFlyFAtOne"]["value"] == pytest.approx(D["speed_to_fly"]["f"])  # the 1 m/s case is the f of the calibration
     assert [round(built[f"SpeedToFlyFAt{K}"]["value"], 2) for K in ("ZeroFive", "One", "OneFive", "Two")] == [0.47, 0.52, 0.39, 0.05]
+
+
+@pytest.mark.skipif(not (nt.SRC / "relief80_wind_air.json").exists(), reason="no relief80_wind_air.json")
+def test_air_over_ground_macros_equal_the_json(built):
+    A = nt.J("relief80_wind_air.json")["cells"]
+    for tt in ("LL", "LM", "HM"):
+        for k, K in {"0-2": "Calm", "2-3": "Two", "3-4": "Three", ">4": "Four", "covered": "Cov"}.items():
+            q = A[tt]["open"]["40-80km"][k]["route_length_air_over_ground"]
+            assert _band(built, f"WindAirOverGround{K}{tt}") == (q["value"], q["band"][0], q["band"][1]) and built[f"WindAirOverGround{K}{tt}"]["dec"] == 2
+
+
+@pytest.mark.skipif(not (nt.SRC / "relief80_wind_share.json").exists(), reason="no relief80_wind_share.json (run wind_share.py under XC_FREEZE=1)")
+def test_wind_share_macros_equal_the_json(built):
+    S = nt.J("relief80_wind_share.json")["terrains"]
+    cn = {"0-2": "Calm", "2-3": "Two", "3-4": "Three", ">4": "Four"}
+    for tt in ("LL", "LM", "HM"):
+        m = S[tt]["median_wind"]
+        assert _band(built, f"WindMedian{tt}") == (m["value"], m["band"][0], m["band"][1]) and built[f"WindMedian{tt}"]["dec"] == 1
+        for k, K in cn.items():
+            for blk, M in (("come_home", "WindShareComeHome"), ("returned", "WindShareRet"), ("class_share", "WindClassShare")):
+                c = S[tt][blk][k]
+                if c["value"] is None:  # a cell under 30 flights: no macro
+                    assert f"{M}{K}{tt}" not in built
+                else:
+                    assert _band(built, f"{M}{K}{tt}") == pytest.approx((100 * c["value"], 100 * c["band"][0], 100 * c["band"][1])) and built[f"{M}{K}{tt}"]["dec"] == 0

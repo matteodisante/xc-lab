@@ -235,10 +235,27 @@ mirroring the way out: at most about \MirrorFractionmirror\% of Alpine returns f
 
 The pooled \HM{} value is carried by the flights that do not land far away, returned and between flights
 ($\rho\le0.8$), \ShareComeHomeHM\% of high-mountain flights. Returned flights
-alone are \ShareRetLL, \ShareRetLM{} and \ShareRetHM\% of each terrain. Plausible explanations of why more mountain flights come home are several, and the data do not separate them. Routes follow crests, which end and lead
-back. Landing in the mountains is not free: fields are few, on the valley floors, and retrieval from a far valley is
-long, so a pilot may prefer to land near take-off. Closed courses score more. Flying back means flying into the wind,
-which the weak mountain wind allows and a sustained lowland wind hinders.
+alone are \ShareRetLL, \ShareRetLM{} and \ShareRetHM\% of each terrain. 
+
+\begin{figure}[t]\centering
+\IncFig{\columnwidth}{wind_share}
+\caption{The lowland flies on windy days, and on every terrain fewer flights come home as the wind grows. (a) Day's
+wind per terrain, share of flights per 0.5~m/s; triangles, medians. (b) Share of flights that come home ($\rho\le0.8$)
+per class of the day's wind. (c) Route length through the air over route length over the ground, open flights of
+40--80~km, at the nominal wind estimate. (a, b) All flights with a wind estimate, weighted by the coverage of their
+opening class (\ref{m:wind}). 95\% bands.}\label{f:windshare}
+\end{figure}
+
+The share that comes home falls with the day's wind on every terrain (Fig.~\ref{f:windshare}b): from
+\WindShareComeHomeCalmLL\% on calm days (0--2~m/s) to \WindShareComeHomeFourLL\% above 4~m/s in the lowland, and from
+\WindShareComeHomeCalmHM\% to \WindShareComeHomeFourHM\% in high mountains. The lowland flies on windy days (median day's
+wind \vb{WindMedianLL}~m/s, against \vb{WindMedianHM}~m/s in high mountains; Fig.~\ref{f:windshare}a), so most of the
+gap in this share goes with the wind, as for turn-backs (\ref{s:turns}). On calm days a smaller gap remains:
+\vb{WindShareComeHomeCalmLL}\% in the lowland, \vb{WindShareComeHomeCalmHM}\% in high mountains. The direction is not
+separated: flying home means flying into the wind, and on calm days pilots may also choose a course that returns.
+Plausible explanations of the calm-day excess are those of the turn-backs: routes follow crests, which end and lead
+back; landing fields are few, on the valley floors, and retrieval from a far valley is long; closed courses score
+more.
 
 In the mountains selection builds a fifth to a quarter of the open excess over unfiltered walks (Fig.~\ref{f:half}b).
 Memory walks filtered by $\rho$ in the same way reach \AlphaWalkOpenNineThreeFiveZeroLL,
@@ -395,11 +412,13 @@ Returned lowland flights are the shortest (median $D$ at 3~h \RangeDThreeHKmRetL
 \RangeDThreeHKmRetHM~km), so their pooled rate is the highest. At matched length, routes of 40--80~km, the returned rates
 are \vb{RateTbRetMatchedLL}, \vb{RateTbRetMatchedLM} and \vb{RateTbRetMatchedHM}: not distinguishable.
 
-The lowland is the windy terrain: of the open flights of 40--80~km, \WindShareWindyLL\% fly on days above 4~m/s in the
-lowland and \WindShareWindyHM\% in high mountains, where \WindShareCalmHM\% fly on calm days (0--2~m/s). So we compare
-them at equal wind (Fig.~\ref{f:wind}). The ground \LL{} rate falls by more than an order of magnitude from calm to
+The lowland is the windy terrain: the median day's wind is \vb{WindMedianLL}~m/s there, \vb{WindMedianLM} in low
+mountains and \vb{WindMedianHM} in high mountains, and \WindClassShareFourLL\% of lowland flights fly on days above
+4~m/s (Fig.~\ref{f:windshare}a). So we compare open flights of 40--80~km at equal wind (Fig.~\ref{f:wind}). The ground \LL{} rate falls by more than an order of magnitude from calm to
 windy days (point estimate \WindGroundFallLL-fold, from few windy-day turn-backs), while its air rate shows no trend with
-the wind (\ref{s:air}): the drift shrinks the turns seen from the ground, Eq.~(\ref{e:msdwind}). Most of the raw gap
+the wind (\ref{s:air}): the drift shrinks the turns seen from the ground, Eq.~(\ref{e:msdwind}). The drift also carries much of the distance:
+through the air an open lowland route is \vb{WindAirOverGroundCovLL} of its ground length (\vb{WindAirOverGroundFourLL}
+above 4~m/s), a high-mountain one \vb{WindAirOverGroundCovHM}, at the nominal wind estimate (Fig.~\ref{f:windshare}c). Most of the raw gap
 between the terrains goes with the wind. It does not all go: over the ground the \HM{} rate exceeds the \LL{} rate in
 every wind class, and on calm days the ratio is \vb{WindRatioCalmHM}; in low mountains it is \WindRatioCalmLM, with a
 band that reaches 1. The evidence that high-mountain relief adds turn-backs beyond the wind's drift is therefore the
@@ -735,7 +754,11 @@ the scale at which the glide airspeed does not depend on the heading relative to
 \vb{AirCalKLM} and \vb{AirCalKHM} (\LL, \LM, \HM), from least-squares fits of airspeed on $\cos\theta$ over straight
 20~s glide blocks for $k$ from 0.5 to 1.5. Speed-to-fly (the MacCready rule~\cite{maccready1958}) biases it down, by an
 amount that is large in weak climbs and small in strong ones ($f=\SpeedToFlyFAtZeroFive$, \SpeedToFlyFAtOne{} and \SpeedToFlyFAtTwo{} at climbs of 0.5, 1 and 2~m/s). We model the bias as a relative scale $k^*(1+f)$, $f$ from 0 to 0.5; the MacCready estimate is additive,
-$k^*+f$, and the two differ by the factor $k^*$ (\AirCalKHM--\AirCalKLL). The air frame is read as a sensitivity range.
+$k^*+f$, and the two differ by the factor $k^*$ (\AirCalKHM--\AirCalKLL). The air frame is read as a sensitivity range. The wind cache holds nearly all open and returned flights but only
+\WindCovBetweenLL, \WindCovBetweenLM{} and \WindCovBetweenHM\% of the between flights (\LL, \LM, \HM), so in
+Fig.~\ref{f:windshare}a,b each flight is weighted by the inverse share of the flights of its terrain and opening class
+that have a wind; the weighted shares of flights that come home reproduce the pooled ones within half a percentage
+point.
 
 \begin{figure}[t]\centering
 \resizebox{0.9\linewidth}{!}{\input{tikz/wind_drift}}
