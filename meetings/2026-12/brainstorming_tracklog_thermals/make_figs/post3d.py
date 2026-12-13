@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
 RAW = "/private/tmp/claude-501/s/327996882515/scratchpad/raw3d_z.png"
-OUT = "/Users/matteodisante/local_master_thesis/xc-lab/meetings/2026-12/cesar_update/fig/planes3d.png"
+OUT = "/Users/matteodisante/local_master_thesis/xc-lab/meetings/2026-12/brainstorming_tracklog_thermals/fig/planes3d.png"
 im = Image.open(RAW).convert("RGB")
 scene = im.crop((0, 400, 3200, 1710))
 a = np.asarray(scene).astype(int)

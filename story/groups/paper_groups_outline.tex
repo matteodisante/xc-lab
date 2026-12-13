@@ -1,17 +1,19 @@
-\documentclass[aps,pre,onecolumn,superscriptaddress,nofootinbib]{revtex4-2}
-% Bullet version of the groups paper v2, for the supervisors (story/plan.md, "Rules for every paper": understood first,
-% conceptual skeleton, the layout carries the skeleton). Derived from paper_groups_full.tex, "Flying together leaves no
-% detectable mark on how soaring pilots fly": same sections, order, body figures and claims. Message, claims and wording:
-% story/groups/judges/judges_groups_v6/decision_v2.md (binding). The v1 outline is in story/groups/archive/paper_groups_outline_v1.tex.
-% Layout of story/common/outline_style.tex. Every number is a frozen macro of groups_v2_numbers.tex (\Gv...),
-% groups_v2_glide_numbers.tex (\GvGlide...), groups_numbers.tex (\Grp..., v1) or motion_numbers.tex, or is computed from
-% them at compile time (\calc); design constants (500 m, 2 min, 300 m, 5 and 20 min, D, L, the C(delta) thresholds) are
-% typed.
+\documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib,floatfix]{revtex4-2}
+% Bullet version of the groups paper v2, for the supervisors, in the layout of the motion outline (story/motion/
+% paper_motion_outline.tex): opening page (Question, Take-home, Why it matters, Box 1, Key, Also found on the way),
+% Introduction with the path figure, one section per step of the path (Question and Take-home in one unit, then Tool,
+% What it shows, Deduction, Also found), Discussion, Methods, Supplementary. Derived from paper_groups_full.tex,
+% "Flying together leaves no detectable mark on how soaring pilots fly": same claims, numbers and figures. Message, claims
+% and wording: story/groups/judges/judges_groups_v6/decision_v2.md (binding). The previous outline (one column, seven
+% steps with "The answer" and "Also found" as sections) is in story/groups/archive/paper_groups_outline_v11_onecolumn.tex.
+% Every number is a frozen macro of groups_v2_numbers.tex (\Gv...), groups_v2_glide_numbers.tex (\GvGlide...),
+% groups_numbers.tex (\Grp..., v1) or motion_numbers.tex, or is computed from them at compile time (\calc); design
+% constants (500 m, 2 min, 300 m, 5 and 20 min, D, L, the C(delta) thresholds) are typed.
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{float}
+\usepackage{needspace}
 \usepackage{siunitx}
 \sisetup{group-separator={\,}}
 \usepackage{xfp}
@@ -23,12 +25,33 @@
 \input{groups_v2_numbers}
 \input{groups_v2_glide_numbers}
 \input{../common/outline_style}
+% Roles at a glance, as in the motion outline: Question (purple) and Take-home (green) in one unit, Tool, What it shows,
+% Deduction, Also found as coloured run-in labels without a box.
+\colorlet{lblTool}{termTopo}\colorlet{lblShows}{gapGP}\colorlet{lblDeduce}{gapGA}\colorlet{lblAlso}{termInter!70!black}
+\colorlet{lblPlain}{black!65}
+\expandafter\def\csname sklab@Tool\endcsname{lblTool}
+\expandafter\def\csname sklab@What it shows\endcsname{lblShows}
+\expandafter\def\csname sklab@Deduction\endcsname{lblDeduce}
+\newcommand{\SkLab}[1]{\begingroup\ifcsname sklab@#1\endcsname\edef\x{\csname sklab@#1\endcsname}\else\def\x{lblPlain}\fi
+  \expandafter\textcolor\expandafter{\x}{\bfseries #1.}\endgroup}
+\renewtcolorbox{questionbox}{skelbase, unbreakable, colback=pathQ!8, colframe=pathQ, boxrule=0.5pt, borderline west={3pt}{0pt}{pathQ}}
+\renewtcolorbox{answerbox}{skelbase, unbreakable, colback=pathA!10, colframe=pathA, boxrule=0.5pt, borderline west={3pt}{0pt}{pathA}}
+\renewcommand{\Question}[1]{\begin{questionbox}\textbf{\textcolor{pathQ}{Question.}}\enspace\emph{#1}\end{questionbox}\par\nobreak\vskip-0.5\baselineskip\nopagebreak[4]}
+\renewcommand{\Answer}[1]{\begin{answerbox}\textbf{\textcolor{pathA}{Take-home.}}\enspace #1\end{answerbox}}
+\renewcommand{\AlsoFound}[1]{\par\medskip\noindent\textbf{\textcolor{lblAlso}{Also found.}}\enspace #1\par\medskip}
+% Question and Take-home never split: one unbreakable unit (a minipage, so that no column or page break falls between them).
+\newenvironment{QA}{\par\nopagebreak[4]\noindent\begin{minipage}{\linewidth}}{\end{minipage}\par\nopagebreak[4]}
+% Opening page: a labelled paragraph with the label in a run-in colour.
+\newcommand{\OpenPart}[3]{\par\medskip\noindent\textbf{\textcolor{#1}{#2.}}\par\vspace{-2pt}#3\par}
+% Two columns: the bold coloured label runs in with the text (enumitem "unboxed"), so the text keeps the column width.
+\renewenvironment{skeleton}{\renewcommand*{\descriptionlabel}[1]{\normalfont\SkLab{##1}\enspace}\begin{description}[style=unboxed,
+  leftmargin=0pt, labelindent=0pt, itemsep=4pt, topsep=4pt]}{\end{description}}
 \input{groups_macros}
 \usepackage{tikz}
 \usetikzlibrary{calc,shapes.geometric,arrows.meta,decorations.pathreplacing,decorations.markings,patterns}
 \setcounter{secnumdepth}{2}
 \renewcommand{\todo}[1]{\textcolor{orange!85!black}{\textsf{[to do: #1]}}}
-% Figures as in the full paper: frozen v1 figures (out/freeze/figures), then the lab figures; v2 figures in fig/groups_v2.
+% Frozen figures first (out/freeze/figures), then the lab figures; v2 figures in fig/groups_v2.
 \newcommand{\FreezeFig}{../../analyses/motion/group/out/freeze/figures}
 \newcommand{\LabFig}{../../analyses/motion/group/figures}
 \newcommand{\IncFig}[2]{\IfFileExists{\FreezeFig/#2.pdf}{\includegraphics[width=#1]{\FreezeFig/#2}}{%
@@ -45,37 +68,49 @@
 \newcommand{\Sw}[3]{\V{SwapAllLeadRoleSwap#1#2#3}}
 \newcommand{\Th}[3]{\V{ThermalHM#1#2#3MH}}
 \newcommand{\Tw}[4]{\V{ThermalHM#1#2#3#4}}
+% Many wide figures: let floats fill more of a page and fewer queue up behind the text.
+\renewcommand{\topfraction}{.9}\renewcommand{\dbltopfraction}{.9}\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.08}\renewcommand{\floatpagefraction}{.7}\renewcommand{\dblfloatpagefraction}{.7}
+\AtBeginDocument{\setcounter{topnumber}{3}\setcounter{dbltopnumber}{4}\renewcommand{\topfraction}{.9}\renewcommand{\dbltopfraction}{.95}\renewcommand{\textfraction}{.05}\renewcommand{\dblfloatpagefraction}{.7}}
 
 \begin{document}
 \sloppy\raggedbottom
 
 \title{Flying together leaves no detectable mark on how soaring pilots fly\\
-{\normalfont\small [bullet-point paper, version 11 (groups v2), 2026-12-11; follows the full paper]}}
+{\normalfont\small [bullet-point paper, version 12 (groups v2, motion layout), 2026-12-13; follows the full paper]}}
 \author{Authors}
 \affiliation{[affiliation]}
 
 \maketitle
 
 \OpenBox{pathQ}{Question}{Pilots say that flying in company helps. Does it? Do pilots who fly near each other search,
-climb, glide or travel better than when they fly alone? Asked of \num{\GrpNFlightsDepartureSum} paraglider flights over lowland, low
-mountains and high mountains.}
+climb, glide or travel better than when they fly alone? Asked of \num{\GrpNFlightsDepartureSum} paraglider flights over
+lowland, low mountains and high mountains.}
 
-\OpenBox{skelWhy}{Words used throughout}{%
+\OpenBox{pathA}{Take-home}{%
 \begin{itemize}[leftmargin=12pt, itemsep=2pt, topsep=0pt]
-  \item $\G$, \emph{group window}: one contact with the same partner covers the past $D$ minutes before $t$. $\A$,
-        \emph{alone}: no contact in that past. $\Pn$, \emph{near miss}: another pilot passed the same points 20--60~min
-        apart over that past, and the two never met. $\Sl$, \emph{solo}: a flight with no group time (November only).
-  \item $D$: how much past the label reads (10, 20 or 38.1~min). $L$: the length of the window after $t$ that is
-        measured (1000~s = 17~min, 2000~s = 33~min). \emph{Landing}: the flight ends within $L$ after $t$.
-  \item \emph{Relief contrast}, the yardstick: high mountains minus lowland, same quantity, same $L$ (for $\alpha^*$,
-        lowland minus high mountains). LL, LM, HM: lowland, low mountains, high mountains.
-  \item \emph{Cell}: one outcome in one terrain with one $D$ and one $L$. \emph{Primary}: chosen in advance as the main
-        estimate. \emph{MH} (Mantel--Haenszel): the differences inside each hotspot-day, averaged with weights that are
-        large where both classes are well filled.
+  \item The gain that company seems to bring comes from the label, which reads the future, and from the place and the
+        moment that pilots share. Run on pilots who never met, the natural comparison finds a larger gain: near misses
+        $+$\V{OldNearGapHMOneZeroZeroZero}, real groups $+$\V{OldRealGapHMOneZeroZeroZero} (high mountains;
+        Sec.~\ref{s:lookahead}).
+  \item With labels from the past only, group and alone routes are not distinguishable in \NPInclCount{} of 27
+        combinations of terrain, past and length, and no clock quantity moves detectably. Two things remain in high
+        mountains, searches 2--3~s shorter and fewer landings, and near misses show both gains
+        (Sec.~\ref{s:past},~\ref{s:place}).
+  \item Where place, moment and air are held fixed, follower and leader differ in none of
+        \Vn{TallyLeadAllLeadRoleSwapCells} outcome cells (net speed within
+        \Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}\% of the relief contrast), and a marked thermal
+        is not found detectably more often than a cold one (Sec.~\ref{s:lead},~\ref{s:thermal}).
+  \item Bounds, high mountains (Sec.~\ref{s:answer}): tight on speed, route, glides and climb rate (band ends within about
+        a tenth of the relief contrast); loose on the search
+        (\FarPct{SearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\% of it, so a
+        change of that size is not excluded); a landing residual that is not attributed to company.
+  \item A hypothesis \hyp: where external factors fix the route and the clock carries little of persistence, company has
+        little left to change (Sec.~\ref{s:disc}).
 \end{itemize}}
 
-\OpenBox{skelWhy}{Why it is interesting}{%
-\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
+\OpenPart{lblPlain}{Why it matters}{%
+\begin{itemize}[leftmargin=12pt, itemsep=2pt, topsep=0pt]
   \item Studies of soaring birds report gains from company: vultures that see others' thermals glide faster, leading
         storks find thermals and flap less~\cite{williams2018,flack2018}. Pilots believe the same.
   \item Tracks make the test hard, for any animal. Pilots meet where the lift is (the \emph{place}); two pilots in the
@@ -84,145 +119,109 @@ mountains and high mountains.}
   \item Separating the three is a method that any study of companions from GPS tracks can reuse.
 \end{itemize}}
 
-\OpenBox{skelWhy}{The tools, and why these}{%
-\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
-  \item \emph{Labels from the past only}: a moment is ``group'' when a contact has covered the last $D$ minutes, so what
-        happens next cannot decide the label.
-  \item \emph{Near misses}: pilots who passed the same points 20--60~min apart and never met. They share the place and
-        the hour, without the companion.
-  \item \emph{Within a pair}: the same pilot as follower and as leader of the same partner on the same day. Place,
-        moment and air are shared.
-  \item \emph{The marked thermal}: arriving at a thermal while another pilot climbs there, against arriving at the
-        same thermal on the same day when nobody has climbed there for 20~min.
-  \item \emph{A yardstick}: every difference is set against the difference between high-mountain and lowland flights,
-        the largest known factor in how these flights move, measured the same way.
+\begin{figure*}[t]\centering
+\resizebox{0.95\textwidth}{!}{\input{tikz/groups_v2_ladder}}
+\caption{\textbf{Box 1.} The comparison ladder (sketch). Each row compares a first and a second set of windows: a pilot is
+an arrow, a companion an orange arrow, a pilot who passed the same points 20--60~min apart a dotted grey arrow, and the
+grey bump the place. Going down, more is held fixed and less is left for company to explain. $\G$: group, $\A$: alone,
+$\Pn$: near miss (Key).}\label{f:ladder}
+\end{figure*}
+
+\OpenPart{lblPlain}{Key}{%
+\begin{itemize}[leftmargin=12pt, itemsep=2pt, topsep=0pt]
+  \item \emph{Group window} $\G_D$: one contact with the same partner covers the past $D$ minutes before $t$.
+        \emph{Alone} $\A_D$: no contact in that past. \emph{Near miss} $\Pn_D$: another pilot passed the same points
+        20--60~min apart over that past, and the two never met. \emph{Solo} $\Sl$: a flight with no group time
+        (November only).
+  \item $D$: how much past the label reads (10, 20 or 38.1~min). $L$: the length of the window after $t$ that is measured
+        (1000~s = 17~min, 2000~s = 33~min). \emph{Landing}: the flight ends within $L$ after $t$.
+  \item \emph{Relief contrast}, the yardstick: high mountains minus lowland, same quantity, same $L$ (for $\alpha^*$,
+        lowland minus high mountains). LL, LM, HM: lowland, low mountains, high mountains.
+  \item \emph{Cell}: one outcome in one terrain with one $D$ and one $L$. \emph{Primary}: chosen in advance as the main
+        estimate. \emph{MH} (Mantel--Haenszel): the differences inside each hotspot-day, averaged with weights that are
+        large where both classes are well filled.
 \end{itemize}}
 
-\OpenBox{skelWhy}{What they show}{%
-\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
-  \item The natural comparison finds group routes straighter. Run on near misses, it finds a larger gain (window kept
-        only while the contact holds, contacts lasting 20~min, 17-min windows: near misses $+$\V{OldNearGapHMOneZeroZeroZero}, real groups
-        $+$\V{OldRealGapHMOneZeroZeroZero}).
-  \item With labels from the past, route and clock barely move. Two things remain in high mountains: searches
-        2--3~s shorter, and fewer landings.
-  \item Near misses show both gains, as large as the group's in point value; the near-miss search band reaches zero.
-        Search ($D=10$~min, $L=1000$~s), near miss minus alone: \Sn{PA}{OneZeroZeroZero}~s; group minus near miss:
-        \Sn{GP}{OneZeroZeroZero}~s.
-  \item Within a pair, follower and leader differ in none of \Vn{TallyLeadAllLeadRoleSwapCells} outcome cells. Net
-        speed, follower minus leader: $+$\Sw{NetSpeed}{HM}{TwoZeroZeroZero}~km/h, within
-        \Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}\% of the relief contrast.
-  \item A marked thermal is not found detectably more often than a cold one (MH \Th{All}{OC}{Found}, on a base rate of
-        \Vn{ThermalHMAllOCFoundMeanSecond}); the sign of this estimate depends on the weighting.
-\end{itemize}}
-
-\OpenBox{skelWhy}{Deduction}{The gains that a group seems to have come from the label, which reads the future, and from
-the place and the moment that pilots share. Where place, moment and air are held fixed, nothing is left that company
-could explain.}
-
-\OpenBox{pathA}{Answer}{%
-Flying together leaves no detectable mark on how pilots fly, their route and their clock. How tightly the data bound
-it falls in three tiers (high mountains):
-\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=2pt]
-  \item \emph{Tight}: speed, route persistence and turn-backs, glide length, duration and speed, climb rate. With the
-        10-min past and within a pair, band ends lie within about a tenth of the relief contrast; for net speed the
-        contrast is at least \calc{0}{100/\GvSwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero} times the
-        band end (follower minus leader, $L=2000$~s).
-  \item \emph{Loose}: the search. Bands reach about half to the whole of the relief contrast
-        (\FarPct{SearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\% for
-        group minus alone, $D=10$~min, $L=1000$~s), so a search change of that size is not excluded. The point
-        estimates follow the place.
-  \item \emph{Residual}: landing. Groups land less often than near misses: group minus near miss
-        \Ld{GP}{OneZeroZeroZero}{SixZeroZero} percentage points ($D=10$~min, $L=1000$~s). Two pilots in the air at once also signal that the air holds, so it is not
-        attributed to company; and landing lies outside the title, which is about route and clock.
-  \item A hypothesis \hyp: where uplift is tied to the terrain and pilots carry instruments, a companion has little to
-        tell. It predicts larger gains where uplift is hard to predict.
-\end{itemize}}
-
-\OpenBox{skelFound}{Also found on the way}{%
-\begin{itemize}[leftmargin=12pt, itemsep=3pt, topsep=0pt]
+\OpenPart{lblAlso}{Also found on the way}{%
+\begin{itemize}[leftmargin=12pt, itemsep=2pt, topsep=0pt]
   \item Pilots who fly together take turns in front: \Vn{RoleFlipTwoZeroZeroZeroAll}\% of consecutive lead windows of a
-        pair have the other pilot in front.
-  \item A thermal that others left 5--20~min before is found less often than a cold one
-        (\Th{All}{RC}{Found}); the data do not say why.
+        pair have the other pilot in front (Sec.~\ref{s:lead}).
+  \item A thermal that others left 5--20~min before is found less often than a cold one (\Th{All}{RC}{Found}); the data
+        do not say why (Sec.~\ref{s:thermal}).
 \end{itemize}}
 
 % =====================================================================================
 \section{Introduction}\label{s:intro}
+\begin{figure*}[t]\centering
+\resizebox{\textwidth}{!}{\input{tikz/groups_v2_path}}
+\caption{The path of the paper: one box per body section, its question (purple) and its answer (green).}\label{f:path}
+\end{figure*}
 \begin{skeleton}
   \item[The belief] Pilots say company helps: a companion who turns marks a thermal, two pilots search a valley faster,
         a pilot ahead shows where the air sinks. Bird studies point the same way: vultures that see others' thermals
         enter glides faster~\cite{williams2018}, leading storks find thermals and flap less~\cite{flack2018}, a
         flock maps the airflow~\cite{nagy2018}, captive vultures use others more in poor
         conditions~\cite{sassi2024}.
-  \item[Three traps] \emph{Place}: pilots meet where the lift is, so a group moment sits where anyone flies better;
-        ignoring it creates interactions~\cite{fronville2025,gahm2024}. \emph{Moment}: two pilots in the air at once
-        share the day's air. \emph{Label}: natural rules look ahead (a contact counts only if it lasts), the tracking
-        twin of immortal-time bias in cohort studies~\cite{suissa2008,hernan2016}.
-  \item[What we do] Labels from the past only; near misses for the place; a leader--follower pair and a marked
-        thermal compared where place and day are shared; every null as a band against the relief
-        contrast~\cite{motion}.
-  \item[The path] Seven steps, each answer opening the next question (Fig.~\ref{f:path}); the marker beside each
-        section title gives its step.
+  \item[The flights] The flights of the motion paper~\cite{motion}, from the French cross-country contest
+        archive~\cite{cfd} (\ref{m:data}), with contacts found by the group identification (\ref{m:contacts}). High
+        mountains: \ShareFl{HM}\% of flights (\num{\GrpNFlightsGHM}) spend some time in a group; groups hold
+        \gv{ShareHoursGHM}\% of flight hours. Lowland \ShareFl{LL}\%, low mountains \ShareFl{LM}\% of flights.
+  \item[Measures] Persistence, the route's measure: $\alpha^*(\tau)=\frac12\,d\ln\MSD/d\ln\tau$, the slope of the mean
+        squared displacement over a lag $\tau$ (1 straight line, $\frac12$ diffusion). Clock: time shares of the phases
+        (glide, search, climb), search duration, share of searches that find a climb, climb rate, glide speed, length and
+        duration, height lost per km. Net speed and turn-backs; landing within the window. All are read over a window of
+        fixed length $L$ starting at $t$ (\ref{m:windows}). The yardstick of every difference is the relief contrast
+        (Key).
+  \item[Three traps and their controls] \emph{Place}: pilots meet where the lift is, so a group moment sits where anyone
+        flies better; ignoring it creates interactions~\cite{fronville2025,gahm2024}. Control: near misses. \emph{Moment}:
+        two pilots in the air at once share the day's air. Control: contrasts within a pair, or within a hotspot and day.
+        \emph{Label}: natural rules look ahead (a contact counts only if it lasts), the tracking twin of immortal-time
+        bias in cohort studies~\cite{suissa2008,hernan2016}. Control: labels from the past only. Every null is a band
+        against the relief contrast~\cite{motion}.
 \end{skeleton}
-\begin{figure}[H]\centering
-\resizebox{\textwidth}{!}{\input{tikz/groups_v2_path}}
-\caption{The chain of questions of the paper: one box per step, its question (purple) and its answer
-(green).}\label{f:path}
-\end{figure}
-
-% =====================================================================================
-\section{Flights, contacts and outcomes}\label{s:data}
 \begin{skeleton}
-  \item[Flights] The flights of the motion paper~\cite{motion}: tracks declared to the French cross-country
-        contest~\cite{cfd}, each assigned to lowland, low or high mountains by the relief class under at least 80\% of
-        its track. A hidden Markov model splits each track into glides, searches and climbs~\cite{vilpellet2026}.
-  \item[Contacts] Two pilots are in contact when one passes within 500~m and 2~min of the other's path, heading the
-        same way. The group identification keeps contacts that last $\tau^*=\TauStarMin$~min, where chance meetings
-        make a tenth of the kept contacts.
-  \item[Who flies in groups] High mountains: \ShareFl{HM}\% of flights (\num{\GrpNFlightsGHM}) spend some time in a
-        group; groups hold \gv{ShareHoursGHM}\% of flight hours. Lowland \ShareFl{LL}\%, low mountains \ShareFl{LM}\%
-        of flights.
-  \item[Outcomes] A window starts at $t$ and runs a fixed length $L$ (1000 or 2000~s; 4000~s for the route).
-        \emph{Route}: persistence $\alpha^*(\tau)=\frac12\,d\ln\MSD/d\ln\tau$, the slope of the mean squared
-        displacement (1 straight, $\frac12$ diffusion); turn-backs; net speed. \emph{Clock}: time shares of the phases,
-        search duration, share of searches that find a climb, climb rate, glide speed, glide length and duration,
-        height lost per km. \emph{Landing} within $L$ is its own outcome, because every window needs the flight to
-        last to $t+L$ (the \emph{survival rule}).
-  \item[Yardstick] High mountains minus lowland, same quantity, same $L$: net speed
-        \Vn{YardLeadHMLLNetSpeedTwoZeroZeroZero}~km/h, glide speed \Vn{YardClockHMLLGlideSpeedTwoZeroZeroZero}~km/h,
-        climb rate $+$\Vn{YardClockHMLLClimbRateTwoZeroZeroZero}~m/s, mean search $+$\Vn{YardClockHMLLMeanSearchTwoZeroZeroZero}~s
-        (over 2000~s). It gives a scale and sets no threshold of relevance.
-  \item[Comparisons] Four differences, each holding more fixed (Fig.~\ref{f:ladder}). Bands: 95\%, bootstrap that
-        redraws pilots, days and take-off sites at once~\cite{owen2007,owen2012}.
+  \item[The path] Seven steps, each answer opening the next question (Fig.~\ref{f:path}); the marker at each section
+        title gives its step. Box~1 lists the four differences, each holding more fixed.
 \end{skeleton}
-\begin{figure}[H]\centering
-\resizebox{0.95\textwidth}{!}{\input{tikz/groups_v2_ladder}}
-\caption{\textbf{The comparison ladder} (sketch). Each row compares a first and a second set of windows: a pilot is an
-arrow, a companion an orange arrow, a pilot who passed the same points 20--60~min apart a dotted grey arrow, and the
-grey bump the place. Going down, more is held fixed and less is left for company to explain.}\label{f:ladder}
-\end{figure}
 
 % =====================================================================================
-\section{Do pilots in company fly better?\texorpdfstring{\StepMark{1}{7}}{}}\label{s:naive}
-\Question{Are group moments of a flight better than alone moments?}
+\section{The natural comparison finds straighter routes in a group\texorpdfstring{\StepMark{1}{7}}{}}\label{s:naive}
+\begin{QA}\Question{Are group moments of a flight better than alone moments?}
+\Answer{The natural comparison says yes: group windows are straighter, and in November the clock looked faster. Did
+company make the gain?}\end{QA}
 \begin{skeleton}
   \item[Tool] The natural comparison: label each stretch of a flight group or alone with the identification's groups,
-        keep windows inside their stretch, weight alone windows to group ones by position in the flight (design~1).
-        It is what a first study would do.
+        keep windows inside their stretch, weight alone windows to group ones by position in the flight (design~1). It
+        is what a first study would do. Bands: 95\%, bootstrap that redraws pilots, days and take-off sites at
+        once~\cite{owen2007,owen2012} (\ref{m:bands}).
   \item[What it shows] High-mountain group routes are straighter: $\alpha^*_\G-\alpha^*_\A=+$\gvb{EqGapPosTwoZeroZeroZeroHM}
         (design~1, contacts lasting $\tau^*$, \WinMin{2000}-min windows), \DOnePct{Two}\% of the relief contrast at the
-        same lag (Fig.~\ref{f:lookahead}a, real contacts).
-  \item[] The November talk read the clock in the same way: in a group, more climbing, less gliding and searching.
-        Section~\ref{s:past} tests both route and clock again with labels from the past only.
+        same lag (Fig.~\ref{f:lookahead}a, real contacts). The November talk read the clock in the same way: in a group,
+        more climbing, less gliding and searching.
   \item[Deduction] Straighter routes over the same time spread farther: read at face value, company carries pilots
-        farther.
+        farther. Section~\ref{s:past} tests route and clock again with labels from the past only.
 \end{skeleton}
-\Answer{The natural comparison says yes: group windows are straighter, and in November the clock looked faster. Did
-company make the gain?}
 
 % =====================================================================================
-\section{Was that gain real? Labels that read the future\texorpdfstring{\StepMark{2}{7}}{}}\label{s:lookahead}
-\Question{Can the way moments are labelled make the gain?}
+\section{Labels that read the future give a gain to pilots who never met\texorpdfstring{\StepMark{2}{7}}{}}\label{s:lookahead}
+\begin{QA}\Question{Can the way moments are labelled make the gain?}
+\Answer{Not shown to be company: labels that read the future make the gain, and give a larger one to pilots who never
+met. The labels must come from the past only.}\end{QA}
+\begin{figure}[t]\centering
+\IncFig{\columnwidth}{design_ladder}
+\caption{\textbf{Look-ahead labels give a gain to pilots who never met.} Gap $\alpha^*_\G-\alpha^*_\A$ in high
+mountains, 95\% band, in \% of the relief contrast at the same lag. (a) Look-ahead designs on real contacts, near misses
+and time-shifted contacts (colour); design~1 (circle), design~2 (square); columns: contacts lasting $\tau^*$ or 20~min;
+windows of 17 and 33~min. (b) Past-only label, every flight kept, $D=10$, 20, 38.1~min.}\label{f:lookahead}
+\end{figure}
+\begin{figure*}[t]\centering
+\resizebox{0.95\textwidth}{!}{\input{tikz/groups_problem}}
+\caption{\textbf{Three ways a group label reads the future, and the cohort twin} (sketches, not real tracks).
+(a) Immortal time~\cite{suissa2008}: a patient called treated from entry must survive to the prescription.
+(b) Design~1: a window kept only while inside the group never holds the bend that ends it. (c) Design~2: a contact that
+will last and one that will stop share the same past at $t$; a past-only label calls both $\G_D$. (d) Design~3: the
+position divides by the span to landing, so two windows in the same state at $t$ get different weights.}\label{f:problem}
+\end{figure*}
 \begin{skeleton}
   \item[Tool] A comparison is honest when the label, the weights and the choice of windows use the tracks up to $t$
         only. Three natural designs break this (Fig.~\ref{f:problem}):
@@ -234,18 +233,10 @@ company make the gain?}
           \item design~3 weights windows by their position between departure and landing, so it reads how the flight
                 ends.
         \end{itemize}
-\end{skeleton}
-\begin{figure}[H]\centering
-\resizebox{0.95\textwidth}{!}{\input{tikz/groups_problem}}
-\caption{\textbf{Three ways a group label reads the future, and the cohort twin} (sketches, not real tracks).
-(a) Immortal time~\cite{suissa2008}: a patient called treated from entry must survive to the prescription.
-(b) Design~1: a window kept only while inside the group never holds the bend that ends it. (c) Design~2: a contact that
-will last and one that will stop share the same past at $t$; a past-only label calls both $\G_D$. (d) Design~3: the
-position divides by the span to landing, so two windows in the same state at $t$ get different weights.}\label{f:problem}
-\end{figure}
-\begin{skeleton}
-  \item[Tool] The \emph{known-null test}: run the design on contacts with no simultaneous companion (near misses,
+        The \emph{known-null test}: run the design on contacts with no simultaneous companion (near misses,
         time-shifted partners). A gain there is made by the design or by the place.
+\end{skeleton}
+\begin{skeleton}
   \item[What it shows] Over \WinMin{1000}-min windows in high mountains (Fig.~\ref{f:lookahead}a):
         \begin{itemize}[itemsep=2pt]
           \item design-1 rule, contacts lasting 20~min: near misses $+$\V{OldNearGapHMOneZeroZeroZero}
@@ -255,231 +246,221 @@ position divides by the span to landing, so two windows in the same state at $t$
           \item design-2 label: near misses $+$\KNb{NearTauStar}{One}, real contacts $+$\KNb{RealTauStar}{One};
           \item time-shifted partners agree in sign, with fewer flights ($+$\KNa{PlaceboTwenty}{One});
           \item with a past-only label, near misses sit only $+$\NrG{PA}{OneZero}{One} above alone windows: the place,
-                at a smaller size.
+                at a smaller size (Fig.~\ref{f:lookahead}b).
         \end{itemize}
-  \item[Same draws] On each bootstrap draw, look-ahead estimate minus past-only estimate, high mountains: design~1 gives
-        more, by \DfAMin{} to \DfAMax; design~2 gives less over \WinMin{4000}-min windows, by \DfBAbsMin{} to
-        \DfBAbsMax. The gap excludes zero in \DiffExclAll{} of the 15 pairs of design, $D$ and $L$.
-\end{skeleton}
-\begin{figure}[H]\centering
-\IncFig{0.78\textwidth}{design_ladder}
-\caption{\textbf{Look-ahead labels give a gain to pilots who never met.} Gap $\alpha^*_\G-\alpha^*_\A$ in high
-mountains, 95\% band, in \% of the relief contrast at the same lag. (a) Look-ahead designs on real contacts, near misses
-and time-shifted contacts (colour); design~1 (circle), design~2 (square); columns: contacts lasting $\tau^*$ or 20~min;
-windows of 17 and 33~min. (b) Past-only label, every flight kept, $D=10$, 20, 38.1~min.}\label{f:lookahead}
-\end{figure}
-\begin{skeleton}
+        On the same bootstrap draws, the look-ahead estimate differs from the past-only one: the gap excludes zero in
+        \DiffExclAll{} of the 15 pairs of design, $D$ and $L$ (\ref{s:draws}).
   \item[Deduction] Most of the near-miss gain is made by the look-ahead label, with no companion present. A gain of
         the size the natural comparison found cannot be read as an effect of company.
 \end{skeleton}
-\Answer{Not shown to be company: labels that read the future make the gain, and give a larger one to pilots who never
-met. The labels must come from the past only.}
 
 % =====================================================================================
-\section{With labels from the past only: route and clock\texorpdfstring{\StepMark{3}{7}}{}}\label{s:past}
-\Question{With labels that use only the past, what is left on the route and on the clock?}
-\begin{skeleton}
-  \item[Tool] One time $t$ fixes label, start of follow-up and weights, as a target trial would~\cite{hernan2016}.
-        Group window $\G_D$: one contact with the same partner covers the whole past $[t-D,t]$; alone window $\A_D$: no
-        contact touches it; $D=10$, 20 or \TauStarMin~min, none chosen in advance as the main one, so a claim must
-        hold for every $D$. Windows run their full length whatever
-        happens. Alone windows are weighted to group ones on elapsed time, hour, distance from take-off and past
-        straightness, all known at $t$.
-  \item[What it shows] \emph{Route.} Group and alone are not distinguishable in $\alpha^*$ in \NPInclCount{} of 27
-        combinations of terrain, past and length. In high mountains every band end is within \NBPMaxT{HM}\% of the
-        relief contrast (Fig.~\ref{f:bounds}). The one exception (high mountains, 10-min past, \WinMin{1000}~min,
-        $+$\NP{OneZero}{One}{HM}) has the size of the near-miss gain. Turn-backs: ratio group over alone
-        \PT{ThreeEight}{Two}{HM}.
-\end{skeleton}
-\begin{figure}[H]\centering
-\IncFig{0.72\textwidth}{bounds_forest}
+\section{With labels from the past only, route and clock do not move detectably\texorpdfstring{\StepMark{3}{7}}{}}\label{s:past}
+\begin{QA}\Question{With labels that use only the past, what is left on the route and on the clock?}
+\Answer{Almost nothing is left: route and clock do not move detectably, so neither November reading (straighter
+routes, a faster clock) holds. Searches 2--3~s shorter in high mountains and fewer landings remain.}\end{QA}
+\begin{figure}[t]\centering
+\IncFig{\columnwidth}{bounds_forest}
 \caption{\textbf{Labelled from the past, group and alone routes are not distinguishable.} Gap
 $\alpha^*_\G-\alpha^*_\A$ with 95\% band, in \% of the relief contrast at the same lag; rows terrain $\times$ window
-length (17, 33, 67~min); markers $D=10$, 20, 38.1~min (light to dark). Grey strips at $\pm10\%$ and $\pm17\%$ (a tenth and a sixth of
-the contrast) are scale marks only. Ring: the one band that excludes zero.}\label{f:bounds}
+length (17, 33, 67~min); markers $D=10$, 20, 38.1~min (light to dark). Grey strips at $\pm10\%$ and $\pm17\%$ (a tenth
+and a sixth of the contrast) are scale marks only. Ring: the one band that excludes zero.}\label{f:bounds}
 \end{figure}
-\begin{skeleton}
-  \item[What it shows] \emph{Clock}, with the identification's own duration as the past ($D=\tau^*=38$~min): no
-        quantity differs detectably, in high or low mountains (Fig.~\ref{f:clock}). Band ends in high mountains, $D=\tau^*$,
-        $L=2000$~s: glide speed \Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroTauStar}\% of the relief
-        contrast, climb rate \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroTauStar}\%, mean search
-        \Vn{ClockFarEndOverContrastGAMeanSearchHMTwoZeroZeroZeroTauStar}\%. With $D=10$~min, same $L$:
-        \Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero}\%,
-        \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\% and
-        \Vn{ClockFarEndOverContrastGAMeanSearchHMTwoZeroZeroZeroSixZeroZero}\%.
-  \item[] \emph{Glides} are neither longer nor longer-lasting (10-min past, 2000~s): length
-        $+$\V{GlideClockLengthGAHMTwoZeroZeroZeroTenMin}~km, duration $+$\V{GlideClockDurationGAHMTwoZeroZeroZeroTenMin}~s.
-        Vultures that saw others' thermals glided faster~\cite{williams2018}; pilots in company glide neither detectably faster nor farther.
-  \item[] \emph{Search.} With shorter pasts, \Vn{TallyVSevenRealWAllHitsAll} of \Vn{TallyVSevenRealWAllCells} clock
-        cells exclude zero; the cells are dependent, so the count is no test. \Vn{TallyVSevenRealWHighSearchHitsAll} of
-        them are one effect: high-mountain searches are shorter by \Ck{MeanSearch}{GA}{OneZeroZeroZero}{SixZeroZero}~s
-        (10-min past, 1000~s), about
-        \calc{0}{100*abs(\GvClockGAMeanSearchHMOneZeroZeroZeroSixZeroZero)/\GvClockOthGAMeanSearchHMOneZeroZeroZeroSixZeroZero}\%
-        of a \calc{0}{\GvClockOthGAMeanSearchHMOneZeroZeroZeroSixZeroZero}-s search.
-  \item[] \emph{Landing.} Within 1000~s, \Vn{LandRefGAHMOneZeroZeroZeroSixZeroZero}\% of group windows end in a landing
-        against \Vn{LandOthGAHMOneZeroZeroZeroSixZeroZero}\% of alone windows (\Ld{GA}{OneZeroZeroZero}{SixZeroZero}
-        percentage points; within 2000~s \Ld{GA}{TwoZeroZeroZero}{SixZeroZero}).
-\end{skeleton}
-\begin{figure}[H]\centering
-\VFig{\textwidth}{F_v2_clock}
+\begin{figure*}[t]\centering
+\VFig{0.85\textwidth}{F_v2_clock}
 \caption{\textbf{No clock quantity moves detectably with a past-only group label} ($D=\tau^*=\TauStarMin$~min). Group
 minus alone with 95\% band, $L=2000$~s, high and low mountains; panels with a relief contrast in \% of it (grey:
 $\pm10\%$), the others in raw units. An arrow marks a band cut at the axis.}\label{f:clock}
-\end{figure}
+\end{figure*}
 \begin{skeleton}
+  \item[Tool] One time $t$ fixes label, start of follow-up and weights, as a target trial would~\cite{hernan2016}
+        (\ref{m:past}). Group window $\G_D$: one contact with the same partner covers the whole past $[t-D,t]$; alone
+        window $\A_D$: no contact touches it; $D=10$, 20 or \TauStarMin~min, none chosen in advance as the main one, so a
+        claim must hold for every $D$. Windows run their full length whatever happens. Alone windows are weighted to group
+        ones on elapsed time, hour, distance from take-off and past straightness, all known at $t$.
+  \item[What it shows]
+        \begin{itemize}[itemsep=2pt]
+          \item \emph{Route.} Group and alone are not distinguishable in $\alpha^*$ in \NPInclCount{} of 27
+                combinations of terrain, past and length. In high mountains every band end is within \NBPMaxT{HM}\% of the
+                relief contrast (Fig.~\ref{f:bounds}). The one exception (high mountains, 10-min past, \WinMin{1000}~min,
+                $+$\NP{OneZero}{One}{HM}) has the size of the near-miss gain. Turn-backs: ratio group over alone
+                \PT{ThreeEight}{Two}{HM}.
+          \item \emph{Clock}, with the identification's own duration as the past ($D=\tau^*=38$~min): no quantity differs
+                detectably, in high or low mountains (Fig.~\ref{f:clock}). Band ends in high mountains, $D=\tau^*$,
+                $L=2000$~s: glide speed \Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroTauStar}\% of the relief
+                contrast, climb rate \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroTauStar}\%, mean search
+                \Vn{ClockFarEndOverContrastGAMeanSearchHMTwoZeroZeroZeroTauStar}\%. With $D=10$~min, same $L$:
+                \Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero}\%,
+                \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\% and
+                \Vn{ClockFarEndOverContrastGAMeanSearchHMTwoZeroZeroZeroSixZeroZero}\%.
+          \item \emph{Glides} are neither longer nor longer-lasting (10-min past, 2000~s): length
+                $+$\V{GlideClockLengthGAHMTwoZeroZeroZeroTenMin}~km, duration
+                $+$\V{GlideClockDurationGAHMTwoZeroZeroZeroTenMin}~s. Vultures that saw others' thermals glided
+                faster~\cite{williams2018}; pilots in company glide neither detectably faster nor farther.
+          \item \emph{Search.} With shorter pasts, \Vn{TallyVSevenRealWAllHitsAll} of \Vn{TallyVSevenRealWAllCells} clock
+                cells exclude zero; the cells are dependent, so the count is no test. \Vn{TallyVSevenRealWHighSearchHitsAll}
+                of them are one effect: high-mountain searches are shorter by
+                \Ck{MeanSearch}{GA}{OneZeroZeroZero}{SixZeroZero}~s (10-min past, 1000~s), about
+                \calc{0}{100*abs(\GvClockGAMeanSearchHMOneZeroZeroZeroSixZeroZero)/\GvClockOthGAMeanSearchHMOneZeroZeroZeroSixZeroZero}\%
+                of a \calc{0}{\GvClockOthGAMeanSearchHMOneZeroZeroZeroSixZeroZero}-s search.
+          \item \emph{Landing.} Within 1000~s, \Vn{LandRefGAHMOneZeroZeroZeroSixZeroZero}\% of group windows end in a landing
+                against \Vn{LandOthGAHMOneZeroZeroZeroSixZeroZero}\% of alone windows (\Ld{GA}{OneZeroZeroZero}{SixZeroZero}
+                percentage points; within 2000~s \Ld{GA}{TwoZeroZeroZero}{SixZeroZero}).
+        \end{itemize}
   \item[Deduction] Two things remain in high mountains: a search 2--3~s shorter and fewer landings. Both could be
         company; both could be the place.
 \end{skeleton}
-\Answer{Almost nothing is left: route and clock do not move detectably, so neither November reading (straighter
-routes, a faster clock) holds. Searches 2--3~s shorter in high mountains and fewer landings remain.}
 
 % =====================================================================================
-\section{Is the remainder company or place?\texorpdfstring{\StepMark{4}{7}}{}}\label{s:place}
-\Question{Are the shorter search and the fewer landings an effect of the companion, or of the place pilots share?}
-\begin{skeleton}
-  \item[Tool] Near-miss windows $\Pn_D$: another pilot passed the same points 20--60~min apart over the past, with no
-        real contact. They share place, corridor and hour, and lack the companion. Group minus near miss ($\G-\Pn$) is
-        what company adds at the same place.
-  \item[What it shows] \emph{Search} (10-min past, 1000~s; Fig.~\ref{f:source}, top): near miss minus alone
-        \Sn{PA}{OneZeroZeroZero}~s, group minus alone \Sn{GA}{OneZeroZeroZero}~s, group minus near miss
-        \Sn{GP}{OneZeroZeroZero}~s. Within a pair, follower minus leader \Sw{MeanSearch}{HM}{OneZeroZeroZero}~s.
-  \item[] \emph{Landing} (Fig.~\ref{f:source}, bottom): near miss minus alone \Ld{PA}{OneZeroZeroZero}{SixZeroZero}
-        percentage points, close to the group's \Ld{GA}{OneZeroZeroZero}{SixZeroZero}. A residual: groups land less
-        than near misses by \Ld{GP}{OneZeroZeroZero}{SixZeroZero} points (within 2000~s
-        \Ld{GP}{TwoZeroZeroZero}{SixZeroZero}).
-  \item[] \emph{Route}: no high-mountain $\G-\Pn$ cell of $\alpha^*$ excludes zero.
-\end{skeleton}
-\begin{figure}[H]\centering
-\VFig{0.72\textwidth}{F_v2_source}
+\section{Near misses match the group's search and landing gains\texorpdfstring{\StepMark{4}{7}}{}}\label{s:place}
+\begin{QA}\Question{Are the shorter search and the fewer landings an effect of the companion, or of the place pilots share?}
+\Answer{Place, as far as the point estimates go: pilots who passed the same points at another time show gains as large
+in point value. A grouping in which a companion can pass on information is the next test.}\end{QA}
+\begin{figure}[t]\centering
+\VFig{\columnwidth}{F_v2_source}
 \caption{\textbf{The apparent group gain is matched by near misses and absent inside a pair.} High mountains, past-only
 label with $D=10$~min, $L=1000$~s, 95\% bands. Top, mean search duration (seconds per search; grey: $\pm10\%$ of the
 relief contrast); bottom, landing within 1000~s after $t$ (percentage points). Rows: $\G-\A$ (company, place and
 moment), $\Pn-\A$ (the place), $\G-\Pn$ (company beyond the place), follower minus leader within a pair.}\label{f:source}
 \end{figure}
 \begin{skeleton}
+  \item[Tool] Near-miss windows $\Pn_D$: another pilot passed the same points 20--60~min apart over the past, with no
+        real contact (\ref{m:near}). They share place, corridor and hour, and lack the companion. Group minus near miss
+        ($\G-\Pn$) is what company adds at the same place.
+  \item[What it shows]
+        \begin{itemize}[itemsep=2pt]
+          \item \emph{Search} (10-min past, 1000~s; Fig.~\ref{f:source}, top): near miss minus alone
+                \Sn{PA}{OneZeroZeroZero}~s, group minus alone \Sn{GA}{OneZeroZeroZero}~s, group minus near miss
+                \Sn{GP}{OneZeroZeroZero}~s. Within a pair, follower minus leader \Sw{MeanSearch}{HM}{OneZeroZeroZero}~s.
+          \item \emph{Landing} (Fig.~\ref{f:source}, bottom): near miss minus alone \Ld{PA}{OneZeroZeroZero}{SixZeroZero}
+                percentage points, close to the group's \Ld{GA}{OneZeroZeroZero}{SixZeroZero}. A residual: groups land
+                less than near misses by \Ld{GP}{OneZeroZeroZero}{SixZeroZero} points (within 2000~s
+                \Ld{GP}{TwoZeroZeroZero}{SixZeroZero}).
+          \item \emph{Route}: no high-mountain $\G-\Pn$ cell of $\alpha^*$ excludes zero.
+        \end{itemize}
   \item[Deduction] With no companion, near misses show a search gain as large as the group's in point value; the
         near-miss band reaches zero, and group minus near miss is centred near zero. The point estimates follow the
         place; a search change of about half the relief contrast is not excluded (Sec.~\ref{s:answer}). The
         landing residual may be company, or the signal that the air holds now, which two pilots in the air together
         share and a near miss an hour apart does not. It is not attributed to company.
 \end{skeleton}
-\Answer{Place, as far as the point estimates go: pilots who passed the same points at another time show gains as large
-in point value. A grouping in which a companion can pass on information is the next test.}
 
-% =====================================================================================
-\section{A grouping that can carry information\texorpdfstring{\StepMark{5}{7}}{}}\label{s:info}
-\Question{Proximity may hide a benefit that only some members get. Does a grouping in which one pilot can learn from
-the other pay, where place and day are shared?}
-\subsection{The follower and the leader}\label{s:lead}
-\begin{skeleton}
-  \item[Tool] The delayed directional correlation $C(\delta)=\langle\mathbf{u}_a(s)\cdot\mathbf{u}_b(s+\delta)\rangle$
-        between the headings of two pilots over the past 10~min of a contact~\cite{nagy2010} (Fig.~\ref{f:leadsketch}).
-        A \emph{lead window} peaks at $C(\delta^*)\ge0.8$ with $|\delta^*|\ge6$~s, above the synchronous $C(0)$ by
-        0.05: one pilot flies the other's line a delay later. It is the standard leader--follower measure.
-  \item[] The \emph{role swap}: for a pilot who leads and follows the same partner on the same day, the outcome over
-        $[t,t+L]$ as follower minus as leader. Place, moment, air, day, partner and pilot are shared. It tests whether
-        following pays more than leading.
-  \item[Label check] High mountains: median delay \Vn{GateAllClearMedianAbsDeltaSHM}~s, about the gap along the track;
-        \Vn{GateAllFollowerBehindShareHM}\% of followers are behind the leader; median $C(0)=\Vn{GateAllClearMedianCZeroHM}$.
-        The label marks who is ahead on a shared line. \num{\GvSwapAllLeadNPilotPairDaysHMTwoZeroZeroZero}
-        pilot-pair-days at $L=2000$~s.
-\end{skeleton}
-\begin{figure}[H]\centering
+\begin{figure*}[t]\centering
 \resizebox{\textwidth}{!}{\input{tikz/groups_v2_lead}}
 \caption{\textbf{Leader and follower from the delayed directional correlation} (sketch). (a) The follower (teal) flies
 the leader's line (black) a delay $\delta$ later. (b) $C(\delta)$ over the past 10~min of a contact: a lead window peaks
 at $\delta^*$ outside $\pm6$~s with $C(\delta^*)\ge0.8$ and above $C(0)$ by 0.05; a side-by-side window peaks at zero lag
 (dashed). (c) The role swap compares a pilot as follower with the same pilot as leader, same partner and
 day.}\label{f:leadsketch}
-\end{figure}
-\begin{skeleton}
-  \item[What it shows] None of the \Vn{TallyLeadAllLeadRoleSwapCells} role-swap cells (11 outcomes, two lengths, three
-        terrains) excludes zero; nor does any in the before-and-after contrast, without 2020, or with 2-s loggers only
-        (Fig.~\ref{f:lead}).
-  \item[] High mountains, 2000~s, follower minus leader: net speed $+$\Sw{NetSpeed}{HM}{TwoZeroZeroZero}~km/h (band
-        end \Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}\% of the relief contrast); climb rate
-        $+$\Sw{ClimbRate}{HM}{TwoZeroZeroZero}~m/s (\Vn{SwapAllLeadRoleSwapClimbRateFarEndOverContrastHMTwoZeroZeroZero}\%);
-        mean search $+$\Sw{MeanSearch}{HM}{TwoZeroZeroZero}~s
-        (\Vn{SwapAllLeadRoleSwapMeanSearchFarEndOverContrastHMTwoZeroZeroZero}\%).
-  \item[] Glides: length $+$\V{GlideLeadLengthSwapHMTwoZeroZeroZero}~km, duration
-        $+$\V{GlideLeadDurationSwapHMTwoZeroZeroZero}~s. Landing within 2000~s: \V{LandSwapRoleSwapHMTwoZeroZeroZero}
-        percentage points.
-\end{skeleton}
-\begin{figure}[H]\centering
-\VFig{\textwidth}{F_v2_lead}
+\end{figure*}
+\begin{figure*}[t]\centering
+\VFig{0.85\textwidth}{F_v2_lead}
 \caption{\textbf{No detectable difference between the follower and the leader of a pair}, high mountains, $L=2000$~s,
 95\% bands, in \% of the relief contrast (grey: $\pm10\%$) or in raw units where the contrast includes zero. Rows: role
 swap and before-and-after contrast on lead windows; the same two on side-by-side windows with random roles, a check that
 is zero by construction.}\label{f:lead}
-\end{figure}
-
-\subsection{The marked thermal}\label{s:thermal}
+\end{figure*}
+\section{A follower does not gain detectably over the leader of the same pair\texorpdfstring{\StepMark{5}{7}}{}}\label{s:lead}
+\begin{QA}\Question{Proximity may hide a benefit that only some members get. Does a follower gain over the leader of the
+same pair, where place and day are shared?}
+\Answer{The follower gains nothing detectable over the leader: none of the \Vn{TallyLeadAllLeadRoleSwapCells} outcome
+cells excludes zero.}\end{QA}
 \begin{skeleton}
-  \item[Tool] Thermal \emph{hotspots}: clusters of at least 10 climbs on at least 3 days, radius 300~m. An
-        \emph{arrival} is the first point of a visit, not climbing. It is \emph{occupied} if another pilot climbed
-        there in the last 5~min, \emph{recently active} if someone climbed there 5--20~min before and nobody is there
-        now, \emph{cold} if nobody climbed there for 20~min (Fig.~\ref{f:thermsketch}). It \emph{finds} the climb if
-        it starts one in the disc within 300~s.
-  \item[] Contrasts within hotspot $\times$ day (place and weather fixed), combined with Mantel--Haenszel (MH) weights,
-        which favour sets with both classes well filled. High mountains: \num{\GvThermalAllArrivalsInSetsHM} arrivals in
-        sets with two classes.
+  \item[Tool]
+        \begin{itemize}[itemsep=2pt]
+          \item The delayed directional correlation $C(\delta)=\langle\mathbf{u}_a(s)\cdot\mathbf{u}_b(s+\delta)\rangle$
+                between the headings of two pilots over the past 10~min of a contact~\cite{nagy2010}
+                (Fig.~\ref{f:leadsketch}, \ref{m:lead}). A pair is any two pilots in contact; in a larger group each pair
+                is read on its own. The leader is the pilot whose heading the other copies 6--60~s later over the past
+                10~min of glide (peak $C(\delta^*)\ge0.8$, above the synchronous $C(0)$ by 0.05: a \emph{lead window}).
+                It is the standard leader--follower measure.
+          \item The lever: if company carried information, the follower would gain from the leader's choices, with shorter
+                searches and a higher net speed.
+          \item The \emph{role swap}: for a pilot who leads and follows the same partner on the same day, the outcome over
+                $[t,t+L]$ as follower minus as leader. Place, moment, air, day, partner and pilot are shared. It tests
+                whether following pays more than leading.
+        \end{itemize}
+  \item[What it shows]
+        \begin{itemize}[itemsep=2pt]
+          \item None of the \Vn{TallyLeadAllLeadRoleSwapCells} role-swap cells (10 outcomes, two lengths, three terrains)
+                excludes zero; nor does any in the before-and-after contrast, without 2020, or with 2-s loggers only
+                (Fig.~\ref{f:lead}). Label check, high mountains: median delay \Vn{GateAllClearMedianAbsDeltaSHM}~s,
+                about the gap along the track; \Vn{GateAllFollowerBehindShareHM}\% of followers are behind the leader;
+                median $C(0)=\Vn{GateAllClearMedianCZeroHM}$; \num{\GvSwapAllLeadNPilotPairDaysHMTwoZeroZeroZero}
+                pilot-pair-days at $L=2000$~s.
+          \item High mountains, 2000~s, follower minus leader: net speed $+$\Sw{NetSpeed}{HM}{TwoZeroZeroZero}~km/h (band
+                end \Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}\% of the relief contrast); mean
+                search $+$\Sw{MeanSearch}{HM}{TwoZeroZeroZero}~s
+                (\Vn{SwapAllLeadRoleSwapMeanSearchFarEndOverContrastHMTwoZeroZeroZero}\%).
+          \item Glides: length $+$\V{GlideLeadLengthSwapHMTwoZeroZeroZero}~km, duration
+                $+$\V{GlideLeadDurationSwapHMTwoZeroZeroZero}~s. Landing within 2000~s:
+                \V{LandSwapRoleSwapHMTwoZeroZeroZero} percentage points.
+        \end{itemize}
+  \item[Deduction] Where place, moment and air are shared, the same pilot flies no better as follower than as leader. The
+        label marks who is ahead on a shared line, so a gain that the leader passes on would show in the role swap.
 \end{skeleton}
-\begin{figure}[H]\centering
+\AlsoFound{\emph{Roles alternate.} Over all terrains, \Vn{RoleSingleRunShareAll}\% of the runs with the same leader last a
+single 10-min window, and \Vn{RoleFlipTwoZeroZeroZeroAll}\% of consecutive lead windows of a pair within 2000~s have the
+other pilot in front (\num{\GvRoleNPairsOfWindowsTwoZeroZeroZeroAll} pairs of windows). The leader is a position on the
+line more than a trait of the pilot, consistent with no follower's gain.}
+
+% =====================================================================================
+\begin{figure*}[t]\centering
 \resizebox{0.95\textwidth}{!}{\input{tikz/groups_v2_thermal}}
 \caption{\textbf{Three arrival classes at a hotspot} (sketch). (a) A hotspot gathers at least 10 climbs on at least 3
 days; an arrival is the first point of a visit inside its 300-m disc, not in a climb. (b) The class reads only what other
 pilots did inside the disc before $t$: occupied, recently active, cold.}\label{f:thermsketch}
-\end{figure}
-\begin{skeleton}
-  \item[What it shows] Occupied minus cold, share that finds the climb (high mountains, Fig.~\ref{f:thermal}): MH
-        \Th{All}{OC}{Found}, on a cold base rate of \Vn{ThermalHMAllOCFoundMeanSecond}.
-  \item[] Its sign depends on the weighting and the sets: weighted by arrivals $+$\Tw{All}{OC}{Found}{Arrival}; one
-        weight per set \Tw{All}{OC}{Found}{Equal}; sets by hour \Th{HourSets}{OC}{Found}.
-  \item[] The other two contrasts (MH): occupied minus recently active $+$\Th{All}{OR}{Found} (dark red); recently active
-        minus cold \Th{All}{RC}{Found} (green). Arrivals soon after others left are found less often
-        (Sec.~\ref{s:also}), which puts occupied above them.
-  \item[] Time to start climbing: \Th{All}{OC}{TClimb}~s, but its band reaches zero for pilots who need the climb
-        (those who start a search in the disc, \Th{SearchStart}{OC}{TClimb}~s; those below the median altitude,
-        \Th{BelowMedian}{OC}{TClimb}~s).
-  \item[] Climb rate in the first 3~min ($+$\Th{All}{OC}{RateThree}~m/s) and net speed over 2000~s
-        ($+$\Th{All}{OC}{Speed}~km/h) do not differ. Low mountains, finding: \V{ThermalLMAllOCFoundMH}.
-\end{skeleton}
-\begin{figure}[H]\centering
-\VFig{\textwidth}{F_v2_thermal}
+\end{figure*}
+\begin{figure*}[t]\centering
+\VFig{0.85\textwidth}{F_v2_thermal}
 \caption{\textbf{A marked thermal gives no established gain in finding the climb.} Contrasts within hotspot $\times$
 day, high (top) and low mountains (bottom): share of arrivals that find a climb within 300~s (percentage points, left)
 and time to start climbing (s, right). Dots and bands: MH estimate with 95\% band; squares: arrival-weighted; triangles:
 one weight per set. Occupied minus cold (orange), occupied minus recently active (dark red), recently active minus cold
 (green).}\label{f:thermal}
-\end{figure}
+\end{figure*}
+\section{A marked thermal is not found detectably more often than a cold one\texorpdfstring{\StepMark{6}{7}}{}}\label{s:thermal}
+\begin{QA}\Question{Does a pilot who arrives at a thermal where another pilot is climbing find the climb more often than one
+who arrives at a cold thermal, on the same day?}
+\Answer{A marked thermal is not found detectably more often than a cold one, and the sign of that difference depends on
+the weighting.}\end{QA}
 \begin{skeleton}
-  \item[Deduction] Where place, moment and air are shared, neither a follower nor a pilot who arrives at a marked
-        thermal shows a detectable gain. The sign of the thermal estimate depends on the weighting, so the gain from a
-        marked thermal is not established in either direction.
+  \item[Tool] Thermal \emph{hotspots}: clusters of at least 10 climbs on at least 3 days, radius 300~m (\ref{m:hotspots}).
+        An \emph{arrival} is the first point of a visit, not climbing. It is \emph{occupied} if another pilot climbed
+        there in the last 5~min, \emph{recently active} if someone climbed there 5--20~min before and nobody is there
+        now, \emph{cold} if nobody climbed there for 20~min (Fig.~\ref{f:thermsketch}). It \emph{finds} the climb if
+        it starts one in the disc within 300~s. Contrasts within hotspot $\times$ day (place and weather fixed), combined
+        with Mantel--Haenszel (MH) weights, which favour sets with both classes well filled. High mountains:
+        \num{\GvThermalAllArrivalsInSetsHM} arrivals in sets with two classes.
+  \item[What it shows]
+        \begin{itemize}[itemsep=2pt]
+          \item Occupied minus cold, share that finds the climb (high mountains, Fig.~\ref{f:thermal}): MH
+                \Th{All}{OC}{Found}, on a cold base rate of \Vn{ThermalHMAllOCFoundMeanSecond}. Its sign depends on the
+                weighting and the sets: weighted by arrivals $+$\Tw{All}{OC}{Found}{Arrival}; one weight per set
+                \Tw{All}{OC}{Found}{Equal}; sets by hour \Th{HourSets}{OC}{Found}.
+          \item The other two contrasts (MH): occupied minus recently active $+$\Th{All}{OR}{Found} (dark red); recently
+                active minus cold \Th{All}{RC}{Found} (green). Arrivals soon after others left are found less often
+                (Also found below), which puts occupied above them.
+          \item Time to start climbing: \Th{All}{OC}{TClimb}~s, but its band reaches zero for pilots who need the climb
+                (those who start a search in the disc, \Th{SearchStart}{OC}{TClimb}~s; those below the median altitude,
+                \Th{BelowMedian}{OC}{TClimb}~s).
+          \item Climb rate in the first 3~min ($+$\Th{All}{OC}{RateThree}~m/s) and net speed over 2000~s
+                ($+$\Th{All}{OC}{Speed}~km/h) do not differ. Low mountains, finding: \V{ThermalLMAllOCFoundMH}.
+        \end{itemize}
+  \item[Deduction] Where place, moment and air are shared, a pilot who arrives at a marked thermal shows no detectable
+        gain. The sign of the thermal estimate depends on the weighting, so the gain from a marked thermal is not
+        established in either direction.
 \end{skeleton}
-\Answer{The follower gains nothing detectable over the leader. A marked thermal is not found detectably more often than
-a cold one, and the sign of that difference depends on the weighting.}
+\AlsoFound{\emph{Thermals just left are found less often.} Recently active minus cold, share that finds the climb:
+\Th{All}{RC}{Found} (Fig.~\ref{f:thermal}, green). The sign holds in every subset: search in the disc
+\Th{SearchStart}{RC}{Found}, below the median altitude \Th{BelowMedian}{RC}{Found}, sets by hour
+\Th{HourSets}{RC}{Found}, low mountains \V{ThermalLMAllRCFoundMH}. The climb, once found, is not weaker
+($+$\Th{All}{RC}{RateThree}~m/s), and no speed is lost ($+$\Th{All}{RC}{Speed}~km/h). Three readings fit, and the data do
+not separate them: the air (a thermal others left may be dying); need (these arrivals come \Th{All}{RC}{Z}~m higher, often
+on the line of a group that already climbed); social information (pilots who see others leave glide on).}
 
 % =====================================================================================
-\section{The answer\texorpdfstring{\StepMark{6}{7}}{}}\label{s:answer}
-\Question{Does company help?}
-\begin{skeleton}
-  \item[What it shows] Table~\ref{t:answer} gathers the high-mountain numbers in three tiers.
-  \item[Tight] Speed, route, glides, climb rate: band ends within about a tenth of the relief contrast. Net speed: the
-        contrast is at least \calc{0}{100/\GvSwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero} times the
-        band end of follower minus leader ($L=2000$~s). Climb rate: \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\%
-        (group minus alone, $D=10$~min, $L=2000$~s) and \Vn{SwapAllLeadRoleSwapClimbRateFarEndOverContrastHMTwoZeroZeroZero}\%
-        (within a pair); with $D=\tau^*$, \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroTauStar}\%.
-  \item[Loose] The search: \FarPct{SearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\%
-        (group minus alone) and \FarPct{SearchNostrGPMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\%
-        (group minus near miss) of the relief contrast, $D=10$~min, $L=1000$~s. A search change of half the contrast is
-        not excluded; the point estimates follow the place.
-  \item[Residual] Landing, group minus near miss: \Ld{GP}{OneZeroZeroZero}{SixZeroZero} percentage points ($D=10$~min,
-        $L=1000$~s). Two pilots in the air at once also signal that the air holds, so it is not attributed to company.
-  \item[Deduction] The apparent advantages have two sources: labels that read the future, and the place and the moment
-        that pilots share.
-\end{skeleton}
-\begin{table}[H]
+\begin{table*}[t]
 \caption{\textbf{The answer in numbers, in three tiers}, high mountains, past-only labels, 95\% bands. Last column: the
 larger band end in \% of the relief contrast (high mountains minus lowland) of the same outcome at the same length;
 ``--'': no contrast for that outcome. $D$: the past the label reads; $L$: the window length. Past of $\tau^*$ instead of
@@ -498,7 +479,6 @@ turn-backs per hour & follower $-$ leader, $L=2000$~s & \Sw{TbRate}{HM}{TwoZeroZ
 net speed (km/h) & follower $-$ leader, $L=2000$~s & \Sw{NetSpeed}{HM}{TwoZeroZeroZero} & \Vn{SwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero}\\
 glide speed (km/h) & $\G-\A$, $D=10$~min, $L=2000$~s & \Ck{GlideSpeed}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Vn{ClockFarEndOverContrastGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero}\\
 climb rate (m/s) & $\G-\A$, $D=10$~min, $L=2000$~s & \Ck{ClimbRate}{GA}{TwoZeroZeroZero}{SixZeroZero} & \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\\
- & follower $-$ leader, $L=2000$~s & \Sw{ClimbRate}{HM}{TwoZeroZeroZero} & \Vn{SwapAllLeadRoleSwapClimbRateFarEndOverContrastHMTwoZeroZeroZero}\\
 glide length (km) & $\G-\A$, $D=10$~min, $L=2000$~s & \V{GlideClockLengthGAHMTwoZeroZeroZeroTenMin} & --\\
  & follower $-$ leader, $L=2000$~s & \V{GlideLeadLengthSwapHMTwoZeroZeroZero} & --\\
 glide duration (s) & $\G-\A$, $D=10$~min, $L=2000$~s & \V{GlideClockDurationGAHMTwoZeroZeroZeroTenMin} & \FarPct{GlideClockDurationGAHMTwoZeroZeroZeroTenMin}{GlideYardClockDurationTwoZeroZeroZero}\\
@@ -521,80 +501,143 @@ climb found within 300~s & occupied $-$ cold & \Th{All}{OC}{Found} & --\\
 time to climb (s) & occupied $-$ cold, search in the disc & \Th{SearchStart}{OC}{TClimb} & --\\
 \end{tabular}
 \end{ruledtabular}
-\end{table}
-
+\end{table*}
+\section{No detectable mark: bounds in percent of the relief contrast\texorpdfstring{\StepMark{7}{7}}{}}\label{s:answer}
+\begin{QA}\Question{Does company help, and how tightly do the data bound an effect?}
 \Answer{Flying together leaves no detectable mark on how pilots fly: tight bounds on speed, route, glides and climb
-rate, loose bounds on the search, and a landing residual that we do not attribute to company. The apparent advantage
-was the label, the place and the moment.}
-
-% =====================================================================================
-\section{Also found\texorpdfstring{\StepMark{7}{7}}{}}\label{s:also}
-\Question{What else do the pairs and the thermals show?}
+rate, loose bounds on the search, and a landing residual that we do not attribute to company. The apparent advantage was
+the label, the place and the moment.}\end{QA}
 \begin{skeleton}
-  \item[Roles alternate] Over all terrains, \Vn{RoleSingleRunShareAll}\% of the runs with the same leader last a single
-        10-min window, and \Vn{RoleFlipTwoZeroZeroZeroAll}\% of consecutive lead windows of a pair within 2000~s have
-        the other pilot in front (\num{\GvRoleNPairsOfWindowsTwoZeroZeroZeroAll} pairs of windows). The leader is a
-        position on the line more than a trait of the pilot, consistent with no follower's gain.
-  \item[Thermals just left] Recently active minus cold, share that finds the climb: \Th{All}{RC}{Found}
-        (Fig.~\ref{f:thermal}, green). The sign holds in every subset: search in the disc \Th{SearchStart}{RC}{Found},
-        below the median altitude \Th{BelowMedian}{RC}{Found}, sets by hour \Th{HourSets}{RC}{Found}, low mountains
-        \V{ThermalLMAllRCFoundMH}. The climb, once found, is not weaker ($+$\Th{All}{RC}{RateThree}~m/s), and no speed
-        is lost ($+$\Th{All}{RC}{Speed}~km/h).
-  \item[Deduction] Three readings fit, and the data do not separate them: the air (a thermal others left may be dying);
-        need (these arrivals come \Th{All}{RC}{Z}~m higher, often on the line of a group that already climbed); social
-        information (pilots who see others leave glide on).
+  \item[Tool] Every difference is set against the relief contrast, high mountains minus lowland, same quantity, same
+        $L$ (\ref{m:yard}): net speed \Vn{YardLeadHMLLNetSpeedTwoZeroZeroZero}~km/h, glide speed
+        \Vn{YardClockHMLLGlideSpeedTwoZeroZeroZero}~km/h, climb rate $+$\Vn{YardClockHMLLClimbRateTwoZeroZeroZero}~m/s,
+        mean search $+$\Vn{YardClockHMLLMeanSearchTwoZeroZeroZero}~s (over 2000~s). It gives a scale and sets no
+        threshold of relevance. Table~\ref{t:answer} gathers the high-mountain numbers in three tiers.
+  \item[What it shows]
+        \begin{itemize}[itemsep=2pt]
+          \item \emph{Tight.} Speed, route, glides, climb rate: band ends within about a tenth of the relief contrast. Net
+                speed: the contrast is at least
+                \calc{0}{100/\GvSwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero} times the band end of
+                follower minus leader ($L=2000$~s). Climb rate, group minus alone:
+                \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroSixZeroZero}\% ($D=10$~min, $L=2000$~s); with
+                $D=\tau^*$, \Vn{ClockFarEndOverContrastGAClimbRateHMTwoZeroZeroZeroTauStar}\%.
+          \item \emph{Loose.} The search:
+                \FarPct{SearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\%
+                (group minus alone) and
+                \FarPct{SearchNostrGPMeanSearchHMOneZeroZeroZeroSixZeroZero}{YardClockHMLLMeanSearchOneZeroZeroZero}\%
+                (group minus near miss) of the relief contrast, $D=10$~min, $L=1000$~s. A search change of half the
+                contrast is not excluded; the point estimates follow the place.
+          \item \emph{Residual.} Landing, group minus near miss: \Ld{GP}{OneZeroZeroZero}{SixZeroZero} percentage points
+                ($D=10$~min, $L=1000$~s). Two pilots in the air at once also signal that the air holds, so it is not
+                attributed to company; and landing lies outside the title, which is about route and clock.
+          \item \emph{Marked thermal.} Not established in either direction (Sec.~\ref{s:thermal}).
+        \end{itemize}
+  \item[Deduction] The apparent advantages have two sources: labels that read the future, and the place and the moment
+        that pilots share.
 \end{skeleton}
-\AlsoFound{Pilots take turns in front; thermals just left are found less often, for a reason the tracks cannot name.}
 
 % =====================================================================================
 \section{Discussion}\label{s:disc}
 \begin{skeleton}
-  \item[What the tracks show] The belief that company helps finds no support once label, place and moment are taken
+  \item[What travels] Known tools, here on tracks of pilots flying in company.
+        \begin{itemize}[itemsep=1pt]
+          \item \emph{A group label from the past only}: a contact counts when it has covered the last $D$ minutes, so
+                what happens next cannot decide it (Sec.~\ref{s:lookahead}).
+          \item \emph{A known-null run}: run every design once on contacts with no simultaneous companion, where it must
+                find nothing.
+          \item \emph{Near misses} separate place from company with data that multi-animal studies already have; a
+                within-pair contrast holds place, moment and environment fixed.
+          \item \emph{A yardstick}: every difference as a share of the largest known factor, the relief contrast.
+        \end{itemize}
+  \item[Reading of the null] The belief that company helps finds no support once label, place and moment are taken
         apart. The natural comparison finds a gain, and so does the same comparison on pilots who never met.
-  \item[Hypothesis] \hyp{} Social information pays when private information is poor.
-        Over relief, uplift is tied to the terrain: high-mountain routes follow fixed sources of lift~\cite{motion},
-        and landscape features predict uplift for soaring birds~\cite{scacco2019}. Pilots carry variometers and know
-        their sites.
+        \begin{itemize}[itemsep=1pt]
+          \item \emph{The route is set from outside.} A flight is a route run by a clock~\cite{motion}. The route follows
+                fixed sources of lift in the mountains, where relief sets it~\cite{motion,scacco2019}, and the wind over
+                the lowland, where the drift straightens tracks~\cite{motion}. A companion moves neither. With the
+                past-only label $\alpha^*_\G-\alpha^*_\A$ is not distinguishable from zero in \NPInclCount{} of 27 cells,
+                lowland included.
+          \item \emph{The clock is company's one lever.} A pilot who sees another climb could reach lift sooner, search
+                less and cruise faster, which would raise persistence for a while. In high mountains the clock costs at
+                most a few percent of persistence and the route leads from 1000~s on; in the lowland the clock leads the
+                route at intermediate lags~\cite{motion}. No clock quantity moves detectably in high or low mountains; the
+                lowland clock cells are too thin to read.
+          \item \emph{Within a pair} the same lever: a follower would gain shorter searches and a higher net speed. The
+                same pilot as follower and as leader differs detectably in neither.
+        \end{itemize}
+  \item[Hypothesis] \hyp{} Counter-intuitive, since a pilot who sees another climb joins him: where external factors fix
+        the route and the clock carries little of persistence, company has little left to change. The data are
+        consistent with it and do not test it.
   \item[Consistent with] The relief effect is at least
         \calc{0}{100/\GvSwapAllLeadRoleSwapNetSpeedFarEndOverContrastHMTwoZeroZeroZero} times the speed bounds (band end
-        of follower minus leader in net speed, same lag). This fits the hypothesis without testing it.
-  \item[Prediction] The gain from company grows where uplift is hard to predict: flat land, sea crossings,
-        inexperienced or juvenile flyers~\cite{flack2018,sassi2024}. Our lowland cells cannot test it (leader--follower
-        \num{\GvSwapAllLeadNPilotPairDaysLLTwoZeroZeroZero} pilot-pair-days, net speed
-        $+$\Sw{NetSpeed}{LL}{TwoZeroZeroZero}~km/h; \num{\GvThermalAllArrivalsInSetsLL} thermal arrivals in matched
-        sets; clock cells too thin). The group is null in every terrain, so no contrast in how strongly terrain
-        constrains flight was measured.
-  \item[For tracking studies] Fix a group label from the past only; run every design once on contacts with no
-        simultaneous companion, where it must find nothing. Near misses separate place from company with data that
-        multi-animal studies already have; a within-pair contrast holds place, moment and environment fixed.
+        of follower minus leader in net speed, same lag).
   \item[Limits] Proximity is not cooperation. Arranged teams are not isolated (a weak proxy, same take-off, date and
-        club, holds \gv{TeamShareHoursGHM}\% of high-mountain group hours). The landing residual may be company or the
-        air. The thermal estimate depends on the weighting. The leader--follower design misses a gain that both members
-        share alike. The clock weights were reproduced only in part. There is no experiment: every difference is an
-        association at $t$.
+        club, holds \gv{TeamShareHoursGHM}\% of high-mountain group hours). The group is null in every terrain, so no
+        contrast across terrains was measured. Lowland support is thin (leader--follower
+        \num{\GvSwapAllLeadNPilotPairDaysLLTwoZeroZeroZero} pilot-pair-days, net speed
+        $+$\Sw{NetSpeed}{LL}{TwoZeroZeroZero}~km/h; \num{\GvThermalAllArrivalsInSetsLL} thermal arrivals in matched sets;
+        clock cells too thin). The landing residual may be company or the air. The thermal estimate depends on the
+        weighting. The leader--follower design misses a gain that both members share alike. The clock weights were
+        reproduced only in part. There is no experiment: every difference is an association at $t$.
 \end{skeleton}
 
 % =====================================================================================
-\section*{Methods in brief}
-\begin{itemize}[leftmargin=12pt, itemsep=3pt]
-  \item \emph{Flights}: FFVL contest archive~\cite{cfd}, seasons \FirstSeason--\LastSeason, open and closed flights,
-        logged every 5~s or faster; Hammond relief class of at least 80\% of the track~\cite{hammond1964,dikau1991};
-        motion from the first exit from 3~km around take-off.
-  \item \emph{Contacts}: a fix of the other pilot within 120~s, 500~m horizontally, 300~m vertically, headings within
-        $45^\circ$ in glide; gaps under 120~s joined, so a contact at $t$ may rest on fixes up to about 4~min later.
-  \item \emph{Near misses}: the contact rule run with offsets of 20--60~min; a cell needs 100 flights per set.
-  \item \emph{Weights}: elapsed time (deciles), hour (terciles), distance from take-off (quintiles), past straightness
-        (quintiles); the search cells of near misses drop straightness, which is read over the same past as the label.
-  \item \emph{Outcomes}: each a ratio of sums over the windows of a set; $\alpha^*$ at the last lag below $0.8L$.
-  \item \emph{Leader and follower}: headings on a common 2-s clock, glide fixes only, lags $\pm60$~s, 60 common fixes
-        per lag. Side-by-side windows with random roles check the pipeline.
-  \item \emph{Hotspots}: greedy clustering of climb centres, radius 300~m; MH weights
+\section*{Methods}
+One or two sentences per method; the full text is in the full paper.
+\begin{enumerate}[label=M\arabic*]
+  \item \label{m:data}\textbf{Flights and phases.} FFVL contest archive~\cite{cfd}, seasons \FirstSeason--\LastSeason, open
+        and closed flights, logged every 5~s or faster; Hammond relief class of at least 80\% of the
+        track~\cite{hammond1964,dikau1991}; motion from the first exit from 3~km around take-off. A hidden Markov model
+        splits each track into glides, searches and climbs~\cite{vilpellet2026}.
+  \item \label{m:contacts}\textbf{Contacts and groups.} Two pilots are in contact when one passes within 500~m and 2~min
+        of the other's path, heading the same way; a fix of the other pilot within 120~s, 500~m horizontally, 300~m
+        vertically, headings within $45^\circ$ in glide; gaps under 120~s joined, so a contact at $t$ may rest on fixes up
+        to about 4~min later. The group identification keeps contacts that last $\tau^*=\TauStarMin$~min, where chance
+        meetings make a tenth of the kept contacts.
+  \item \label{m:windows}\textbf{Windows and outcomes.} A window starts at $t$ and runs a fixed length $L$ (1000 or
+        2000~s; 4000~s for the route). Each outcome is a ratio of sums over the windows of a set; $\alpha^*$ at the last
+        lag below $0.8L$. Landing within $L$ is its own outcome, because every window needs the flight to last to $t+L$
+        (the \emph{survival rule}).
+  \item \label{m:past}\textbf{Past-only label and weights.} $\G_D$ and $\A_D$ as in Sec.~\ref{s:past}. Weights: elapsed
+        time (deciles), hour (terciles), distance from take-off (quintiles), past straightness (quintiles); the search
+        cells of near misses drop straightness, which is read over the same past as the label.
+  \item \label{m:near}\textbf{Near misses.} The contact rule run with offsets of 20--60~min; a cell needs 100 flights per
+        set.
+  \item \label{m:lead}\textbf{Leader and follower.} Headings on a common 2-s clock, glide fixes only, lags $\pm60$~s, 60
+        common fixes per lag. Side-by-side windows with random roles check the pipeline.
+  \item \label{m:hotspots}\textbf{Hotspots.} Greedy clustering of climb centres, radius 300~m; MH weights
         $w_s=n_{1s}n_{0s}/(n_{1s}+n_{0s})$ per hotspot-day $s$; variants with arrival weights, equal weights, hour sets.
-  \item \emph{Bands}: pigeonhole bootstrap over pilots, days and take-off sites~\cite{owen2007,owen2012}, 1000 draws,
-        95\% percentile; cells under 100 flights or pilot-pair-days are not used.
-  \item Supporting tables (every past, length and terrain), the low-mountain leader--follower figure and a six-point
-        checklist for group effects from tracks are in the full paper.
-\end{itemize}
+  \item \label{m:yard}\textbf{Yardstick.} High mountains minus lowland, same quantity, same $L$ (for $\alpha^*$, lowland
+        minus high mountains), from the motion paper's frozen outputs~\cite{motion}.
+  \item \label{m:bands}\textbf{Bands.} Pigeonhole bootstrap over pilots, days and take-off sites~\cite{owen2007,owen2012},
+        1000 draws, 95\% percentile; cells under 100 flights or pilot-pair-days are not used.
+  \item Supporting tables (every past, length and terrain) and a six-point checklist for group effects from tracks are in
+        the full paper.
+\end{enumerate}
+
+% Supplementary figure, declared here so that it lands at the top of the page where the Supplementary text runs.
+\setcounter{figure}{0}\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{table}{0}\renewcommand{\thetable}{S\arabic{table}}
+\begin{figure*}[t]\centering
+\VFig{0.85\textwidth}{F_v2_lead_LM}
+\caption{Follower and leader in low mountains, as Fig.~\ref{f:lead}; relief contrast: low mountains minus
+lowland.}\label{f:leadLM}
+\end{figure*}
+\section*{Code and data availability}
+Public CFD archive of the FFVL~\cite{cfd}. Code in the authors' repositories (pre-processing in the thesis code,
+analyses under \texttt{analyses/motion/group/}). Code and derived data will be deposited in a public archive (Zenodo) on
+publication. \todo{Matteo: confirm deposit and licence} Every number is a macro from the frozen outputs.
+
+% =====================================================================================
+\section*{Supplementary}
+\begin{enumerate}[label=S\arabic*]
+  \item \label{s:draws}\textbf{Look-ahead against past-only, on the same draws} (Sec.~\ref{s:lookahead}). On each
+        bootstrap draw, look-ahead estimate minus past-only estimate, high mountains: design~1 gives more, by \DfAMin{} to
+        \DfAMax; design~2 gives less over \WinMin{4000}-min windows, by \DfBAbsMin{} to \DfBAbsMax. The gap excludes zero in
+        \DiffExclAll{} of the 15 pairs of design, $D$ and $L$.
+  \item \label{s:lowlead}\textbf{Follower and leader in low mountains} (Fig.~\ref{f:leadLM}). As the high-mountain figure
+        (Fig.~\ref{f:lead}); relief contrast: low mountains minus lowland.
+\end{enumerate}
 
 \begin{thebibliography}{99}
 \bibitem{motion} [Authors], \emph{How the motion of soaring flight changes with relief} (companion paper, in

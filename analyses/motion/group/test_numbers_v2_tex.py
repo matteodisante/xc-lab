@@ -118,11 +118,16 @@ def test_the_numbers_decision_v2_quotes(built):
     assert _triple(built, n("Swap", "all", "lead", "role_swap", "net_speed", "HM", 2000)) == ("0.10", "\\ensuremath{-0.20}", "0.41")
     assert _txt(built, n("YardLead", "HMLL", "net_speed", 2000), 1) == "\\ensuremath{-10.6}"
     assert _triple(built, n("LandSwap", "RoleSwap", "HM", 2000)) == ("\\ensuremath{-0.1}", "\\ensuremath{-1.2}", "1.0")
-    # 0 of 66 cells excluding zero in every set
+    # 0 of 60 cells (10 outcomes; no climb rate) excluding zero in every set
     for sub in ("all", "no2020", "dt_le2"):
         for kind in ("lead", "side"):
             for est in ("role_swap", "did"):
-                assert built[n("SwapCells", sub, kind, est, "cells")]["value"] == 66 and built[n("SwapCells", sub, kind, est, "exclude_zero")]["value"] == 0
+                assert built[n("SwapCells", sub, kind, est, "cells")]["value"] == 60 and built[n("SwapCells", sub, kind, est, "exclude_zero")]["value"] == 0
+    # the same tally by v9_decisive (decisive_tally.json): 60 cells, no climb rate, 0 hits
+    for sub in ("All", "NoTwoZeroTwoZero", "DtLeTwo"):
+        for kind in ("Lead", "Side"):
+            for est in ("RoleSwap", "Did"):
+                assert built[f"GvTallyLead{sub}{kind}{est}Cells"]["value"] == 60 and built[f"GvTallyLead{sub}{kind}{est}HitsAll"]["value"] == 0
     # the label: median C(0) 0.93, 75% of followers behind; roles alternate: 69% of runs are one window, 22% of consecutive lead windows swap
     assert _txt(built, n("Gate", "all", "clear_median_c0", "HM")) == "0.93" and _txt(built, n("Gate", "all", "follower_behind_share", "HM")) == "75"
     assert _txt(built, n("Role", "single_run_share", "All")) == "69" and _txt(built, n("Role", "flip_2000", "All")) == "22"

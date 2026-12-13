@@ -645,8 +645,12 @@ def tally_v7(j, min_n=MIN_FLIGHTS):
     return out
 
 
+LEAD_TALLY_SKIP = ("climb_rate",)  # both pilots of a pair share the thermal, so its strength sets the climb rate: not an outcome of the leader-follower contrast (2026-12-13)
+
+
 def tally_lead(j, min_n=MIN_FLIGHTS):
-    """Per subset and contrast of v8_lead.json: cells with a band, degenerate ones (pilot-pair-days or windows under min_n, zero-width bands), hits among all and the non-degenerate ones."""
+    """Per subset and contrast of v8_lead.json: cells with a band, degenerate ones (pilot-pair-days or windows under min_n, zero-width bands), hits among all and the non-degenerate ones.
+    The climb rate is left out (LEAD_TALLY_SKIP): 10 outcomes x 2 lengths x 3 terrains = 60 cells."""
     out = {}
     for sname in lead.SUBSETS:
         for src, key, ncount in (("lead", "role_swap", "pilot_pair_days"), ("lead", "did", "did_windows"), ("side", "role_swap", "pilot_pair_days"), ("side", "did", "did_windows")):
@@ -658,7 +662,7 @@ def tally_lead(j, min_n=MIN_FLIGHTS):
                         continue
                     n = cell["counts"][ncount]
                     for o, qd in cell[key].items():
-                        if not np.isfinite(qd["band"]).all():
+                        if o in LEAD_TALLY_SKIP or not np.isfinite(qd["band"]).all():
                             continue
                         a["cells"] += 1
                         deg, hit = is_degenerate(qd, n, min_n), excludes(qd)

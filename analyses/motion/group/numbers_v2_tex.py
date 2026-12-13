@@ -50,6 +50,7 @@ CMP_V7 = {"real": "GA", "near": "PA", "GP": "GP"}
 CMP_LAND = {"G_past-A_past": "GA", "P_past-A_past": "PA", "G_past-P_past": "GP"}
 D_WORD = {"600": "SixZeroZero", "1200": "OneTwoZeroZero", "2285": "TauStar"}
 QUANT = ["share_glide", "share_search", "share_climb", "rate_glide", "rate_search", "rate_climb", "search_found", "search_end_climb", "mean_search", "climb_rate", "glide_loss", "glide_speed"]
+LEAD_CELLS_SKIP = ("climb_rate",)  # left out of the tally of lead cells
 LEAD_OUT = ["share_glide", "share_search", "share_climb", "rate_search", "search_found", "mean_search", "climb_rate", "glide_loss", "glide_speed", "net_speed", "tb_rate"]
 DEC = {"share_glide": 3, "share_search": 3, "share_climb": 3, "rate_glide": 2, "rate_search": 2, "rate_climb": 2, "search_found": 3, "search_end_climb": 3, "mean_search": 1, "climb_rate": 3,
        "glide_loss": 1, "glide_speed": 2, "net_speed": 2, "tb_rate": 3, "found": 4, "t_climb": 1, "rate3": 3, "dz": 1, "speed": 2, "z": 1, "land30": 4, "srch": 4}  # thermal shares to 4 decimals (the MH estimate of found is -0.0005)
@@ -237,11 +238,23 @@ def lead():
                                 far = max(abs(node["band"][0]), abs(node["band"][1]))
                                 put(name("Swap", sub, kind, est, o, "FarEndOverContrast", tt, L), 100 * far / abs(yard["value"]), 0,
                                     f"computed: larger band end of {LEAD}:{'/'.join(base + (est, o))} over |{LEAD}:yardstick/{L}/{YARD_KEY[t]}/{o}/value|, in percent")
+    # cells whose band excludes zero, recounted from the bands without the climb rate (both pilots of a pair share the thermal: not an outcome of the leader-follower contrast, 2026-12-13);
+    # lead.json's own "excluding_zero" counts all 11 outcomes (66 cells) and is no longer quoted
     for key in at(LEAD, "excluding_zero"):
         sub, kind, est = key.split("/")
-        for f in ("cells", "exclude_zero"):
-            putn(name("SwapCells", sub, kind, est, f), LEAD, ("excluding_zero", key, f), 0)
-        putn(name("SwapCells", sub, kind, est, "ExpectedByNoise"), LEAD, ("excluding_zero", key, "expected_by_noise"), 1)
+        n = k = 0
+        for t, byL in J(LEAD)[sub].items():
+            for L, bysrc in byL.items():
+                cell = bysrc.get(kind)
+                for o, qd in (cell[est].items() if cell else ()):
+                    if o in LEAD_CELLS_SKIP or not np.all(np.isfinite(qd["band"])):
+                        continue
+                    n += 1
+                    k += int(qd["band"][0] > 0 or qd["band"][1] < 0)
+        key_c = f"computed: cells of {LEAD}:{key} without {'/'.join(LEAD_CELLS_SKIP)}"
+        put(name("SwapCells", sub, kind, est, "cells"), n, 0, key_c)
+        put(name("SwapCells", sub, kind, est, "exclude_zero"), k, 0, key_c)
+        put(name("SwapCells", sub, kind, est, "ExpectedByNoise"), round(0.05 * n, 1), 1, key_c)
 
 
 def landing_swap():

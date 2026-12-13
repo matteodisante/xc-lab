@@ -115,7 +115,8 @@ def fig_source():
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ the leader and the follower
-LEAD_PANELS = [("net_speed", "net speed (km/h)"), ("climb_rate", "climb rate (m/s)"), ("mean_search", "mean search duration (s)"), ("glide_loss", "height lost per km glided (m/km)"),
+# no climb rate: both pilots of a pair share the thermal, so its strength sets the climb rate (2026-12-13)
+LEAD_PANELS = [("net_speed", "net speed (km/h)"), ("mean_search", "mean search duration (s)"), ("glide_loss", "height lost per km glided (m/km)"),
                ("tb_rate", "turn-backs per hour")]
 
 
@@ -123,13 +124,16 @@ def fig_lead(terr="high", name="F_v2_lead", L="2000"):
     tt = nv.TERR[terr]
     yk = nv.YARD_KEY[terr]
     fs.apply(7)
-    fig, axes = plt.subplots(2, 3, figsize=(7.0, 4.1), gridspec_kw=dict(hspace=0.55, wspace=0.12))
+    fig = plt.figure(figsize=(7.0, 4.1))
+    gs = fig.add_gridspec(2, 3, hspace=0.55, wspace=0.12)
+    panel_axes = [fig.add_subplot(gs[r, c]) for r in range(2) for c in range(2)]
+    lax = fig.add_subplot(gs[:, 2])  # the legend column
     series = [("role_swap", "lead", GA, "o", True, "role swap, leader and follower"), ("did", "lead", palette.POP["S"], "s", True, "before and after, leader and follower"),
               ("role_swap", "side", GA, "o", False, "check: role swap, side by side"), ("did", "side", palette.POP["S"], "s", False, "check: before and after, side by side")]
     cons = {o: contrast(nv.LEAD, L, terr, o, ("yardstick", L, yk, o)) for o, _ in LEAD_PANELS}
     fracs = [max(abs(b) for b in q(J(nv.LEAD, "all", terr, L, kind, est, o), 100.0 / cons[o][0])[1:]) for o, _ in LEAD_PANELS if cons[o][1] for est, kind, *_ in series]
     lim = min(60.0, float(np.ceil(max(fracs) / 10.0) * 10.0)) if fracs else 30.0  # wider bands are cut at the edge and carry an arrow head
-    for ax, (o, title) in zip(axes.flat, LEAD_PANELS):
+    for ax, (o, title) in zip(panel_axes, LEAD_PANELS):
         cv, ok = cons[o]
         sc = (100.0 / cv) if ok else 1.0
         ax.axvline(0, color=fs.GUIDE, lw=0.7, zorder=0)
@@ -142,14 +146,13 @@ def fig_lead(terr="high", name="F_v2_lead", L="2000"):
         ax.set_yticks([])
         ax.spines["left"].set_visible(False)
         ax.set_title(title + ("" if ok else "\nraw units: no relief contrast"), fontsize=7, fontweight="bold" if ok else "normal", loc="left", linespacing=1.0, color="black" if ok else "#8c2f0f")
-        ax.set_xlabel("% of the relief contrast" if ok else {"net_speed": "km/h", "climb_rate": "m/s", "mean_search": "s", "glide_loss": "m/km", "tb_rate": "per hour"}[o], fontsize=6.6)
+        ax.set_xlabel("% of the relief contrast" if ok else {"net_speed": "km/h", "mean_search": "s", "glide_loss": "m/km", "tb_rate": "per hour"}[o], fontsize=6.6)
         ax.tick_params(axis="x", labelsize=6.4)
         ax.ok = ok
-    for ax in axes.flat[:5]:
+    for ax in panel_axes:
         if ax.ok:
             ax.set_xlim(-lim, lim)
     # the legend panel
-    lax = axes.flat[5]
     lax.axis("off")
     handles = [plt.Line2D([], [], color=col, marker=mk, mfc=col if filled else "white", mec=col, ms=4.2, lw=1.3, label=lab) for _, _, col, mk, filled, lab in series]
     handles.append(plt.Rectangle((0, 0), 1, 1, color=GREY_BAND, label="$\\pm$10% of the relief contrast"))

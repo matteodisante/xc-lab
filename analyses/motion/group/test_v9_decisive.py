@@ -187,3 +187,15 @@ def test_tally_leaves_out_degenerate_cells():
     assert "real/raw" in v9.tally_v7(j) and "near/w" in v9.tally_v7(j)
     assert v9.is_degenerate({"band": [0.0, 0.0]}, 1000) and v9.is_degenerate({"band": [0.0, 1.0]}, 99) and not v9.is_degenerate({"band": [0.0, 1.0]}, 100)
     assert v9.is_degenerate({"band": [np.nan, 1.0]}, 1000)
+
+
+def test_lead_tally_leaves_out_the_climb_rate():
+    """Both pilots of a pair share the thermal: the climb rate is not an outcome of the leader-follower contrast, so its cells are not counted."""
+    def q(lo, hi):
+        return {"value": 0.0, "band": [lo, hi]}
+    cell = {"counts": {"pilot_pair_days": 500, "did_windows": 500},
+            "role_swap": {"net_speed": q(-1.0, 1.0), "climb_rate": q(0.5, 2.0)}, "did": {"net_speed": q(-1.0, 1.0), "climb_rate": q(0.5, 2.0)}}
+    j = {"all": {"high": {"1000": {"lead": cell, "side": cell}}}}
+    t = v9.tally_lead(j)["all/lead/role_swap"]
+    assert t["cells"] == 1 and t["hits_all"] == 0 and t["which_nondegenerate"] == []  # the climb rate would have been a hit
+    assert v9.tally_lead(j)["all/side/did"]["cells"] == 1

@@ -1,0 +1,30 @@
+% Sketch for the answer: a flight is a route run by a clock. Terrain and wind set the route and a companion cannot act on them;
+% the clock (search, climb, glide) is the one lever company could use. Words only, no data; colours of story/common/palette.tex
+% (popG: group time, terrHM / terrLL: high mountains / lowland, pathA: answer green). Natural width about 13 cm, labels \normalsize.
+\providecolor{pathA}{HTML}{1E7B34}
+\begin{tikzpicture}[font=\normalsize, >={Stealth[length=2.4mm]},
+  drv/.style={draw=black!55, rounded corners=2pt, align=center, text width=2.9cm, inner sep=3pt, fill=white, line width=1pt},
+  mid/.style={draw=black!70, rounded corners=2pt, align=center, text width=3.6cm, inner sep=4pt, line width=1pt, fill=steellight!35},
+  res/.style={draw=pathA, rounded corners=2pt, align=center, text width=3.9cm, inner sep=4pt, line width=1pt, fill=pathA!6},
+  lab/.style={align=left, inner sep=2pt, text=ink2}]
+% ---- row 1: the route
+\node[drv, draw=terrHM] (rel) at (0,1.2) {\textbf{relief}\\fixed lift sources};
+\node[drv, draw=terrLL!70!black] (wnd) at (0,-0.2) {\textbf{wind}\\drift};
+\node[mid] (rte) at (5.3,0.5) {\textbf{route}};
+\node[res] (r1) at (10.2,0.5) {$\alpha^*_\G-\alpha^*_\A$\\\textbf{not distinguishable}};
+\draw[line width=1pt] (rel.east) -| (2.7,0.5);
+\draw[line width=1pt] (wnd.east) -| (2.7,0.5);
+\draw[->, line width=1pt] (2.7,0.5) -- (rte.west);
+\draw[->, line width=1pt] (rte.east) -- (r1.west);
+% ---- row 2: the clock
+\node[drv, draw=popG] (com) at (0,-2.5) {\textbf{company}\\the one lever};
+\node[mid] (clk) at (5.3,-2.5) {\textbf{clock}\\search, climb, glide};
+\node[res] (r2) at (10.2,-2.5) {group $-$ alone,\\follower $-$ leader:\\\textbf{not detectable}};
+\draw[->, popG, line width=1.6pt] (com.east) -- (clk.west);
+\draw[->, line width=1pt] (clk.east) -- (r2.west);
+\node[lab, anchor=north] at (5.3,-3.2) {weight on persistence:\\high mtn. a few \%, lowland more};
+% ---- company cannot act on the route
+\draw[->, dashed, black!50, line width=1pt] (0,-1.95) -- (0,-1.2) -- (4.4,-1.2) -- (4.4,0.18);
+\node[black!60, font=\Large] at (2.2,-1.2) {$\times$};
+\node[lab, anchor=north west, text=black!65] at (0.2,-1.25) {no way to act};
+\end{tikzpicture}

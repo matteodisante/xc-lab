@@ -51,28 +51,31 @@ def fits(fig, name, frac):
 
 # ---------------------------------------------------------------- design ladder
 LADDER_ROWS = (("d1c", "t20", "design 1, $\\geq$ 20 min"), ("d2", "tstar", "design 2, $\\geq$ 38.1 min"))
+# light deck (groups_paper_slides_light.tex): the same rows named for a listener who has not met "design 1/2"
+LADDER_ROWS_LIGHT = (("d2", "tstar", None),)  # only the November group label (a contact lasting tau*); the frame's key names it
 LADDER_XLIM = (-16, 53)
 
 
-def design_ladder(Q):
+def design_ladder(Q, rows=LADDER_ROWS, name="design_ladder"):
     L = 1000
     with big():
-        fig, ax = plt.subplots(figsize=(5.75, 1.95))
-        fig.subplots_adjust(left=0.215, right=0.995, top=0.995, bottom=0.27)
+        fig, ax = plt.subplots(figsize=(5.75, 1.95 if len(rows) > 1 else 1.3))
+        fig.subplots_adjust(left=0.30, right=0.995, top=0.995, bottom=0.27)
         fd.zero_line(ax)
         ticks, y = [], 0.0
-        for g, (des, tau, title) in enumerate(LADDER_ROWS):
+        for g, (des, tau, title) in enumerate(rows):
             for f, (color, _, lab) in fd.FRAME.items():  # colour = contact set, marker = design (as in the paper figure)
                 fd.point(ax, -y, Q.t2(L, des, f, tau), color, fd.DESIGN_MARKER[des], True, ms=MS, lw=1.5, cap=2, xlim=LADDER_XLIM)
-                ticks.append((-y, {"real": "real", "near": "near miss", "plc": "time-shifted"}[f]))
+                ticks.append((-y, {"real": "real companion", "near": "near miss", "plc": "time-shifted pilot"}[f]))
                 y += 1
-            ax.text(0.99, 1 - g * 0.5 - 0.02, title, transform=ax.transAxes, ha="right", va="top", fontweight="bold")
+            if title:
+                ax.text(0.99, 1 - g * 0.5 - 0.02, title, transform=ax.transAxes, ha="right", va="top", fontweight="bold")
             y += 0.45
-        ax.set(xlim=LADDER_XLIM, ylim=(-(y - 0.45) + 0.45, 0.55), xlabel="gap, % of lowland $-$ high-mountain contrast")
+        ax.set(xlim=LADDER_XLIM, ylim=(-(y - 0.45) + 0.45, 0.55), xlabel="G $-$ A in $\\alpha^*$, % of the relief contrast" if len(rows) > 1 else "$\\alpha^*_\\mathrm{G} - \\alpha^*_\\mathrm{A}$, % of the relief contrast")
         ax.set_yticks([t[0] for t in ticks], [t[1] for t in ticks])
         ax.tick_params(axis="y", length=0)
         ax.set_xticks([0, 20, 40])
-        fits(fig, "design_ladder", 0.60)
+        fits(fig, name, 0.60 if len(rows) > 1 else 0.46)
 
 
 # ---------------------------------------------------------------- bounds forest
@@ -134,6 +137,7 @@ def near_miss(Q):
 if __name__ == "__main__":
     Q = dq.Quotes()
     design_ladder(Q)
+    design_ladder(Q, LADDER_ROWS_LIGHT, "design_ladder_light")
     bounds_forest(Q)
     near_miss(Q)
     print("drawn: design_ladder_slide, bounds_forest_slide, near_miss_slide")

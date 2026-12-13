@@ -8,7 +8,7 @@ frame title and the frame's foot line. Main-text panels only: the paper figures 
 clock_search_slide.pdf (0.62)  F_v2_clock, top row: G - A of the past-only label, D = tau*, L = 2000 s, high and low mountains; share searching, mean search, search -> climb
 clock_glide_slide.pdf  (0.62)  F_v2_clock, bottom row: climb rate, glide speed, height lost per km (two slides of three panels, so the panels stay large)
 source_slide.pdf   (0.66)  F_v2_source: high mountains, D = 10 min, L = 1000 s; mean search and landing within L; G - A, P - A, G - P, follower - leader
-lead_speed_slide.pdf (0.62)  F_v2_lead: high mountains, L = 2000 s; role swap and before-after on lead windows; net speed, climb rate, mean search
+lead_speed_slide.pdf (0.62)  F_v2_lead: high mountains, L = 2000 s; role swap and before-after on lead windows; net speed, mean search (no climb rate: it is the thermal's)
 lead_glide_slide.pdf (0.62)  the same for height lost per km and turn-backs (the side-by-side checks are in the paper figure)
 thermal_slide.pdf  (0.54)  F_v2_thermal: high mountains; occupied - cold, occupied - recent, recent - cold; MH with band, arrival-weighted, equal weight and
                            MH within hotspot x day x hour (diamond), so that the sign change of occupied - cold with the weighting shows
@@ -122,14 +122,14 @@ def source():
 
 
 # ---------------------------------------------------------------- leader and follower (F_v2_lead)
-LEAD_TITLES = {"net_speed": "net speed", "climb_rate": "climb rate", "mean_search": "mean search", "glide_loss": "height lost/km", "tb_rate": "turn-backs"}
+LEAD_TITLES = {"net_speed": "net speed", "mean_search": "mean search", "glide_loss": "height lost/km", "tb_rate": "turn-backs"}
 
 
 def lead(terr="high", L="2000"):
     yk = f2.nv.YARD_KEY[terr]
     series = [("role_swap", "lead", GA, "o", True, "role swap"), ("did", "lead", palette.POP["S"], "s", True, "before and after")]
     cons = {o: f2.contrast(f2.nv.LEAD, L, terr, o, ("yardstick", L, yk, o)) for o, _ in f2.LEAD_PANELS}
-    for name, panels in (("lead_speed_slide", f2.LEAD_PANELS[:3]), ("lead_glide_slide", f2.LEAD_PANELS[3:])):
+    for name, panels in (("lead_speed_slide", f2.LEAD_PANELS[:2]), ("lead_glide_slide", f2.LEAD_PANELS[2:])):
         lead_row(name, panels, series, cons, terr, L)
 
 
