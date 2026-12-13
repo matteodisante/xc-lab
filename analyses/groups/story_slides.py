@@ -217,22 +217,23 @@ def weights():
 
 # ---- is group time more persistent, the group or the flights ----
 
-def persistent():
-    """chained.pdf: alpha* of S, A, G (left) and G - S (right), solid up to cohorts.SELECTION_FREE and dashed beyond; the dotted
-    cohort curves and the other gaps are in the story figure."""
+def persistent(gap="G - S", name="persistent"):
+    """chained.pdf: alpha* of S, A, G (left) and one gap (right; G - S in November, G - A, the group effect, in the groups paper
+    deck as `persistent_ga`), solid up to cohorts.SELECTION_FREE and dashed beyond; the dotted cohort curves and the other gaps
+    are in the story figure."""
     s = read("perlag")
     fig, (left, right) = plt.subplots(1, 2, figsize=(6.0, 2.0))
     for pop, short in raw.POPS.items():
         contrasts.curve(left, s["chained"][pop], COLORS[pop], short)
     left.set(ylabel=r"$\alpha^*(\tau)$", ylim=(0.78, cohorts.YLIM[1]))  # A goes just below cohorts.YLIM near 10^4 s
     left.legend(frameon=False, loc="upper right")
-    contrasts.curve(right, s["chained gaps"]["G - S"], GAP["G - S"])
-    right.set(ylabel=r"$\Delta\alpha^*(\tau)$", ylim=contrasts.ylim([s["chained gaps"]["G - S"]]))
+    contrasts.curve(right, s["chained gaps"][gap], GAP[gap])
+    right.set(ylabel=r"$\Delta\alpha^*(\tau)$", ylim=contrasts.ylim([s["chained gaps"][gap]]))
     for ax in (left, right):
         contrasts.finish(ax)
-    right.set_title(r"G $-$ S", color=GAP["G - S"], fontsize=10, fontweight="bold")
+    right.set_title(gap.replace(" - ", r" $-$ "), color=GAP[gap], fontsize=10, fontweight="bold")
     left.set_title(r"$\alpha^*$ of S, A, G", fontsize=10)
-    write(fig, "persistent")
+    write(fig, name)
 
 
 def gaps():
@@ -1444,7 +1445,7 @@ def km_tables():
 
 
 if __name__ == "__main__":
-    for f in (nested, chain_pool, cohort_msd, cohort_gaps, weights, persistent, gaps, ground_gaps, where, scale, cycle, opening, opening_kind, opening_ground, pilots,
+    for f in (nested, chain_pool, cohort_msd, cohort_gaps, weights, persistent, lambda: persistent("G - A", "persistent_ga"), gaps, ground_gaps, where, scale, cycle, opening, opening_kind, opening_ground, pilots,
               when_all, when_long, when_long_classes, control_steps, carry,
               dyn_time, dyn_phases, lambda: dyn_phases(True), dyn_joins, dyn_find, dyn_glide, dyn_perf, tails_survival, tails_hill, dyn_tails_glides, dyn_tails_sc, route,
               route_classes, route_check_slide, route_pops, route_memory, route_memory_chained, why_peak, path_memory, forest, tails):
