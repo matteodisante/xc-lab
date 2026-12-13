@@ -53,7 +53,7 @@ def pct(m, key, ckey):
 def summary():
     m = macros()
     with fd.rc(sf.SIZE):
-        fig, ax = plt.subplots(figsize=(5.2, 2.35))
+        fig, ax = plt.subplots(figsize=(4.7, 2.35))
         n = len(ROWS)
         ys = [-(i + (0.5 if i > 0 else 0.0)) for i in range(n)]
         ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)
@@ -65,9 +65,11 @@ def summary():
             v, lo, hi = pct(m, key, ckey)
             print(f"{lab:12s} {cmp:28s} {v:6.1f} [{lo:6.1f}, {hi:6.1f}] %")
             sf.dot(ax, y, v, lo, hi, COL[c], "o", filled=(c != "nov"))
-            ax.text(max(hi, 10) + 4, y, cmp, color=COL[c], va="center", ha="left", fontsize=sf.SIZE)
+            ax.text(max(hi, 10) + 4, y, cmp, color=COL[c], va="center", ha="left", fontsize=sf.SIZE, zorder=3, bbox=dict(fc="white", ec="none", pad=0.4))
         ax.set_yticks(ys)
-        ax.set_yticklabels([r[0] for r in ROWS])
+        # search -> climb: the relief contrast is negative (high mountains find fewer climbs), so a gain plots left of 0; the raw
+        # difference in percentage points goes in the label so its sign reads directly
+        ax.set_yticklabels([r[0] + (f" {100 * m[r[2]]:+.1f} pt".replace("-", MINUS) if "SearchFound" in r[2] else "") for r in ROWS])
         for tl, r in zip(ax.get_yticklabels(), ROWS):
             tl.set_color(COL["nov"] if r[4] == "nov" else "black")
         ax.set_ylim(ys[-1] - 0.6, 0.6)
