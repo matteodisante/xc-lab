@@ -36,10 +36,10 @@ ROWS = [
     ("route \u03b1*", "G" + MINUS + "A", "GrpDecPastNoPairGapOneZeroTwoZeroZeroZeroHM", "GrpReliefContrastAtReadLagTwoZeroZeroZeroLLHM", "G-A"),
     ("net speed", "follower" + MINUS + "leader", "GvSwapAllLeadRoleSwapNetSpeedHMTwoZeroZeroZero", "GvYardLeadHMLLNetSpeedTwoZeroZeroZero", "F-L"),
     ("glide speed", "G" + MINUS + "A", "GvClockGAGlideSpeedHMTwoZeroZeroZeroSixZeroZero", "GvYardClockHMLLGlideSpeedTwoZeroZeroZero", "G-A"),
-    ("climb rate", "G" + MINUS + "A", "GvClockGAClimbRateHMTwoZeroZeroZeroSixZeroZero", "GvYardClockHMLLClimbRateTwoZeroZeroZero", "G-A"),
-    ("climb rate", "follower" + MINUS + "leader", "GvSwapAllLeadRoleSwapClimbRateHMTwoZeroZeroZero", "GvYardClockHMLLClimbRateTwoZeroZeroZero", "F-L"),
     ("mean search", "G" + MINUS + "A", "GvSearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero", "GvYardClockHMLLMeanSearchOneZeroZeroZero", "G-A"),
     ("mean search", "G" + MINUS + "P", "GvSearchNostrGPMeanSearchHMOneZeroZeroZeroSixZeroZero", "GvYardClockHMLLMeanSearchOneZeroZeroZero", "G-P"),
+    ("search \u2192 climb", "G" + MINUS + "A", "GvClockGASearchFoundHMTwoZeroZeroZeroSixZeroZero", "GvYardClockHMLLSearchFoundTwoZeroZeroZero", "G-A"),
+    ("search \u2192 climb", "follower" + MINUS + "leader", "GvSwapAllLeadRoleSwapSearchFoundHMTwoZeroZeroZero", "GvYardClockHMLLSearchFoundTwoZeroZeroZero", "F-L"),
 ]
 COL = {"nov": "#8a8a8a", "G-A": sf.GA, "F-L": sf.FL, "G-P": sf.GP}
 
