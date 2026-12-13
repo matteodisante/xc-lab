@@ -69,7 +69,7 @@ CLOCK_TITLES = {"share_search": "share searching", "mean_search": "mean search",
 def clock(L="2000", D="2285"):
     cons = {qn: {t: f2.contrast(f2.nv.CLOCK, L, t, qn, (L, "yardstick", yk, qn)) for t, yk in (("high", "HM-LL"), ("low", "LM-LL"))} for qn, _ in f2.CLOCK_PANELS}
     ok = {qn: all(c[1] for c in cons[qn].values()) for qn in cons}
-    scale = {(qn, t): (100.0 / cons[qn][t][0] if ok[qn] else 1.0) for qn in cons for t in ("high", "low")}
+    scale = {(qn, t): (100.0 / abs(cons[qn][t][0]) if ok[qn] else 1.0) for qn in cons for t in ("high", "low")}
     lim = 80.0  # as the paper figure: the high-mountain bands fit, wider low-mountain bands are cut and carry an arrow head
     for name, panels in (("clock_search_slide", f2.CLOCK_PANELS[:3]), ("clock_glide_slide", f2.CLOCK_PANELS[3:])):
         clock_row(name, panels, ok, scale, lim, L, D)
@@ -139,7 +139,7 @@ def lead_row(name, panels, series, cons, terr, L):
         fig, axes = plt.subplots(1, 3, figsize=(5.75, 1.75 if len(panels) < 3 else 1.42), gridspec_kw=dict(wspace=0.13))
         for ax, (o, _) in zip(axes.flat, panels):
             cv, ok = cons[o]
-            sc = (100.0 / cv) if ok else 1.0
+            sc = (100.0 / abs(cv)) if ok else 1.0  # |contrast|: the sign of the plotted % is the sign of the difference
             frame(ax, (-1.6, 0.6))
             if ok:
                 ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)

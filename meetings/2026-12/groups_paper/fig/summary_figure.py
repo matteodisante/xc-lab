@@ -39,13 +39,14 @@ ROWS = [
     ("mean search", "G" + MINUS + "A", "GvSearchNostrGAMeanSearchHMOneZeroZeroZeroSixZeroZero", "GvYardClockHMLLMeanSearchOneZeroZeroZero", "G-A"),
     ("mean search", "G" + MINUS + "P", "GvSearchNostrGPMeanSearchHMOneZeroZeroZeroSixZeroZero", "GvYardClockHMLLMeanSearchOneZeroZeroZero", "G-P"),
     ("search \u2192 climb", "G" + MINUS + "A", "GvClockGASearchFoundHMTwoZeroZeroZeroSixZeroZero", "GvYardClockHMLLSearchFoundTwoZeroZeroZero", "G-A"),
+    ("search \u2192 climb", "G" + MINUS + "P", "GvClockGPSearchFoundHMTwoZeroZeroZeroSixZeroZero", "GvYardClockHMLLSearchFoundTwoZeroZeroZero", "G-P"),
     ("search \u2192 climb", "follower" + MINUS + "leader", "GvSwapAllLeadRoleSwapSearchFoundHMTwoZeroZeroZero", "GvYardClockHMLLSearchFoundTwoZeroZeroZero", "F-L"),
 ]
 COL = {"nov": "#8a8a8a", "G-A": sf.GA, "F-L": sf.FL, "G-P": sf.GP}
 
 
 def pct(m, key, ckey):
-    s = 100.0 / m[ckey]
+    s = 100.0 / abs(m[ckey])  # |contrast|: the sign of the plotted % is the sign of the difference
     v, a, b = m[key] * s, m[key + "Lo"] * s, m[key + "Hi"] * s
     return v, min(a, b), max(a, b)
 
@@ -53,7 +54,7 @@ def pct(m, key, ckey):
 def summary():
     m = macros()
     with fd.rc(sf.SIZE):
-        fig, ax = plt.subplots(figsize=(4.7, 2.35))
+        fig, ax = plt.subplots(figsize=(5.2, 2.35))
         n = len(ROWS)
         ys = [-(i + (0.5 if i > 0 else 0.0)) for i in range(n)]
         ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)
@@ -67,9 +68,7 @@ def summary():
             sf.dot(ax, y, v, lo, hi, COL[c], "o", filled=(c != "nov"))
             ax.text(max(hi, 10) + 4, y, cmp, color=COL[c], va="center", ha="left", fontsize=sf.SIZE, zorder=3, bbox=dict(fc="white", ec="none", pad=0.4))
         ax.set_yticks(ys)
-        # search -> climb: the relief contrast is negative (high mountains find fewer climbs), so a gain plots left of 0; the raw
-        # difference in percentage points goes in the label so its sign reads directly
-        ax.set_yticklabels([r[0] + (f" {100 * m[r[2]]:+.1f} pt".replace("-", MINUS) if "SearchFound" in r[2] else "") for r in ROWS])
+        ax.set_yticklabels([r[0] for r in ROWS])
         for tl, r in zip(ax.get_yticklabels(), ROWS):
             tl.set_color(COL["nov"] if r[4] == "nov" else "black")
         ax.set_ylim(ys[-1] - 0.6, 0.6)
