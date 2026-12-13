@@ -228,9 +228,20 @@ def test_main_figures_macros_and_the_ones_that_already_exist(built):
         assert built[f"PZeroOpenTenKm{tt}"]["value"] == pytest.approx(100 * M["memory_split"]["p0_open_10km"][t][0])
         assert built[f"CZeroAllTenKm{tt}"]["value"] == M["memory_split"]["C0_all_10km"][t][0]
         assert built[f"DurEllExpGlide{tt}"]["value"] == M["clock_main"]["ell_glide_s"][t]
+        for ph, P in (("glide", "Glide"), ("search", "Search"), ("climb", "Climb"), ("break", "Break")):  # censored MLE exponential and Lomax of the durations
+            c = M["clock_main"]["dur_mle"][t][ph]
+            assert built[f"DurExpThetaMle{P}{tt}"]["value"] == c["exp_theta_s"][0]
+            mu = built[f"DurLomaxMu{P}{tt}"]["value"]
+            assert (mu == r"$\infty$") if c["lomax_at_limit"] else (mu == c["lomax_mu"][0] and c["lomax_mu"][0] > 2)
         for k, K in (("open", "Open"), ("returned", "Ret")):
             if "50" in M["fpt_times"][t][k]:
                 assert built[f"ReachMedianHFiveZeroKm{K}{tt}"]["value"] == M["fpt_times"][t][k]["50"][0]
+    ds = M["clock_main"]["dur_mle_summary"]
+    mm = ds["lomax_mu_min"]
+    assert _band(built, "DurLomaxMuMin") == (mm["value"], mm["lo"], mm["hi"]) and mm["value"] > 2
+    assert built["DurLomaxMuMinTerrain"]["value"] == mm["terrain"] and built["DurLomaxMuMinPhase"]["value"] == {"glide": "glides", "search": "searches", "climb": "climbs", "break": "breaks"}[mm["phase"]]
+    assert built["NDurLomaxAtLimit"]["value"] == ds["n_lomax_at_limit"] and built["NDurCells"]["value"] == ds["n_cells"] == 12
+    assert sum(built[f"DurLomaxMu{P}{tt}"]["value"] == r"$\infty$" for P in ("Glide", "Search", "Climb", "Break") for tt in nt.TERR.values()) == ds["n_lomax_at_limit"]
     for r, rr in (("Alps", "Alps"), ("Pyrenees", "Pyr")):
         for lag in ("1000", "9350"):
             assert built[nt.name("AlphaFlight", lag, rr)]["value"] == M["alps_pyrenees"][r][lag][0]

@@ -8,7 +8,8 @@ into out/freeze/figures/. Nothing is recomputed: every curve is read from a froz
   below_half       alpha*(tau) per terrain: (top) open, between and returned flights, with the way out of the returned flights (markers); (bottom) open flights against
                    the >= 3 h cohort and the rho-filtered memory walk (markers).  [relief80dep_opening.json, _selection.json, _cohort_rho.json, _referee_null.json]
   clock_main       (a) shares of the flight time in glides, searches and climbs (breaks = searches + climbs), (b) survival of the durations of glides and breaks with the
-                   exponential fit, (c) survival of the legs between turn-backs with the exponential beyond 3 km.   [relief80dep_summary.json, relief80dep_referee_tails.json]
+                   censored maximum-likelihood exponential and Lomax (power-tail) laws, (c) survival of the legs between turn-backs with the exponential beyond 3 km.
+                   [relief80dep_summary.json, relief80dep_referee_tails.json, durations/out/relief80dep3km/<terrain>/durations.json]
   comeback_matrix  (a-d) C(x1, x2) of the turn-backs that return in the Alps: data, detector null, mirror and corridor tests, one colour bar; (e) retrace excess
                    (data - null) of the share of the way back that lies within 1 km of the way out, per 5 km slice after the turn-back.
                                                                                 [relief80dep_comeback.json, relief80dep_comeback_v2.json]
@@ -28,7 +29,10 @@ main_figures.json keys (value, [lo, hi] unless stated; rates per 100 km; terrain
   below_half.<terrain>.cohort_open_9350, .walk_open_9350 open flights of the >= 3 h cohort, and the rho-filtered memory walk, at 9350 s
   below_half.<terrain>.returned_cross_half_s             first lag where the returned curve is below 1/2 (None if it never is), from the figure's own series
   clock_main.share_<phase>.<terrain>                     share of the flight time, phase glide / search / climb
-  clock_main.ell_<phase>_s.<terrain>                     exponential scale of the durations (s), phase glide / break
+  clock_main.ell_<phase>_s.<terrain>                     exponential scale of the durations (s), phase glide / break (least squares on a window)
+  clock_main.dur_mle.<terrain>.<phase>                   censored MLE fits conditional on x0 = 15 s (durations.json, 90% band, 200 draws), phase glide / search / climb / break:
+                                                         exp_theta_s, lomax_mu [value, lo, hi], lomax_at_limit (mu >= 2999 or "lomax" in limit), daic_exp, daic_lomax, best_aic
+  clock_main.dur_mle_summary                             lomax_mu_min {value, lo, hi, phase, terrain} (smallest mu among cells not at the limit), n_lomax_at_limit, n_cells
   clock_main.leg_ell_km.<terrain>.<class>                exponential scale of the legs beyond 3 km (km); .leg_short_over_exp.<terrain>.<class> = S(x_min)/exp-law at the first point
   comeback_matrix.C_<x1>_<x2>.<alps_data|alps_null|mirror|corridor>   the 4 x 4 matrix, x in 4, 6, 10, 15 km;  comeback_matrix.excess_slices.<region>  the four slice values
   fpt_times.<terrain>.<class>.<r_km>                     median time (h) to reach r among the flights that reach it
@@ -49,7 +53,7 @@ from matplotlib.lines import Line2D
 
 from analyses.motion import figstyle as fs
 from analyses.motion import freeze as fz
-from common import palette
+from common import laws, palette
 
 HERE = Path(__file__).parent
 SRC = HERE / "out" / "freeze"
@@ -63,6 +67,8 @@ CLASS_LS = {"open": "-", "between": ":", "returned": "--"}
 CLASS_MARK = {"open": "o", "between": "s", "returned": "^"}
 BAND = 0.2
 LEG = 6.5  # legend font size
+DUR_MLE = HERE.parents[0] / "durations" / "out" / "relief80dep3km"  # censored MLE fits of the durations: <terrain>/durations.json
+MLE_X0 = "15"  # the fits conditional on exceeding x0 = 15 s
 
 
 def load(name):
@@ -291,6 +297,25 @@ def below_half():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- 4. the clock
+def dur_mle(D):
+    """The censored MLE exponential and Lomax fits of every terrain x phase (durations.json, conditional on x0 = 15 s, 90% band from 200 draws), for main_figures.json: the exponential scale, the Lomax
+    index mu with its band (mu = 3000 is the optimizer bound: the Lomax ran to its exponential limit), the AIC gaps. Returns (cells, summary)."""
+    cells, free = {}, []
+    for t in TERRAINS:
+        for ph in ("glide", "search", "climb", "break"):
+            f = D[t][ph]["fits"][MLE_X0]
+            L = f["laws"]
+            th, mu = L["exponential"], L["lomax"]
+            lim = bool(mu["params"][0] >= 2999 or "lomax" in f["limit"])
+            cells.setdefault(LONG[t], {})[ph] = {"exp_theta_s": [th["params"][0], *th["band"][0]], "lomax_mu": [mu["params"][0], *mu["band"][0]], "lomax_at_limit": lim,
+                                                 "daic_exp": th["daic"], "daic_lomax": mu["daic"], "best_aic": f["best_aic"]}
+            if not lim:
+                free.append((mu["params"][0], mu["band"][0][0], mu["band"][0][1], ph, LONG[t]))
+    v, lo, hi, ph, terr = min(free)
+    summary = {"lomax_mu_min": {"value": v, "lo": lo, "hi": hi, "phase": ph, "terrain": terr}, "n_lomax_at_limit": 12 - len(free), "n_cells": 12}
+    return cells, summary
+
+
 def clock_main():
     S = load("relief80dep_summary.json")["terrains"]
     T = load("relief80dep_referee_tails.json")
@@ -316,16 +341,22 @@ def clock_main():
     a.set(ylabel="share of the flight time", ylim=(0, 0.7), xlim=(-0.6, 3.9))
     a.axvline(2.65, color=fs.GUIDE, lw=0.5, ls=":")
     a.text(3.25, 0.03, "search\n+ climb", ha="center", va="bottom", fontsize=6, color="0.35", linespacing=0.9)
-    # (b) survival of the durations of glides and breaks, with the exponential fit
+    # (b) survival of the durations of glides and breaks, with the censored MLE exponential (dashed) and Lomax (dotted), both conditional on x0
+    D = {t: json.loads((DUR_MLE / t / "durations.json").read_text())["phases"] for t in TERRAINS}
     for ax, ph, ttl in ((b1, "glide", "glides"), (b2, "break", "breaks")):
         for t in TERRAINS:
             d = T["durations"][LONG[t]][ph]
             x, Sv = np.array(d["x_s"]), np.array(d["S"])
             k = x <= d["x_end_s"]
             ax.plot(x[k], Sv[k], color=COLOR[t], lw=fs.LW)
+            fit = D[t][ph]["fits"][MLE_X0]
+            x0 = fit["x0"]
+            s0 = np.interp(x0, D[t][ph]["curve"]["x"], D[t][ph]["curve"]["survival"])  # S_KM(x0) (the curve starts at x0 + 1 s)
+            xx = np.linspace(x0, d["x_end_s"], 300)
+            for law, ls in (("exponential", (0, (3, 2))), ("lomax", (0, (1, 1.5)))):
+                prm = fit["laws"][law]["params"]
+                ax.plot(xx, s0 * np.exp(laws.logsf(law, prm, xx) - laws.logsf(law, prm, x0 + 0.5)), color="black", lw=0.7, ls=ls, zorder=4)
             e = d["fit"]["exp"]
-            xx = np.array([d["fit"]["x_window"][0], d["fit"]["x_window"][1]])
-            ax.plot(xx, np.exp(e["ln_a"] + e["slope"] * xx), color="black", lw=0.6, ls=(0, (3, 2)), zorder=4)
             out.setdefault(f"ell_{ph}_s", {})[LONG[t]] = e["ell"]
             out.setdefault(f"kept_{ph}", {})[LONG[t]] = d["fit"]["kept"]
         ax.set_title(ttl, fontsize=8, color="black")
@@ -358,8 +389,10 @@ def clock_main():
     c.legend(handles=[Line2D([], [], color=COLOR["high"], ls=CLASS_LS[k], lw=fs.LW, label=k) for k in CLASS_LS]
              + [Line2D([], [], color="black", lw=0.6, label="exponential beyond 3 km"), Line2D([], [], color="black", lw=0.6, ls=(0, (1, 1.5)), label="its extension")],
              frameon=False, fontsize=LEG - 0.5, loc="lower left", borderaxespad=0.2)
-    b1.legend(handles=[Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS] + [Line2D([], [], color="black", lw=0.6, ls=(0, (3, 2)), label="exponential fit")],
-              frameon=False, fontsize=LEG - 0.5, loc="lower left", borderaxespad=0.2)
+    b1.legend(handles=[Line2D([], [], color=COLOR[t], lw=2.4, label=LONG[t]) for t in TERRAINS], frameon=False, fontsize=LEG - 0.5, loc="lower left", borderaxespad=0.2)
+    b2.legend(handles=[Line2D([], [], color="black", lw=0.7, ls=(0, (3, 2)), label="exponential (MLE)"), Line2D([], [], color="black", lw=0.7, ls=(0, (1, 1.5)), label="power tail,\nLomax (MLE)")],
+              frameon=False, fontsize=LEG - 1, loc="upper right", borderaxespad=0.2, handlelength=1.3, handletextpad=0.4)
+    out["dur_mle"], out["dur_mle_summary"] = dur_mle(D)
     for ax, l, x in ((a, "a", -0.3), (b1, "b", -0.2), (c, "c", -0.25)):
         letter(ax, l, x=x, y=1.06)
     save(fig, "clock_main")

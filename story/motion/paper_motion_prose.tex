@@ -336,7 +336,11 @@ bound on it.
 
 The clock runs at a similar pace on every terrain: \vb{GlidesPerHourLL}, \vb{GlidesPerHourLM} and \vb{GlidesPerHourHM}
 glides per hour. Pilots climb \ShareClimbLL, \ShareClimbLM{} and \ShareClimbHM\% of the time (\ref{s:durations}).
-Glides, climbs and breaks have exponential tails, searches fit neither law, and no duration law is heavy.
+Fitted by maximum likelihood with a law that allows a power tail (Lomax, $S=(1+x/\tau_0)^{-\mu}$), the durations
+show no heavy tail: the fit runs to its exponential limit in \NDurLomaxAtLimit{} of the \NDurCells{} phase and terrain
+cells, and its smallest exponent, for \DurLomaxMuMinPhase{} in \DurLomaxMuMinTerrain, is $\mu=\vb{DurLomaxMuMin}$ (\ref{s:durations}). Any
+$\mu>1$ gives a finite mean phase time, so at long times the clock runs at a steady pace, $s(t)\simeq\bar v t$, and the
+long-time form of the motion is the route's.
 
 The clock costs little, and its cost fades with the lag (Fig.~\ref{f:split}a). Over all flights the clock term is
 \vb{TermIntermittencyOneZeroZeroZeroLL}, \vb{TermIntermittencyOneZeroZeroZeroLM} and
@@ -363,7 +367,7 @@ Over the ground the tail of the legs between turn-backs is not decided (\ref{s:d
 fit criterion in every \HM{} class. The power law fits the ground data better in open \HM{} (exponent
 \LegBetaPowerOpenHM, kept in \LegPowerShareOpenHM\% of draws) and in returned \LL{} (\LegBetaPowerRetLL,
 \LegPowerShareRetLL\%), and most open \LL{} ground legs reach the landing (survival \LegSEndOpenLL{} at the end of the
-window). In the air at the nominal wind the legs are close to exponential on every terrain, a reading that moves with the wind
+window). In the air at the nominal wind the exponential fits the legs better than a power law on every terrain, with more short legs than its tail predicts, a reading that moves with the wind
 calibration (Sec.~\ref{s:turns}, \ref{s:endless}). The route, then, carries the relief order of open flights; the next
 question is what a mountain route does that a lowland route does not.
 
@@ -509,13 +513,12 @@ come third, close to the clock in \HM{} at 1000~s. No small parameter sets these
 
 Beyond the flight any statement is an extrapolation (\ref{s:endless}). Class curves of $C$ and $I$ are selected by the
 landing and give no asymptote. The legs of open flights do not use the landing, so they can. In the air at the nominal wind open
-routes turn back \vb{AirLegRateAirLL}, \vb{AirLegRateAirLM} and \vb{AirLegRateAirHM} times per 100~km. The air legs are close to
-exponential (Fig.~\ref{f:legsair}): the exponential beats the power law in all but \AirLegPowerShareAirLL, \AirLegPowerShareAirLM{} and \AirLegPowerShareAirHM\%
+routes turn back \vb{AirLegRateAirLL}, \vb{AirLegRateAirLM} and \vb{AirLegRateAirHM} times per 100~km. The exponential fits the air legs better than a
+power law, with more short legs than its tail predicts (Fig.~\ref{f:legsair}): it wins in all but \AirLegPowerShareAirLL, \AirLegPowerShareAirLM{} and \AirLegPowerShareAirHM\%
 of draws. Successive air legs are anti-correlated in \LL{} (\vb{AirLegSpearmanAirLL}) and \HM{}
-(\vb{AirLegSpearmanAirHM}), while the \LM{} band includes 0 (\vb{AirLegSpearmanAirLM}); an anti-correlation lowers the
-long-time spread without bounding it. Through the
-air an endless flight would then plausibly diffuse on every terrain, if the dynamics stay stationary and nothing
-tethers the flight to take-off; these air legs carry the wind-calibration range, so the statement stays a hypothesis. Over the ground a
+(\vb{AirLegSpearmanAirHM}), while the \LM{} band includes 0 (\vb{AirLegSpearmanAirLM}); with reversals near $150^\circ$ an anti-correlation raises the long-time spread (a long leg out and a short one back leave a net step) without bounding it. Through the
+air an endless flight would then plausibly diffuse on every terrain, if the dynamics stay stationary, nothing
+tethers the flight to take-off and the heading forgets its direction across turn-backs, measured across one turn-back only; these air legs carry the wind-calibration range, so the statement stays a hypothesis. Over the ground a
 steady wind adds a drift $\mathbf Wt$, and by Eq.~(\ref{e:msdwind}) the motion turns ballistic at long times, most in the
 windy lowland. The undecided ground leg tail (power law in \AirLegPowerShareGroundLL\% of draws in \LL) is consistent with
 the wind straightening lowland legs.
@@ -881,10 +884,10 @@ Memory of legs, axial memory and turn-back outcomes.
 \Supp{s:regions}{Regions inside high mountains}
 Alps against Pyrenees, with the terms of the split.
 \Supp{s:endless}{An endless flight}
-The criterion on $I(u)$, its assumptions and the air-frame legs, close to exponential (Fig.~\ref{f:legsair}).
+The criterion on $I(u)$, its assumptions, the air-frame legs and the headings across turn-backs (Fig.~\ref{f:legsair}).
 \begin{figure}[h]\centering
 \IncFig{0.95\linewidth}{legs_air_ground}
-\caption{Through the air the legs of open flights are close to exponential; over the ground lowland legs stay long.
+\caption{Through the air the legs of open flights are shorter, and an exponential fits them better than a power law; over the ground lowland legs stay long.
 Survival of the leg length (distance between successive turn-backs; legs that reach the landing censored), air
 (solid, nominal wind) and ground (dashed), 95\% bands (pilots, days and take-off sites); thin line: exponential fit of
 the air curve. In \HM{}

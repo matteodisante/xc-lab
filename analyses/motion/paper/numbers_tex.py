@@ -56,6 +56,8 @@ def JL(file):
 
 
 def fmt(v, dec):
+    if isinstance(v, str):  # a text macro (a phase, a terrain, infinity)
+        return v
     s = f"{abs(v):.{dec}f}"
     return f"\\ensuremath{{-{s}}}" if v < 0 and float(s) != 0 else s
 
@@ -77,6 +79,11 @@ def vb(q):
     if isinstance(q, dict):
         return q["value"], q["band"]
     return q[0], q[1]
+
+
+def put_text(nm, s, key):
+    """A macro that holds words or LaTeX (a phase, a terrain, $\\infty$) instead of a number."""
+    MACROS[nm] = {"value": s, "dec": 0, "key": key}
 
 
 def putq(nm, q, dec, key, band=True, scale=1.0):
@@ -897,6 +904,27 @@ def main_figures():
         b = M["below_half"][t]["returned_cross_half_s"]
         put(name("BelowHalfFigLag", "Ret", tt), b, 0, f"{f}:below_half/{t}/returned_cross_half_s (s)")
         put(name("BelowHalfFigMin", "Ret", tt), None if b is None else b / 60, 0, f"{f}:below_half/{t}/returned_cross_half_s / 60")
+    # censored MLE exponential and Lomax (power-tail) fits of the durations, conditional on x0 = 15 s (durations.json via main_figures.py), 90% band, 200 draws
+    dm, ds = cm["dur_mle"], cm["dur_mle_summary"]
+    g = f"{f}:clock_main/dur_mle"
+    for t, tt in TERR.items():
+        for ph, P in (("glide", "Glide"), ("search", "Search"), ("climb", "Climb"), ("break", "Break")):
+            c = dm[t][ph]
+            put(name("DurExpThetaMle", P, tt), c["exp_theta_s"][0], 0, f"{g}/{t}/{ph}/exp_theta_s (s, censored MLE exponential, 90% band, 200 draws)")
+            nm = name("DurLomaxMu", P, tt)
+            if c["lomax_at_limit"]:
+                put_text(nm, r"$\infty$", f"{g}/{t}/{ph}/lomax_at_limit (Lomax mu at the optimizer bound 3000: the exponential limit)")
+            else:
+                put(nm, c["lomax_mu"][0], 1, f"{g}/{t}/{ph}/lomax_mu (censored MLE, 90% band, 200 draws)")
+    m = ds["lomax_mu_min"]
+    gs = f"{f}:clock_main/dur_mle_summary"
+    put("DurLomaxMuMin", m["value"], 1, f"{gs}/lomax_mu_min/value (smallest Lomax mu among the cells not at the limit; 90% band, 200 draws)")
+    put("DurLomaxMuMinLo", m["lo"], 1, f"{gs}/lomax_mu_min/lo (90% band, 200 draws)")
+    put("DurLomaxMuMinHi", m["hi"], 1, f"{gs}/lomax_mu_min/hi (90% band, 200 draws)")
+    put_text("DurLomaxMuMinPhase", {"glide": "glides", "search": "searches", "climb": "climbs", "break": "breaks"}[m["phase"]], f"{gs}/lomax_mu_min/phase")
+    put_text("DurLomaxMuMinTerrain", m["terrain"], f"{gs}/lomax_mu_min/terrain")
+    put("NDurLomaxAtLimit", ds["n_lomax_at_limit"], 0, f"{gs}/n_lomax_at_limit (cells where the Lomax mu runs to the bound 3000)")
+    put("NDurCells", ds["n_cells"], 0, f"{gs}/n_cells (terrains x phases)")
     # come-back figure: C(10, 10) of the mirror and corridor tests, D (diagonal against off-diagonal) of the data and the detector null in the Alps, retrace excess per 5 km slice
     C = M["comeback_matrix"]
     put(name("CrossTen", "Mirror", "Alps"), C["C_mirror"]["10_10"], 2, f"{f}:comeback_matrix/C_mirror/10_10")

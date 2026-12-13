@@ -145,6 +145,42 @@ def test_clock_exponential_laws_are_the_kept_ones_for_durations_and_the_leg_fit_
             assert C["leg_short_over_exp"][terr][cl] > 1  # the data start at 1 and the extension of the tail law below 3 km lies under them
 
 
+DUR = HERE.parent / "durations" / "out" / "relief80dep3km"  # lab fits of the durations (censored MLE)
+needs_dur = pytest.mark.skipif(not (DUR / "high" / "durations.json").exists(), reason="durations/out/relief80dep3km missing")
+
+
+@needs
+@needs_dur
+def test_clock_mle_fits_are_those_of_durations_json_and_no_free_lomax_has_mu_below_2():
+    C = M()["clock_main"]
+    names = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
+    free = []
+    for short, terr in names.items():
+        P = json.loads((DUR / short / "durations.json").read_text())["phases"]
+        for ph in ("glide", "search", "climb", "break"):
+            f = P[ph]["fits"]["15"]
+            c = C["dur_mle"][terr][ph]
+            e, L = f["laws"]["exponential"], f["laws"]["lomax"]
+            assert c["exp_theta_s"] == [e["params"][0], *e["band"][0]] and c["lomax_mu"] == [L["params"][0], *L["band"][0]]
+            assert c["daic_exp"] == e["daic"] and c["daic_lomax"] == L["daic"] and c["best_aic"] == f["best_aic"]
+            assert c["lomax_at_limit"] == (L["params"][0] >= 2999 or "lomax" in f["limit"])
+            if not c["lomax_at_limit"]:
+                assert c["lomax_mu"][0] > 2 and c["lomax_mu"][1] > 2  # no power tail with a mean-free or variance-free index: mu and its lower band end are above 2
+                free.append((c["lomax_mu"][0], c["lomax_mu"][1], c["lomax_mu"][2], ph, terr))
+    S = C["dur_mle_summary"]
+    assert S["n_cells"] == 12 and S["n_lomax_at_limit"] == 12 - len(free)
+    v, lo, hi, ph, terr = min(free)
+    assert S["lomax_mu_min"] == {"value": v, "lo": lo, "hi": hi, "phase": ph, "terrain": terr} and v > 2
+
+
+@needs
+def test_clock_mle_summary_macros():
+    C = M()["clock_main"]
+    m = C["dur_mle_summary"]["lomax_mu_min"]
+    assert agree(m["value"], macro("DurLomaxMuMin"), 1) and agree(m["lo"], macro("DurLomaxMuMinLo"), 1) and agree(m["hi"], macro("DurLomaxMuMinHi"), 1)
+    assert agree(C["dur_mle_summary"]["n_lomax_at_limit"], macro("NDurLomaxAtLimit"), 0) and macro("NDurCells") == 12
+
+
 # ---------------------------------------------------------------------------------------------------------------------------- comeback_matrix
 @needs
 def test_comeback_matrix_cells_are_the_frozen_ones_and_the_paper_macros():

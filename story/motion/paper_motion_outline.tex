@@ -441,13 +441,13 @@ carries the wind-calibration range; over the ground the wind's drift makes the m
         flight, the criterion on $I(u)$ applied to the legs of open flights in the air, which, unlike class curves, do not
         depend on the landing (SI, \ref{s:endless}).
   \item[What it shows] Within a flight open routes stay superdiffusive and returned routes cross $\frac12$
-        (Fig.~\ref{f:regime}). Air legs are close to exponential, and long and short legs alternate (rank correlation of
+        (Fig.~\ref{f:regime}). Air legs fit an exponential better than a power law, and long and short legs alternate (rank correlation of
         successive legs: lowland \vb{AirLegSpearmanAirLL}, high mountains \vb{AirLegSpearmanAirHM}; the low-mountain band
         includes 0; Fig.~\ref{f:legsair}, \ref{s:endless}).
 \end{skeleton}
 \begin{skeleton}
   \item[Deduction] Air legs of finite variance with short-range anti-correlation make $I$ settle at $I_\infty>0$, which is
-        diffusion with $D=vI_\infty/2$, provided the dynamics stay the same and nothing ties the flight to take-off
+        diffusion with $D=vI_\infty/2$, provided the dynamics stay the same, nothing ties the flight to take-off and the heading forgets its direction across turn-backs, measured across one turn-back only
         (\ref{s:endless}).
 \end{skeleton}
 \AlsoFound{Beyond the first minute coming home and the route lead the loss of persistence, the clock comes second (except in
@@ -1076,6 +1076,10 @@ T & reach 50~km, open & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpe
           \item Each duration law is fitted from 15~s by an exponential and a power law, keeping the smaller rms; a law
                 counts as heavy if a power law with $0<\beta<2$ wins on the data and in at least 95\% of draws over a
                 decade. None does (\NHeavyDurations{} heavy laws).
+          \item By maximum likelihood (censored, from 15~s), a power-tail Lomax law $S=(1+x/\tau_0)^{-\mu}$ runs to its
+                exponential limit in \NDurLomaxAtLimit{} of \NDurCells{} cells; the smallest $\mu$ is \vb{DurLomaxMuMin}
+                (\DurLomaxMuMinPhase, \DurLomaxMuMinTerrain). With $\mu>1$ the mean phase time is finite, so at long
+                times $s(t)\simeq\bar v t$ and the route alone sets the asymptote.
           \item Glides last longer in high mountains (exponential scale \DurEllExpGlideHM~s against \DurEllExpGlideLL~s in
                 the lowland); climbs and breaks are shorter there. Searches fit neither law well.
           \item The clock's own persistence $\alpha^*_\text{clock}$ in high mountains is \AlphaClockOneZeroZeroZeroHM{} at
@@ -1091,8 +1095,8 @@ T & reach 50~km, open & \ReachShareFiveZeroKmOpenLL{} / \ReachShareFiveZeroKmOpe
 \end{enumerate}
 \begin{figure*}[t]\centering
 \IncFig{0.88\textwidth}{clock_main}
-\caption{(a) Time shares of glides, searches, climbs and breaks. (b) Survival of glide and break durations,
-exponential fits. (c) Survival of high-mountain leg lengths by class, with an exponential fitted beyond 3~km.}\label{f:clock}
+\caption{(a) Time shares of glides, searches, climbs and breaks. (b) Survival of glide and break durations, maximum-likelihood
+exponential (dashed) and Lomax (dotted); the data fall as fast as the exponential or faster. (c) Survival of high-mountain leg lengths by class, with an exponential fitted beyond 3~km.}\label{f:clock}
 \end{figure*}
 \begin{figure*}[t]\centering\IncFig{0.85\textwidth}{clock_terrain}
 \caption{(a) Events per hour, (b) time shares, (c) mean route speed.}\label{f:clockterr}\end{figure*}
@@ -1199,15 +1203,15 @@ air & 3, $120^\circ$ & \DetSensRateAirWThreeZeroZeroZeroTOneTwoZeroLL & \DetSens
                 the landing and give no long-time limit.
           \item Open-flight legs do not depend on the landing. Through the air (nominal wind) they turn back
                 \vb{AirLegRateAirHM} times per 100~km in high mountains and \vb{AirLegRateAirLL} in the lowland.
-          \item Their lengths are close to exponential: the power law wins in \AirLegPowerShareAirLL,
+          \item An exponential fits their lengths better than a power law, with more short legs than its tail predicts: the power law wins in \AirLegPowerShareAirLL,
                 \AirLegPowerShareAirLM{} and \AirLegPowerShareAirHM\% of the air draws (lowland, low, high mountains),
                 against \AirLegPowerShareGroundLL\% over the ground in the lowland, where legs stay long.
           \item Successive air legs are anti-correlated in the lowland (\vb{AirLegSpearmanAirLL}) and in high mountains
                 (\vb{AirLegSpearmanAirHM}); in low mountains the band includes 0 (\vb{AirLegSpearmanAirLM}). Over the
                 ground the bands include 0. From complete ground legs $I_\infty$ is about \LegIInfIndepOpenHM~km in high
                 mountains, biased short by censoring.
-          \item Reading: through the air an endless flight would diffuse on every terrain, if the dynamics stay the same
-                and nothing ties it to take-off. A wind estimate 20\% off moves the lowland air rate from
+          \item Reading: through the air an endless flight would diffuse on every terrain, if the dynamics stay the same,
+                nothing ties it to take-off and the heading forgets its direction across turn-backs, measured across one turn-back only. A wind estimate 20\% off moves the lowland air rate from
                 \WindScaleRateNomLL{} to \WindScaleRateDownLL{} or \WindScaleRateUpLL{} (Table~\ref{t:windscale}), so this
                 is a hypothesis within the calibration range.
           \item Homing would bound the motion only through a tie to take-off over many legs. Over the ground the drift
@@ -1222,7 +1226,7 @@ where $I$ crosses 0; shading: fewer than half of the open flights still contribu
 \end{figure*}
 \begin{figure*}[t]\centering
 \IncFig{0.7\textwidth}{legs_air_ground}
-\caption{Through the air open-flight legs are close to exponential; over the ground lowland legs stay long ($S=\AirLegSEndGroundLL$ at
+\caption{Through the air open-flight legs are shorter and fit an exponential better than a power law; over the ground lowland legs stay long ($S=\AirLegSEndGroundLL$ at
 \AirLegXEndKmGroundLL~km). Leg survival, air at the nominal wind (solid), ground (dashed), censored at landing; thin:
 exponential fit; 95\% bands over pilots, days and take-off sites.
 Air values depend on the wind estimate (\ref{s:air}).}\label{f:legsair}
