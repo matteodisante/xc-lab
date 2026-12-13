@@ -12,6 +12,9 @@ retrace.pdf        retrace index of returning turn-backs (1 km tolerance), data 
 thermals.pdf       share of return climbs within 500 m of a climb of a set (a: own outward climbs, corridor null, rotation null; b: same day, same day shifted, other days)
 rho_hist.pdf       histogram of the opening rho per terrain
 c_route.pdf        heading memory C(u) of the route, open (solid) and returned (dashed) flights per terrain
+memory_fits.pdf    C(u) of open routes with the power-law (log-log) and exponential (semilog-y) fits of relief80dep_endless.json
+wind_share.pdf     day's wind per terrain and share of flights that come home per wind class (relief80_wind_share.json)
+memory_wind.pdf    C(30 km) of open flights of 40-80 km per wind class, ground and air (relief80_wind_air.json)
 wind.pdf           open flights of 40-80 km: turn-backs per 100 km by the day's wind, over the ground and through the air
 split.pdf          terms of -ln alpha* per terrain (route, clock, breaks; factorization error dashed), drawn at 14 pt
 crests.pdf         crest lines: share of route length near a crest against the null; C(u) of routes and crest paths (two panels, 14 pt)
@@ -222,20 +225,125 @@ def c_route():
 
 
 def c_returned():
-    """C(u) of the route of returned flights per terrain, linear axis: C < 0 on the way home (same data as c_route, returned only)."""
+    """C(u) of the route of returned flights per terrain (same data as c_route, returned only): (a) semilog-y, the decay while
+    C > 0; (b) linear, the negative lobe on the way home (a log axis cannot show C < 0)."""
     g = load("relief80dep_opening.json")["legs"]["groups"]
-    fig, ax = plt.subplots(figsize=(6.4, 3.2))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 3.2), gridspec_kw={"wspace": 0.32})
     for t, c, lab in TERR:
         d = g[f"{t}/returned"]["decomp_flight"]
         u = np.array(d["u_m"]) / 1e3
         cc = d["curves"]["C_all"]
         k = u <= 60
-        ax.fill_between(u[k], np.array(cc["band"][0], float)[k], np.array(cc["band"][1], float)[k], color=c, alpha=0.25, lw=0)
-        ax.plot(u[k], np.array(cc["value"], float)[k], color=c, lw=2.0, label=lab)
-    ax.axhline(0, color="#8a8a8a", lw=0.8)
-    ax.set(xlim=(0, 60), ylim=(-0.4, 1.0), xlabel=r"arc length $u$ (km)", ylabel=r"heading memory $C(u)$")
-    ax.legend(frameon=False, loc="upper right")
+        lo, hi, v = (np.array(x, float)[k] for x in (cc["band"][0], cc["band"][1], cc["value"]))
+        for ax in (a, b):
+            ax.fill_between(u[k], lo, hi, color=c, alpha=0.25, lw=0)
+            ax.plot(u[k], v, color=c, lw=2.0, label=lab)
+    a.set_yscale("log", nonpositive="mask")
+    a.set(xlim=(0, 20), ylim=(0.03, 1.05), xlabel=r"arc length $u$ (km)", ylabel=r"heading memory $C(u)$")
+    a.set_title("(a) decay, log scale", fontsize=9, loc="left")
+    b.axhline(0, color="#8a8a8a", lw=0.8)
+    b.set(xlim=(0, 60), ylim=(-0.4, 1.0), xlabel=r"arc length $u$ (km)")
+    b.set_title("(b) negative lobe, linear", fontsize=9, loc="left")
+    b.legend(frameon=False, loc="upper right")
     fig.savefig(HERE / "c_returned_slide.pdf")
+    plt.close(fig)
+
+
+def memory_fits():
+    """C(u) of open routes per terrain (relief80dep_opening.json, as c_route) with the fits of relief80dep_endless.json, drawn
+    dashed over their fit window: (a) log-log with the power law u^-beta, (b) semilog-y with the exponential e^-u/ell."""
+    g = load("relief80dep_opening.json")["legs"]["groups"]
+    rows = load("relief80dep_endless.json")["rows"]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.6, 3.2), gridspec_kw={"wspace": 0.3})
+    for t, c, lab in TERR:
+        d = g[f"{t}/open"]["decomp_flight"]
+        u = np.array(d["u_m"]) / 1e3
+        v = np.array(d["curves"]["C_all"]["value"], float)
+        k = (u > 0) & (u <= 250)
+        r = rows[f"{t}/open"]
+        w = np.geomspace(*r["window_km"], 40)
+        p, e = r["forms"]["power"], r["forms"]["exp"]
+        a.plot(u[k], v[k], color=c, lw=2.0, label=lab)
+        a.plot(w, np.exp(p["b"]) * w ** -p["beta"], color="k", ls="--", lw=1.1)
+        b.plot(u[k], v[k], color=c, lw=2.0)
+        b.plot(w, np.exp(e["a"] - w / e["ell"]), color="k", ls="--", lw=1.1)
+    for ax in (a, b):
+        ax.set_yscale("log")
+        ax.set_ylim(0.1, 1.05)
+        ax.set_yticks([0.1, 0.2, 0.5, 1.0], ["0.1", "0.2", "0.5", "1"])
+        ax.yaxis.set_minor_formatter(plt.NullFormatter())
+        ax.set_xlabel(r"arc length $u$ (km)")
+    a.set_xscale("log")
+    a.set(xlim=(1, 250), ylabel=r"heading memory $C(u)$")
+    b.set_xlim(0, 250)
+    a.set_title(r"(a) log-log, power law $u^{-\beta}$", fontsize=SIZE - 1, loc="left")
+    b.set_title(r"(b) semilog-$y$, exponential $e^{-u/\ell}$", fontsize=SIZE - 1, loc="left")
+    a.legend(frameon=False, loc="lower left")
+    b.legend([plt.Line2D([], [], color="k", ls="--", lw=1.1)], ["fit, in its window"], frameon=False, loc="lower left")
+    fig.savefig(HERE / "memory_fits_slide.pdf")
+    plt.close(fig)
+
+
+WINDS = ["0-2", "2-3", "3-4", ">4"]
+WIND_TICKS = ["0–2", "2–3", "3–4", ">4"]
+SHORTS = ("LL", "LM", "HM")
+
+
+def wind_points(ax, cells, key=None, scale=1.0):
+    """Points with 95% bands per wind class and terrain, offset by terrain; cells[short][class] -> {value, band} (or [key] of it)."""
+    for (t, col, lab), short, off in zip(TERR, SHORTS, (-0.18, 0.0, 0.18)):
+        x, v, lo, hi = [], [], [], []
+        for i, w in enumerate(WINDS):
+            r = cells[short].get(w)
+            r = r.get(key) if (r and key) else r
+            if not r or r.get("value") is None:
+                continue
+            x.append(i + off)
+            v.append(scale * r["value"])
+            lo.append(scale * r["band"][0])
+            hi.append(scale * r["band"][1])
+        v, lo, hi = map(np.array, (v, lo, hi))
+        ax.errorbar(x, v, yerr=[v - lo, hi - v], color=col, fmt="o", ms=6, mec="0.2", mew=0.4, elinewidth=1.6, capsize=2.5, label=lab)
+    ax.set_xticks(range(len(WINDS)), WIND_TICKS)
+    ax.set_xlim(-0.5, len(WINDS) - 0.5)
+    ax.set_xlabel("wind of the day (m/s)")
+
+
+def wind_share():
+    """(a) Day's wind per terrain, share of flights per 0.5 m/s, triangles at the medians; (b) share of flights that come home
+    (rho <= 0.8) per wind class (relief80_wind_share.json, as paper/wind_share.py panels a, b)."""
+    J = load("relief80_wind_share.json")["terrains"]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.8, 3.1), gridspec_kw={"wspace": 0.32})
+    for (t, col, lab), short in zip(TERR, SHORTS):
+        h = J[short]["histogram"]
+        edges = np.append(h["lower_edges_ms"], h["lower_edges_ms"][-1] + 0.5)
+        a.stairs(100 * np.array([c["value"] for c in h["share"]], float), edges, color=col, lw=2.0, label=lab)
+        a.plot([J[short]["median_wind"]["value"]], [1.03], marker="v", ms=7, color=col, mec="0.2", mew=0.4,
+               transform=a.get_xaxis_transform(), clip_on=False)
+    a.set(xlim=(0, edges[-1]), ylim=(0, None), xlabel="wind of the day (m/s)", ylabel="flights per 0.5 m/s (%)")
+    a.legend(frameon=False, loc="upper right", fontsize=SIZE - 2)
+    wind_points(b, {s: J[s]["come_home"] for s in SHORTS}, scale=100)
+    b.set(ylim=(0, 100), ylabel="flights that come home (%)")
+    a.set_title("(a) wind of the day", fontsize=SIZE - 1, loc="left", pad=14)
+    b.set_title("(b) flights that come home", fontsize=SIZE - 1, loc="left")
+    fig.savefig(HERE / "wind_share_slide.pdf")
+    plt.close(fig)
+
+
+def memory_wind():
+    """Heading memory C(30 km) of open flights of 40-80 km per wind class, over the ground and through the air at the nominal wind
+    (relief80_wind_air.json, cells/<terrain>/open/40-80km, g_C_30km and a_C_30km)."""
+    c = load("relief80_wind_air.json")["cells"]
+    cells = {s: c[s]["open"]["40-80km"] for s in SHORTS}
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 3.0), sharey=True)
+    for ax, key, title in ((axes[0], "g_C_30km", "over the ground"), (axes[1], "a_C_30km", "through the air")):
+        wind_points(ax, cells, key)
+        ax.axhline(0, color=NULL, lw=0.8)
+        ax.set_title(title, fontsize=SIZE)
+    axes[0].set(ylim=(-0.1, 1.0), ylabel=r"heading memory $C(30\,\mathrm{km})$")
+    axes[0].legend(frameon=False, loc="upper left", fontsize=SIZE - 2)
+    fig.tight_layout()
+    fig.savefig(HERE / "memory_wind_slide.pdf")
     plt.close(fig)
 
 
@@ -466,6 +574,9 @@ if __name__ == "__main__":
     rho_hist()
     c_route()
     c_returned()
+    memory_fits()
+    wind_share()
+    memory_wind()
     wind()
     split()
     crests()

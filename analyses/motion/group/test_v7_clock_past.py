@@ -106,6 +106,53 @@ def test_glide_length_and_duration_on_a_toy_window():
     assert q["glide_length"][0] == pytest.approx(0.3) and q["glide_duration"][0] == pytest.approx(100.0)
 
 
+def test_glide_tail_thresholds_counts_and_shares_on_a_toy_window():
+    pw = v7.PhaseWindows(toy_table(), {7: 0, 9: 1})
+    # glides with a geometry of flight 7: 400, 1000, 300, 240 m (starting at 0, 260, 400, 540). Two overlapping windows of one terrain see each glide once: [0, 700) and [50, 750)
+    cell, a, terr = np.array([0, 0, 0]), np.array([0.0, 50.0, 260.0]), np.array(["high", "high", "low"])
+    assert sorted(pw.glide_lengths(cell[:2], a[:2], 700)) == [240, 300, 400, 1000]
+    thr = v7.tail_thresholds(pw, cell, a, 700, terr, np.ones(3, bool))
+    d = np.array([240.0, 300.0, 400.0, 1000.0])
+    assert thr["high"] == pytest.approx(tuple(np.percentile(d, [75, 90, 97.5])))
+    assert thr["high"] == pytest.approx((550.0, 820.0, 955.0))  # linear interpolation between the sorted lengths
+    assert thr["low"] == pytest.approx((650.0, 860.0, 965.0))  # window [260, 960): the glides 1000, 300, 240 m
+    assert np.isnan(thr["lowland"]).all()  # no window of that terrain
+    # a window that does not pass the filter does not count in the thresholds
+    thr_f = v7.tail_thresholds(pw, cell, a, 700, terr, np.array([True, True, False]))
+    assert np.isnan(thr_f["low"]).all()
+    # counts and shares: window [0, 700) of the high terrain -> only the 1000 m glide is above every threshold (strictly); a low-terrain window with the threshold 500 m
+    X = pw.features([0, 0], [0.0, 50.0], 650, np.array(["high", "low"]), {"high": (550.0, 820.0, 955.0), "low": (500.0, 500.0, 500.0)})
+    x0, x1 = dict(zip(v7.COLS, X[0])), dict(zip(v7.COLS, X[1]))
+    assert (x0["n_glide_geo"], x0["n_glide_gt_q75"], x0["n_glide_gt_q90"], x0["n_glide_gt_q975"]) == (4, 1, 1, 1)
+    assert (x1["n_glide_geo"], x1["n_glide_gt_q75"], x1["n_glide_gt_q90"], x1["n_glide_gt_q975"]) == (3, 1, 1, 1)  # glides 260 (1000), 400 (300), 540 (240): one above 500
+    q = v7.quantities(X)
+    assert q["glide_tail_q75"] == pytest.approx([0.25, 1 / 3]) and q["glide_tail_q975"] == pytest.approx([0.25, 1 / 3])
+    # strictly longer: a glide exactly at the threshold is not in the tail; a glide without geometry is neither in the tail nor in the denominator
+    X = pw.features([0], [0.0], 700, np.array(["high"]), {"high": (400.0, 1000.0, 1000.0)})
+    assert dict(zip(v7.COLS, X[0]))["n_glide_gt_q75"] == 1 and dict(zip(v7.COLS, X[0]))["n_glide_gt_q90"] == 0
+    t = toy_table()
+    t.loc[3, ["dz", "dist", "span"]] = np.nan
+    pw2 = v7.PhaseWindows(t, {7: 0, 9: 1})
+    X = pw2.features([0], [0.0], 700, np.array(["high"]), {"high": (350.0, 350.0, 350.0)})
+    assert dict(zip(v7.COLS, X[0]))["n_glide_geo"] == 3 and dict(zip(v7.COLS, X[0]))["n_glide_gt_q75"] == 1  # only the 400 m glide
+    # without thresholds the tail columns stay at zero
+    assert not pw.features([0], [0.0], 700)[:, [COL[f"n_glide_gt_{q}"] for q in v7.TAIL_PCT]].any()
+
+
+def test_glide_tail_flows_through_compare_and_has_no_relief_reading():
+    U, A, ref, oth = toy_universe()
+    A[:, COL["n_glide_geo"]] = 10
+    A[ref, COL["n_glide_gt_q90"]], A[oth, COL["n_glide_gt_q90"]] = 3, 1
+    r = v7.compare(U, A, ref, oth, np.ones((6, 4)), [("elapsed", 1)])
+    w = r["w"]["glide_tail_q90"]
+    assert w["ref"]["value"] == pytest.approx(0.3) and w["oth"]["value"] == pytest.approx(0.1) and w["diff"]["value"] == pytest.approx(0.2)
+    res = {"1000": {"yardstick": {"HM-LL": {k: (None if k in v7.TAIL_QUANTITIES else {"value": 1.0, "band": [0.5, 1.5]}) for k in v7.QUANTITIES}},
+                    "high": {"600": {"real": {"w": {k: {"diff": {"value": 0.2, "band": [0.1, 0.3]}} for k in v7.QUANTITIES}}}}}}
+    cell = v7.add_ratios(res)["1000"]["high"]["600"]["real"]["w"]
+    assert cell["glide_tail_q90"]["vs_relief"] is None and cell["glide_tail_q90"]["excludes_zero"] is True
+    assert cell["share_glide"]["vs_relief"]["gap_over_contrast"] == pytest.approx(0.2)
+
+
 def test_a_search_inside_a_thermal_counts_in_end_climb_only_and_a_window_cuts_phases():
     pw = v7.PhaseWindows(toy_table(), {7: 0, 9: 1})
     # window [480, 580): glide 480-500 (20), search exit 500-540 (40), glide 540-580 (40); starts: search 500 (exit), glide 540

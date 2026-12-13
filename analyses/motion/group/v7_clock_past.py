@@ -16,6 +16,9 @@ Outcomes of a window [t, t + L] (viewer clock, from `phase_states.parquet`, the 
   glide_speed        km/h: ground path length / time of the glides that start in the window
   glide_length       km: mean ground path length per glide, over the glides that start in the window and have a geometry (the hypothesis: with company a pilot dares longer glides)
   glide_duration     s: mean duration per glide, over all the glides that start in the window
+  glide_tail_q75, _q90, _q975   share of the glides (with a geometry, starting in the window) longer than the 75th, 90th, 97.5th percentile of the ground path length of single glides of the terrain and L
+                     (taken over every glide with a geometry that starts in an ITT window of that terrain, no label; stored in km as `tail_thresholds_km[terrain]`): the tail of the length, which the mean can miss.
+                     Each terrain has its own thresholds, so the yardstick contrast HM - LL means nothing for them: `vs_relief` and the HM-LL / LM-LL quotes are null, the gaps are read in raw units (share points).
 Altitude and path come from the cleaned fixes (`derived/fixes.parquet`: z, E, N), one pass over the 43 GB file for the phases of the flights of the ITT table (`phase_geom.parquet`, built once by --geometry).
 Every quantity is a ratio of sums over the windows of a group, weighted by the draws of the bootstrap (and, for A, by the bin weights), as in v4.compare_clock; reference minus other, with the same draws.
 
@@ -64,14 +67,16 @@ KINDS = ("glide", "search", "climb")
 GEOM_KINDS = ("glide", "climb")
 VARIANT = "full"
 KEY6 = 1e6  # s, key = cell * KEY6 + t of the phase index (as v4.PhaseIndex)
+TAIL_PCT = {"q75": 75.0, "q90": 90.0, "q975": 97.5}  # percentiles of the ground path length of single glides, per terrain and L
+TAIL_QUANTITIES = [f"glide_tail_{q}" for q in TAIL_PCT]
 QUANTITIES = ([f"share_{k}" for k in KINDS] + [f"rate_{k}" for k in KINDS]
-              + ["search_found", "search_end_climb", "mean_search", "climb_rate", "glide_loss", "glide_speed", "glide_length", "glide_duration"])
+              + ["search_found", "search_end_climb", "mean_search", "climb_rate", "glide_loss", "glide_speed", "glide_length", "glide_duration"] + TAIL_QUANTITIES)
 UNITS = {**{f"share_{k}": "share" for k in KINDS}, **{f"rate_{k}": "per hour" for k in KINDS}, "search_found": "share", "search_end_climb": "share", "mean_search": "s",
-         "climb_rate": "m/s", "glide_loss": "m/km", "glide_speed": "km/h", "glide_length": "km", "glide_duration": "s"}
+         "climb_rate": "m/s", "glide_loss": "m/km", "glide_speed": "km/h", "glide_length": "km", "glide_duration": "s", **{q: "share" for q in TAIL_QUANTITIES}}
 COMPARISONS = {"real": "G_past - A_past", "near": "P_past - A_past (near miss, A clean of near misses)", "GP": "G_past - P_past"}
 # the columns of the window feature matrix A
 COLS = ["o_glide", "o_search", "o_climb", "n_glide", "n_search", "n_climb", "d_search", "n_s_climb", "n_s_glide", "n_found", "n_failed",
-        "dz_climb", "span_climb", "dz_glide", "dist_glide", "span_glide", "n_glide_geo", "d_glide"]
+        "dz_climb", "span_climb", "dz_glide", "dist_glide", "span_glide", "n_glide_geo", "d_glide"] + [f"n_glide_gt_{q}" for q in TAIL_PCT]
 COL = {c: i for i, c in enumerate(COLS)}
 
 
@@ -194,12 +199,13 @@ class PhaseWindows:
                  "n_found": is_s & (cls == "found"), "n_failed": is_s & (cls == "failed"),
                  "dz_climb": geo["dz"] * is_c, "span_climb": geo["span"] * is_c, "dz_glide": geo["dz"] * is_g, "dist_glide": geo["dist"] * is_g, "span_glide": geo["span"] * is_g,
                  "n_glide_geo": is_g & (t["dist"].notna().to_numpy() if "dist" in t else np.zeros(len(t), bool)), "d_glide": self.dur * is_g}
+        self.gdist = np.where(is_g & (t["dist"].notna().to_numpy() if "dist" in t else np.zeros(len(t), bool)), np.nan_to_num(geo["dist"]), np.nan)  # m, NaN: not a glide or no geometry
         self.cum = {k: np.r_[0.0, np.cumsum(np.asarray(v, float))] for k, v in feats.items()}
         self.cum_dur = [np.r_[0.0, np.cumsum(self.dur * (self.kind == j))] for j in range(3)]
         self.geometry_missing = float(np.mean((t["dist"].isna() | (t["dist"] == 0)).to_numpy()[is_g | is_c])) if "dist" in t and (is_g | is_c).any() else float("nan")
 
-    def features(self, cell, a, L):
-        """(windows, len(COLS)): the window features of [a, a + L) of the flights `cell` (arrays over windows; a in viewer-clock seconds)."""
+    def ranges(self, cell, a, L):
+        """(lo, hi, s_lo): the phases that overlap [a, a + L) are [lo, hi), those that start in it [s_lo, hi) (positions in the sorted phases)."""
         cell = np.asarray(cell, np.int64)
         a = np.asarray(a, float)
         b = a + L
@@ -208,6 +214,24 @@ class PhaseWindows:
         s_lo = np.searchsorted(self.key, cell * KEY6 + a, side="left")  # phases that start in the window: [s_lo, hi)
         hi = np.maximum(hi, lo)
         s_lo = np.minimum(s_lo, hi)
+        return lo, hi, s_lo
+
+    def glide_lengths(self, cell, a, L):
+        """Ground path lengths (m) of the distinct glides with a geometry that start in at least one of the windows [a, a + L) of the flights `cell` (a glide in two overlapping windows counts once)."""
+        _, hi, s_lo = self.ranges(cell, a, L)
+        d = np.zeros(len(self.start) + 1)
+        np.add.at(d, s_lo, 1.0)
+        np.add.at(d, hi, -1.0)
+        seen = np.cumsum(d)[:-1] > 0.5
+        return self.gdist[seen & ~np.isnan(self.gdist)]
+
+    def features(self, cell, a, L, terrain=None, thresholds=None):
+        """(windows, len(COLS)): the window features of [a, a + L) of the flights `cell` (arrays over windows; a in viewer-clock seconds). `thresholds` = {terrain: (m75, m90, m975) in m} with `terrain` (the
+        terrain of each window) fill the columns n_glide_gt_q*: the glides with a geometry, starting in the window, longer than the threshold of the window's terrain (strictly); zero without them."""
+        cell = np.asarray(cell, np.int64)
+        a = np.asarray(a, float)
+        b = a + L
+        lo, hi, s_lo = self.ranges(cell, a, L)
         X = np.zeros((len(a), len(COLS)))
         first, last = np.minimum(lo, len(self.start) - 1), np.clip(hi - 1, 0, len(self.start) - 1)
         has = hi > lo
@@ -218,7 +242,24 @@ class PhaseWindows:
             X[:, COL["o_" + k]] = np.where(has, np.maximum(ov, 0.0), 0.0)
         for c, cs in self.cum.items():
             X[:, COL[c]] = cs[hi] - cs[s_lo]
+        if thresholds is not None:
+            terrain = np.asarray(terrain)
+            for t, thr in thresholds.items():
+                m = terrain == t
+                for j, q in enumerate(TAIL_PCT):
+                    cs = np.r_[0.0, np.cumsum(self.gdist > thr[j])]  # NaN > x is False
+                    X[m, COL[f"n_glide_gt_{q}"]] = cs[hi[m]] - cs[s_lo[m]]
         return X
+
+
+def tail_thresholds(pw, cell, a, L, terrain, ok):
+    """{terrain: (m75, m90, m975)} in m: the percentiles TAIL_PCT of the ground path length of the single glides (with a geometry) that start in the windows of that terrain with `ok` (no label)."""
+    out = {}
+    for t in v4.TERRAINS:
+        sel = ok & (np.asarray(terrain) == t)
+        d = pw.glide_lengths(np.asarray(cell)[sel], np.asarray(a)[sel], L)
+        out[t] = tuple(float(x) for x in np.percentile(d, list(TAIL_PCT.values()))) if len(d) else (np.nan,) * len(TAIL_PCT)
+    return out
 
 
 def quantities(R):
@@ -236,6 +277,7 @@ def quantities(R):
         out["glide_speed"] = c("dist_glide") / c("span_glide") * 3.6
         out["glide_length"] = c("dist_glide") / 1000 / c("n_glide_geo")
         out["glide_duration"] = c("d_glide") / c("n_glide")
+        out.update({f"glide_tail_{q}": c(f"n_glide_gt_{q}") / c("n_glide_geo") for q in TAIL_PCT})
     return out
 
 
@@ -285,7 +327,7 @@ def yardstick(U, A, Dm, ok):
         res[t] = {k: v4.q1(q[t][k]) for k in QUANTITIES}
         res[t]["windows"] = int(len(idx))
     for name, a, b in (("HM-LL", "high", "lowland"), ("LM-LL", "low", "lowland")):
-        res[name] = {k: v4.q1(q[a][k] - q[b][k]) for k in QUANTITIES}
+        res[name] = {k: (None if k in TAIL_QUANTITIES else v4.q1(q[a][k] - q[b][k])) for k in QUANTITIES}  # the thresholds differ per terrain: no contrast
     return res
 
 
@@ -315,7 +357,7 @@ def add_ratios(res):
                     for k in QUANTITIES:
                         node = c["w"][k]
                         node["excludes_zero"] = excludes_zero(node["diff"])
-                        node["vs_relief"] = read_ratios(node["diff"], yard[k])
+                        node["vs_relief"] = None if k in TAIL_QUANTITIES else read_ratios(node["diff"], yard[k])
     return res
 
 
@@ -358,8 +400,12 @@ def main():
     for L in args.L:
         U = v6.prepare(v4.read_itt(ft, terr, L), ft, dep, route, tracks, fl_id, fl_t)
         old = U.label[:, 0]
-        A = pw.features(U.cell, U.start - ft["shift"].reindex(U.flight).to_numpy(), L)
+        a_win = U.start - ft["shift"].reindex(U.flight).to_numpy()
         base_ok = ~np.isnan(U.hour) & ~np.isnan(U.dist) & ~np.isnan(U.elapsed)
+        thr = tail_thresholds(pw, U.cell, a_win, L, U.terrain, base_ok)
+        A = pw.features(U.cell, a_win, L, U.terrain, thr)
+        res.setdefault(str(L), {})["tail_thresholds_km"] = {t: {q: v / 1000 for q, v in zip(TAIL_PCT, thr[t])} for t in thr}
+        print("tail thresholds (km)", res[str(L)]["tail_thresholds_km"], flush=True)
         print("ITT", L, U.n, "windows", flush=True)
         rl = res.setdefault(str(L), {})
         if "yardstick" not in rl or args.redo:
