@@ -9,6 +9,7 @@ pipeline on the labels and import each other; the questions are split by their d
 | Does flying in a group change the flight? | tamsd, episodes, phase_msd, survival, budget, performance, redundancy, size, decompose, zones, route, isolated, prepost, mechanisms (leader and follower); on open flights raw, matched, decomposition, prepost `--open` | `vs-solo/general/group_vs_solo.pdf`; the four comparisons on open flights in `vs-solo/comparisons/group_vs_solo_comparisons.pdf` |
 | What are the groups? | describe, mechanisms, cohesion, hierarchy, chains, partners, fission | `structure/group_structure.pdf` |
 | Does it depend on the wing level? | `experienced/` | none |
+| Where could company help a glider choose its route? (simulation sketch, no flight data) | `choice/` (sim, sweeps, figures) | `choice/README.md` |
 
 `tamsd.py` (labels, pieces, bands) and `blocks.py` (dependency blocks) serve every question.
 The documents hold the full results, as macros the scripts write; below, each script in a few
