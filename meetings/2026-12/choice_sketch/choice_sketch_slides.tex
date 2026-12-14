@@ -1,0 +1,386 @@
+% Meeting slides for the route-choice sketch (analyses/groups/choice; outline and prose in story/choice). Audience: the
+% supervisors. Same style as motion_paper: large figures, one measure line, an Answer box. Main line: the question and
+% the path, the model, what company does, then five questions with a divider each, the grid, take home, limits.
+% Technical slides: rule and parameters, equal difficulty, speed, the solo spread F, streets in wind.
+% Numbers: macros of story/choice/choice_numbers.tex only. Figures: analyses/groups/choice/out/paper (paper_figures.py).
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{mathpazo}
+\usefonttheme{serif}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,microtype}
+\usepackage{adjustbox}
+\usepackage{siunitx}
+\sisetup{group-separator={,},group-minimum-digits=4}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing}
+
+\input{../../../story/common/palette}
+\input{../../../story/choice/choice_numbers}
+% Question, answer and "also found" boxes of the outline (same colours as the thread diagram).
+% amsthm (loaded by beamer) defines \openbox, the QED square; no proofs here, so the outline's openbox environment takes the name.
+\let\openbox\relax
+\input{../../../story/common/outline_style}
+\tcbset{skelbase/.append style={before skip=5pt, after skip=5pt}}
+\graphicspath{{../../../analyses/groups/choice/out/paper/}}
+
+% Frozen numbers: \nm{Name} the value, \bd{Name} its 95% band, \vb{Name} both.
+\newcommand{\nm}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\errmessage{Undefined number: #1}\fi}
+\newcommand{\bd}[1]{[\nm{#1Lo},\,\nm{#1Hi}]}
+\newcommand{\vb}[1]{\nm{#1}~\bd{#1}}
+\newcommand{\MSD}{\mathrm{MSD}}
+% A number or a claim that waits for a running computation (the tag names it).
+\newcommand{\open}[1]{\textcolor{red!70!black}{\textsf{[open: #1]}}}
+% Slide-size figures from fig/ when drawn, else the paper's figure.
+\newcommand{\figalt}[3][0.62\textheight]{\IfFileExists{fig/#2.pdf}{\fig[#1]{#2}}{\fig[#1]{#3}}}
+
+% Sober palette as in the motion_story deck: ink on white, one steel accent; questions purple, answers green.
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{steel}{RGB}{74,96,121}
+\definecolor{steellight}{RGB}{192,206,220}
+\definecolor{question}{HTML}{7B2D8E}
+\definecolor{answer}{HTML}{1E7B34}
+
+\setbeamercolor{structure}{fg=steel}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=steel}
+\setbeamercolor{takeaway}{fg=ink,bg=answer!9!white}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.3em}}
+% in the strip at the bottom; 0 (intro, closing and appendix) shows none.
+\def\curstep{0}
+\newcommand{\progress}[1]{\gdef\curstep{#1}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=7.4mm,dp=2.4mm,center]{frametitle}\fontsize{11.5}{13}\selectfont\insertframetitle\strut\end{beamercolorbox}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,text=white,inner sep=0pt,xshift=-2.3mm,yshift=-4.2mm] at(current page.north east){\small\insertframenumber};
+  \end{tikzpicture}}
+\newcommand{\stepitem}[2]{\ifnum\curstep=#1\relax\colorbox{steellight}{\textcolor{steel}{\textbf{#2}}}\else\ifnum\curstep>#1\relax\textcolor{ink2}{#2}\else\textcolor{black!35}{#2}\fi\fi}
+\newcommand{\stepsep}{\textcolor{black!35}{\enspace$\rightarrow$\enspace}}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.0mm,dp=0.7mm,center]{}%
+  \ifnum\curstep>0\relax\ifnum\curstep<6\relax{\fontsize{5.5}{6}\selectfont\setlength{\fboxsep}{0.8pt}%
+  \stepitem{1}{1\, walls}\stepsep\stepitem{2}{2\, density}\stepsep\stepitem{3}{3\, wind}\stepsep%
+  \stepitem{4}{4\, streets}\stepsep\stepitem{5}{5\, two factors}}\fi\fi
+  \end{beamercolorbox}}
+
+% Helpers: question line, key formula, take-home box, figures (optionally cropped), footer with links.
+\newcommand{\q}[1]{{\small\textcolor{question}{\textbf{Q.} #1}\par}\vspace{0.6mm}}
+\newcommand{\key}[1]{{\centering #1\par}\vspace{0.8mm}}
+\newcommand{\take}[1]{\par\vfill\begin{beamercolorbox}[wd=\textwidth,sep=4pt]{takeaway}\small #1\end{beamercolorbox}}
+% Skeleton of a section (outline_style boxes): \Qbox question, \tool one line, \deduce, \Abox answer, \Fbox also found.
+\newcommand{\Qbox}[1]{\begin{questionbox}\large\textbf{\textcolor{pathQ}{Question.}}\enspace #1\end{questionbox}}
+\newcommand{\tool}[1]{{\normalsize\textbf{Tool.}\enspace #1\par}\vspace{1mm}}
+\newcommand{\deduce}[1]{{\normalsize\textbf{Deduction.}\enspace #1\par}}
+\newcommand{\Abox}[1]{\begin{answerbox}\large\textbf{\textcolor{pathA}{Answer.}}\enspace #1\end{answerbox}}
+\newcommand{\Fbox}[1]{\begin{foundbox}\small\textbf{Also found.}\enspace #1\end{foundbox}}
+% Figure heights are set per frame (fractions of \textheight).
+\newcommand{\figpct}{100}
+\newcommand{\fig}[2][0.62\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=\dimexpr#1*\figpct/100\relax}{\includegraphics{#2}}\par}}
+\newcommand{\figc}[3][0.62\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=\dimexpr#1*\figpct/100\relax}{\includegraphics[trim=#2,clip]{#3}}\par}}
+\newcommand{\tikzfig}[2][0.62\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=\dimexpr#1*\figpct/100\relax}{\input{#2}}\par}}
+\newcommand{\sw}[1]{\textcolor{#1}{\rule{2.4mm}{2.4mm}}}
+\newcommand{\tgt}[1]{\hypertarget{#1}{}}
+\newcommand{\lnk}[2]{\hyperlink{#1}{$\to$ #2}}
+\newcommand{\foot}[2]{\par\vspace{0.5mm}{\fontsize{8}{9.5}\selectfont\color{ink2}#1\hfill#2\par}}
+\newcommand{\backlink}[1]{\begin{tikzpicture}[remember picture,overlay]\node[anchor=north east,inner sep=0pt,xshift=-7mm,yshift=-11.5mm]at(current page.north east){\hyperlink{#1}{\small$\leftarrow$ back}};\end{tikzpicture}}
+\newcommand{\divider}[2]{\begin{frame}[plain]\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,align=center]at(current page.center){{\huge\bfseries #1}\\[3mm]{\Large #2}};
+\end{tikzpicture}\end{frame}}
+% Question divider between the steps of the path: step k, its question, its answer.
+\newcommand{\qdivider}[3]{\begin{frame}[plain]\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,font=\large\bfseries]at([yshift=-9mm]current page.north){Question #1 of 5};
+ \node[fill=white,draw=question,line width=2pt,rounded corners=4mm,inner sep=5mm,text width=0.78\paperwidth,align=center,text=question,font=\LARGE\bfseries]
+   (q)at([yshift=20mm]current page.center){#2};
+ \node[fill=answer,rounded corners=4mm,inner sep=5mm,text width=0.78\paperwidth,align=left,text=white,font=\Large,anchor=north]
+   at([yshift=-7mm]q.south){\setbeamertemplate{itemize item}{\color{white}\textbullet}\textbf{Answer}\begin{itemize}#3\end{itemize}};
+\end{tikzpicture}\end{frame}}
+
+\newcommand{\solo}{\textcolor{popS}{\textbf{solo}}}
+\newcommand{\comp}{\textcolor{popG}{\textbf{with company}}}
+\providecolor{thermal}{HTML}{F4C56A}
+\newcommand{\figT}{../../../story/choice/tikz}
+
+\hypersetup{pdftitle={Company helps only where the route is free and unknown},pdfauthor={Authors},colorlinks=true,urlcolor=steel,linkcolor=steel}
+
+\begin{document}
+
+%% ------------------------------------------------------------------ title
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \fill[steellight](current page.south west)rectangle([yshift=20mm]current page.south east);
+ \node[text=white,align=center,text width=.86\paperwidth]at([yshift=12mm]current page.center)
+   {{\huge\bfseries Company helps only where the route is free and unknown}\\[5mm]
+    {\Large Value of social information $\approx$ new, needed information $\times$ freedom to use it}\\[2mm]
+    {\large a simulation sketch of soaring gliders, not fitted to flights}};
+ \node[text=steel,align=center]at([yshift=10mm]current page.south)
+   {{\normalsize Authors}\\[1.5mm]{\footnotesize 14 December 2026 \textperiodcentered{} groups, route-choice sketch, frozen run}};
+\end{tikzpicture}
+\end{frame}
+
+% The path as five rows: chip, question, and (mode 1) the answer in a few words.
+\newcommand{\pathrows}[2]{\par\centering\begin{tikzpicture}[>={Stealth[length=1.8mm]}]
+ \def\pm{#1}\def\qw{#2}
+ \foreach \i/\qq/\aa in {%
+  1/{Does company help when walls leave one route?}/{\textbf{No}: routes change, landings do not},%
+  2/{Does it help when thermals are dense, or rare?}/{Dense: \textbf{no room}; rare: \textbf{little to see}},%
+  3/{Does wind make the flight one-dimensional?}/{\textbf{No}: it shifts the choice forward},%
+  4/{Do thermal streets help company or replace it?}/{Unknown: \textbf{largest} gain; known: \textbf{little}},%
+  5/{What sets the value of company?}/{\textbf{Room}, \textbf{new information}, \textbf{freedom}; thresholds}}{
+  \node[circle,fill=steel,text=white,inner sep=0pt,minimum size=7mm,font=\bfseries\normalsize] (c\i) at (0,-\i*1.2) {\i};
+  \node[anchor=west,text width=\qw,align=left,text=ink] at (0.62,-\i*1.2) {\qq};
+  \ifnum\pm=1\relax
+    \draw[->,steel,thick] (6.45,-\i*1.2)--(6.85,-\i*1.2);
+    \node[anchor=west,text width=6.9cm,align=left,text=ink] at (7.0,-\i*1.2) {\aa};
+  \fi}
+ \foreach \i/\j in {1/2,2/3,3/4,4/5} \draw[->,steel,thick] (c\i.south)--(c\j.north);
+\end{tikzpicture}\par}
+\newcommand{\wi}[1][t:model]{\enspace{\scriptsize\hyperlink{#1}{$\to$ what is it}}}
+\newcommand{\meas}[2]{{\small\color{ink2}#1\hfill{\scriptsize#2}\par}\vspace{0.5mm}}
+
+%% ================================================================== MAIN LINE
+\progress{0}
+
+\begin{frame}{A glider sees another climb: does that always help?}
+\tgt{hook}
+\tikzfig[0.72\textheight]{\figT/choice_intuition}
+\take{\textbf{Idea.} Company is worth something only if the information is \textbf{new and needed} and the glider is \textbf{free} to use it.}
+\end{frame}
+
+\begin{frame}{A minimal soaring model}
+\tgt{b1}
+\tikzfig[0.70\textheight]{\figT/choice_model}
+\foot{a sketch: one decision rule, not fitted to flights}{\lnk{t:model}{rule and parameters}}
+\take{Same thermals flown twice: \solo{} and \comp. \textbf{Gain} $\Delta$ = change in mean log distance ($0.1\approx$ 10\% farther).}
+\end{frame}
+
+\begin{frame}{How one field is simulated}
+\tgt{b1s}
+\centering
+\begin{tikzpicture}[scale=0.82,transform shape,>={Stealth[length=2.4mm]},font=\large,
+  st/.style={rounded corners=2mm,draw=steel,very thick,fill=white,minimum width=3.3cm,minimum height=1.25cm,align=center}]
+ % left: one field, flown twice
+ \node[st,draw=ink2,minimum width=4.1cm] (f) at (-7.0,0) {\textbf{one field}\\{\normalsize random thermals}\\{\normalsize \nm{ChParN} gliders, one every $\tau$}};
+ \node[st,draw=popS,text=popS] (s) at (-3.2,1.2) {\textbf{solo}};
+ \node[st,draw=popG,text=popG] (g) at (-3.2,-1.2) {\textbf{company}};
+ \draw[->,very thick,ink2] (f.east)--(s.west); \draw[->,very thick,ink2] (f.east)--(g.west);
+ \node[font=\normalsize,text=ink2,align=center] at (-4.9,-2.65) {same thermals, same starts};
+ % right: the loop of one glider
+ \node[st] (a) at (3.6,2.0) {\textbf{sense}\\{\normalsize what is in sight}};
+ \node[st] (b) at (6.6,0) {\textbf{decide}\\{\normalsize best thermal}};
+ \node[st] (c) at (3.6,-2.0) {\textbf{glide}\\{\normalsize lose height}};
+ \node[st] (d) at (0.6,0) {\textbf{climb}\\{\normalsize gain height}};
+ \draw[->,very thick,steel] (a) to[bend left=18] (b);
+ \draw[->,very thick,steel] (b) to[bend left=18] (c);
+ \draw[->,very thick,steel] (c) to[bend left=18] (d);
+ \draw[->,very thick,steel] (d) to[bend left=18] (a);
+ \node[font=\normalsize\bfseries,text=ink2] at (3.6,3.25) {each glider, each step};
+ \node[font=\normalsize,text=ink2] at (3.6,-3.3) {ends at the goal, or on the ground};
+\end{tikzpicture}\par
+\vspace{3mm}
+\take{Repeated on \textbf{hundreds of fields}: $\Delta$ with a 95\% band.}
+\end{frame}
+
+\begin{frame}{One time step, for one glider}
+\tgt{b1t}
+\vspace{1mm}
+{\large\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}>{\color{steel}\bfseries}l@{\hspace{6mm}}l@{}}
+1\ \ see    & own sight: thermals within $r$\\
+            & \textcolor{popG}{company: the thermal under a companion climbing within $R$}\\
+2\ \ choose & no target, or a thermal just learned:\quad
+              $\displaystyle\text{target}=\arg\max_{\substack{\text{known, ahead}\\ s\,t_k<h}}\ \frac{\Delta x_k}{s\,t_k}$\\
+            & {\normalsize\color{ink2}none: straight downwind}\\
+3\ \ move   & gliding: toward the target at airspeed $V$ (+ wind $u$),\ \ $\dot h=-s$\\
+            & climbing: $\dot h=+c$\\
+4\ \ switch & thermal reached $\to$ climb;\quad $h=h_{\max}\to$ glide and choose again\\
+            & $x=L$: \textbf{arrived};\quad $h=0$: \textbf{landed} at $x_{\rm fin}$\\
+\end{tabular}\par}
+\vfill
+\take{$t_k$: glide time to thermal $k$; $s\,t_k$: height it costs. The \textbf{only} difference with company: step 1.}
+\end{frame}
+
+\begin{frame}{When can company change a decision?}
+\tgt{b1b}
+\key{\Large$\displaystyle \text{target}=\arg\max_{\text{reachable thermals}}\ \frac{\text{progress}}{\text{height lost}}$}
+\vspace{2mm}
+{\centering\Large Company matters only if a thermal seen \textbf{only through company} is\par\vspace{4mm}
+\textbf{\textcolor{popG}{reachable}}\qquad and\qquad \textbf{\textcolor{popG}{better}} than what the glider sees itself\par}
+\vfill
+\take{The \textbf{distance} changes only if the new route avoids the \textbf{gap} where the solo glider lands.}
+\end{frame}
+
+\begin{frame}{What company does}
+\tgt{b2}
+\meas{random thermals; one glider \solo{} and \comp; rings: learned from a companion}{chosen example}
+\fig[0.64\textheight]{choice_tracks_slide_poisson}
+\take{Company shows thermals \textbf{own sight would miss}; the glider goes \textbf{farther}.}
+\end{frame}
+
+\begin{frame}{Five questions to test the idea}
+\tgt{story}
+{\large\textcolor{question}{\textbf{When does seeing others climb help a glider go farther?}}\par}
+\vspace{1mm}
+{\large\pathrows{0}{12.8cm}}
+\end{frame}
+
+%% ---------------------------------------------------------------- Q1
+\progress{1}
+\qdivider{1}{Does company help when walls leave one route?}{\item \textbf{No}: company changes the route, \textbf{not the landing}\item The gain returns within a few sight radii}
+\begin{frame}{Q1 \textperiodcentered{} Walls}
+\tgt{b3}
+\meas{gain $\Delta$ against corridor width $W$, in units of own sight $r$}{}
+\fig[0.64\textheight]{choice_freedom_slide_walls}
+\take{\textbf{Answer.} $W=r$: route changes for \nm{ChCorrRouteChangedWOne}\%, landing for \textbf{\nm{ChCorrLandChangedWOne}\%}. Wider than $8r$: a \textbf{plateau}, \nm{ChCorrPlateau}.}
+\end{frame}
+
+%% ---------------------------------------------------------------- Q2
+\progress{2}
+\qdivider{2}{Does it help when thermals are dense, or rare?}{\item Dense: the solo glider \textbf{already arrives}; company makes it \textbf{faster}\item Rare: companions \textbf{seldom climb} in sight\item The gain \textbf{peaks in between}}
+\begin{frame}{Q2 \textperiodcentered{} The gain peaks at intermediate thermal density}
+\tgt{b4}
+\meas{gain $\Delta$ over corridor width $W$ and thermal spacing $\lambda$ (units of $r$); white line: half the solo gliders arrive}{}
+\fig[0.64\textheight]{choice_map_slide}
+\take{\textbf{Answer.} Lost three ways: \textbf{one route} ($W\le r$), \textbf{no room} (dense), \textbf{little to see} (rare).}
+\end{frame}
+
+%% ---------------------------------------------------------------- Q3
+\progress{3}
+\qdivider{3}{Does wind make the flight one-dimensional?}{\item \textbf{No}: it shifts the reachable disk forward\item At the same thermals the gain falls: the drift brings solo gliders home}
+\begin{frame}{Q3 \textperiodcentered{} Wind}
+\tgt{b5}
+\meas{gain $\Delta$ against wind $u$ / airspeed $V$; open: same thermals; filled: thermals tuned so 40\% of solo gliders arrive}{}
+\fig[0.64\textheight]{choice_freedom_slide_wind}
+\take{\textbf{Answer.} At equal difficulty the gain \textbf{stays}: \nm{ChWindMatDlogUZero} at $u=0$, \textbf{\nm{ChWindMatDlogUEightTenths}} at $u=0.8\,V$.}
+\end{frame}
+
+%% ---------------------------------------------------------------- Q4
+\progress{4}
+\qdivider{4}{Do thermal streets help company or replace it?}{\item Unknown streets: the \textbf{largest} gain, company finds the street\item Known streets: \textbf{little}, unless they are close}
+\begin{frame}{Q4 \textperiodcentered{} Unknown streets: company finds the street}
+\tgt{b6}
+\meas{thermals in rows along the wind, spacing $S=6\,r$; \solo{} and \comp}{chosen example}
+\fig[0.66\textheight]{choice_tracks_slide_streets}
+\take{\solo: glides \textbf{between} the streets and lands. With company: \textbf{joins} a street and arrives.}
+\end{frame}
+
+\begin{frame}{Q4 \textperiodcentered{} The sharper the unknown streets, the larger the gain}
+\tgt{b7}
+\meas{gain $\Delta$ against street blur $\sigma/S$ (sideways scatter / spacing); grey band: random thermals}{\lnk{t:wind}{with wind}}
+\fig[0.64\textheight]{choice_streets_slide_blur}
+\take{Sharp streets: gain \textbf{\nm{ChStrDlogSSixSigZero}}, about \textbf{six times} random thermals; blur brings it back.}
+\end{frame}
+
+\begin{frame}{Q4 \textperiodcentered{} A known street leaves nothing to learn}
+\tgt{b8}
+\meas{same solo difficulty; streets unknown, glider starts on one, or streets seen as cloud rows}{\lnk{t:match}{equal difficulty}}
+\fig[0.64\textheight]{choice_streets_slide_known}
+\take{\textbf{Answer.} Unknown street: \nm{ChMatDlogRefSSixSigTenth}; known: \textbf{\nm{ChMatDlogSnapSSixSigTenth}}. Close streets ($S=3r$): a \textbf{choice} again.}
+\end{frame}
+
+%% ---------------------------------------------------------------- Q5
+\progress{5}
+\qdivider{5}{What sets the value of company?}{\item \textbf{Room}, \textbf{new information}, \textbf{freedom}, together\item It switches on when the glider ahead is \textbf{in sight}}
+\begin{frame}{Q5 \textperiodcentered{} A threshold: the glider ahead must be in sight}
+\tgt{b9a}
+\meas{gain $\Delta$ against social sight $R$; gliders start one every $\tau$, so the glider ahead is about $V\tau$ away}{}
+\fig[0.64\textheight]{choice_threshold_slide}
+\take{\textbf{Answer.} Zero up to $R\approx2r$; \textbf{switches on} once the \textbf{glider ahead} is in sight (\lnk{t:tau}{test}).}
+\end{frame}
+
+\begin{frame}{Q5 \textperiodcentered{} Two factors}
+\tgt{b9}
+\tikzfig[0.70\textheight]{\figT/choice_idea}
+\take{\textbf{Answer.} Room, new information, freedom: \textbf{any one at zero gives zero}.}
+\end{frame}
+
+%% ---------------------------------------------------------------- closing
+\progress{0}
+\begin{frame}{What we take home}
+\tgt{home}
+{\large\pathrows{1}{6.0cm}}
+\vfill
+{\small\color{ink2}Where distance has no room, company acts on \textbf{speed} (\lnk{t:speed}{map}).\par}
+\end{frame}
+
+\begin{frame}{Limits and next}
+\tgt{open}
+\begin{itemize}\setlength{\itemsep}{0.8em}
+\item \textbf{A sketch}: one rule, one metric, no competition for lift; start spread and $\tau$ fixed in most runs.
+\item Freedom must be read from \textbf{geometry}: the solo sideways spread fails (\lnk{t:F}{why}).
+\item \textbf{General hypothesis}: any searcher that can copy others gains where moves are free and the resource hidden and needed.
+\item Next: the condor study of Gatti \emph{et al.}; the two factors in the flight data.
+\end{itemize}
+\end{frame}
+
+%% ================================================================== TECHNICAL
+\divider{Technical slides}{model details and checks cited by the main line}
+
+\begin{frame}{Rule and parameters}
+\tgt{t:model}\backlink{b1}
+\key{$\displaystyle k^*=\arg\max_{k\ \text{known}}\frac{\Delta x_k}{s\,t_k},\quad \Delta x_k>0,\ s\,t_k<h$\qquad no thermal known: glide downwind}
+\vspace{2mm}
+{\centering\renewcommand{\arraystretch}{1.25}\begin{tabular}{@{}ll@{}}\toprule
+strip length $L$ & \nm{ChParL}\,$r$\\
+social sight $R$ & \nm{ChParR}\,$r$\\
+glide range $h_{\max}V/s$ & \nm{ChParRange}\,$r$\\
+gliders per field & \nm{ChParN}, started three time units apart\\
+fields per point & \nm{ChParBCorr} (walls, wind, density), \nm{ChParBStreets} (streets)\\
+gain & $\Delta=\langle\ln(x_{\rm fin}/L)\rangle_{\rm company}-\langle\ln(x_{\rm fin}/L)\rangle_{\rm solo}$, 95\% bands\\\bottomrule
+\end{tabular}\par}
+\end{frame}
+
+\begin{frame}{Equal difficulty}
+\tgt{t:match}\backlink{b8}
+\begin{itemize}\setlength{\itemsep}{0.8em}
+\item Thermal spacing $\lambda$ scanned until $\approx$\,40\% of \solo{} gliders arrive (38\% for wind).
+\item Why: a gain at different difficulty mixes the factor with how hard the task is (wind, Q3).
+\item Sharp unknown streets, $S=6\,r$: never above 34\%; closest $\lambda$ used.
+\item Known street: start moved onto the nearest street. Visible: no thermal ahead $\to$ steer to the nearest street.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Where distance has no room, company acts on speed}
+\tgt{t:speed}\backlink{home}
+\meas{paired change in ground speed of gliders arriving in both runs, \% of solo}{}
+\fig[0.66\textheight]{si_speed_map}
+\take{Largest \textbf{\nm{ChMapSpeedPairedMax}\%}, where thermals are dense.}
+\end{frame}
+
+\begin{frame}{Company changes routes even where landings stay}
+\tgt{t:route}\backlink{b3}
+\meas{share of gliders whose route (at $x=20\,r$) or landing changes}{}
+\fig[0.62\textheight]{si_route_land}
+\take{Narrow corridors and dense thermals: routes change, \textbf{landings do not}.}
+\end{frame}
+
+\begin{frame}{The threshold follows the glider ahead}
+\tgt{t:tau}\backlink{b9a}
+\meas{gain against $R/r$; (a, b) time between starts $\tau$; (c, d) start spread $y_0$}{dotted: $R=V\tau$}
+\fig[0.62\textheight]{si_threshold_tau}
+\take{Larger $\tau$ or wider starts: the switch-on \textbf{moves to larger} $R$.}
+\end{frame}
+
+\begin{frame}{The solo sideways spread is not freedom}
+\tgt{t:F}\backlink{open}
+\meas{gain against $F$ = mean sideways distance of solo gliders at $x=20\,r$, every run}{}
+\fig[0.66\textheight]{si_F_fails}
+\take{Unknown streets: largest gain at small $F$ (\nm{ChFRefSSixSigZero}); dense thermals: large $F$, no gain.}
+\end{frame}
+
+\begin{frame}{Unknown streets in wind}
+\tgt{t:wind}\backlink{b7}
+\meas{as Q4 at $u=0.4\,V$; grey band: random thermals in the same wind}{}
+\fig[0.66\textheight]{si_streets_wind}
+\take{Sharp, $S=6\,r$: \nm{ChStrWindDlogSSixSigZero}, against \nm{ChPoisWindDlog} for random thermals.}
+\end{frame}
+
+\end{document}

@@ -87,6 +87,11 @@ def jobs_wind():
     return heavy_first(js)
 
 
+# Wide extension of the corridor sweep: does the gain fall past W = 8-16 r, or reach a plateau?
+def jobs_corridor_wide():
+    return heavy_first([spec(W, RHO0, 0.0, 400, OVER, kind="corridor", tag="raw") for W in [24, 48, 64, 128]])
+
+
 def jobs_density():
     return heavy_first([spec(WIDE, lam ** -2, 0.0, 400, OVER, kind='density', tag='raw')
                         for lam in [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0]])
@@ -99,6 +104,18 @@ PHASE_LAM = [1.5, 2, 2.5, 3, 3.5, 4, 5]
 def jobs_phase():
     js = [spec(float(W), lam ** -2, 0.0, 300, OVER, Wr=W, lamr=lam) for W in PHASE_W for lam in PHASE_LAM]
     return sorted(js, key=lambda j: -j['meta']['Wr'] / j['meta']['lamr'] ** 2)
+
+
+# Sparse extension of the map (same W, same seeds): does the gain fall back to zero when thermals are rare?
+PHASE_LAM_SPARSE = [6, 7, 8, 10, 12, 15]
+
+
+def jobs_phase_sparse():
+    return [spec(float(W), lam ** -2, 0.0, 300, OVER, Wr=W, lamr=lam) for W in PHASE_W for lam in PHASE_LAM_SPARSE]
+
+
+def doc_phase_sparse(res):
+    return dict(params={**P0, **OVER, "B": 300, "seed": SEED}, Ws=PHASE_W, lams=PHASE_LAM_SPARSE, points=res)
 
 
 def jobs_streets():
@@ -171,10 +188,53 @@ def doc_streets_matched(res):
                 points=pts, scan_ref_S6_s0=scan)
 
 
+THR_R = (1, 2, 3, 4.5, 6, 9, 12)
+THR_S = (3, 6, 12)
+
+
+def jobs_threshold():
+    """Threshold test: unknown sharp streets (sigma = 0) and random thermals at lambda = 2.5 r, social sight R varied,
+    start spread fixed at 6 r (the baseline min(W, R) with R = 6). Prediction: on streets the gain switches on near
+    R = S / 2 (a companion on a street becomes visible); R <= r adds nothing new."""
+    js = []
+    for R in THR_R:
+        o = dict(R=float(R), ystart=6.0)
+        js.append(spec(WIDE, RHO0, 0.0, 300, o, kind='poisson', S=None, Rr=R))
+        for S in THR_S:
+            js.append(spec(WIDE, RHO0, 0.0, 300, dict(o, street=(float(S), 0.0)), kind='street', S=S, Rr=R))
+    return sorted(js, key=lambda j: -j['over']['R'])
+
+
+def doc_threshold(res):
+    return dict(params={**P0, 'B': 300, 'W': WIDE, 'lam': LAM0, 'ystart': 6.0, 'seed': SEED}, Rs=list(THR_R),
+                Ss=list(THR_S), points=res)
+
+
+def jobs_threshold_tau():
+    """Deciding test of the threshold (2026-12-14): does the switch-on in R follow the distance to the glider ahead?
+    Stagger tau in {1.5, 3, 6} at start spread 6 r, and start spread in {2, 12} at tau = 3; random thermals and unknown
+    sharp streets S = 6 r; B = 200 (first run by the verifying agent, frozen as threshold_tau.json)."""
+    js = []
+    cases = [('tau', t, 6.0) for t in (1.5, 3.0, 6.0)] + [('ystart', 3.0, y) for y in (2.0, 12.0)]
+    for tag, tau, ys in cases:
+        for lay in ('pois', 'S6'):
+            for R in THR_R:
+                o = dict(R=float(R), ystart=float(ys), stagger=float(tau))
+                if lay == 'S6':
+                    o['street'] = (6.0, 0.0)
+                js.append(spec(WIDE, RHO0, 0.0, 200, o, tag=tag, tau=tau, ystart=ys, layout=lay, R=R))
+    return sorted(js, key=lambda j: -j['over']['R'])
+
+
+def doc_threshold_tau(res):
+    return dict(params={**P0, 'B': 200, 'W': WIDE, 'lam': LAM0, 'seed': SEED}, points=res)
+
+
 SWEEPS = dict(corridor=(jobs_corridor, doc_corridor), wind=(jobs_wind, doc_wind), density=(jobs_density, doc_density),
-              phase=(jobs_phase, doc_phase), streets=(jobs_streets, doc_streets),
+              phase=(jobs_phase, doc_phase), phase_sparse=(jobs_phase_sparse, doc_phase_sparse), corridor_wide=(jobs_corridor_wide, doc_corridor), streets=(jobs_streets, doc_streets),
               streets_test=(jobs_streets_test, doc_streets_test),
-              streets_matched=(jobs_streets_matched, doc_streets_matched))
+              streets_matched=(jobs_streets_matched, doc_streets_matched),
+              threshold=(jobs_threshold, doc_threshold), threshold_tau=(jobs_threshold_tau, doc_threshold_tau))
 
 
 def point(name, **meta):

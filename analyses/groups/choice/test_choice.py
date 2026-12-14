@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sweeps  # noqa: E402
 from sim import P0, make_field, make_street_field, run_point, simulate
 
-FROZEN = Path(__file__).parent / 'out' / 'frozen'
+FROZEN = Path(__file__).parent / 'out' / 'frozen_v2'
 RHO0 = 2.5 ** -2
 needs_frozen = pytest.mark.skipif(not FROZEN.exists(), reason='out/frozen missing')
 
@@ -97,7 +97,8 @@ def frozen_points(name):
 
 @needs_frozen
 @pytest.mark.parametrize('name,n', [('corridor', 14), ('wind', 10), ('density', 7), ('phase', 49), ('streets', 46),
-                                    ('streets_test', 45), ('streets_matched', 18)])
+                                    ('streets_test', 45), ('streets_matched', 18), ('phase_sparse', 42),
+                                    ('corridor_wide', 4)])
 def test_job_lists_match_frozen_counts(name, n):
     jobs = sweeps.SWEEPS[name][0]()
     assert len([j for j in jobs if j['meta'].get('var') != 'scan']) == n == len(frozen_points(name))
@@ -158,7 +159,8 @@ def test_streets_matched_known_streets_remove_the_gain():
 
 # ---- slow: rebuild one point per family and compare with the frozen JSON, exactly ----------------------
 REPRO = [('corridor', dict(tag='raw', W=4)), ('wind', dict(tag='raw', u=0.8)), ('density', dict(rho=5.0 ** -2)),
-         ('phase', dict(Wr=4, lamr=3)), ('streets', dict(kind='street', S=6, sigma_over_S=0.1, u=0.0)),
+         ('phase', dict(Wr=4, lamr=3)), ('phase_sparse', dict(Wr=40, lamr=15)),
+         ('corridor_wide', dict(tag='raw', W=48)), ('streets', dict(kind='street', S=6, sigma_over_S=0.1, u=0.0)),
          ('streets_test', dict(var='snap', S=6, sigma_over_S=0.1)),
          ('streets_matched', dict(var='snap', S=6, sigma_over_S=0.0))]
 
@@ -188,4 +190,6 @@ def test_reproduce_one_point_per_family():
                and all(p.get(k) == v for k, v in meta.items())]
         assert len(old) == 1, (name, meta)
         for k, v in new.items():
+            if k not in old[0]:  # paired keys exist only in the families rerun for frozen_v2
+                continue
             assert same(v, old[0][k]), (name, meta, k, v, old[0][k])

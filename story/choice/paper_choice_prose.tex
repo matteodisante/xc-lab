@@ -1,0 +1,373 @@
+\documentclass[aps,pre,twocolumn,superscriptaddress,nofootinbib,floatfix]{revtex4-2}
+% Minimal-prose version of the route-choice sketch. Same title, path, figures, claims and numbers as
+% paper_choice_outline.tex. Simulation sketch only: no flight data (the bridge to the data and Gatti et al. 2025 come later).
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\input{../common/palette}
+\providecolor{pathQ}{HTML}{7B2D8E}
+\providecolor{pathA}{HTML}{1E7B34}
+\input{choice_numbers}
+\usepackage{tikz}
+\usetikzlibrary{calc,shapes.geometric,arrows.meta,positioning,decorations.pathreplacing}
+\providecolor{thermal}{HTML}{F4C56A}
+\setcounter{secnumdepth}{2}
+\newcommand{\FigDir}{../../analyses/groups/choice/out/paper}
+\newcommand{\IncFig}[2]{\IfFileExists{\FigDir/#2.pdf}{\includegraphics[width=#1]{\FigDir/#2}}{%
+  \fbox{\parbox{#1}{\centering\footnotesize [#2: to draw]}}}}
+\newcommand{\nm}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\errmessage{Undefined number: #1}\fi}
+\newcommand{\bd}[1]{[\nm{#1Lo},\,\nm{#1Hi}]}
+\newcommand{\vb}[1]{\nm{#1}~\bd{#1}}
+\renewcommand{\topfraction}{.9}\renewcommand{\dbltopfraction}{.9}\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.7}\renewcommand{\dblfloatpagefraction}{.7}
+
+\begin{document}
+\title{In a soaring model, company carries gliders farther where routes are free and lift is hidden}
+\author{Authors}
+\affiliation{[affiliation]}
+\date{14 December 2026}
+
+\begin{abstract}
+Seeing another glider climb tells a soaring pilot where a thermal is. We ask, in a minimal agent-based model, when this
+social information makes a glider go farther. Identical gliders hop between thermals in a strip; each sees thermals
+within its own sight $r$ and thermals under gliders climbing within a larger social sight. Every random field is flown
+twice from the same starts, solo and with company, and the gain $\Delta$ is the change in mean log distance. The gain
+needs three things together: the solo glider must fall short, company must show lift its own sight misses, and the
+glider must be able to take another route. In a corridor no wider than $r$ company changes routes but never landing
+points ($\Delta=\nm{ChCorrDlogWOne}$); with dense thermals the solo glider already arrives and there is nothing to gain
+($\Delta=\nm{ChDensDlogLamOneHalf}$); with rare thermals companions seldom climb in sight, and with known thermal streets there is little to learn. Unknown thermal streets give
+the largest gain, \nm{ChStrDlogSSixSigZero}, about six times that of random thermals. The gain switches on sharply once
+the corridor is wider than own sight and once the glider ahead comes within social sight; a wind slower than the
+airspeed does not close the choice. In this sketch the value of social information behaves as new, needed information
+times the freedom to use it.
+\end{abstract}
+\maketitle
+
+% =====================================================================================
+\section{Introduction}\label{s:intro}
+
+Soaring birds and pilots watch each other. A vulture that sees another circle can glide to it and climb, and storks in
+migration use the flock as a map of rising air~\cite{williams2018,flack2018}. Studies of social foraging tie the value of
+such information to how the resource is spread~\cite{bhattacharya2014,garg2022}: copying pays when resources are patchy
+and hard to find.
+
+Two other conditions are less studied (Fig.~\ref{f:intuition}). A glider in a narrow valley with one way forward meets
+every thermal on its line whether or not someone shows it. A glider under thermals that are everywhere finds one alone
+at every step. In both cases seeing others should change little, for different reasons: in the valley the glider cannot
+use the information, under a full sky it does not need it.
+
+\begin{figure}[t]\centering
+\resizebox{\linewidth}{!}{\input{tikz/choice_intuition}}
+\caption{The idea. Seeing a companion climb helps in open sky with few thermals; in a narrow valley the glider meets
+every thermal anyway; with thermals everywhere own sight always finds one.}\label{f:intuition}
+\end{figure}
+
+We build the smallest model that holds these conditions and vary one constraint at a time: walls, thermal density,
+wind, and thermal streets, the rows of thermals that form along the wind~\cite{etling1993,weckwerth1997}. The model is
+a sketch: it is not fitted to flights, and its aim is to make the conditions concrete. Five questions lead through the
+paper (Fig.~\ref{f:path}).
+
+% =====================================================================================
+\section{Model and simulation}\label{s:model}
+
+\begin{figure*}[t]\centering
+\resizebox{\textwidth}{!}{\input{tikz/choice_model}}
+\caption{The model. (a) Top view: a strip of width $W$, goal at $x=L$, wind $u$ along $+x$; thermals (gold) fixed to
+the ground. A glider sees thermals within its own sight $r$, and thermals under gliders climbing within its social sight
+$R$. Leaving a thermal, it flies to the known reachable thermal with the most forward progress per height spent; with
+none it glides downwind. (b) Side view: glides lose height, thermals refill it; one full glide covers $\ell$. (c) Each
+field is flown twice from the same starts, solo and with company; the gain $\Delta$ is the change in mean log
+distance.}\label{f:model}
+\end{figure*}
+
+The model is agent based (Fig.~\ref{f:model}). $N=\nm{ChParN}$ identical gliders fly in a strip $0\le x\le L$,
+$|y|\le W/2$, with $L=\nm{ChParL}\,r$ and the goal at $x=L$. Each has position $(x,y)$, heading $\phi$ and height $h$,
+and moves as
+\begin{equation}
+\dot x=V\cos\phi+u,\quad \dot y=V\sin\phi,\quad \dot h=\begin{cases}-s&\text{glide},\\+c&\text{climb},\end{cases}
+\label{e:motion}
+\end{equation}
+with airspeed $V$, sink rate $s$, climb rate $c$ up to the ceiling $h_{\max}$, and wind $u$ along the route. One glide from $h_{\max}$ covers
+$\ell=h_{\max}V/s=\nm{ChParRange}\,r$ in still air. Thermals are points fixed to the ground, placed at random
+(Poisson, mean spacing $\lambda=\rho^{-1/2}$ for $\rho$ thermals per unit area) or on streets. Gliders start at $x=0$
+with $h=h_{\max}$, at random $y$ within $6\,r$, one every $\tau=3\,r/V$.
+
+A glider knows the thermals $K_{\rm own}$ that came within $r$ and, with company, the thermals $K_{\rm soc}$ under gliders
+it saw climbing within $R=\nm{ChParR}\,r$. This is the only interaction: gliders do not collide, and a thermal never
+fills up. When a glider leaves a thermal or learns a new one, it flies to
+\begin{gather}
+k^*=\arg\max_{k\in K\cap A(h)}\eta_k,\qquad \eta_k=\frac{\Delta x_k}{s\,t_k},\label{e:rule}\\
+A(h)=\{k:\Delta x_k>0,\ s\,t_k<h\},\nonumber
+\end{gather}
+the known thermal ahead, reachable with its height, that gives the most forward progress per height spent ($t_k$ is the
+flight time in the wind). With none it glides downwind until own sight finds one.
+
+Time advances in steps $dt=0.25\,r/V$. In each step every glider (i) senses, with own and social sight, (ii) decides if
+it has just left a thermal or learned a new one, (iii) glides straight toward its target, losing height, and (iv) climbs
+at a reached thermal up to $h_{\max}$. A glider stops at the goal or when $h=0$. Every field is flown twice with the same
+thermals and starts, once without social sight (solo) and once with it (company), and the whole is repeated over 200 to
+400 random fields per parameter point.
+
+The gain of company is
+\begin{gather}
+\Delta=\big\langle\ln\tfrac{x_{\rm fin}}{L}\big\rangle_{\rm comp}-\big\langle\ln\tfrac{x_{\rm fin}}{L}\big\rangle_{\rm solo}\label{e:gain}\\
+\le D_{\rm solo}\equiv-\big\langle\ln\tfrac{x_{\rm fin}}{L}\big\rangle_{\rm solo},\nonumber
+\end{gather}
+where $x_{\rm fin}$ is where a glider lands ($L$ if it arrives); $\Delta=0.1$ means about 10\% farther. The bound holds
+because no glider passes the goal: $D_{\rm solo}$, the solo shortfall, is the room company can fill. Bands are 95\% over
+fields.
+
+The rule shows when company can act at all. With $K_{\rm new}=K_{\rm soc}\setminus K_{\rm own}$ the thermals known only through
+company, a decision changes only if
+\begin{equation}
+K_{\rm new}\cap A(h)\neq\varnothing\quad\text{and}\quad\max_{k\in K_{\rm new}\cap A}\eta_k\ge\max_{k\in K_{\rm own}\cap A}\eta_k ,
+\label{e:matter}
+\end{equation}
+ties broken arbitrarily. A changed decision changes the distance only if the new route avoids the gap where the solo
+glider lands. The sections below show which of these links each constraint breaks.
+
+\begin{figure*}[t]\centering
+\resizebox{\textwidth}{!}{\input{tikz/choice_path}}
+\caption{The path of the paper: one box per section, its question (purple) and its answer (green).}\label{f:path}
+\end{figure*}
+
+% =====================================================================================
+\section{Walls: company changes the route, not the landing point}\label{s:walls}
+
+We first close the glider in a corridor of width $W$ and widen it (Fig.~\ref{f:freedom}a). When the corridor is no wider
+than own sight, $W/r=0.5$ and 1, the gain is \nm{ChCorrDlogWHalf} and \nm{ChCorrDlogWOne}. Company is not idle there: at
+$W=r$ it changes the route of \nm{ChCorrRouteChangedWOne}\% of gliders, but the landing point of only
+\nm{ChCorrLandChangedWOne}\%. On a line every route meets the same thermals, and a glider lands at the first gap longer
+than $\ell$, whatever it chose; company reorders the targets, not the gaps. The gain appears at $W=2r$,
+\vb{ChCorrDlogWTwo}, and reaches \vb{ChCorrDlogWEight} at $W=8r$. Wider corridors, up to \nm{ChParWMax}\,r, add
+nothing: the points scatter within their bands around a plateau of \textbf{\nm{ChCorrPlateau}} $\pm\,\nm{ChCorrPlateauSE}$ (1 SE), with no
+maximum. A corridor a few sight radii wide already behaves like open country.
+
+\begin{figure*}[t]\centering
+\IncFig{0.85\textwidth}{choice_freedom}
+\caption{Walls remove the gain; wind does not. Gain $\Delta$ of company (95\% bands). (a) Against corridor width $W/r$,
+log axis; grey: corridor no wider than own sight. Thermal spacing $\lambda=2.5\,r$; narrower corridors keep the thermals
+per unit length of $W=2r$. Grey numbers: share of solo gliders that arrive. (b) Against wind $u/V$ in a wide strip: open
+markers, same thermals (solo arrival in grey); filled markers, thermal density tuned to keep solo arrival near
+0.4.}\label{f:freedom}
+\end{figure*}
+
+% =====================================================================================
+\section{Company pays at intermediate thermal density}\label{s:map}
+
+We vary the corridor width and the thermal spacing together (Fig.~\ref{f:map}). With $\lambda=1.5\,r$ nearly every solo
+glider arrives. The solo shortfall is \nm{ChDensShortLamOneHalf}, so by Eq.~(\ref{e:gain}) the gain cannot exceed it; it
+is \nm{ChDensDlogLamOneHalf}. Company still acts: it changes the route of \nm{ChDensRouteChangedLamOneHalf}\% of gliders
+and makes arrivers faster by \vb{ChDensSpeedPairedLamOneHalf}\% (paired over gliders arriving in both runs). Where
+distance has no room, the value of company moves to speed.
+
+\begin{figure}[t]\centering
+\IncFig{\linewidth}{choice_map}
+\caption{Company pays in distance where the corridor is wide and thermals are neither dense nor rare. Gain $\Delta$ over
+corridor width $W/r$ and thermal spacing $\lambda/r$ (up to \nm{ChParLamMax}\,r); top axis: $n_{\rm own}$ of Eq.~(\ref{e:nown}), valid for $W\ge2r$.
+Grey dots: 95\% band includes 0. White line: half of the solo gliders arrive.}\label{f:map}
+\end{figure}
+
+Why the solo glider rarely runs dry can be estimated from the parameters. A glide downwind sweeps a band $2r$ wide and
+length $\ell$, which holds on average
+\begin{equation}
+n_{\rm own}=\frac{2r\ell}{\lambda^2}
+\label{e:nown}
+\end{equation}
+thermals, and none with probability $e^{-n_{\rm own}}$: \nm{ChPMissLamOneHalf} at $\lambda=1.5\,r$
+($n_{\rm own}=\nm{ChNOwnLamOneHalf}$), \nm{ChPMissLamTwoHalf} at $2.5\,r$, \nm{ChPMissLamFive} at $5\,r$. Elsewhere on the
+map company pays, up to \nm{ChMapMax} at $W=\nm{ChMapMaxW}\,r$, $\lambda=\nm{ChMapMaxLam}\,r$. 
+
+Rare thermals take the gain away from the other side. In a wide strip it falls from \nm{ChMapDlogWFortyLamFive} at
+$\lambda=5\,r$ to \vb{ChMapDlogWFortyLamFifteen} at $\lambda=15\,r$, although the room keeps growing: $D_{\rm solo}=
+\nm{ChMapDsoloWFortyLamFifteen}$, close to its ceiling $\ln(L/\ell)=\nm{ChParDsoloMax}$, reached when every glider lands
+after one glide. Companions now land before they find a climb, so there is little to see: company changes the route
+of \nm{ChMapRouteChangedWFortyLamFive}\% of gliders at $\lambda=5\,r$ and of \nm{ChMapRouteChangedWFortyLamFifteen}\% at
+$15\,r$. The gain peaks in between, near $n_{\rm own}\approx1$. The map thus shows three ways to lose the distance
+gain: no second route ($W\lesssim r$), no room ($n_{\rm own}\gg1$), and nothing to share ($n_{\rm own}\ll1$).
+
+% =====================================================================================
+\section{Wind shifts the choice forward without closing it}\label{s:wind}
+
+A wind along the route might seem to make the flight one-dimensional, like a corridor. It does not
+(Fig.~\ref{f:freedom}b). With height $h$ a glider can reach the ground points
+\begin{equation}
+\Big|\,\mathbf X-\big(\tfrac{uh}{s},0\big)\Big|\le\frac{Vh}{s},
+\label{e:disk}
+\end{equation}
+a disk carried downwind. Its lateral half-width $Vh/s$ does not depend on $u$; only thermals abeam drop out, since at
+$\Delta x\to0$ the reach is $|\Delta y|\le(h/s)\sqrt{V^2-u^2}$. The wind moves the choice forward; it does not remove it.
+
+The runs agree. At fixed thermals the gain falls from \vb{ChWindRawDlogUZero} without wind to
+\vb{ChWindRawDlogUEightTenths} at $u=0.8\,V$, but solo arrival rises from \nm{ChWindRawArrUZero} to
+\nm{ChWindRawArrUEightTenths}: the drift brings the glider home and the room shrinks. When the density is tuned so that the
+same share of solo gliders arrives, the gain stays put: \vb{ChWindMatDlogUZero} at $u=0$, \vb{ChWindMatDlogUEightTenths}
+at $u=0.8\,V$.
+
+% =====================================================================================
+\section{Unknown thermal streets give the largest gain}\label{s:streets}
+
+Thermals often line up along the wind in streets~\cite{etling1993,weckwerth1997}. We place them on lines of spacing $S$,
+with lateral blur $\sigma$ and the same total density as random fields. Figure~\ref{f:tracks} shows what company does.
+Among random thermals it adds a thermal here and there (a). Between sharp streets the solo glider glides downwind in the
+empty space between two lines and lands; with company it is drawn toward a thermal a companion climbs on a street, meets
+the street and follows it to the goal (b).
+
+\begin{figure*}[t]\centering
+\IncFig{0.9\textwidth}{choice_tracks}
+\caption{What company does, three chosen examples. One glider flown solo (blue) and with company (orange); thin grey:
+the other gliders with company; gold: thermals; rings: thermals learned from a climbing companion and then climbed;
+$\times$: landing. (a) Random thermals, $\lambda=2.5\,r$. (b) Unknown streets ($S=6\,r$, $\sigma=0$). (c) Same streets,
+glider starting on a street (equal difficulty): both runs coincide. Largest gain among 60 fields (a, b); a field where
+both runs coincide (c); $y$ axis compressed.}\label{f:tracks}
+\end{figure*}
+
+A solo glider gliding downwind meets a sharp street only if it starts within $r$ of one,
+\begin{equation}
+p_{\rm street}\simeq\frac{2r}{S},
+\label{e:pstreet}
+\end{equation}
+\nm{ChPStreetSSix} and \nm{ChPStreetSTwelve} for $S=6$ and $12\,r$, against a measured solo arrival of
+\nm{ChStrArrSSixSigZero} and \nm{ChStrArrSTwelveSigZero}. At $S=3\,r$ the estimate, \nm{ChPStreetSThree}, overshoots the
+measured \nm{ChStrArrSThreeSigZero}: thermals are sparse along each line and gaps longer than $\ell$ stop gliders already
+on it.
+
+The gain follows (Fig.~\ref{f:streets}a). Unknown sharp streets with $S=6\,r$ give \vb{ChStrDlogSSixSigZero}, against
+\vb{ChPoisDlog} for random thermals. As the streets blur, the gain falls back to the random value
+(\vb{ChStrDlogSSixSigFourTenths} at $\sigma/S=0.4$). The peak at $S=6\,r$ is tied to the start spread, also $6\,r$.
+
+\begin{figure*}[t]\centering
+\IncFig{\textwidth}{choice_streets}
+\caption{Unknown streets give the largest gain; knowing them removes most of it. Gain $\Delta$ (95\% bands) against
+street blur $\sigma/S$. (a) Unknown streets at the thermal density of random fields, spacing $S=3,6,12\,r$; grey band:
+random thermals. (b), (c) Equal difficulty, $S=6\,r$ and $3\,r$: unknown streets, start on a street, streets visible from
+afar.}\label{f:streets}
+\end{figure*}
+
+What if the glider knows the street? We compare at equal difficulty (Fig.~\ref{f:streets}b,c), with the glider either
+starting on a street or steering to the nearest street when no thermal is in sight, as a pilot does under a visible row of
+cumulus. With slightly blurred streets ($\sigma/S=0.1$, $S=6\,r$) the gain is \vb{ChMatDlogRefSSixSigTenth} when they are
+unknown, \vb{ChMatDlogSnapSSixSigTenth} starting on one and \vb{ChMatDlogVisSSixSigTenth} when they are visible. With
+perfectly sharp streets the known case gives exactly zero, but that zero is structural: every glider then flies on one
+line, as in a corridor. Streets three sight radii apart keep a gain even when known (\vb{ChMatDlogSnapSThreeSigZero},
+against \vb{ChMatDlogRefSThreeSigZero} unknown): a neighbouring street is within reach, and company shows which of the two
+works. A wind of $0.4\,V$ leaves the picture unchanged (unknown sharp streets \vb{ChStrWindDlogSSixSigZero};
+Supplementary).
+
+% =====================================================================================
+\section{Value of company and its thresholds}\label{s:idea}
+
+The constraints act through three ingredients (Fig.~\ref{f:idea}). Walls take away the freedom to reach another route.
+Dense thermals take away the room; rare thermals and known streets, the novelty. Only where all three remain does company pay in distance,
+from \nm{ChPoisDlog} among random thermals to \nm{ChMatDlogRefSSixSigZero} between unknown streets. We call this a product
+only in the weak sense that any ingredient at zero gives zero; we did not test a functional form.
+
+\begin{figure}[t]\centering
+\resizebox{\linewidth}{!}{\input{tikz/choice_idea}}
+\caption{The sketch in one grid. Columns: does the glider lack the information (new to own sight and needed)? Rows: can
+it take another route? Gains from Figs.~\ref{f:freedom}--\ref{f:streets}.}\label{f:idea}
+\end{figure}
+
+The novelty can also be turned directly, through the social sight $R$ (Fig.~\ref{f:threshold}). At $R=r$ a companion
+seen climbing sits on a thermal own sight already holds, so $N$ is empty and the gain is zero on every layout. It stays
+near zero at $R=2r$ (at most \nm{ChThrDlogSThreeRTwo}) and switches on between $2r$ and $4.5\,r$: for streets with
+$S=6\,r$ it is \nm{ChThrDlogSSixRThree} at $R=3r$ and \vb{ChThrDlogSSixRFourHalf} at $4.5\,r$. The switch follows the
+glider ahead. When the time between starts $\tau$ grows, or the starts spread wider, it moves to larger $R$
+(Supplementary): company acts once a companion is within sight, at a distance of about $V\tau$ plus the lateral offset.
+Close streets ($S=3\,r$) switch on earlier.
+
+\begin{figure}[t]\centering
+\IncFig{\linewidth}{choice_threshold}
+\caption{The gain switches on when the glider ahead comes into social sight. Gain $\Delta$ against social sight $R/r$
+(log axis; 95\% bands), random thermals and unknown sharp streets, $\lambda=2.5\,r$, same starts for every $R$. Dotted:
+$R=r$ (social sight adds nothing) and $R=V\tau=\nm{ChParGap}\,r$.}\label{f:threshold}
+\end{figure}
+
+Together, the sweeps place the distance gain inside
+\begin{equation}
+D_{\rm solo}>0,\qquad W\gtrsim r,\qquad R\gtrsim d_{\rm ahead},
+\label{e:regimes}
+\end{equation}
+$d_{\rm ahead}$ the distance to the glider ahead. The boundaries at $W\approx r$ and $R\approx d_{\rm ahead}$ are sharp;
+the density acts through $D_{\rm solo}$ as a smooth crossover; a wind slower than the airspeed shifts the choice and does
+not close it.
+
+% =====================================================================================
+\section{Discussion}\label{s:disc}
+
+In this model, seeing others climb carries a glider farther only when it falls short alone, would not find the lift
+alone, and can take another route. Walls, dense thermals, rare thermals and known streets each remove one of these; a wind slower than
+the airspeed does not. The largest gain appears where lift hides in lines the glider can still reach. Where distance has
+no room, company still changes routes and speeds arrivals up.
+
+The ingredients are not specific to gliders. Any searcher that can copy others, a forager, a migrating flock, a firm
+watching its competitors, should gain little where its moves are constrained or the resource is obvious, and most where
+the resource sits in hidden structures within reach. The sketch makes this hypothesis concrete; it does not test it in
+any of these systems.
+
+One lesson concerns measurement. The sideways spread of solo gliders, an obvious proxy for freedom, does not order the
+gain: unknown streets give the largest gain where solo gliders move least sideways ($F=\nm{ChFRefSSixSigZero}\,r$;
+Supplementary). Freedom has to be read from what the terrain allows, not from what the glider happened to do.
+
+The model is minimal: one decision rule and one metric; gliders never wait for each other, do not compete for lift, and
+thermals do not age; the start spread and the time between starts are fixed in most runs. Comparing with tracked condors
+and carrying the three ingredients to flight data are the next steps.
+
+% =====================================================================================
+\section*{Methods}
+
+\textit{Parameters.} $r=V=1$, $s=1/8$, $c=1$, $h_{\max}=1.25$, $dt=0.25$, decision margin $0.02$ in $A(h)$; wide strip
+$W=\nm{ChParWide}\,r$. Corridors narrower than $2r$ keep the thermals per unit length of $W=2r$.
+
+\textit{Gain and bands.} Eq.~(\ref{e:gain}) with $x_{\rm fin}$ clipped at $0.5\,r$. The log rewards proportional gains.
+Bands are $\pm1.96$ standard errors over \nm{ChParBCorr} (corridor, wind, density) or \nm{ChParBStreets} (streets) random
+fields per point. Paired speed: mean over gliders arriving in both runs of the relative change of $L/(t_{\rm arr}-t_0)$.
+
+\textit{Re-decisions.} Every newly known thermal, also one learned through company, triggers a decision. Eq.~(\ref{e:matter})
+holds at a fixed decision; a re-decision at another moment can switch between thermals of own sight.
+
+\textit{Streets.} Lines $y=y_0+kS$ along the wind with a random offset; on each line thermals are Poisson with density
+$\rho S$, so the total density stays $\rho$; lateral jitter Gaussian with width $\sigma$, and $\sigma/S=2$ is isotropic. A
+street is known when every start is moved onto the nearest line, or visible when a glider with no known thermal ahead
+steers to the nearest line at no more than $45^\circ$.
+
+\textit{Equal difficulty.} The thermal spacing is scanned until about 40\% of solo gliders arrive (38\% for wind). Sharp
+unknown streets at $S=6\,r$ reach at most 34\% over $\lambda=1.2$--$2.5\,r$; the closest spacing is used.
+
+\textit{Code.} \texttt{analyses/groups/choice} (\texttt{sim.py}, \texttt{sweeps.py}, \texttt{paper\_figures.py},
+\texttt{numbers\_tex.py}); frozen runs in \texttt{out/frozen}; tests cover every number quoted.
+
+\section*{Supplementary}
+\begin{figure}[h]\centering\IncFig{\linewidth}{si_speed_map}
+\caption{Paired change in ground speed of gliders arriving in both runs, \% of solo; largest \nm{ChMapSpeedPairedMax}\%;
+blank: too few pairs.}\end{figure}
+\begin{figure*}[h]\centering\IncFig{\textwidth}{si_route_land}
+\caption{Share of gliders whose route (position at $x=20\,r$) or landing point changes with company: (a) corridor width,
+(b) thermal spacing.}\end{figure*}
+\begin{figure}[h]\centering\IncFig{\linewidth}{si_F_fails}
+\caption{Gain against the solo sideways spread $F$ (mean $|y-y_{\rm start}|/r$ at $x=20\,r$) for every run. Dense
+thermals: large $F$ (\nm{ChFDensLamOneHalf}), no gain; unknown streets: small $F$, the largest gain.}\end{figure}
+\begin{figure}[h]\centering\IncFig{\linewidth}{si_streets_wind}
+\caption{Unknown streets with wind $u=0.4\,V$; grey band: random thermals in the same wind, \vb{ChPoisWindDlog}.}\end{figure}
+\begin{figure*}[h]\centering\IncFig{\textwidth}{si_threshold_tau}
+\caption{The switch-on follows the glider ahead. Gain against $R/r$: (a, b) time between starts $\tau=1.5,3,6$ (dotted:
+$R=V\tau$), start spread $6\,r$; (c, d) start spread $y_0=2,6,12\,r$ at $\tau=3$. 200 fields per point.}\end{figure*}
+
+\begin{thebibliography}{99}
+\bibitem{bhattacharya2014} K. Bhattacharya and T. Vicsek, Collective foraging in heterogeneous landscapes, J. R. Soc.
+  Interface \textbf{11}, 20140674 (2014).
+\bibitem{garg2022} K. Garg, C. T. Kello, and P. E. Smaldino, Individual exploration and selective social learning:
+  balancing exploration--exploitation trade-offs in collective foraging, J. R. Soc. Interface \textbf{19}, 20210915 (2022).
+\bibitem{williams2018} H. J. Williams, A. J. King, O. Duriez, L. B\"orger, and E. L. C. Shepard, Social eavesdropping
+  allows for a more risky gliding strategy by thermal-soaring birds, J. R. Soc. Interface \textbf{15}, 20180578 (2018).
+\bibitem{flack2018} A. Flack, M. Nagy, W. Fiedler, I. D. Couzin, and M. Wikelski, From local collective behavior to
+  global migratory patterns in white storks, Science \textbf{360}, 911 (2018).
+\bibitem{etling1993} D. Etling and R. A. Brown, Roll vortices in the planetary boundary layer: a review, Boundary-Layer
+  Meteorol. \textbf{65}, 215 (1993).
+\bibitem{weckwerth1997} T. M. Weckwerth, J. W. Wilson, R. M. Wakimoto, and N. A. Crook, Horizontal convective rolls:
+  determining the environmental conditions supporting their existence and characteristics, Mon. Weather Rev.
+  \textbf{125}, 505 (1997).
+\end{thebibliography}
+\end{document}

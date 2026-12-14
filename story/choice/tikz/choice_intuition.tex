@@ -1,0 +1,59 @@
+% Intuition of the choice sketch, for an audience that has never heard the idea: three skies seen from above, one glider
+% (blue) and one companion climbing (orange spiral). Used by the deck (opening) and the outline (Introduction).
+% Needs: palette.tex (popS, popG), arrows.meta, calc.
+\providecolor{thermal}{HTML}{F4C56A}
+\providecolor{thermalEdge}{HTML}{C98A10}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  th/.style={circle,fill=thermal,draw=thermalEdge,line width=0.3pt,inner sep=0pt,minimum size=1.6mm},
+  gl/.style={-{Stealth[length=2.2mm]},popS,line width=1.1pt},
+  go/.style={-{Stealth[length=2mm]},popG,line width=0.8pt,dashed}]
+% climbing companion: a small spiral
+\newcommand{\climb}[2]{\draw[popG,line width=0.7pt] (#1,#2) circle (0.16) (#1,#2) circle (0.08);}
+% ---------- (a) open sky, sparse thermals
+\begin{scope}
+  \fill[black!3] (0,0) rectangle (4.2,3);
+  \draw[black!40,line width=0.4pt] (0,0) rectangle (4.2,3);
+  \foreach \p in {(0.7,2.5),(1.9,0.4),(3.6,2.6),(3.4,0.6),(2.6,1.9)} \node[th] at \p {};
+  \draw[gl] (0.25,1.2) -- (1.05,1.2);
+  \draw[popS!60,line width=0.4pt] (1.05,1.2) circle (0.45);
+  \climb{2.6}{1.9}
+  \draw[go] (1.15,1.3) -- (2.4,1.85);
+  \node[anchor=north,align=center,text width=4.3cm] at (2.1,-0.12) {\textbf{open sky, few thermals}\\[1pt]company shows one: \textbf{go there}};
+  \node[anchor=north,align=center,text=pathA] at (2.1,-1.3) {new \checkmark\quad usable \checkmark};
+\end{scope}
+% ---------- (b) narrow valley
+\begin{scope}[xshift=5.0cm]
+  \fill[black!18] (0,0) rectangle (4.2,3);
+  \fill[black!3] (0,1.05) rectangle (4.2,1.95);
+  \draw[black!40,line width=0.4pt] (0,0) rectangle (4.2,3);
+  \draw[black!55,line width=0.6pt] (0,1.05) -- (4.2,1.05) (0,1.95) -- (4.2,1.95);
+  \foreach \p in {(1.6,1.6),(2.9,1.35),(3.8,1.7)} \node[th] at \p {};
+  \draw[gl] (0.25,1.5) -- (1.05,1.5);
+  \draw[popS!60,line width=0.4pt] (1.05,1.5) circle (0.45);
+  \climb{2.9}{1.35}
+  \draw[popS,line width=0.6pt,densely dotted] (1.05,1.5) -- (4.1,1.5);
+  \node[anchor=north,align=center,text width=4.3cm] at (2.1,-0.12) {\textbf{narrow valley}\\[1pt]one way on: it meets every thermal \textbf{anyway}};
+  \node[anchor=north,align=center,text=black!60] at (2.1,-1.3) {new \checkmark\quad usable $\times$};
+\end{scope}
+% ---------- (c) thermals everywhere
+\begin{scope}[xshift=10.0cm]
+  \fill[black!3] (0,0) rectangle (4.2,3);
+  \draw[black!40,line width=0.4pt] (0,0) rectangle (4.2,3);
+  \foreach \i in {0,...,6} \foreach \j in {0,...,4} {
+    \pgfmathsetmacro{\xx}{0.35+0.58*\i+0.12*mod(\j,2)}\pgfmathsetmacro{\yy}{0.35+0.58*\j}
+    \node[th] at (\xx,\yy) {};}
+  \draw[gl] (0.25,1.5) -- (1.05,1.5);
+  \draw[popS!60,line width=0.4pt] (1.05,1.5) circle (0.45);
+  \climb{2.79}{1.51}
+  \node[anchor=north,align=center,text width=4.3cm] at (2.1,-0.12) {\textbf{thermals everywhere}\\[1pt]own sight always finds one: \textbf{nothing to learn}};
+  \node[anchor=north,align=center,text=black!60] at (2.1,-1.3) {new $\times$\quad usable \checkmark};
+\end{scope}
+% legend
+\begin{scope}[yshift=3.45cm]
+  \draw[gl] (0,0) -- (0.6,0); \node[anchor=west] at (0.7,0) {glider};
+  \draw[popS!60,line width=0.4pt] (2.6,0) circle (0.2); \node[anchor=west] at (2.85,0) {own sight};
+  \draw[popG,line width=0.7pt] (5.3,0) circle (0.16) (5.3,0) circle (0.08); \node[anchor=west] at (5.55,0) {companion climbing};
+  \node[th] at (9.6,0) {}; \node[anchor=west] at (9.75,0) {thermal};
+  \node[anchor=east,text=black!55] at (14.2,0) {seen from above};
+\end{scope}
+\end{tikzpicture}

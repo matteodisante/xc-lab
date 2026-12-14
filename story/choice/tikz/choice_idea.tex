@@ -1,0 +1,31 @@
+% The idea of the choice sketch: company changes the target only if both terms of the condition hold.
+% Columns: term (1) N cap A nonempty (information new and reachable); rows: term (2) a better eta in N (freedom to use it).
+% The one cell where both hold, and which has a gain, is in popG; the others are grey. Natural size about 8.6 x 4.9 cm
+% (one column); in a wide container (the deck) it is enlarged by 1.7 with one size smaller fonts (the deck font is larger). Two text sizes only.
+\ifdim\linewidth>10cm \def\ChIdeaZoom{1.7}\def\ChFs{\scriptsize}\def\ChSm{\footnotesize}\else\def\ChIdeaZoom{1}\def\ChFs{\footnotesize}\def\ChSm{\small}\fi
+\scalebox{\ChIdeaZoom}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\ChFs,line width=0.5pt,
+  cell/.style={draw=black!45,rounded corners=2pt,minimum width=4.4cm,minimum height=1.7cm,text width=4.25cm,align=center,inner sep=2pt,fill=black!6}]
+  % cells: column x (0 = not new, 1 = new), row y (0 = cannot use, 1 = can use)
+  \node[cell] (nn) at (0,0) {narrow corridor, dense thermals:\\ {\bfseries $\Delta{=}\ChMapDlogWHalfLamOneHalf$}\\[2pt]
+                            {\color{black!60}no room, one route}};
+  \node[cell] (nu) at (4.6,0) {corridor $W\le r$:\\ {\bfseries $\Delta{=}\ChCorrDlogWOne$}\\[2pt]
+                              {\color{black!60}route changes, landing does not}};
+  \node[cell] (un) at (0,1.85) {dense {\bfseries $\ChDensDlogLamOneHalf$} {\color{black!60}no room}\\
+                               rare {\bfseries $\ChMapDlogWFortyLamFifteen$} {\color{black!60}little to see}\\
+                               known street {\bfseries $\ChMatDlogSnapSSixSigTenth$} {\color{black!60}nothing new}};
+  \node[cell,draw=popG,line width=1.1pt,fill=popG!14] (uu) at (4.6,1.85)
+       {random thermals: {\bfseries $\Delta{=}\ChPoisDlog$}\\
+        unknown streets: {\bfseries $\Delta{=}\ChMatDlogRefSSixSigZero$}\\[2pt]
+        {\color{popG}room, new, free}};
+  % column headers
+  \node[font=\ChSm\bfseries,anchor=south] at (2.3,3.55) {Does the glider lack the information?};
+  \node[anchor=south,text=black!65] at (2.3,3.2) {new to own sight and needed};
+  \node[anchor=south,font=\ChSm\bfseries] at (0,2.82) {no};
+  \node[anchor=south,font=\ChSm\bfseries] at (4.6,2.82) {yes};
+  % row headers
+  \node[rotate=90,anchor=center,align=center,inner sep=1pt] at (-3.05,0.925)
+       {{\ChSm\bfseries Can it take another route?}\\[1pt] {\color{black!65}one that avoids the solo landing}};
+  \node[rotate=90,font=\ChSm\bfseries] at (-2.5,1.85) {yes};
+  \node[rotate=90,font=\ChSm\bfseries] at (-2.5,0) {no};
+\end{tikzpicture}}

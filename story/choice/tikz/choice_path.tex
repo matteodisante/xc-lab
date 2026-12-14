@@ -1,0 +1,21 @@
+% Thread of the choice sketch: five questions, each with its answer. Same look as story/motion/tikz/motion_path.tex.
+% Title, question and answer sit at fixed heights in every box. Natural width 17.6 cm; text \footnotesize only.
+\providecolor{pathQ}{HTML}{7B2D8E}
+\providecolor{pathA}{HTML}{1E7B34}
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=1.8mm]}, line width=0.5pt,
+  frame/.style={draw=black!55, rounded corners=2pt, minimum width=3.2cm, minimum height=3.45cm, anchor=north west},
+  txt/.style={anchor=north west, align=left, text width=2.9cm, inner sep=0pt,
+    execute at begin node={\hyphenpenalty=10000 \exhyphenpenalty=10000 \relax}}]
+\foreach \i/\x/\ttl/\q/\a in {
+  1/0/Corridor/{Does company help when walls leave one route?}/{Only once the corridor is wider than own sight: on a line the landing is fixed.},
+  2/3.6/Density/{Does it help when thermals are dense, or rare?}/{Dense: no room. Rare: little to see. Peak in between.},
+  3/7.2/Wind/{Does wind make the flight one-dimensional?}/{No: it shifts the choice forward.},
+  4/10.8/Streets/{Do thermal streets help company or replace it?}/{Unknown streets: the largest gain; known: little.},
+  5/14.4/Value/{What sets the value of company?}/{Room, new information and freedom, together.}} {
+  \node[frame] (s\i) at (\x,0) {};
+  \node[txt] at (\x+0.15,-0.15) {\textbf{\i\enspace\ttl}};
+  \node[txt,text=pathQ] at (\x+0.15,-0.62) {\q};
+  \node[txt,text=pathA] at (\x+0.15,-2.0) {\a};
+}
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5} \draw[->, black!70] (\a.east) -- (\b.west);
+\end{tikzpicture}

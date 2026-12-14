@@ -68,7 +68,7 @@ def make_street_field(rng, B, L, W, rho, S, sigma):
     return tx, ty, valid, (sy0, S)
 
 
-def simulate(field, y0, p, u, social, rec=None):
+def simulate(field, y0, p, u, social, rec=None, rec_soc=None):
     tx, ty, valid = field[:3]
     street = field[3] if len(field) > 3 else None
     tstreet = np.zeros(y0.shape)
@@ -110,6 +110,9 @@ def simulate(field, y0, p, u, social, rec=None):
                 kk = curk[bj, ii]
                 fresh = ~known[bj, jj, kk]
                 known[bj, jj, kk] = True
+                if rec_soc is not None:  # seed 0: (time, learner, climbing companion, thermal index)
+                    for q in np.nonzero(fresh & (bj == 0))[0]:
+                        rec_soc.append((t, int(jj[q]), int(ii[q]), int(kk[q])))
                 newk[bj[fresh], jj[fresh]] = True
         # ---- decisions
         ev = (state == 1) & ((tgt < 0) | newk | force)
@@ -209,6 +212,17 @@ def stats(off, on, p, nboot=300, rng=None):
     # losers: share of gliders (pooled) with ON log distance worse than OFF
     d = lo(on) - lo(off)
     out['p_better'] = float((d > 1e-9).mean()); out['p_worse'] = float((d < -1e-9).mean())
+    # paired outcomes (same glider in both runs): speed change over gliders arriving in BOTH runs, and shares that change
+    both = off['arrived'] & on['arrived']
+    v = lambda d_: L / np.maximum(d_['t_arr'] - d_['t0'], 1e-9)
+    pc = np.where(both, 100.0 * (v(on) - v(off)) / v(off), 0.0)
+    nb = both.sum(1); ok = nb > 0
+    ps = pc.sum(1)[ok] / nb[ok]
+    out['dspeed_paired'] = ([float(ps.mean()), float(ps.std(ddof=1) / np.sqrt(ps.size)) if ps.size > 1 else float('nan')]
+                            if ok.any() else [float('nan'), float('nan')])
+    out['n_pairs'] = int(nb.sum())
+    out['route_changed'] = float((np.abs(on['yref'] - off['yref']) > 1e-9).mean())
+    out['land_changed'] = float((np.abs(on['xfin'] - off['xfin']) > 1e-9).mean())
     return out
 
 
@@ -218,7 +232,7 @@ def run_point(args):
     rng = np.random.default_rng(seed)
     st = p.get('street')
     field = make_field(rng, B, p['L'], W, rho) if st is None else make_street_field(rng, B, p['L'], W, rho, st[0], st[1])
-    b = min(W, p['R'])
+    b = min(W, p.get('ystart', p['R']))  # start spread; 'ystart' fixes it when R is varied (threshold sweep)
     y0 = rng.uniform(-b / 2, b / 2, (B, p['N']))
     if p.get('snap') and st is not None:  # START ON STREET: snap each start y to the nearest street line
         sy0, S = field[3]

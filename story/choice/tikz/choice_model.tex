@@ -1,0 +1,96 @@
+% Model of the choice sketch: (a) top view of the strip, (b) side view of one flight, (c) the outcome.
+% Colours: popS blue = solo (own sight), popG orange = company (social sight), gold = thermals. Text: \footnotesize and \small (titles, formula).
+% In (a) only R/r = 6 is to scale; W and L are not (stated in the figure). Natural size about 17.5 x 6.6 cm.
+% Needs the libraries calc, arrows.meta, decorations.pathreplacing, shapes.geometric.
+\providecolor{thermal}{HTML}{F4C56A}\providecolor{thermalEdge}{HTML}{C98A10}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,line width=0.5pt,>={Stealth[length=1.8mm]},
+  th/.style={circle,fill=thermal,draw=thermalEdge,line width=0.4pt,inner sep=0pt,minimum size=0.17cm},
+  thu/.style={circle,fill=thermal!35,draw=thermalEdge!45,line width=0.4pt,inner sep=0pt,minimum size=0.17cm},
+  gl/.style={regular polygon,regular polygon sides=3,inner sep=1.5pt}]
+
+%% ---------------- (a) top view ----------------
+\begin{scope}
+  \node[anchor=south west,font=\small\bfseries] at (-0.9,5.95) {(a)\enspace Top view of the strip};
+  % legend row
+  \draw[->,line width=0.8pt] (0,5.45) -- (1.0,5.45);
+  \node[anchor=west,inner sep=2pt] at (1.0,5.45) {wind $u$};
+  \node[thu] at (2.7,5.45) {}; \node[anchor=west,inner sep=2pt] at (2.8,5.45) {thermal};
+  \node[th] at (4.4,5.45) {};  \node[anchor=west,inner sep=2pt] at (4.5,5.45) {known to the focal glider};
+  % strip
+  \draw[fill=black!3,draw=black!50] (0,0) rectangle (9.0,5.0);
+  \draw[line width=1.1pt] (9.0,0) -- (9.0,5.0);
+  \draw[decorate,decoration={brace,amplitude=4pt,mirror}] (-0.12,0) -- (-0.12,5.0)
+    node[midway,xshift=-0.3cm] {$W$};
+  % thermals nobody knows (some inside R, but under no climbing glider)
+  \foreach \p in {(0.6,0.7),(0.6,4.3),(1.7,3.9),(2.5,0.95),(3.9,1.15),(5.3,4.65),(6.2,0.55),(8.4,0.9),
+                  (8.5,1.4),(8.5,3.0),(7.0,4.6)}
+    \node[thu] at \p {};
+  % focal glider, own sight r, social sight R = 6 r
+  \coordinate (F) at (3.1,2.5);
+  \draw[popG,dashed,line width=0.7pt,fill=popG!5] (F) circle (2.4cm);
+  \draw[popS,line width=0.9pt,fill=popS!12] (F) circle (0.4cm);
+  \coordinate (A) at ($(F)+(0.18,0.27)$);   % in K_own, reachable
+  \coordinate (C) at ($(F)+(-0.22,-0.2)$);  % in K_own, behind (Dx < 0)
+  \coordinate (B) at ($(F)+(1.55,0.5)$);    % in N: under a climbing companion
+  \node[th] at (A) {}; \node[th] at (C) {}; \node[th] at (B) {};
+  % climbing companion over B
+  \draw[popG,line width=0.7pt,domain=0:620,samples=60,smooth,variable=\q]
+    plot ({\fpeval{3.1+1.55}+(0.09+\q/5500)*cos(\q)},{\fpeval{2.5+0.5}+(0.09+\q/5500)*sin(\q)});
+  \node[gl,fill=popG,rotate=-20] at (4.88,3.17) {};
+  % choice: thin arrow to the other reachable known thermal, bold arrow to the target
+  \draw[->,black!60,line width=0.4pt] (F) -- ($(A)!0.12cm!(F)$);
+  \draw[->,black,line width=1.1pt] ($(F)!0.3cm!(B)$) -- ($(B)!0.2cm!(F)$);
+  \node[gl,fill=black,rotate=-72] at (F) {};
+  % labels
+  \node[popS,anchor=east,inner sep=1pt] at ($(F)+(-0.46,0.0)$) {own sight $r$};
+  \node[popG,anchor=north,inner sep=1pt] at ($(F)+(0.2,-0.55)$) {social sight $R=6\,r$};
+  \node[anchor=north west,inner sep=1pt,align=left] (tg) at (5.75,2.5) {target $k^{*}$ (largest $\eta_k$)\\among known $k\in A(h)$};
+  \draw[black!70,line width=0.3pt] (5.7,2.35) -- ($(F)!0.55!(B)$);
+  \node[popG,anchor=south west,inner sep=1pt,align=left] at (5.45,3.45) {climbing companion;\\its thermal $\in N$, known\\only through company};
+  \draw[popG,line width=0.3pt] (5.45,3.55) -- (5.05,3.25);
+  \node[anchor=south east,inner sep=2pt,align=right] at (8.95,0.05) {if none: glide\\along $+x\ \rightarrow$};
+  % foot line
+  \node[anchor=north west,inner sep=1pt] at (0,-0.1) {gliders start at $x=0$};
+  \node[anchor=north east,inner sep=1pt] at (9.0,-0.1) {goal, $x=L$};
+  \node[anchor=north,inner sep=1pt,text=black!60] at (4.5,-0.1) {only $R/r$ to scale};
+\end{scope}
+
+%% ---------------- (b) side view ----------------
+\begin{scope}[shift={(10.4,3.5)}]
+  \node[anchor=south west,font=\small\bfseries] at (-0.5,2.45) {(b)\enspace Side view of one flight};
+  \draw[->] (0,0) -- (6.4,0) node[anchor=north west,inner sep=1pt] {$x$};
+  \draw[->] (0,0) -- (0,2.1) node[anchor=south,inner sep=1pt] {$h$};
+  \draw[dashed,black!45,line width=0.4pt] (0,1.6) -- (6.0,1.6);
+  \node[anchor=east,inner sep=2pt] at (0,1.6) {$h_{\max}$};
+  % thermal columns
+  \foreach \xc in {1.3,2.5}
+    \fill[thermal!55] (\xc-0.13,0) rectangle (\xc+0.13,1.6);
+  % flight: glide, climb, glide, climb, final glide to the ground (one slope s/V everywhere)
+  \draw[line width=0.8pt] (0.2,1.6) -- (1.3,1.094);
+  \draw[line width=0.8pt] (1.3,1.6) -- (2.5,1.048);
+  \draw[line width=0.8pt] (2.5,1.6) -- node[above,sloped,inner sep=2pt,pos=0.5] {glide, slope $s/V$} (5.98,0);
+  \foreach \xc/\ya in {1.3/1.094, 2.5/1.048}
+    \draw[thermalEdge,line width=0.7pt,domain=0:1,samples=60,smooth,variable=\s]
+      plot ({\xc+0.09*sin(\s*1260)},{\ya+(1.6-\ya)*\s});
+  \fill (0.2,1.6) circle (1.4pt);
+  \draw[line width=0.8pt] (5.91,0.07) -- (6.05,-0.07) (5.91,-0.07) -- (6.05,0.07);
+  \node[anchor=west,inner sep=1pt] at (6.1,0.22) {lands};
+  \node[anchor=south west,inner sep=1pt] at (0.1,1.7) {thermal: climb at $c$ up to $h_{\max}$};
+  \node[anchor=south east,inner sep=1pt,text=black!60] at (6.4,1.7) {not to scale};
+  \draw[decorate,decoration={brace,amplitude=4pt,mirror}] (2.5,-0.14) -- (5.98,-0.14)
+    node[midway,yshift=-0.45cm] {$\ell=h_{\max}V/s=\ChParRange\,r$ in still air};
+\end{scope}
+
+%% ---------------- (c) outcome ----------------
+\begin{scope}[shift={(9.9,0)}]
+  \node[anchor=south west,font=\small\bfseries] at (0,2.2) {(c)\enspace Outcome};
+  \node[anchor=north west,align=left,inner sep=1pt] at (0,2.1) {same thermals, same starts, flown twice:};
+  \node[anchor=north west,align=left,inner sep=1pt] at (0.2,1.72)
+    {{\color{popS}\textbf{solo}}: own sight only, known $K_{\rm own}$};
+  \node[anchor=north west,align=left,inner sep=1pt] at (0.2,1.37)
+    {{\color{popG}\textbf{company}}: also $K_{\rm soc}$, from climbing gliders};
+  \node[anchor=north west,inner sep=1pt] at (0,0.95)
+    {{\small$\displaystyle\Delta=\big\langle\ln\tfrac{x_{\rm fin}}{L}\big\rangle_{\!{\color{popG}\rm company}}-\big\langle\ln\tfrac{x_{\rm fin}}{L}\big\rangle_{\!{\color{popS}\rm solo}}$}};
+  \node[anchor=north west,inner sep=1pt,text=black!60] at (0,0.2) {$x_{\rm fin}=L$ if the glider reaches the goal};
+\end{scope}
+\end{tikzpicture}
