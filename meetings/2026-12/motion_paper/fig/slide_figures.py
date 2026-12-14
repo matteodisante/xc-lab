@@ -310,7 +310,7 @@ def wind_share():
     """(a) Day's wind per terrain, share of flights per 0.5 m/s, triangles at the medians; (b) share of flights that come home
     (rho <= 0.8) per wind class (relief80_wind_share.json, as paper/wind_share.py panels a, b)."""
     J = load("relief80_wind_share.json")["terrains"]
-    fig, (a, b) = plt.subplots(1, 2, figsize=(6.8, 3.1), gridspec_kw={"wspace": 0.32})
+    fig, (a, b) = plt.subplots(1, 2, figsize=(8.8, 2.9), gridspec_kw={"wspace": 0.32})
     for (t, col, lab), short in zip(TERR, SHORTS):
         h = J[short]["histogram"]
         edges = np.append(h["lower_edges_ms"], h["lower_edges_ms"][-1] + 0.5)
