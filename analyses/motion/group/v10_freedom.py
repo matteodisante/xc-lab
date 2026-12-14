@@ -21,6 +21,16 @@ a share of the relief contrast.
     common/memguard.sh 2 uv run python -m analyses.motion.group.v10_freedom wind
     [XC_FREEZE=1] common/memguard.sh 6 uv run python -m analyses.motion.group.v10_freedom run [--terrains high low lowland] [--Ls 2000 1000]
     common/memguard.sh 1 uv run python -m analyses.motion.group.v10_freedom report
+
+Step `alpha` (2026-12-14, high and low mountains, L = 2000 s, D = 600 s; JSON freedom_alpha.json, the freedom.json of the run is not touched): the same cells with the alpha* of the ITT windows
+(v4.read_itt, v6.prepare, the same labels, ok mask and S, so the same windows as the net-speed cells; the net speed of `all`, t1, t3 is recomputed and must equal freedom.json). Per stratum (all, t1, t2, t3) and kind
+GA, GP: net speed (compare_rows) and alpha* G - A, G - P at the key lag 0.8 L of v4 (1500 s), design `w` (the other side reweighted on `full`), all three objects of v4.OBJ_NAMES, headline `flight` (numbers_tex.KEY_OBJ);
+interaction I = gap(t1) - gap(t3) per draw, on the draws of v4.compare_alpha (aligned with Dm). Each value also as a share of the relief contrast: alpha* |LL - HM| (LL - LM) of all flights at the key lag
+(relief80_groups_decisive.json:t5/contrast, flight object), net speed |HM - LL| (freedom.json yardstick). `control_quintiles`: a control DECLARED AFTER seeing the tercile result, NOT pre-registered: the same
+comparisons in the lowest 20% (q1, S <= 20th percentile) and the highest 20% (q5, S >= 80th percentile) of S, cuts on the same ok windows, with the counts of G, A, P, the mean S of each quintile and I = diff(q1) - diff(q5).
+
+    [XC_FREEZE=1] common/memguard.sh 8 uv run python -m analyses.motion.group.v10_freedom alpha [--terrains high low] [--Ls 2000]
+    common/memguard.sh 1 uv run python -m analyses.motion.group.v10_freedom alpha-report
 """
 
 import os
@@ -50,6 +60,8 @@ MAIN = Path("/Users/matteodisante/local_master_thesis/xc-lab")
 HERE = Path(__file__).parent
 OUT_DIR = Path(os.environ.get("V10_OUT", HERE / "out" / "v10_freedom"))
 OUT = OUT_DIR / ("freedom.json" if fz.FREEZE else "freedom_lab.json")
+OUT_ALPHA = OUT_DIR / ("freedom_alpha.json" if fz.FREEZE else "freedom_alpha_lab.json")
+DECISIVE_JSON = v4.HERE / "out" / "freeze" / "relief80_groups_decisive.json"
 CELL_M = 5000.0  # m, cell of the anisotropy map
 CHORD_M = 5000.0  # m, route length of the chord that gives the heading
 MIN_N = 50  # points of other days under which S is NaN
@@ -66,6 +78,10 @@ COMPARISONS = {"GA": "G_past - A_past (company)", "PA": "P_past - A_past (place:
 OUTCOMES = ("net_speed", "mean_search", "search_found")
 UNITS = {"net_speed": "km/h", "mean_search": "s", "search_found": "share"}
 LEVELS = {"b95": (2.5, 97.5), "b983": (100 * 0.05 / 3 / 2, 100 - 100 * 0.05 / 3 / 2)}  # 95% and 98.3% (Bonferroni over 3 outcomes)
+QUINTILES = ("q1", "q5")  # lowest and highest fifth of S (the declared control of step `alpha`)
+KEY_OBJ = "flight"  # the object the groups paper quotes (numbers_tex.KEY_OBJ)
+ALPHA_TERRAINS = ("high", "low")  # S terrains (the lowland has the wind)
+ALPHA_LS = (2000,)
 TERCILES = ("t1", "t2", "t3")  # lowest to highest S (lowland: wind); t1 = 2D (open, calm), t3 = 1D (corridor, windy)
 SORT = {"high": "S", "low": "S", "lowland": "wind"}
 D_S = (600,)
@@ -345,11 +361,24 @@ def tercile_masks(sort_value, valid, cuts=None):
     return {t: v & (cls == i) for i, t in enumerate(TERCILES)}, [float(c) for c in cuts]
 
 
+def quantile_masks(sort_value, valid, q=0.2):
+    """({q1, q5}: masks, cuts [lo, hi]): the lowest and the highest share q of the finite sort values over the windows `valid` (q1: sort_value <= the q-quantile, q5: >= the (1 - q)-quantile; no label)."""
+    v = valid & np.isfinite(sort_value)
+    lo, hi = np.quantile(sort_value[v], [q, 1 - q])
+    with np.errstate(invalid="ignore"):
+        return {"q1": v & (sort_value <= lo), "q5": v & (sort_value >= hi)}, [float(lo), float(hi)]
+
+
+def pct(value, ref):
+    """100 * value / |ref| (None if either is missing or ref is 0)."""
+    return None if value is None or not ref else 100 * value / abs(ref)
+
+
 # =====================================================================================================================================================
 # the run
 # =====================================================================================================================================================
 
-def load_state():
+def load_state(phases=True):
     """Everything the cells share: flight table, draws, coarse routes and tracks, contacts, phase windows, the anisotropy and the wind."""
     from analyses.motion.group import near_miss_contacts as nm
     from analyses.motion.group import v5_class as v5
@@ -366,12 +395,13 @@ def load_state():
     st["n_rows"] = len(dep)
     frame = v6.real_frame()
     st["real"], st["near"] = v6.contacts_of(frame, ft), v6.contacts_of(nm.read_all(), ft)
-    ph = pd.read_parquet(v7.PHASES, columns=["flight_id", "kind", "cls", "duration", "t_start"])
-    ph = ph[ph["flight_id"].isin(ft.index) & ph["kind"].isin(v7.KINDS)].astype({"kind": str, "cls": str})
-    geom = pd.read_parquet(v7.GEOM)
-    geom = geom[geom["ok"]].drop(columns="ok")
-    st["pw"] = v7.PhaseWindows(ph.merge(geom, on=["flight_id", "t_start", "kind"], how="left"), ft["cell"])
-    del ph, geom
+    if phases:  # the net-speed-only step `alpha` does not need the phase windows
+        ph = pd.read_parquet(v7.PHASES, columns=["flight_id", "kind", "cls", "duration", "t_start"])
+        ph = ph[ph["flight_id"].isin(ft.index) & ph["kind"].isin(v7.KINDS)].astype({"kind": str, "cls": str})
+        geom = pd.read_parquet(v7.GEOM)
+        geom = geom[geom["ok"]].drop(columns="ok")
+        st["pw"] = v7.PhaseWindows(ph.merge(geom, on=["flight_id", "t_start", "kind"], how="left"), ft["cell"])
+        del ph, geom
     st["aniso"] = Anisotropy(pd.read_parquet(MAP))
     st["wind"] = pd.read_parquet(WIND).set_index("flight_id")["wday"]
     st["day"] = pd.Series(day_number(ft["date"]), index=ft.index)
@@ -542,12 +572,148 @@ def report(path=None):
     return "\n".join(lines)
 
 
+# =====================================================================================================================================================
+# step alpha: alpha* per tercile and the declared control on the extreme quintiles of S
+# =====================================================================================================================================================
+
+def stratum_counts(U, g, a, p, m):
+    f = lambda x: {"windows": int((x & m).sum()), "flights": int(len(np.unique(U.flight[x & m])))}
+    return {"G": f(g), "A": f(a), "P": f(p), "windows_ok": int(m.sum())}
+
+
+def alpha_gap_rows(r, draws):
+    """{obj: rows (point, draws)} of the reweighted (`w`) alpha* gap at the key lag, from the result of v4.compare_alpha; None if there is no result."""
+    if r is None or not draws:
+        return None
+    return {obj: np.asarray(draws[obj]["w"]["gap"], float) for obj in v4.OBJ_NAMES}
+
+
+def compare_stratum(U, A, ref_idx, oth_idx, Dm, L):
+    """(record, rows): net speed (compare_rows) and alpha* (v4.compare_alpha) of one stratum and kind; rows = {"net_speed": rows, "alpha": {obj: rows}} for the interactions; (None, None) without a pair."""
+    rn = compare_rows(U, A, ref_idx, oth_idx, Dm, v6.SPECS["full"], L)
+    if rn is None:
+        return None, None
+    ra, draws = v4.compare_alpha(U, ref_idx, oth_idx, Dm, v6.SPECS["full"], L)
+    rows = alpha_gap_rows(ra, draws)
+    rec = {"counts": rn["counts"], "flag_small": bool(rn["counts"]["flights"] < MIN_FLIGHTS), "net_speed": quote(rn["diff"]["net_speed"]), "net_speed_ref": quote(rn["ref"]["net_speed"]), "net_speed_oth": quote(rn["oth"]["net_speed"]),
+           "alpha": None if rows is None else {"counts": ra["counts"], "ess_A_reweighted": ra["ess_A_reweighted"], "key_lag": ra["key"]["lag"], "gap": {obj: quote(rows[obj]) for obj in v4.OBJ_NAMES},
+                                               "alpha_G": {obj: ra["key"][obj]["w"]["alpha_G"] for obj in v4.OBJ_NAMES}, "alpha_A": {obj: ra["key"][obj]["w"]["alpha_A"] for obj in v4.OBJ_NAMES}}}
+    return rec, {"net_speed": rn["diff"]["net_speed"], "alpha": rows}
+
+
+def interaction_of(rows_a, rows_b):
+    """I = rows_a - rows_b per draw for net speed and every object of alpha*; None if one side is missing."""
+    if rows_a is None or rows_b is None:
+        return None
+    out = {"net_speed": quote(interaction_rows(rows_a["net_speed"], rows_b["net_speed"]))}
+    out["alpha"] = None if rows_a["alpha"] is None or rows_b["alpha"] is None else {obj: quote(interaction_rows(rows_a["alpha"][obj], rows_b["alpha"][obj])) for obj in v4.OBJ_NAMES}
+    return out
+
+
+def relief_contrast(t, L):
+    """The relief contrast the gaps are read against: alpha* |LL - HM| (LL - LM) of all flights at the key lag (decisive t5, flight object) and net speed |HM - LL| (|LM - LL|) of freedom.json (yardstick)."""
+    name, ys = {"high": ("LLminusHM", "HM-LL"), "low": ("LLminusLM", "LM-LL")}[t]
+    lag = v4.LAG_KEY[L]
+    d = json.loads(DECISIVE_JSON.read_text())["t5"]["contrast"][str(lag)][name]
+    y = json.loads(OUT.read_text())["yardstick"][str(L)][ys]["net_speed"]
+    return {"alpha": {"value": d["value"], "band": d["band"], "lag": lag, "source": f"{DECISIVE_JSON.name}:t5/contrast/{lag}/{name} (flight object, all flights)"},
+            "net_speed": {"value": y["value"], "b95": y["b95"], "source": f"{OUT.name}:yardstick/{L}/{ys}/net_speed"}}
+
+
+def run_alpha_terrain(st, t, L, D=600, redo=False):
+    """The cell L/t/D of freedom_alpha.json: strata all, t1-t3 and the declared control q1, q5; kinds GA and GP; net speed and alpha*."""
+    key = f"{L}/{t}/{D}"
+    if not redo and OUT_ALPHA.exists() and key in json.loads(OUT_ALPHA.read_text()).get("cells", {}):
+        print(f"{key}: done already", flush=True)
+        return
+    t0 = time.time()
+    ft, Dm, aniso = st["ft"], st["Dm"], st["aniso"]
+    U = v4.read_itt(ft, st["terr"], L)
+    U = v6.prepare(U.take(U.terrain == t), ft, st["dep"], st["route"], st["tracks"], st["fl_id"], st["fl_t"])
+    old = U.label[:, 0]
+    base_ok = ~np.isnan(U.hour) & ~np.isnan(U.dist) & ~np.isnan(U.elapsed)
+    disp = net_displacement(st["tracks"], U.row, U.clock, L)
+    fin = np.isfinite(disp)
+    A = np.column_stack([np.zeros((U.n, len(SMALL))), np.where(fin, disp, 0.0), fin.astype(float)])  # only net speed is asked: the phase columns stay 0
+    x, y = lambert_at(U.row, U.clock, st["tracks"][4], st["tracks"][5], st["n_rows"])
+    sort_value = aniso(x, y, st["day"].reindex(U.flight).to_numpy())
+    U.sstr = v6.past_straightness(st["tracks"], U.row, U.clock, D)
+    _, g, a, p, a_clean = v7.labels(st["real"], st["near"], U.cell, U.utc, old, D)
+    ok = base_ok & (U.elapsed >= D) & ~np.isnan(U.sstr)
+    terc, cuts = tercile_masks(sort_value, ok)
+    quin, qcuts = quantile_masks(sort_value, ok)
+    print(f"{key}: {U.n} windows, ok {ok.sum()}, {time.time() - t0:.0f} s; tercile cuts {cuts}, quintile cuts {qcuts}", flush=True)
+    strata = {"all": ok, **terc, **quin}
+    counts = {s: stratum_counts(U, g, a, p, m) for s, m in strata.items()}
+    mean_S = {s: float(np.nanmean(sort_value[m])) for s, m in strata.items()}  # `all` holds the windows whose S is NaN
+    for s in strata:
+        c = counts[s]
+        print(f"    {s}: windows {c['windows_ok']}, mean S {mean_S[s]:.3f}; G {c['G']['flights']} fl / {c['G']['windows']} w, A {c['A']['flights']} / {c['A']['windows']}, P {c['P']['flights']} / {c['P']['windows']}", flush=True)
+    pairs = {"GA": (g, a), "GP": (g, p)}
+    recs, rows = {}, {}
+    for s, m in strata.items():
+        for kind, (ref, oth) in pairs.items():
+            ri, oi = v4.paired_idx(U, ref & m, oth & m)
+            recs[(s, kind)], rows[(s, kind)] = compare_stratum(U, A, ri, oi, Dm, L)
+            print(f"    {s} {kind}: flights {0 if recs[(s, kind)] is None else recs[(s, kind)]['counts']['flights']}, {time.time() - t0:.0f} s", flush=True)
+    pack = lambda names: {s: {kind: recs[(s, kind)] for kind in pairs} for s in names}
+    inter = lambda sa, sb: {kind: interaction_of(rows[(sa, kind)], rows[(sb, kind)]) for kind in pairs}
+    cell = {"terrain": t, "L": L, "D": D, "sorting": "S", "key_lag": v4.LAG_KEY[L], "headline_object": KEY_OBJ, "design": "w (the other side reweighted to the reference on spec full of v6_past)", "cuts": cuts, "ok_windows": int(ok.sum()),
+            "ok_sort_nan": int((ok & ~np.isfinite(sort_value)).sum()), "counts": {s: counts[s] for s in ("all",) + TERCILES}, "mean_S": {s: mean_S[s] for s in ("all",) + TERCILES},
+            "strata": pack(("all",) + TERCILES), "interaction": inter("t1", "t3"), "relief_contrast": relief_contrast(t, L),
+            "control_quintiles": {"declared": "a control declared after the tercile result, NOT pre-registered: the lowest and the highest 20% of S, cuts on the same ok windows (no label); I = diff(q1) - diff(q5), per draw",
+                                  "cuts": qcuts, "counts": {s: counts[s] for s in QUINTILES}, "mean_S": {s: mean_S[s] for s in QUINTILES}, "strata": pack(QUINTILES), "interaction": inter("q1", "q5")}}
+    save_cell(OUT_ALPHA, key, cell, params={**run_params(), **STAMP, "step": "alpha", "alpha_design": cell["design"], "key_object": KEY_OBJ, "relief_contrast_source": str(DECISIVE_JSON)})
+    print(f"{key} written, {time.time() - t0:.0f} s", flush=True)
+    del U, A
+
+
+def run_alpha(terrains, Ls, redo=False):
+    STAMP.update(fz.stamp({}, "relief80, freedom-of-choice test (v10), alpha* and the quintile control", departure=None)["params"])
+    st = load_state(phases=False)
+    for L in Ls:
+        for t in terrains:
+            run_alpha_terrain(st, t, L, redo=redo)
+    print("written", OUT_ALPHA, flush=True)
+
+
+def report_alpha(path=None):
+    """Text of freedom_alpha.json: per cell the counts, mean S, then net speed and alpha* (headline object) per stratum and the interactions, each also as a percent of the relief contrast."""
+    res = json.loads((path or OUT_ALPHA).read_text())
+    lines = []
+
+    def line(label, q, ref):
+        return f"{label} {fmt(q, 3)}" + ("" if q is None or q.get("value") is None else f" = {pct(q['value'], ref):.0f}% of contrast")
+
+    for key, c in sorted(res["cells"].items(), key=lambda kv: (-kv[1]["L"], kv[1]["terrain"])):
+        rc_a, rc_n = c["relief_contrast"]["alpha"]["value"], c["relief_contrast"]["net_speed"]["value"]
+        lines.append(f"== {key} (key lag {c['key_lag']} s, object {c['headline_object']}, relief contrast alpha* {rc_a:.3f}, net speed {rc_n:.2f} km/h)")
+        for part, node in (("terciles", c), ("control_quintiles (declared, not pre-registered)", c["control_quintiles"])):
+            names = ("all",) + TERCILES if part == "terciles" else QUINTILES
+            lines.append(f"  -- {part}: cuts {np.round(node['cuts'], 3).tolist()}")
+            for s in names:
+                n = node["counts"].get(s) or c["counts"][s]
+                lines.append(f"  {s}: mean S {node['mean_S'][s]:.3f}; flights G {n['G']['flights']} A {n['A']['flights']} P {n['P']['flights']}; windows G {n['G']['windows']} A {n['A']['windows']} P {n['P']['windows']}")
+            for kind in ("GA", "GP"):
+                for s in names:
+                    r = node["strata"][s][kind]
+                    if r is None:
+                        lines.append(f"  {kind} {s}: NA")
+                        continue
+                    lines.append(f"  {kind} {s}: " + line("net speed", r["net_speed"], rc_n) + "; " + (line("alpha*", r["alpha"]["gap"][KEY_OBJ], rc_a) if r["alpha"] else "alpha* NA"))
+                i = node["interaction"][kind]
+                if i is None:
+                    continue
+                lines.append(f"  {kind} I: " + line("net speed", i["net_speed"], rc_n) + "; " + (line("alpha*", i["alpha"][KEY_OBJ], rc_a) if i["alpha"] else "alpha* NA"))
+    return "\n".join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=("map", "wind", "run", "report", "yardstick"))
+    ap.add_argument("step", choices=("map", "wind", "run", "report", "yardstick", "alpha", "alpha-report"))
     ap.add_argument("--limit", type=int, help="map: only the first chunks (a trial)")
-    ap.add_argument("--terrains", nargs="+", default=["high", "low", "lowland"])
-    ap.add_argument("--Ls", type=int, nargs="+", default=list(LS))
+    ap.add_argument("--terrains", nargs="+", default=None)
+    ap.add_argument("--Ls", type=int, nargs="+", default=None)
     ap.add_argument("--redo", action="store_true")
     args = ap.parse_args()
     if args.step == "map":
@@ -555,12 +721,18 @@ def main():
     elif args.step == "wind":
         build_wind()
     elif args.step == "run":
-        run(args.terrains, args.Ls, args.redo)
+        run(args.terrains or ["high", "low", "lowland"], args.Ls or list(LS), args.redo)
+    elif args.step == "alpha":
+        run_alpha(args.terrains or list(ALPHA_TERRAINS), args.Ls or list(ALPHA_LS), args.redo)
     elif args.step == "yardstick":
-        for L in args.Ls:
+        for L in args.Ls or list(LS):
             add_yardstick(L)
+    elif args.step == "alpha-report":
+        print(report_alpha())
     else:
         print(report())
+        if OUT_ALPHA.exists():
+            print(report_alpha())
 
 
 if __name__ == "__main__":

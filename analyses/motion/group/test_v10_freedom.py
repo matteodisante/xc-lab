@@ -226,3 +226,117 @@ def test_report_reads_the_json():
     c = cells()["2000/high/600"]
     assert f"{c['interaction']['GA']['mean_search']['value']:.2f}" in text
     assert f"flights G {c['counts']['t1']['G']['flights']}" in text
+
+
+# --- step alpha: quantile masks, interaction of alpha*, the declared quintile control ------------------------------------------------------------------------
+
+def test_quantile_masks_are_the_extreme_fifths_of_the_valid_windows_and_ignore_the_label():
+    v = np.r_[np.arange(100, dtype=float), np.nan, 5.0]
+    valid = np.ones(len(v), bool)
+    valid[100] = valid[101] = False  # the NaN window and a window not ok (5.0) stay out of the cuts
+    m, cuts = fr.quantile_masks(v, valid)
+    assert cuts == pytest.approx([19.8, 79.2]) and m["q1"].sum() == 20 and m["q5"].sum() == 20
+    assert v[m["q1"]].max() <= cuts[0] < cuts[1] <= v[m["q5"]].min() and not (m["q1"] & m["q5"]).any()
+    assert not m["q1"][100:].any() and not m["q5"][100:].any()
+
+
+def test_quintiles_lie_inside_the_extreme_terciles():
+    v = np.random.default_rng(1).uniform(size=3000)
+    ok = np.ones(3000, bool)
+    t, _ = fr.tercile_masks(v, ok)
+    q, _ = fr.quantile_masks(v, ok)
+    assert not (q["q1"] & ~t["t1"]).any() and not (q["q5"] & ~t["t3"]).any()
+
+
+def test_pct_is_a_share_of_the_absolute_contrast():
+    assert fr.pct(0.0175, 0.175) == pytest.approx(10.0) and fr.pct(0.0175, -0.175) == pytest.approx(10.0) and fr.pct(1.0, 0) is None and fr.pct(None, 1.0) is None
+
+
+def test_interaction_of_is_the_per_draw_difference_for_net_speed_and_every_object():
+    rng = np.random.default_rng(2)
+    mk = lambda: {"net_speed": rng.normal(size=101), "alpha": {o: rng.normal(size=101) for o in fr.v4.OBJ_NAMES}}
+    a, b = mk(), mk()
+    i = fr.interaction_of(a, b)
+    assert i["net_speed"]["value"] == pytest.approx(a["net_speed"][0] - b["net_speed"][0])
+    for o in fr.v4.OBJ_NAMES:
+        assert i["alpha"][o]["b95"] == pytest.approx(list(np.percentile((a["alpha"][o] - b["alpha"][o])[1:], [2.5, 97.5])))
+    assert fr.interaction_of(a, None) is None
+    a["alpha"] = None
+    assert fr.interaction_of(a, b)["alpha"] is None
+
+
+JSON_A = fr.OUT_ALPHA
+needs_alpha = pytest.mark.skipif(not JSON_A.exists(), reason="the alpha step is not run")
+
+
+def acells():
+    return json.loads(JSON_A.read_text())["cells"]
+
+
+def alpha_gap(c, s, kind, obj=fr.KEY_OBJ):
+    node = c["strata"][s][kind] if s in c["strata"] else c["control_quintiles"]["strata"][s][kind]
+    return node["alpha"]["gap"][obj]
+
+
+@needs_alpha
+def test_alpha_interaction_is_the_difference_of_the_terciles_and_of_the_quintiles():
+    for key, c in acells().items():
+        for node, (sa, sb) in ((c, ("t1", "t3")), (c["control_quintiles"], ("q1", "q5"))):
+            for kind in ("GA", "GP"):
+                i = node["interaction"][kind]
+                a, b = (node["strata"][sa][kind], node["strata"][sb][kind])
+                assert i["net_speed"]["value"] == pytest.approx(a["net_speed"]["value"] - b["net_speed"]["value"]), (key, kind)
+                for o in fr.v4.OBJ_NAMES:
+                    assert i["alpha"][o]["value"] == pytest.approx(a["alpha"]["gap"][o]["value"] - b["alpha"]["gap"][o]["value"]), (key, kind, o)
+                    assert i["alpha"][o]["b983"][0] <= i["alpha"][o]["b95"][0] and i["alpha"][o]["b983"][1] >= i["alpha"][o]["b95"][1]
+
+
+@needs_alpha
+def test_alpha_all_stratum_reproduces_v6_past_and_net_speed_reproduces_freedom_json():
+    v6j = fr.v6.OUT
+    for key, c in acells().items():
+        L, t, D = key.split("/")
+        if v6j.exists():
+            k = json.loads(v6j.read_text())[L][t][D]["real"]["alpha"]["full"]["key"]
+            for o in fr.v4.OBJ_NAMES:
+                assert alpha_gap(c, "all", "GA", o)["value"] == pytest.approx(k[o]["w"]["gap"]["value"], abs=1e-9), (key, o)
+        ref = json.loads(JSON.read_text())["cells"][key]
+        for s in ("all", "t1", "t2", "t3"):
+            for kind in ("GA", "GP"):
+                assert c["strata"][s][kind]["net_speed"]["value"] == pytest.approx(ref["strata"][s][kind]["diff"]["net_speed"]["value"], abs=1e-9), (key, s, kind)
+        assert c["cuts"] == pytest.approx(ref["cuts"]) and c["counts"]["t1"] == ref["counts"]["t1"]
+
+
+@needs_alpha
+def test_quintile_counts_means_and_cuts():
+    for key, c in acells().items():
+        q = c["control_quintiles"]
+        n = c["ok_windows"] - c["ok_sort_nan"]
+        assert abs(q["counts"]["q1"]["windows_ok"] - 0.2 * n) <= 0.002 * n and abs(q["counts"]["q5"]["windows_ok"] - 0.2 * n) <= 0.002 * n, key
+        assert q["cuts"][0] < c["cuts"][0] < c["cuts"][1] < q["cuts"][1], key  # quintile cuts are outside the tercile cuts
+        m = c["mean_S"]
+        assert q["mean_S"]["q1"] < m["t1"] < m["t2"] < m["t3"] < q["mean_S"]["q5"], key
+        assert q["mean_S"]["q1"] <= q["cuts"][0] and q["mean_S"]["q5"] >= q["cuts"][1]
+        for s in ("q1", "q5"):
+            assert q["counts"][s]["P"]["flights"] > 0 and q["counts"][s]["G"]["windows"] > 0
+        assert q["counts"]["q1"]["windows_ok"] <= c["counts"]["t1"]["windows_ok"] and q["counts"]["q5"]["windows_ok"] <= c["counts"]["t3"]["windows_ok"]
+        assert "NOT pre-registered" in q["declared"]
+
+
+@needs_alpha
+def test_relief_contrast_sources_and_the_report_percentages():
+    for key, c in acells().items():
+        L, t, D = key.split("/")
+        rc = c["relief_contrast"]
+        name = {"high": "LLminusHM", "low": "LLminusLM"}[t]
+        dec = json.loads(fr.DECISIVE_JSON.read_text())["t5"]["contrast"][str(fr.v4.LAG_KEY[int(L)])][name]
+        assert rc["alpha"]["value"] == dec["value"] and rc["alpha"]["lag"] == fr.v4.LAG_KEY[int(L)] == c["key_lag"]
+        yd = json.loads(JSON.read_text())["yardstick"][L]["HM-LL" if t == "high" else "LM-LL"]["net_speed"]["value"]
+        assert rc["net_speed"]["value"] == yd
+    text = fr.report_alpha(JSON_A)
+    c = acells()["2000/high/600"]
+    rc_a = c["relief_contrast"]["alpha"]["value"]
+    i = c["interaction"]["GA"]["alpha"][fr.KEY_OBJ]["value"]
+    assert f"{i:.3f}" in text and f"{100 * i / abs(rc_a):.0f}% of contrast" in text
+    qi = c["control_quintiles"]["interaction"]["GP"]["net_speed"]["value"]
+    assert f"{qi:.3f}" in text and "declared, not pre-registered" in text
