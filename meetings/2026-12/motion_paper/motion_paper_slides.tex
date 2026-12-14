@@ -55,14 +55,14 @@
 \setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
 \setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.3em}}
 % Progress: \progress{k}, written before \begin{frame}, marks step k of the paper's path (story/motion/tikz/motion_path.tex)
-% in the title bar (k/5) and in the strip at the bottom; 0 (intro, closing and appendix) shows neither.
+% in the strip at the bottom; 0 (intro, closing and appendix) shows none.
 \def\curstep{0}
 \newcommand{\progress}[1]{\gdef\curstep{#1}}
 \setbeamertemplate{frametitle}{%
   \nointerlineskip
   \begin{beamercolorbox}[wd=\paperwidth,ht=7.4mm,dp=2.4mm,center]{frametitle}\fontsize{11.5}{13}\selectfont\insertframetitle\strut\end{beamercolorbox}
   \begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=north east,text=white,inner sep=0pt,xshift=-2.3mm,yshift=-4.2mm] at(current page.north east){\small\ifnum\curstep>0\relax\ifnum\curstep<6\relax\textbf{\curstep/5}\enspace\textperiodcentered\enspace\fi\fi\insertframenumber};
+    \node[anchor=north east,text=white,inner sep=0pt,xshift=-2.3mm,yshift=-4.2mm] at(current page.north east){\small\insertframenumber};
   \end{tikzpicture}}
 \newcommand{\stepitem}[2]{\ifnum\curstep=#1\relax\colorbox{steellight}{\textcolor{steel}{\textbf{#2}}}\else\ifnum\curstep>#1\relax\textcolor{ink2}{#2}\else\textcolor{black!35}{#2}\fi\fi}
 \newcommand{\stepsep}{\textcolor{black!35}{\enspace$\rightarrow$\enspace}}
@@ -163,6 +163,20 @@
 \take{\textbf{Route}: where the pilot goes; \textbf{clock}: when. Measures start at the \textbf{departure}, 3~km from take-off.}
 \end{frame}
 
+\begin{frame}{How many flights come home?}
+\tgt{b3}
+\meas{$\rho$ = landing distance / farthest distance\wi}{open: $\rho>0.8$, returned: $\rho<0.2$}
+\fig[0.62\textheight]{rho_hist_slide}
+\take{\textbf{Answer.} Mountain flights \textbf{often return} (\ShareRetHM\% in high mountains); lowland flights are mostly open (\ShareOpenLL\%).}
+\end{frame}
+
+\begin{frame}{Why do more mountain flights come home?}
+\tgt{b3a}
+\meas{all flights with a wind estimate; come home: $\rho\le0.8$}{\lnk{t:windfull}{wind and turn-backs}}
+\fig[0.56\textheight]{wind_share_slide}
+\take{\textbf{Answer.} Mostly the \textbf{wind}: fewer flights come home on windy days, and the lowland flies on windy days (median \WindMedianLL{} against \WindMedianHM~m/s). On calm days high mountains still come home more often (plausibly crest ends, few landing fields).}
+\end{frame}
+
 %% ---------------------------------------------------------------- Q1
 \progress{1}
 \begin{frame}{Q1 \textperiodcentered{} How do flights spread over the three reliefs?}
@@ -183,27 +197,13 @@
 \begin{frame}{Q1 \textperiodcentered{} How long does an open route keep its heading?}
 \tgt{b4a}
 \meas{$C(u)$: heading memory along the route\wi}{open routes}
-\fig[0.50\textheight]{memory_fits_slide}
-\foot{$C(u)$ of open routes; dashed: fits in their windows (lowland 1--66, low 2--21, high 6--17~km); beyond about 35~km fewer than half of the flights still count}{}
-\take{\textbf{Answer.} \textbf{Shorter with relief}. The fits hold only in their windows: beyond them $C$ rises, where only routes ending far away remain, so the tail is \textbf{selected by the landing}.}
+\fig[0.47\textheight]{memory_fits_slide}
+\foot{$C(u)$ of open routes; thick dashed: fits in their windows (lowland 1--66, low 2--21, high 6--17~km). In the windows the power law fits better: its rms error is \OpenRouteRmsExpOverPowerLL, \OpenRouteRmsExpOverPowerLM{} and \OpenRouteRmsExpOverPowerHM{} times smaller. Beyond about 35~km fewer than half of the flights still count.}{}
+\take{\textbf{Answer.} \textbf{Shorter with relief}: $\beta=\OpenRouteBetaLL$, \OpenRouteBetaLM, \OpenRouteBetaHM{} from lowland to high mountains. Beyond the windows $C$ rises, where only routes ending far away remain: the tail is \textbf{selected by the landing}.}
 \end{frame}
 
 %% ---------------------------------------------------------------- Q2
 \progress{2}
-\begin{frame}{Q2 \textperiodcentered{} How many flights come home?}
-\tgt{b3}
-\meas{$\rho$ = landing distance / farthest distance\wi}{open: $\rho>0.8$, returned: $\rho<0.2$}
-\fig[0.62\textheight]{rho_hist_slide}
-\take{\textbf{Answer.} Mountain flights \textbf{often return} (\ShareRetHM\% in high mountains); lowland flights are mostly open (\ShareOpenLL\%).}
-\end{frame}
-
-\begin{frame}{Q2 \textperiodcentered{} Why do more mountain flights come home?}
-\tgt{b3a}
-\meas{all flights with a wind estimate; come home: $\rho\le0.8$}{\lnk{t:windfull}{wind and turn-backs}}
-\fig[0.56\textheight]{wind_share_slide}
-\take{\textbf{Answer.} Mostly the \textbf{wind}: fewer flights come home on windy days, and the lowland flies on windy days (median \WindMedianLL{} against \WindMedianHM~m/s). On calm days high mountains still come home more often (plausibly crest ends, few landing fields).}
-\end{frame}
-
 \begin{frame}{Q2 \textperiodcentered{} Do flights that come home spread more slowly?}
 \tgt{b5}
 \meas{$\alpha^*$ of open (solid) and returned (dashed) flights}{\lnk{t:selection}{selection}}

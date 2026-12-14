@@ -126,18 +126,33 @@ def figures(res):
 
     ylab = "D(τ) = MSD*/4τ (10³ m²/s)"
     # ---- diffusivity_dep
-    fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.5), gridspec_kw={"wspace": 0.42})
-    a, b, c = axes
+    # K alone on the left, a wider gap, then the two D panels (same quantity, shared y) close together
+    fig = plt.figure(figsize=(fs.TEXT_WIDTH_IN, 2.5))
+    gs = fig.add_gridspec(1, 4, width_ratios=[1, 0.42, 1, 1], wspace=0.12)
+    a, b = fig.add_subplot(gs[0]), fig.add_subplot(gs[2])
+    c = fig.add_subplot(gs[3])
+    axes = [a, b, c]
     c.sharey(b)
     for t in TERRAINS:
         A = res[t]["all"]
         lags = np.array(A["lags"], float)
         K = np.array([np.nan if k is None else k for k in A["K"]["value"]])
         a.plot(lags, K, color=color[t], lw=1.3)
-        band_curve(b, lags, A["D"]["value"], *A["D"]["band"], color[t], lw=1.3, label=f"{LONG[t]} ({A['flights'][0]:,} flights)")
+        band_curve(b, lags, A["D"]["value"], *A["D"]["band"], color[t], lw=1.3, label=f"{LONG[t]} ({A['flights'][0]:,})")
         if "open" in res[t]:
             O = res[t]["open"]
             band_curve(c, np.array(O["lags"], float), O["D"]["value"], *O["D"]["band"], color[t], lw=1.3)
+    # zoom on the near-constant part of K (lowland at all lags, every terrain below ~200 s), linear y
+    ins = a.inset_axes([0.15, 0.45, 0.47, 0.32])
+    for t in TERRAINS:
+        A = res[t]["all"]
+        ins.plot(A["lags"], [np.nan if k is None else k for k in A["K"]["value"]], color=color[t], lw=1.1)
+    ins.set_xscale("log")
+    ins.set(xlim=(10, 3e4), ylim=(0, 400))
+    ins.set_yticks([0, 200, 400])
+    ins.tick_params(labelsize=5, length=2, pad=1)
+    plain_log_ticks(ins.xaxis)
+    ins.set_title("zoom, linear $y$", fontsize=5.5, pad=1.5)
     for ax in axes:
         finish(ax, plain_y=ax is not a)
     a.text(9350 / 1.12, 0.97, "2.6 h", color=grey, fontsize=6, ha="right", va="top", transform=a.get_xaxis_transform())
@@ -150,9 +165,9 @@ def figures(res):
     # guides: slope 1 (ballistic, D proportional to tau) and flat (diffusion)
     for ax in (b, c):
         ax.plot([12, 120], [0.06, 0.6], color=grey, lw=0.7, ls="--", zorder=1)
-        ax.plot([2000, 30000], [0.1, 0.1], color=grey, lw=0.7, ls="--", zorder=1)
+        ax.plot([700, 12000], [0.1, 0.1], color=grey, lw=0.7, ls="--", zorder=1)
         ax.text(150, 0.5, "ballistic", fontsize=6, color=grey, ha="left", va="center")
-        ax.text(2000, 0.12, "diffusion (flat)", fontsize=6, color=grey, ha="left", va="bottom")
+        ax.text(700, 0.12, "diffusion (flat)", fontsize=6, color=grey, ha="left", va="bottom")
     b.legend(frameon=False, loc="upper left", fontsize=5.8, handlelength=1.3, borderaxespad=0.1)
     plt.setp(c.get_yticklabels(), visible=False)
     for ax, s in zip(axes, "abc"):

@@ -255,6 +255,7 @@ def memory_fits():
     g = load("relief80dep_opening.json")["legs"]["groups"]
     rows = load("relief80dep_endless.json")["rows"]
     fig, (a, b) = plt.subplots(1, 2, figsize=(6.6, 3.2), gridspec_kw={"wspace": 0.3})
+    ha, hb = [], []
     for t, c, lab in TERR:
         d = g[f"{t}/open"]["decomp_flight"]
         u = np.array(d["u_m"]) / 1e3
@@ -263,10 +264,14 @@ def memory_fits():
         r = rows[f"{t}/open"]
         w = np.geomspace(*r["window_km"], 40)
         p, e = r["forms"]["power"], r["forms"]["exp"]
-        a.plot(u[k], v[k], color=c, lw=2.0, label=lab)
-        a.plot(w, np.exp(p["b"]) * w ** -p["beta"], color="k", ls="--", lw=1.1)
-        b.plot(u[k], v[k], color=c, lw=2.0)
-        b.plot(w, np.exp(e["a"] - w / e["ell"]), color="k", ls="--", lw=1.1)
+        a.plot(u[k], v[k], color=c, lw=1.4, alpha=0.8)
+        b.plot(u[k], v[k], color=c, lw=1.4, alpha=0.8)
+        # fits in their window: thick dashed in the terrain colour over a white halo, value in the legend
+        for ax, y in ((a, np.exp(p["b"]) * w ** -p["beta"]), (b, np.exp(e["a"] - w / e["ell"]))):
+            ax.plot(w, y, color="white", lw=4.2, solid_capstyle="round", zorder=3)
+            ax.plot(w, y, color=c, ls=(0, (3, 1.5)), lw=2.6, zorder=4)
+        ha.append(plt.Line2D([], [], color=c, lw=2.0, label=fr"{lab}: $\beta={p['beta']:.2f}$"))
+        hb.append(plt.Line2D([], [], color=c, lw=2.0, label=fr"{lab}: $\ell={e['ell']:.0f}$ km"))
     for ax in (a, b):
         ax.set_yscale("log")
         ax.set_ylim(0.1, 1.05)
@@ -275,11 +280,11 @@ def memory_fits():
         ax.set_xlabel(r"arc length $u$ (km)")
     a.set_xscale("log")
     a.set(xlim=(1, 250), ylabel=r"heading memory $C(u)$")
-    b.set_xlim(0, 250)
+    b.set_xlim(0, 100)
     a.set_title(r"(a) log-log, power law $u^{-\beta}$", fontsize=SIZE - 1, loc="left")
     b.set_title(r"(b) semilog-$y$, exponential $e^{-u/\ell}$", fontsize=SIZE - 1, loc="left")
-    a.legend(frameon=False, loc="lower left")
-    b.legend([plt.Line2D([], [], color="k", ls="--", lw=1.1)], ["fit, in its window"], frameon=False, loc="lower left")
+    a.legend(handles=ha, frameon=False, loc="lower left")
+    b.legend(handles=hb, frameon=False, loc="lower left")
     fig.savefig(HERE / "memory_fits_slide.pdf")
     plt.close(fig)
 
