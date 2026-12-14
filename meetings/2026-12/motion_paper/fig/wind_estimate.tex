@@ -1,0 +1,39 @@
+% How the wind of one flight is estimated from its climbs (analyses/motion/lowland/wind.py, climb_wind; wind_terrain.py).
+% Three steps, left to right: one climb -> one 60 min window -> one flight. A sketch, not data.
+\begin{tikzpicture}[font=\small, >=latex]
+  % ---------------------------------------------------------------- (1) one climb
+  \node[anchor=west, font=\small\bfseries] at (-1.2, 2.55) {1. One climb ($\geq60$ s)};
+  \draw[ink2, thick] plot[domain=0:6*pi, samples=240, smooth] ({0.9*sin(\x r)+0.17*\x}, {0.9*cos(\x r)-0.9});
+  \fill[black] (0, 0) circle (1.6pt) node[above left=-1pt] {start};
+  \fill[black] ({0.17*6*pi}, 0) circle (1.6pt) node[above right=-1pt] {end};
+  \draw[->, very thick, red!70!black] (0, 0.3) -- ({0.17*6*pi}, 0.3) node[midway, above=1pt] {$\Delta\mathbf{x}$};
+  \node[align=left, anchor=north west, text width=4.4cm] at (-1.2, -2.0)
+    {On \textbf{whole turns} the glider ends where it started \textbf{in the air}. What remains on the ground is the drift:\\[2pt]
+     $\mathbf{W}_{\text{climb}}=\Delta\mathbf{x}/\Delta t$};
+  % ---------------------------------------------------------------- (2) one 60 min window
+  \begin{scope}[xshift=5.6cm]
+  \node[anchor=west, font=\small\bfseries] at (-0.2, 2.55) {2. One 60 min window};
+  \draw[ink2, line width=3pt] (0, 1.5) -- (4.2, 1.5);
+  \foreach \a/\b in {0.5/0.95, 1.9/2.4, 3.2/3.6} {\draw[steel, line width=6pt] (\a, 1.5) -- (\b, 1.5);}
+  \node[font=\scriptsize, ink2, anchor=south] at (2.1, 1.7) {glides (thin) and climbs (thick)};
+  \draw[ink2, |-|] (0, 1.15) -- (4.2, 1.15) node[midway, below, font=\scriptsize] {60 min};
+  % the three climb winds and their vector mean
+  \coordinate (o) at (1.0, -0.4);
+  \draw[->, thick, steel] (o) -- ++(15:2.0);
+  \draw[->, thick, steel] (o) -- ++(-10:1.7);
+  \draw[->, thick, steel] (o) -- ++(35:1.5);
+  \draw[->, very thick, red!70!black] (o) -- ++(13:1.7) node[right] {$\mathbf{W}$};
+  \node[align=left, anchor=north west, text width=4.4cm] at (-0.2, -2.0)
+    {The \textbf{vector mean} of the climb winds of the window, if it holds \textbf{at least 2} climbs.};
+  \end{scope}
+  % ---------------------------------------------------------------- (3) one flight
+  \begin{scope}[xshift=11.0cm]
+  \node[anchor=west, font=\small\bfseries] at (-0.2, 2.55) {3. One flight};
+  \draw[->, ink2] (0, -0.9) -- (4.0, -0.9) node[below left, font=\scriptsize] {window};
+  \draw[->, ink2] (0, -0.9) -- (0, 1.9) node[left, font=\scriptsize] {$|\mathbf{W}|$};
+  \foreach \x/\h in {0.5/1.4, 1.2/0.9, 1.9/1.6, 2.6/1.1, 3.3/1.25} {\fill[steel] (\x-0.2, -0.9) rectangle (\x+0.2, -0.9+\h);}
+  \draw[red!70!black, very thick, dashed] (0, 0.35) -- (3.7, 0.35) node[above left, font=\scriptsize] {median};
+  \node[align=left, anchor=north west, text width=4.2cm] at (-0.2, -2.0)
+    {The flight's wind is the \textbf{median} of $|\mathbf{W}|$ over its windows. Flights are then sorted in classes 0--2, 2--3, 3--4, $>4$~m/s.};
+  \end{scope}
+\end{tikzpicture}

@@ -303,7 +303,7 @@ def wind_points(ax, cells, key=None, scale=1.0):
         ax.errorbar(x, v, yerr=[v - lo, hi - v], color=col, fmt="o", ms=6, mec="0.2", mew=0.4, elinewidth=1.6, capsize=2.5, label=lab)
     ax.set_xticks(range(len(WINDS)), WIND_TICKS)
     ax.set_xlim(-0.5, len(WINDS) - 0.5)
-    ax.set_xlabel("wind of the day (m/s)")
+    ax.set_xlabel("flight's wind (m/s)")
 
 
 def wind_share():
@@ -317,11 +317,11 @@ def wind_share():
         a.stairs(100 * np.array([c["value"] for c in h["share"]], float), edges, color=col, lw=2.0, label=lab)
         a.plot([J[short]["median_wind"]["value"]], [1.03], marker="v", ms=7, color=col, mec="0.2", mew=0.4,
                transform=a.get_xaxis_transform(), clip_on=False)
-    a.set(xlim=(0, edges[-1]), ylim=(0, None), xlabel="wind of the day (m/s)", ylabel="flights per 0.5 m/s (%)")
+    a.set(xlim=(0, edges[-1]), ylim=(0, None), xlabel="flight's wind (m/s)", ylabel="flights per 0.5 m/s (%)")
     a.legend(frameon=False, loc="upper right", fontsize=SIZE - 2)
     wind_points(b, {s: J[s]["come_home"] for s in SHORTS}, scale=100)
     b.set(ylim=(0, 100), ylabel="flights that come home (%)")
-    a.set_title("(a) wind of the day", fontsize=SIZE - 1, loc="left", pad=14)
+    a.set_title("(a) flight's wind", fontsize=SIZE - 1, loc="left", pad=14)
     b.set_title("(b) flights that come home", fontsize=SIZE - 1, loc="left")
     fig.savefig(HERE / "wind_share_slide.pdf")
     plt.close(fig)
@@ -364,7 +364,7 @@ def wind():
             ax.plot(x, v, color=col, marker="o", lw=2.2, ms=6, label=lab)
         ax.set_yscale("log")
         ax.set_xticks(range(len(winds)), ["0–2", "2–3", "3–4", ">4"])
-        ax.set_xlabel("wind of the day (m/s)")
+        ax.set_xlabel("flight's wind (m/s)")
         ax.set_title(title, fontsize=SIZE)
     axes[0].set_yticks([0.05, 0.1, 0.3, 1, 3], ["0.05", "0.1", "0.3", "1", "3"])
     axes[0].set_ylim(0.03, 6)
