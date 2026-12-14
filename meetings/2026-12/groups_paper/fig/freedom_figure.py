@@ -86,5 +86,53 @@ def figure():
         sf.fits(fig, "freedom_slide", 0.64)
 
 
+def arrows(ax, angles, flip):
+    """unit headings from the centre; flip: every other arrow turned by 180 degrees (a ridge flown both ways)"""
+    for k, a in enumerate(angles):
+        a = a + (np.pi if flip and k % 2 else 0.0)
+        ax.annotate("", xy=(0.42 * np.cos(a), 0.42 * np.sin(a)), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="#4a4a4a", lw=1.5, mutation_scale=11))
+    ax.add_patch(plt.Circle((0, 0), 0.47, fc="none", ec="#b0b0b0", lw=0.9))
+    ax.set_xlim(-0.6, 0.6)
+    ax.set_ylim(-0.6, 0.6)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+
+def sketch():
+    """Schematic of S: other days' routes in the 3 x 3 block of 5 km cells, one 5 km chord and its heading theta; headings in every
+    direction (open, S near 0) against headings along one axis flown both ways (corridor, S near 1). A sketch, not data."""
+    with fd.rc(sf.SIZE):
+        fig, axs = plt.subplots(1, 3, figsize=(6.4, 2.3), gridspec_kw={"width_ratios": [1.25, 1, 1], "wspace": 0.45})
+        ax = axs[0]
+        for i in range(4):
+            ax.plot([0, 3], [i, i], color="#b0b0b0", lw=0.8)
+            ax.plot([i, i], [0, 3], color="#b0b0b0", lw=0.8)
+        t = np.linspace(0, 1, 60)
+        for x0, y0, x1, y1, w in ((0.1, 0.4, 2.9, 2.5, 0.25), (0.2, 2.8, 2.8, 0.3, 0.2), (0.0, 1.6, 3.0, 1.2, 0.3)):
+            ax.plot(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + w * np.sin(9 * t), color="#9a9a9a", lw=1.3)
+        p0 = (0.1 + 2.8 * 0.7, 0.4 + 2.1 * 0.7 + 0.25 * np.sin(9 * 0.7))
+        p1 = (0.1 + 2.8 * 0.98, 0.4 + 2.1 * 0.98 + 0.25 * np.sin(9 * 0.98))
+        ax.annotate("", xy=p1, xytext=p0, arrowprops=dict(arrowstyle="-|>", color=sf.GA, lw=1.8, mutation_scale=12))
+        ax.plot([p0[0], p0[0] + 0.7], [p0[1], p0[1]], color=sf.GA, lw=0.9, ls=(0, (2, 2)))
+        ax.text(p0[0] + 0.72, p0[1] + 0.02, "\u03b8", color=sf.GA, fontsize=sf.SIZE, va="bottom")
+        ax.text((p0[0] + p1[0]) / 2 - 0.12, (p0[1] + p1[1]) / 2 + 0.1, "5 km", color=sf.GA, fontsize=sf.SIZE, ha="right")
+        ax.plot([1.5], [1.5], marker="*", ms=11, color="black", zorder=4)
+        ax.text(1.5, -0.12, "\u2605 window start", ha="center", va="top", fontsize=sf.SIZE)
+        ax.set_title("other days, 15 km", fontsize=sf.SIZE, pad=2)
+        ax.set_xlim(-0.1, 3.4)
+        ax.set_ylim(-0.75, 3.1)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        rng = np.random.default_rng(5)
+        arrows(axs[1], np.linspace(0, 2 * np.pi, 11)[:-1] + rng.normal(0, 0.15, 10), False)
+        axs[1].set_title("open: S \u2248 0", fontsize=sf.SIZE, pad=2)
+        axs[1].text(0, -0.62, "all directions", ha="center", va="top", fontsize=sf.SIZE)
+        arrows(axs[2], np.pi / 3 + rng.normal(0, 0.1, 10), True)
+        axs[2].set_title("corridor: S \u2248 1", fontsize=sf.SIZE, pad=2)
+        axs[2].text(0, -0.62, "one axis", ha="center", va="top", fontsize=sf.SIZE)
+        sf.fits(fig, "freedom_S_slide", 0.55)
+
+
 if __name__ == "__main__":
+    sketch()
     figure()
