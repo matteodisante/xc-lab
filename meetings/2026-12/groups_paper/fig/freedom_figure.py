@@ -26,63 +26,70 @@ CELL = "2000/high/600"
 OUT = "net_speed"
 
 
+JSON_ALPHA = JSON.parent / "freedom_alpha.json"
+ROWS = [("t1", "open"), ("t3", "corridor"), (None, "open " + MINUS + " corridor")]
+
+
 def rows(d):
+    """net-speed rows (label, name, value, lo, hi, colour, filled) as % of |HM - LL|, G-A then G-P; and the cuts of S."""
     c = d["cells"][CELL]
     assert d["params"]["freeze"] and d["params"]["n_boot"] == 1000, "freedom.json is not the frozen run"
     s = 100.0 / abs(d["yardstick"]["2000"]["HM-LL"][OUT]["value"])
     out = []
     for comp, col in (("GA", sf.GA), ("GP", sf.GP)):
         lab = comp[0] + MINUS + comp[1]
-        for name, node, filled in (("open", c["strata"]["t1"][comp]["diff"][OUT], True), ("corridor", c["strata"]["t3"][comp]["diff"][OUT], True),
-                                   ("open " + MINUS + " corridor", c["interaction"][comp][OUT], False)):
+        for t, name in ROWS:
+            node = c["interaction"][comp][OUT] if t is None else c["strata"][t][comp]["diff"][OUT]
             v, (a, b) = node["value"] * s, node["b95"]
-            out.append((lab, name, v, a * s, b * s, col, filled))
+            out.append((lab, name, v, a * s, b * s, col, t is not None))
     return out, c["cuts"]
 
 
-def rose(ax, y0, angles, title):
-    r = 0.4
-    ax.add_patch(plt.Circle((0, y0), r + 0.04, fc="none", ec="#b0b0b0", lw=0.9))
-    for a in angles:
-        dx, dy = r * np.cos(a), r * np.sin(a)
-        ax.plot([-dx, dx], [y0 - dy, y0 + dy], color="#4a4a4a", lw=1.6, solid_capstyle="round")
-    ax.text(0.6, y0, title, ha="left", va="center", fontsize=sf.SIZE)
+def rows_alpha(d):
+    """the same rows for the route persistence alpha* (headline object, key lag), as % of the relief contrast LL - HM of alpha*."""
+    c = d["cells"][CELL]
+    assert d["params"]["freeze"] and d["params"]["n_boot"] == 1000, "freedom_alpha.json is not the frozen run"
+    obj = c["headline_object"]
+    s = 100.0 / abs(c["relief_contrast"]["alpha"]["value"])
+    out = []
+    for comp, col in (("GA", sf.GA), ("GP", sf.GP)):
+        for t, name in ROWS:
+            node = c["interaction"][comp]["alpha"][obj] if t is None else c["strata"][t][comp]["alpha"]["gap"][obj]
+            v, (a, b) = node["value"] * s, node["b95"]
+            out.append((comp, name, v, a * s, b * s, col, t is not None))
+    return out, abs(c["relief_contrast"]["alpha"]["value"])
+
+
+def panel(ax, rs, title, xlabel, ys, xlim):
+    ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)
+    ax.axvline(0, color=f2.fs.GUIDE, lw=0.9, zorder=0)
+    ax.axhline(-2.75, color="#b0b0b0", lw=0.8, ls=(0, (3, 2)))
+    for y, (lab, name, v, lo, hi, col, filled) in zip(ys, rs):
+        print(f"{title[:12]:12s} {lab} {name:22s} {v:6.1f} [{lo:6.1f}, {hi:6.1f}] %")
+        sf.dot(ax, y, v, lo, hi, col, "o" if filled else "D", filled=filled)
+    ax.set_ylim(-6.1, 0.6)
+    ax.set_xlim(*xlim)
+    ax.set_xticks([-10, 0, 10])
+    ax.set_xlabel(xlabel, labelpad=1)
+    ax.set_title(title, fontsize=sf.SIZE, pad=3)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    ax.spines["top"].set_visible(False)
 
 
 def figure():
     d = json.loads(JSON.read_text())
     rs, cuts = rows(d)
+    ra, a_size = rows_alpha(json.loads(JSON_ALPHA.read_text()))
+    ys = [0, -1, -2, -3.5, -4.5, -5.5]
     with fd.rc(sf.SIZE):
-        fig, (axs, ax) = plt.subplots(1, 2, figsize=(6.6, 2.2), gridspec_kw={"width_ratios": [0.9, 2.0], "wspace": 0.8})
-        # sketch: axial headings, so a corridor is one axis whatever the direction of flight
-        rng = np.random.default_rng(3)
-        rose(axs, 0.55, np.linspace(0, np.pi, 9)[:-1] + rng.normal(0, 0.12, 8), f"open\nS < {cuts[0]:.2f}")
-        rose(axs, -0.6, np.pi / 3 + rng.normal(0, 0.16, 8), f"corridor\nS > {cuts[1]:.2f}")
-        axs.text(-0.45, 1.1, "headings of\nother days' flights", ha="left", va="bottom", fontsize=sf.SIZE)
-        axs.set_xlim(-0.5, 1.9)
-        axs.set_ylim(-1.1, 1.75)
-        axs.set_aspect("equal")
-        axs.axis("off")
-        # forest
-        ys = [0, -1, -2, -3.5, -4.5, -5.5]
-        ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)
-        ax.axvline(0, color=f2.fs.GUIDE, lw=0.9, zorder=0)
-        ax.axhline(-2.75, color="#b0b0b0", lw=0.8, ls=(0, (3, 2)))
-        for y, (lab, name, v, lo, hi, col, filled) in zip(ys, rs):
-            print(f"{lab} {name:22s} {v:6.1f} [{lo:6.1f}, {hi:6.1f}] %")
-            sf.dot(ax, y, v, lo, hi, col, "o" if filled else "D", filled=filled)
-        for y, lab, col in ((-1, rs[0][0], sf.GA), (-4.5, rs[3][0], sf.GP)):
-            ax.text(16.5, y, lab, color=col, ha="left", va="center", fontsize=sf.SIZE, fontweight="bold")
+        fig, (ax, axa) = plt.subplots(1, 2, figsize=(5.6, 2.2), sharey=True, gridspec_kw={"wspace": 0.12})
+        panel(ax, rs, "net speed", f"% of contrast ({abs(d['yardstick']['2000']['HM-LL'][OUT]['value']):.1f} km/h)", ys, (-20, 22))
+        panel(axa, ra, "route persistence " + "α*", f"% of contrast ({a_size:.3f})", ys, (-20, 22))
         ax.set_yticks(ys)
-        ax.set_yticklabels([r[1] for r in rs])
-        ax.set_ylim(-6.1, 0.6)
-        ax.set_xlim(-16, 22)
-        ax.set_xticks([-10, 0, 10])
-        ax.set_xlabel(f"% of the relief contrast, {abs(d['yardstick']['2000']['HM-LL'][OUT]['value']):.1f} km/h", labelpad=1)
-        ax.set_title("net speed difference", fontsize=sf.SIZE, pad=3)
-        ax.tick_params(axis="y", length=0)
-        ax.spines["left"].set_visible(False)
-        ax.spines["top"].set_visible(False)
+        ax.set_yticklabels(["open", "corridor", "open " + MINUS + " corridor"] * 2)
+        for y, lab, col in ((-1, rs[0][0], sf.GA), (-4.5, rs[3][0], sf.GP)):
+            axa.text(23.5, y, lab, color=col, ha="left", va="center", fontsize=sf.SIZE, fontweight="bold")
         sf.fits(fig, "freedom_slide", 0.64)
 
 
