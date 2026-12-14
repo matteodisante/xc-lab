@@ -117,13 +117,14 @@ def figures(res):
         plt.close(fig)
         print("drawn", name, flush=True)
 
-    def finish(ax):
+    def finish(ax, plain_y=True):
         ax.axvline(9350, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
         ax.set(xscale="log", yscale="log", xlim=(10, 5e4), xlabel=r"lag $\tau$ (s)")
         plain_log_ticks(ax.xaxis)
-        plain_log_ticks(ax.yaxis)
+        if plain_y:
+            plain_log_ticks(ax.yaxis)
 
-    ylab = r"$D(\tau)=\mathrm{MSD}^*/4\tau$ ($10^3$ m$^2$/s)"
+    ylab = "D(τ) = MSD*/4τ (10³ m²/s)"
     # ---- diffusivity_dep
     fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.5), gridspec_kw={"wspace": 0.42})
     a, b, c = axes
@@ -138,20 +139,20 @@ def figures(res):
             O = res[t]["open"]
             band_curve(c, np.array(O["lags"], float), O["D"]["value"], *O["D"]["band"], color[t], lw=1.3)
     for ax in axes:
-        finish(ax)
+        finish(ax, plain_y=ax is not a)
     a.text(9350 / 1.12, 0.97, "2.6 h", color=grey, fontsize=6, ha="right", va="top", transform=a.get_xaxis_transform())
     a.set_ylabel(r"$K$ (m$^2$ s$^{-2\alpha^*}$)")
     a.set_title("$K=\\mathrm{MSD}^*/\\tau^{2\\alpha^*}$:\nunits change with $\\alpha^*$", fontsize=7, pad=3)
     b.set_ylabel(ylab)
     b.set_title("all flights", fontsize=7, pad=3)
     c.set_title(r"open flights ($\rho>0.8$)", fontsize=7, pad=3)
-    b.set_ylim(0.05, 600)
+    b.set_ylim(0.04, 3000)
     # guides: slope 1 (ballistic, D proportional to tau) and flat (diffusion)
     for ax in (b, c):
-        ax.plot([12, 120], [0.07, 0.7], color=grey, lw=0.7, ls="--", zorder=1)
+        ax.plot([12, 120], [0.06, 0.6], color=grey, lw=0.7, ls="--", zorder=1)
         ax.plot([2000, 30000], [0.1, 0.1], color=grey, lw=0.7, ls="--", zorder=1)
-        ax.text(14, 0.2, "ballistic", fontsize=6, color=grey, ha="left", va="center", rotation=0)
-        ax.text(5000, 0.13, "diffusion (flat)", fontsize=6, color=grey, ha="left", va="bottom")
+        ax.text(150, 0.5, "ballistic", fontsize=6, color=grey, ha="left", va="center")
+        ax.text(2000, 0.12, "diffusion (flat)", fontsize=6, color=grey, ha="left", va="bottom")
     b.legend(frameon=False, loc="upper left", fontsize=5.8, handlelength=1.3, borderaxespad=0.1)
     plt.setp(c.get_yticklabels(), visible=False)
     for ax, s in zip(axes, "abc"):

@@ -960,6 +960,28 @@ def pooled_vs_chained():
         put(name("PooledMaxDiffLag", tt), T["max_abs_diff"]["lag_s"], 0, f"{f}:{s}/max_abs_diff/lag_s")
 
 
+def diffusivity():
+    """D(tau) = MSD*/4 tau of the flight (relief80dep_diffusivity.json, 10^3 m^2/s): at 60 s and 9350 s for all and open flights with bands, the pooled D at 9350 s and its ratio to the
+    chained one, the span of K = MSD*/tau^(2 alpha*) in decades, and for the high mountains the peak of D over the lags and its value at the last lag."""
+    Dj = J("relief80dep_diffusivity.json")
+    f = "relief80dep_diffusivity.json"
+    for tt, s in SUMMARY_KEY.items():
+        T = Dj[s]
+        putq(name("Diff", "All", 60, tt), T["all"]["at"]["60"]["D"], 2, f"{f}:{s}/all/at/60/D")
+        putq(name("Diff", "All", 9350, tt), T["all"]["at"]["9350"]["D"], 0, f"{f}:{s}/all/at/9350/D")
+        if "open" in T:
+            putq(name("Diff", "Open", 60, tt), T["open"]["at"]["60"]["D"], 2, f"{f}:{s}/open/at/60/D")
+            putq(name("Diff", "Open", 9350, tt), T["open"]["at"]["9350"]["D"], 0, f"{f}:{s}/open/at/9350/D")
+        P = T["pooled"]["at"]["9350"]
+        putq(name("Diff", "Pooled", 9350, tt), P["D_pooled"], 0, f"{f}:{s}/pooled/at/9350/D_pooled")
+        put(name("Diff", "Pooled", "Over", "Chained", tt), P["pooled_over_chained"], 2, f"{f}:{s}/pooled/at/9350/pooled_over_chained")
+        put(name("K", "Span", "Decades", tt), T["all"]["K_span_decades"], 1, f"{f}:{s}/all/K_span_decades")
+    H = Dj["high"]["all"]
+    putq("DiffAllMaxHM", H["max"]["D"], 0, f"{f}:high/all/max/D")
+    put("DiffAllMaxLagHM", H["max"]["lag_s"], 0, f"{f}:high/all/max/lag_s")
+    putq("DiffAllLastHM", H["last"]["D"], 1, f"{f}:high/all/last/D")
+
+
 def si_extra():
     """Numbers of the Supplementary figures (si_freeze.json) that had no macro: the cohort of 40-80 km, the structure functions (zeta), the rates of searches and climbs, the detector
     null per terrain and region, the legs, the axial memory, the growth of the range, the outcome of the turn-backs. The others (pooled C, selection checks, radii, thermal reuse, same
@@ -1169,7 +1191,7 @@ def words_zone(z):
 
 def build():
     MACROS.clear()
-    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, wind_share, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, si_extra, regions_terms, air_legs,
+    for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, wind_share, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, diffusivity, si_extra, regions_terms, air_legs,
               deciding_wind_scale, deciding_detector_sens, deciding_returned_duration, deciding_takeoff_cluster, deciding_crest_match, air_calibrated):
         f()
     return MACROS
