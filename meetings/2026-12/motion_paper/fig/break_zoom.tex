@@ -1,15 +1,20 @@
-% Zoom on one break of Box 1 (slide 4): the flight circles and drifts inside the break; the route crosses it along the chord.
-% A sketch, not data. Glides black, flight inside the break ink2, route chord dashed black (as in Box 1).
+% Zoom on one break of Box 1 (slide 4): inside the break the flight first searches for lift (a slow wandering path),
+% then climbs (circles drifting with the wind); the route crosses the whole break along its chord. A sketch, not data.
+% Glides black, flight inside the break ink2, route chord dashed black (as in Box 1).
 \begin{tikzpicture}[font=\footnotesize, >=latex, line width=0.7pt]
-  \node[black!55, anchor=south] at (1.55, 1.25) {zoom on one break};
+  \node[black!55, anchor=south] at (1.6, 1.3) {zoom on one break};
   % incoming and outgoing glides
-  \draw[black, line width=1.2pt] (-0.5, -0.3) -- (0.35, 0.05);
-  \draw[black, line width=1.2pt] (2.75, 0.05) -- (3.6, 0.4);
-  \node[black, anchor=north] at (-0.2, -0.3) {glide};
-  % flight inside the break: loops drifting with the wind
-  \draw[ink2, line width=0.9pt] plot[domain=0:6*pi, samples=200, smooth] ({0.35+0.38*sin(\x r)+0.127*\x}, {0.43-0.38*cos(\x r)});
-  \node[ink2, anchor=south] at (1.55, 0.82) {\textbf{flight}: the circles};
-  % route: the chord across the break
-  \draw[black, dash pattern=on 2.6pt off 2pt, line width=1.1pt] (0.35, 0.05) -- (2.75, 0.05);
-  \node[black, anchor=north] at (1.55, -0.05) {\textbf{route}: the chord};
+  \draw[black, line width=1.2pt] (-0.6, -0.3) -- (0.2, 0.05);
+  \draw[black, line width=1.2pt] (3.0, 0.05) -- (3.8, 0.4);
+  \node[black, anchor=south] at (-0.5, -0.15) {glide};
+  % search: a slow wandering path
+  \draw[ink2, line width=0.9pt] plot[smooth, tension=0.8] coordinates {(0.2, 0.05) (0.4, 0.45) (0.6, 0.15) (0.75, 0.55) (0.95, 0.3) (1.1, 0.05)};
+  \node[ink2, anchor=south] at (0.65, 0.62) {search};
+  % climb: circles drifting with the wind
+  \draw[ink2, line width=0.9pt] plot[domain=0:6*pi, samples=200, smooth] ({1.1+0.32*sin(\x r)+0.101*\x}, {0.37-0.32*cos(\x r)});
+  \node[ink2, anchor=south] at (2.05, 0.72) {climb};
+  % route: the chord across the whole break
+  \draw[black, dash pattern=on 2.6pt off 2pt, line width=1.1pt] (0.2, 0.05) -- (3.0, 0.05);
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, black!60, line width=0.5pt] (0.2, -0.12) -- (3.0, -0.12)
+    node[midway, below=3pt, black, align=center] {break: \textbf{flight} = search + climb\\\textbf{route} = the chord};
 \end{tikzpicture}
