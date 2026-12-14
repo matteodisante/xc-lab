@@ -1,7 +1,7 @@
 """Freedom-of-choice slide of the groups deck: does company help more where the pilot can choose the direction?
 Left, a sketch of the place anisotropy S (headings of 5 km chords of OTHER days' flights in the 15 km block around the window):
-open places (lowest tercile of S) against corridors (highest tercile). Right, the net-speed difference in open places, in corridors,
-and open minus corridor (the interaction), for G-A and G-P, as % of the size of the relief contrast HM-LL. High mountains,
+isotropic places (lowest tercile of S) against corridors (highest tercile). Right, the net-speed difference in isotropic places, in corridors,
+and isotropic minus corridor (the interaction), for G-A and G-P, as % of the size of the relief contrast HM-LL. High mountains,
 D = 600 s, L = 2000 s, 95% bands of the frozen pigeonhole bootstrap (pilot x day x site), from the v10 lab run
 (analyses/motion/group/out/v10_freedom/freedom.json, commit 576e757); a lab result, not in the paper.
 
@@ -27,7 +27,7 @@ OUT = "net_speed"
 
 
 JSON_ALPHA = JSON.parent / "freedom_alpha.json"
-ROWS = [("t1", "open"), ("t3", "corridor"), (None, "open " + MINUS + " corridor")]
+ROWS = [("t1", "isotropic"), ("t3", "corridor"), (None, "isotropic " + MINUS + " corridor")]
 
 
 def rows(d):
@@ -83,11 +83,11 @@ def figure():
     ra, a_size = rows_alpha(json.loads(JSON_ALPHA.read_text()))
     ys = [0, -1, -2, -3.5, -4.5, -5.5]
     with fd.rc(sf.SIZE):
-        fig, (ax, axa) = plt.subplots(1, 2, figsize=(5.6, 2.2), sharey=True, gridspec_kw={"wspace": 0.12})
+        fig, (ax, axa) = plt.subplots(1, 2, figsize=(5.2, 2.2), sharey=True, gridspec_kw={"wspace": 0.12})
         panel(ax, rs, "net speed", f"% of contrast ({abs(d['yardstick']['2000']['HM-LL'][OUT]['value']):.1f} km/h)", ys, (-20, 22))
         panel(axa, ra, "route persistence " + "α*", f"% of contrast ({a_size:.3f})", ys, (-20, 22))
         ax.set_yticks(ys)
-        ax.set_yticklabels(["open", "corridor", "open " + MINUS + " corridor"] * 2)
+        ax.set_yticklabels(["isotropic", "corridor", "isotropic " + MINUS + " corridor"] * 2)
         for y, lab, col in ((-1, rs[0][0], sf.GA), (-4.5, rs[3][0], sf.GP)):
             axa.text(23.5, y, lab, color=col, ha="left", va="center", fontsize=sf.SIZE, fontweight="bold")
         sf.fits(fig, "freedom_slide", 0.64)
@@ -127,7 +127,7 @@ def block(ax, tracks, chord=None):
 
 
 def sketch():
-    """Schematic of S: an open block (other days' routes cross in every direction, headings everywhere, S near 0) and a corridor
+    """Schematic of S: an isotropic block (other days' routes cross in every direction, headings everywhere, S near 0) and a corridor
     block (routes along one valley, flown both ways, headings on one axis, S near 1). Star: the window start. A sketch, not data."""
     with fd.rc(sf.SIZE):
         fig, axs = plt.subplots(1, 4, figsize=(6.6, 1.95), gridspec_kw={"width_ratios": [1.2, 0.85, 1.2, 0.85], "wspace": 0.12})
@@ -140,7 +140,7 @@ def sketch():
         rng = np.random.default_rng(5)
         arrows(axs[1], np.linspace(0, 2 * np.pi, 11)[:-1] + rng.normal(0, 0.15, 10), False)
         arrows(axs[3], np.arctan2(2.3, 3.0) + rng.normal(0, 0.08, 10), True)
-        for a, txt in ((axs[0], "open"), (axs[2], "corridor")):
+        for a, txt in ((axs[0], "isotropic"), (axs[2], "corridor")):
             a.set_title(txt, fontsize=sf.SIZE, fontweight="bold", pad=3)
         axs[1].set_title("S \u2248 0", fontsize=sf.SIZE, pad=3)
         axs[3].set_title("S \u2248 1", fontsize=sf.SIZE, pad=3)
