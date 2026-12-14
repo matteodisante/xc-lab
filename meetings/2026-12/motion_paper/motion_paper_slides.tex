@@ -97,6 +97,11 @@
  \fill[steel](current page.south west)rectangle(current page.north east);
  \node[text=white,align=center]at(current page.center){{\huge\bfseries #1}\\[3mm]{\Large #2}};
 \end{tikzpicture}\end{frame}}
+% Question divider between the steps of the path: step k, its question, its answer.
+\newcommand{\qdivider}[3]{\begin{frame}[plain]\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white,align=center,text width=0.84\paperwidth]at(current page.center){{\large Question #1 of 5}\\[4mm]{\LARGE\bfseries #2}\\[7mm]{\Large\color{steellight}#3}};
+\end{tikzpicture}\end{frame}}
 \newcommand{\LL}{\textsc{ll}}\newcommand{\LM}{\textsc{lm}}\newcommand{\HM}{\textsc{hm}}
 
 \hypersetup{pdftitle={How the motion of soaring flight changes with relief},pdfauthor={Matteo Di Sante},colorlinks=true,urlcolor=steel,linkcolor=steel}
@@ -123,7 +128,7 @@
  \def\pm{#1}\def\qw{#2}
  \foreach \i/\qq/\aa in {%
   1/{How do flights spread over the three reliefs?}/{High mountains \textbf{below diffusion}},%
-  2/{Do flights that come home spread more slowly?}/{\textbf{Yes}: they fall below $\tfrac12$ on the way back},%
+  2/{Do flights that come home spread more slowly?}/{\textbf{Yes}, at lags that span the turn home},%
   3/{Does the relief difference sit in the route or the clock?}/{The \textbf{route}; the clock changes little},%
   4/{What does a high-mountain route do differently?}/{More \textbf{turn-backs}, near crest lines},%
   5/{Which regime does a flight reach, and beyond it?}/{\textbf{None} settles; beyond: air diffusive, ground ballistic (wind)}}{
@@ -170,9 +175,11 @@
 \tikzfig[0.78\textheight]{../../../story/motion/tikz/box1_track}
 {\scriptsize\color{ink2}a sketch, not a real track\par}
 \column{.34\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.6em}
-\item \textbf{Flight}: the whole track in time.
-\item \textbf{Route}: where the pilot goes; glides joined across the breaks.
+\tikzfig[0.34\textheight]{fig/break_zoom}
+\vspace{1mm}
+\begin{itemize}\setlength{\itemsep}{0.3em}\small
+\item \textbf{Flight}: the whole track, circles included.
+\item \textbf{Route}: where the pilot goes; glides joined by the chords of the breaks.
 \item \textbf{Clock}: when; glides and breaks in time.
 \item Measures start at the \textbf{departure}, 3~km from take-off.
 \end{itemize}
@@ -199,6 +206,7 @@
 
 %% ---------------------------------------------------------------- Q1
 \progress{1}
+\qdivider{1}{How do flights spread over the three reliefs?}{High mountains fall \textbf{below diffusion} at 2.6~h; open flights stay superdiffusive.}
 \begin{frame}{Q1 \textperiodcentered{} How do flights spread over the three reliefs?}
 \tgt{b4}
 \meas{$\alpha^*$: how fast the spread grows; $\tfrac12$ = diffusion\wi}{\lnk{t:alpha}{numbers}}
@@ -244,6 +252,7 @@ $\alpha^*$ is the Hurst exponent: $\mathrm{MSD}\propto\tau^{2\alpha^*}$.\par}
 
 %% ---------------------------------------------------------------- Q2
 \progress{2}
+\qdivider{2}{Do flights that come home spread more slowly?}{\textbf{Yes}, at the lags that span the turn home; the way out and the way back, each alone, stay persistent.}
 \begin{frame}{Q2 \textperiodcentered{} Do flights that come home spread more slowly?}
 \tgt{b5}
 \meas{$\alpha^*$ of open (solid) and returned (dashed) flights}{\lnk{t:selection}{selection}}
@@ -282,6 +291,7 @@ $\alpha^*$ is the Hurst exponent: $\mathrm{MSD}\propto\tau^{2\alpha^*}$.\par}
 
 %% ---------------------------------------------------------------- Q3
 \progress{3}
+\qdivider{3}{Does the relief difference sit in the route or the clock?}{In the \textbf{route}; the clock changes little.}
 \begin{frame}{Q3 \textperiodcentered{} How a flight splits into route and clock}
 \tgt{b6s}
 {\centering\large$X(t)=R\big(S(t)\big)+\text{motion inside the breaks}$\par}\vspace{2mm}
@@ -312,6 +322,7 @@ $\alpha^*$ is the Hurst exponent: $\mathrm{MSD}\propto\tau^{2\alpha^*}$.\par}
 
 %% ---------------------------------------------------------------- Q4
 \progress{4}
+\qdivider{4}{What does a high-mountain route do differently?}{It \textbf{turns back} more often, near crest lines.}
 \begin{frame}{Q4 \textperiodcentered{} What does a high-mountain route do differently?}
 \tgt{b7}
 \meas{Real open routes; turn-back: a reversal of direction\wi}{\lnk{t:rates}{numbers}\enspace\lnk{t:gallery}{all classes}}
@@ -335,6 +346,7 @@ $\alpha^*$ is the Hurst exponent: $\mathrm{MSD}\propto\tau^{2\alpha^*}$.\par}
 
 %% ---------------------------------------------------------------- Q5
 \progress{5}
+\qdivider{5}{Which regime does a flight reach, and beyond it?}{\textbf{None} settles within a flight; beyond it, diffusive through the air (a hypothesis), ballistic over the ground (wind).}
 \begin{frame}{Q5 \textperiodcentered{} Which regime does a flight reach within its duration?}
 \tgt{b14}
 \meas{$\alpha^*(\tau)$ per class; marks: clock cycle, turn-backs, mean flight\wi[t:scales]}{}

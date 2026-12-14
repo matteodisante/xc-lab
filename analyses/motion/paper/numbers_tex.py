@@ -1201,6 +1201,13 @@ def out_back():
                 q = R[long][part]["at"][lag]
                 if q is not None:
                     put(name("OutBack", P, L, tt), q["value"], 2, f"{f}:terrains/{long}/{part}/at/{lag}/value", q["band"])
+            # 9350 s (2.6 h, the lag of the paper) from the series, where the curve reaches it (the chain stops at its last lag with 100 flights)
+            c = R[long][part]
+            if 9350 in c["lags"]:
+                i = c["lags"].index(9350)
+                v = c["alpha"]["value"][i]
+                if v is not None:
+                    put(name("OutBack", P, "NineThreeFiveZero", tt), v, 2, f"{f}:terrains/{long}/{part}/alpha at lag 9350", [c["alpha"]["band"][0][i], c["alpha"]["band"][1][i]])
         put(name("OutBackBackBelowHalfLag", tt), R[long]["way_back"]["below_half_lag_s"], 0, f"{f}:terrains/{long}/way_back/below_half_lag_s")
 
 
