@@ -13,7 +13,7 @@ thermals.pdf       share of return climbs within 500 m of a climb of a set (a: o
 rho_hist.pdf       histogram of the opening rho per terrain
 c_route.pdf        heading memory C(u) of the route, open (solid) and returned (dashed) flights per terrain
 memory_fits.pdf    C(u) of open routes with the power-law (log-log) and exponential (semilog-y) fits of relief80dep_endless.json
-wind_share.pdf     day's wind per terrain and share of flights that come home (rho < 0.2) per wind class (relief80_wind_share.json)
+wind_share.pdf     day's wind per terrain and share of flights that are not open (rho <= 0.8) per wind class (relief80_wind_share.json)
 memory_wind.pdf    C(30 km) of open flights of 40-80 km per wind class, ground and air (relief80_wind_air.json)
 wind.pdf           open flights of 40-80 km: turn-backs per 100 km by the day's wind, over the ground and through the air
 split.pdf          terms of -ln alpha* per terrain (route, clock, breaks; factorization error dashed), drawn at 14 pt
@@ -307,8 +307,8 @@ def wind_points(ax, cells, key=None, scale=1.0):
 
 
 def wind_share():
-    """(a) Day's wind per terrain, share of flights per 0.5 m/s, triangles at the medians; (b) share of flights that come home
-    (returned, rho < 0.2) per wind class (relief80_wind_share.json, as paper/wind_share.py panels a, b)."""
+    """(a) Day's wind per terrain, share of flights per 0.5 m/s, triangles at the medians; (b) share of flights that are not open
+    (rho <= 0.8) per wind class (relief80_wind_share.json, as paper/wind_share.py panels a, b)."""
     J = load("relief80_wind_share.json")["terrains"]
     fig, (a, b) = plt.subplots(1, 2, figsize=(8.8, 2.9), gridspec_kw={"wspace": 0.32})
     for (t, col, lab), short in zip(TERR, SHORTS):
@@ -319,10 +319,10 @@ def wind_share():
                transform=a.get_xaxis_transform(), clip_on=False)
     a.set(xlim=(0, edges[-1]), ylim=(0, None), xlabel="flight's wind (m/s)", ylabel="flights per 0.5 m/s (%)")
     a.legend(frameon=False, loc="upper right", fontsize=SIZE - 2)
-    wind_points(b, {s: J[s]["returned"] for s in SHORTS}, scale=100)
-    b.set(ylim=(0, 100), ylabel="flights that come home, ρ < 0.2 (%)")
+    wind_points(b, {s: J[s]["come_home"] for s in SHORTS}, scale=100)
+    b.set(ylim=(0, 100), ylabel="flights not open, ρ ≤ 0.8 (%)")
     a.set_title("(a) flight's wind", fontsize=SIZE - 1, loc="left", pad=14)
-    b.set_title("(b) flights that come home", fontsize=SIZE - 1, loc="left")
+    b.set_title("(b) flights not open", fontsize=SIZE - 1, loc="left")
     fig.savefig(HERE / "wind_share_slide.pdf")
     plt.close(fig)
 

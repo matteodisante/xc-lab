@@ -188,7 +188,7 @@ def air_over_ground(A):
 
 def figure(src=None, dirs=None, width=4.1, air=None):
     """figures/wind_share.{pdf,png} (+ the freeze figures folder): (a) share of the flights per 0.5 m/s bin of the day's wind, step lines per terrain, medians as triangles on top;
-    (b) share of the flights of each wind class that come home (returned, rho < 0.2), point and band per terrain; (c) route length through the air over the route length over the ground, open
+    (b) share of the flights of each wind class that are not open (rho <= 0.8), point and band per terrain; (c) route length through the air over the route length over the ground, open
     flights of 40-80 km (`relief80_wind_air.json`, `air`), per wind class and terrain. Drawn at `width` inches (0.58 of the 7.1 in text of the two-column outline) so
     that 8 pt text stays 8 pt."""
     import matplotlib
@@ -227,7 +227,7 @@ def figure(src=None, dirs=None, width=4.1, air=None):
         a.errorbar(np.array(use) + off[tt], v, yerr=[v - lo, hi - v], color=col, ecolor=col, fmt="o", ms=4, mec="0.2", mew=0.4, elinewidth=1.2, capsize=2)
 
     for tt in TERRAINS:
-        points(bx, tt, J[tt]["returned"], 100)
+        points(bx, tt, J[tt]["come_home"], 100)
         points(cx, tt, {c: {**v, "flights": v.get("flights", MIN_FLIGHTS)} for c, v in A[tt].items() if c != "covered"}, 1)
     for a in (bx, cx):
         a.set_xticks(range(len(CLASSES)))
@@ -235,7 +235,7 @@ def figure(src=None, dirs=None, width=4.1, air=None):
         a.set_xlim(-0.5, len(CLASSES) - 0.5)
         a.set_xlabel("wind of the day (m/s)")
     bx.set_ylim(0, 100)
-    bx.set_ylabel("flights that come home, ρ < 0.2 (%)")
+    bx.set_ylabel("flights not open, ρ ≤ 0.8 (%)")
     cx.axhline(1, color=fs.GUIDE, lw=0.6, ls=":", zorder=0)
     cx.set_ylim(0.4, 1.05)
     cx.set_ylabel("air route / ground route")
