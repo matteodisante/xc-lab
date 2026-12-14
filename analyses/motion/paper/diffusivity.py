@@ -17,7 +17,7 @@ Output out/freeze/relief80dep_diffusivity.json:
                           at: {"60"|"9350": {lag_s, D: [value, [lo, hi]]}}, last: {lag_s, D: [value, [lo, hi]]},
                           max (all only): {lag_s, D: [value, [lo, hi]]}},
               pooled: {lags, D: {value, band} (pooled, 10^3 m^2/s), at: {"9350": {lag_s, D_pooled: [value, [lo, hi]], D_chained: [value, [lo, hi]], pooled_over_chained (point values)}}}}
-and figures/diffusivity_dep.pdf/png (a: K of all flights, b: D of all flights, c: D of open flights) and figures/diffusivity_pooled.pdf/png (chained against pooled D, all flights).
+and figures/diffusivity_dep.pdf/png (a: K of all flights, b: D of all flights, c: D of open flights), meetings/2026-12/motion_paper/fig/diffusivity_slide.pdf (b and c only, for the deck) and figures/diffusivity_pooled.pdf/png (chained against pooled D, all flights).
 
     XC_FREEZE=1 MOTION_POPULATION=relief80 MOTION_DEPARTURE=dep3km common/memguard.sh 2 uv run python -m analyses.motion.paper.diffusivity [--figure-only]
 """
@@ -37,6 +37,7 @@ from analyses.motion import freeze as fz
 
 HERE = Path(__file__).parent
 OUT = fz.out("relief80dep_diffusivity.json")
+SLIDE = HERE.parents[2] / "meetings" / "2026-12" / "motion_paper" / "fig" / "diffusivity_slide.pdf"
 POOLED = HERE / "out" / "freeze" / "relief80dep_pooled_vs_chained.json"
 DECOMP = HERE.parent / "decomposition" / "out" / "relief80dep3km_freeze"
 OPEN = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra/opening_decomposition_dep3km_freeze")
@@ -173,6 +174,34 @@ def figures(res):
     for ax, s in zip(axes, "abc"):
         fs.letter(ax, s, x=-0.26 if s != "c" else -0.06)
     save(fig, "diffusivity_dep")
+
+    # ---- slide version: the two D panels only (K stays in the paper), wide and low, larger text
+    fs.apply(9)
+    fig, (b, c) = plt.subplots(1, 2, figsize=(7.6, 3.0), sharey=True, gridspec_kw={"wspace": 0.08})
+    for t in TERRAINS:
+        A = res[t]["all"]
+        band_curve(b, np.array(A["lags"], float), A["D"]["value"], *A["D"]["band"], color[t], lw=1.6,
+                   label=f"{LONG[t]} ({A['flights'][0]:,})")
+        if "open" in res[t]:
+            O = res[t]["open"]
+            band_curve(c, np.array(O["lags"], float), O["D"]["value"], *O["D"]["band"], color[t], lw=1.6)
+    for ax in (b, c):
+        finish(ax)
+        ax.plot([12, 120], [0.06, 0.6], color=grey, lw=0.8, ls="--", zorder=1)
+        ax.plot([700, 12000], [0.1, 0.1], color=grey, lw=0.8, ls="--", zorder=1)
+        ax.text(150, 0.5, "ballistic", fontsize=8, color=grey, ha="left", va="center")
+        ax.text(700, 0.12, "diffusion (flat)", fontsize=8, color=grey, ha="left", va="bottom")
+        ax.text(9350 / 1.12, 0.97, "2.6 h", color=grey, fontsize=8, ha="right", va="top", transform=ax.get_xaxis_transform())
+    b.set_ylim(0.04, 3000)
+    b.set_ylabel("D(τ) (10³ m²/s)")
+    b.set_title("all flights", fontsize=9, pad=3)
+    c.set_title(r"open flights ($\rho>0.8$)", fontsize=9, pad=3)
+    b.legend(frameon=False, loc="upper left", fontsize=8, handlelength=1.3, borderaxespad=0.1)
+    SLIDE.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(SLIDE, bbox_inches="tight")
+    plt.close(fig)
+    print("drawn", SLIDE, flush=True)
+    fs.apply(7)
 
     # ---- diffusivity_pooled
     fig, axes = plt.subplots(1, 3, figsize=(fs.TEXT_WIDTH_IN, 2.5), sharey=True, gridspec_kw={"wspace": 0.12})
