@@ -78,7 +78,7 @@ def figure():
         ax.set_ylim(-6.1, 0.6)
         ax.set_xlim(-16, 22)
         ax.set_xticks([-10, 0, 10])
-        ax.set_xlabel("% of the relief contrast", labelpad=1)
+        ax.set_xlabel(f"% of the relief contrast, {abs(d['yardstick']['2000']['HM-LL'][OUT]['value']):.1f} km/h", labelpad=1)
         ax.set_title("net speed difference", fontsize=sf.SIZE, pad=3)
         ax.tick_params(axis="y", length=0)
         ax.spines["left"].set_visible(False)

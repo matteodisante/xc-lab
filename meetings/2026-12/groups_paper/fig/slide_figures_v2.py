@@ -152,7 +152,8 @@ def lead_row(name, panels, series, cons, terr, L):
                 dot(ax, -i, v, lo, hi, col, mk, filled, clip=lim if ok else None)
             ax.set_yticks([])
             ax.set_title(LEAD_TITLES[o], fontweight="bold" if ok else "normal", loc="left", pad=3)
-            ax.set_xlabel("% of contrast" if ok else {"glide_loss": "m/km"}.get(o, ""), labelpad=1)
+            unit = {"net_speed": "km/h", "mean_search": "s", "glide_loss": "m/km", "tb_rate": "/h"}.get(o, "")
+            ax.set_xlabel(f"% of {abs(cv):.1f} {unit}" if ok else {"glide_loss": "m/km"}.get(o, ""), labelpad=1)  # the relief contrast in its own units
         handles = [plt.Line2D([], [], color=col, marker=mk, ms=MS, lw=LW, label=lab) for _, _, col, mk, _, lab in series]
         handles.append(plt.Rectangle((0, 0), 1, 1, color=f2.GREY_BAND, label="\u00b110% of contrast"))
         if len(panels) < 3:

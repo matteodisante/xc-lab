@@ -51,10 +51,19 @@ def pct(m, key, ckey):
     return v, min(a, b), max(a, b)
 
 
+UNIT = {"route \u03b1*": "", "net speed": " km/h", "glide speed": " km/h", "mean search": " s", "search \u2192 climb": " pt"}
+
+
+def contrast_text(lab, c):
+    """|relief contrast| in the units of the quantity; search -> climb is a share, quoted in points."""
+    c = abs(c) * (100 if lab == "search \u2192 climb" else 1)
+    return (f"{c:.3f}" if lab == "route \u03b1*" else f"{c:.1f}") + UNIT[lab]
+
+
 def summary():
     m = macros()
     with fd.rc(sf.SIZE):
-        fig, ax = plt.subplots(figsize=(5.2, 2.35))
+        fig, ax = plt.subplots(figsize=(4.75, 2.35))
         n = len(ROWS)
         ys = [-(i + (0.5 if i > 0 else 0.0)) for i in range(n)]
         ax.axvspan(-10, 10, color=f2.GREY_BAND, zorder=0, lw=0)
@@ -67,6 +76,12 @@ def summary():
             print(f"{lab:12s} {cmp:28s} {v:6.1f} [{lo:6.1f}, {hi:6.1f}] %")
             sf.dot(ax, y, v, lo, hi, COL[c], "o", filled=(c != "nov"))
             ax.text(max(hi, 10) + 4, y, cmp, color=COL[c], va="center", ha="left", fontsize=sf.SIZE, zorder=3, bbox=dict(fc="white", ec="none", pad=0.4))
+        # the relief contrast of each quantity in its own units, once per quantity, right of the 100 bar: what 100% is
+        seen = set()
+        for y, (lab, _, _, ckey, _) in zip(ys, ROWS):
+            if lab not in seen:
+                seen.add(lab)
+                ax.text(1.03, y, contrast_text(lab, m[ckey]), transform=ax.get_yaxis_transform(), ha="left", va="center", fontsize=sf.SIZE)
         ax.set_yticks(ys)
         ax.set_yticklabels([r[0] for r in ROWS])
         for tl, r in zip(ax.get_yticklabels(), ROWS):
