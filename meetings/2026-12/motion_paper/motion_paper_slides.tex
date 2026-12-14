@@ -100,7 +100,11 @@
 % Question divider between the steps of the path: step k, its question, its answer.
 \newcommand{\qdivider}[3]{\begin{frame}[plain]\begin{tikzpicture}[remember picture,overlay]
  \fill[steel](current page.south west)rectangle(current page.north east);
- \node[text=white,align=center,text width=0.84\paperwidth]at(current page.center){{\large Question #1 of 5}\\[4mm]{\LARGE\bfseries #2}\\[7mm]{\Large\color{steellight}#3}};
+ \node[text=white,font=\large\bfseries]at([yshift=-9mm]current page.north){Question #1 of 5};
+ \node[fill=white,draw=question,line width=2pt,rounded corners=4mm,inner sep=5mm,text width=0.78\paperwidth,align=center,text=question,font=\LARGE\bfseries]
+   (q)at([yshift=20mm]current page.center){#2};
+ \node[fill=answer,rounded corners=4mm,inner sep=5mm,text width=0.78\paperwidth,align=center,text=white,font=\Large,anchor=north]
+   at([yshift=-7mm]q.south){\textbf{Answer.} #3};
 \end{tikzpicture}\end{frame}}
 \newcommand{\LL}{\textsc{ll}}\newcommand{\LM}{\textsc{lm}}\newcommand{\HM}{\textsc{hm}}
 
@@ -205,7 +209,7 @@
 
 %% ---------------------------------------------------------------- Q1
 \progress{1}
-\qdivider{1}{How do flights spread over the three reliefs?}{High mountains fall \textbf{below diffusion} at 2.6~h; open flights stay superdiffusive.}
+\qdivider{1}{How do flights spread over the three reliefs?}{$\alpha^*$ at 2.6~h:\\ lowland \textbf{almost straight}, \AlphaFlightNineThreeFiveZeroLL{} (same at 4.8~h);\\ low mountains \textbf{near diffusion}, \AlphaFlightNineThreeFiveZeroLM{} (band reaches $\tfrac12$);\\ high mountains \textbf{below diffusion}, \AlphaFlightNineThreeFiveZeroHM.\\ Open flights stay superdiffusive.}
 \begin{frame}{Q1 \textperiodcentered{} How do flights spread over the three reliefs?}
 \tgt{b4}
 \meas{$\alpha^*$: how fast the spread grows; $\tfrac12$ = diffusion\wi}{\lnk{t:alpha}{numbers}}
@@ -301,7 +305,6 @@ $\alpha^*$ is the Hurst exponent: $\mathrm{MSD}\propto\tau^{2\alpha^*}$.\par}
 \textbf{clock} $S(t)$ & distance along the route reached at time $t$ & stop-and-go\\
 \textbf{breaks} & the motion inside the breaks & spirals, drift\\
 \end{tabular}\par}
-\take{Each object has its own $\alpha^*$; the loss of persistence $-\ln\alpha^*$ of the flight splits into the parts of route, clock and breaks.}
 \end{frame}
 
 \begin{frame}{Q3 \textperiodcentered{} Does the relief difference sit in the route or the clock?}
