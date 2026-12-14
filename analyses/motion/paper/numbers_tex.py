@@ -819,12 +819,12 @@ def endless():
                 put(name("EndlessUStarKm", K, tt), b["u_I_crosses_0_km"], 1, f"{c}/lobe_block/u_I_crosses_0_km (u*)")
                 put(name("EndlessRStarKm", K, tt), b["rms_radius_at_I_zero_km"], 1, f"{c}/lobe_block/rms_radius_at_I_zero_km (R at u*)")
         put(name("EndlessLambdaKm", tt), E["terrains"][t]["lambda_km"], 0, f"{f}:terrains/{t}/lambda_km (turn-back spacing)")
-        # fits of C(u) of the open routes in their window (the deck's memory slide): power beta, exponential ell, and how much worse the exponential fits
-        r = E["rows"][f"{t}/open"]
-        c = f"{f}:rows/{t}/open/forms"
-        put(name("OpenRouteBeta", tt), r["forms"]["power"]["beta"], 2, f"{c}/power/beta (fit in window_km, no band)")
-        put(name("OpenRouteEllKm", tt), r["forms"]["exp"]["ell"], 0, f"{c}/exp/ell (km, fit in window_km, no band)")
-        put(name("OpenRouteRmsExpOverPower", tt), r["forms"]["exp"]["rms_adj"] / r["forms"]["power"]["rms_adj"], 1, f"{c}/exp/rms_adj / power/rms_adj")
+        # C(u) of the open routes at the grid point nearest 10 km (the deck's memory slide), with its 95% band; 10 km lies before the selection zone on every terrain
+        d = J("relief80dep_opening.json")["legs"]["groups"][f"{t}/open"]["decomp_flight"]
+        i = int(np.argmin(np.abs(np.array(d["u_m"], float) - 10e3)))
+        q = d["curves"]["C_all"]
+        put(name("OpenRouteCTenKm", tt), q["value"][i], 2, f"relief80dep_opening.json:legs/groups/{t}/open/decomp_flight/curves/C_all at u={d['u_m'][i]:.0f} m",
+            [q["band"][0][i], q["band"][1][i]])
 
 
 def leg_correlation():

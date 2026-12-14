@@ -250,41 +250,33 @@ def c_returned():
 
 
 def memory_fits():
-    """C(u) of open routes per terrain (relief80dep_opening.json, as c_route) with the fits of relief80dep_endless.json, drawn
-    dashed over their fit window: (a) log-log with the power law u^-beta, (b) semilog-y with the exponential e^-u/ell."""
+    """C(u) of open routes per terrain (relief80dep_opening.json, as c_route), semilog-y with 95% bands, no fit: dots and values at
+    u = 10 km; grey beyond the start of the selection zone (relief80dep_endless.json, selection_start_km, smallest over the terrains),
+    where only routes ending far away remain."""
     g = load("relief80dep_opening.json")["legs"]["groups"]
     rows = load("relief80dep_endless.json")["rows"]
-    fig, (a, b) = plt.subplots(1, 2, figsize=(6.6, 3.2), gridspec_kw={"wspace": 0.3})
-    ha, hb = [], []
+    sel = min(rows[f"{t}/open"]["selection_start_km"] for t, _, _ in TERR)
+    fig, ax = plt.subplots(figsize=(6.4, 2.9))
     for t, c, lab in TERR:
         d = g[f"{t}/open"]["decomp_flight"]
         u = np.array(d["u_m"]) / 1e3
-        v = np.array(d["curves"]["C_all"]["value"], float)
-        k = (u > 0) & (u <= 250)
-        r = rows[f"{t}/open"]
-        w = np.geomspace(*r["window_km"], 40)
-        p, e = r["forms"]["power"], r["forms"]["exp"]
-        a.plot(u[k], v[k], color=c, lw=1.4, alpha=0.8)
-        b.plot(u[k], v[k], color=c, lw=1.4, alpha=0.8)
-        # fits in their window: thick dashed in the terrain colour over a white halo, value in the legend
-        for ax, y in ((a, np.exp(p["b"]) * w ** -p["beta"]), (b, np.exp(e["a"] - w / e["ell"]))):
-            ax.plot(w, y, color="white", lw=4.2, solid_capstyle="round", zorder=3)
-            ax.plot(w, y, color=c, ls=(0, (3, 1.5)), lw=2.6, zorder=4)
-        ha.append(plt.Line2D([], [], color=c, lw=2.0, label=fr"{lab}: $\beta={p['beta']:.2f}$"))
-        hb.append(plt.Line2D([], [], color=c, lw=2.0, label=fr"{lab}: $\ell={e['ell']:.0f}$ km"))
-    for ax in (a, b):
-        ax.set_yscale("log")
-        ax.set_ylim(0.1, 1.05)
-        ax.set_yticks([0.1, 0.2, 0.5, 1.0], ["0.1", "0.2", "0.5", "1"])
-        ax.yaxis.set_minor_formatter(plt.NullFormatter())
-        ax.set_xlabel(r"arc length $u$ (km)")
-    a.set_xscale("log")
-    a.set(xlim=(1, 250), ylabel=r"heading memory $C(u)$")
-    b.set_xlim(0, 100)
-    a.set_title(r"(a) log-log, power law $u^{-\beta}$", fontsize=SIZE - 1, loc="left")
-    b.set_title(r"(b) semilog-$y$, exponential $e^{-u/\ell}$", fontsize=SIZE - 1, loc="left")
-    a.legend(handles=ha, frameon=False, loc="lower left")
-    b.legend(handles=hb, frameon=False, loc="lower left")
+        q = d["curves"]["C_all"]
+        v, lo, hi = (np.array(x, float) for x in (q["value"], *q["band"]))
+        k = (u > 0) & (u <= 100)
+        ax.fill_between(u[k], lo[k], hi[k], color=c, alpha=0.25, lw=0)
+        ax.plot(u[k], v[k], color=c, lw=2.0, label=lab)
+        i = int(np.argmin(abs(u - 10)))
+        ax.plot([u[i]], [v[i]], "o", ms=6, color=c, mec="0.2", mew=0.6, zorder=4)
+        ax.text(u[i] + 2, v[i] * 1.04, f"{v[i]:.2f}", fontsize=SIZE - 1, va="bottom")
+    ax.axvline(10, color="0.5", lw=0.8, ls=":", zorder=0)
+    ax.axvspan(sel, 100, color="0.9", zorder=-1, lw=0)
+    ax.text(sel + 2, 0.38, "selected by the landing", fontsize=SIZE - 2, color="0.4")
+    ax.set_yscale("log")
+    ax.set_ylim(0.1, 1.05)
+    ax.set_yticks([0.1, 0.2, 0.5, 1.0], ["0.1", "0.2", "0.5", "1"])
+    ax.yaxis.set_minor_formatter(plt.NullFormatter())
+    ax.set(xlim=(0, 100), xlabel=r"arc length $u$ (km)", ylabel=r"heading memory $C(u)$")
+    ax.legend(frameon=False, loc="lower left")
     fig.savefig(HERE / "memory_fits_slide.pdf")
     plt.close(fig)
 
