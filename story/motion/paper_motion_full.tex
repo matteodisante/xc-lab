@@ -67,7 +67,10 @@ estimated from the pilots' own climbs, high-mountain routes turn back \AirCalRat
 calibrated wind and \AirCalRatioHMFOne{} times with a wind 10\% stronger: relative to the air the excess depends on the wind estimate and stays unresolved. At 2.6~h high-mountain flights as a whole
 spread more slowly than diffusion ($\alpha^*=\AlphaFlightNineThreeFiveZeroHM$), while open flights stay superdiffusive.
 The fall comes from the flights that land near take-off (\ShareRetHM\% in high mountains, \ShareRetLL\% in the
-lowland): their way out and their way back each stay persistent, and the spread falls at the lags that span the farthest point, where the way back undoes the way out. This is the signature of homing; no anomalous-diffusion mechanism is needed.
+lowland): their way out and their way back, each alone, keep more heading than the whole flight (in high mountains at
+2.6~h \OutBackOutNineThreeFiveZeroHM{} and \OutBackBackNineThreeFiveZeroHM{} against \AlphaRetNineThreeFiveZeroHM), and the spread falls fastest at the
+lags that span the farthest point, where the way back undoes the way out. Each part still loses its heading with time,
+and in the mountains it nears $\frac12$ within hours. This is the signature of homing; no anomalous-diffusion mechanism is needed.
 Three tools carry over: measure the way out before splitting tracks by outcome, count
 reversals in the medium's frame with a drift-free check, and separate route from clock.
 \end{abstract}
@@ -272,8 +275,10 @@ $\alpha^*=\vb{AlphaOutwardRetTwoSevenSixZeroLL}$, \vb{AlphaOutwardRetTwoSevenSix
 \vb{AlphaOutwardRetTwoSevenSixZeroHM} at 2760~s (\HM{} on a 20\% sample of the pieces), and the way back alone
 \vb{OutBackBackTwoSevenSixZeroLL}, \vb{OutBackBackTwoSevenSixZeroLM} and \vb{OutBackBackTwoSevenSixZeroHM} (every
 returned flight). In high mountains both parts stay above $\frac12$ at 2.6~h, \vb{OutBackOutNineThreeFiveZeroHM} and
-\vb{OutBackBackNineThreeFiveZeroHM}, while the whole returned flight is at \AlphaRetNineThreeFiveZeroHM: the fall needs
-lags that span the farthest point, where the way back undoes the way out (\ref{s:selection}, Fig.~\ref{f:outback}). Only returned and between flights have the negative lobe of $C$ (Fig.~\ref{f:opening}c); open flights keep
+\vb{OutBackBackNineThreeFiveZeroHM}, while the whole returned flight is at \AlphaRetNineThreeFiveZeroHM: the early fall
+needs lags that span the farthest point, where the way back undoes the way out (\ref{s:selection}, Fig.~\ref{f:outback}).
+Each part still decays with the lag: the low-mountain way back is below $\frac12$ from
+\num{\OutBackBackBelowHalfLagLM}~s, and in high mountains both parts reach $\frac12$ at their last lag. Only returned and between flights have the negative lobe of $C$ (Fig.~\ref{f:opening}c); open flights keep
 $C>0$ at every arc length.
 
 Coming home is enough to take $\alpha^*$ below $\frac12$. A flight that lands near take-off has a displacement that
@@ -589,7 +594,7 @@ this comparison does not identify the crests. 95\% bands.}\label{f:crests}
 The last step puts the facts above on the time axis: which regime a flight reaches within its duration, and what can be
 said beyond it. On each terrain a flight passes through a sequence of regimes, with crossovers at set scales (Fig.~\ref{f:regime},
 \ref{m:regime}). The motion inside breaks leads below about 60~s. One clock cycle, a glide and the break after it, lasts
-about \CycleMinHM~min. In high mountains legs bend on a scale of \EllExpHM~km (\ref{s:pooled}). The turn-back spacing of
+about \CycleMinHM~min. In high mountains open routes keep $C=\CAllOpenTenKmHM$ at 10~km (Fig.~\ref{f:opening}b). The turn-back spacing of
 open routes over the ground is \SpacingKmHM~km, or \SpacingHHM~h, in high mountains and \SpacingHLL~h in the lowland,
 beyond any flight; in the air at the nominal wind open lowland routes turn back every
 \AirSpacingMinKmLL--\AirSpacingMaxKmLL~km. The
@@ -1369,14 +1374,12 @@ terrain, chained (solid) and pooled (dashed), 95\% bands.}\label{f:diffpooled}
 
 % -------------------------------------------------------------------------------------
 \Supp{s:pooled}{Pooled heading memory per terrain}
-Over all flights of a terrain, whatever their $\rho$, $C(u)$ is fitted in the windows of \ref{m:memory}
-(Fig.~\ref{f:mempooled}). In the lowland a power law with $\beta=\BetaPowerLL$ fits better over 0.6--13.6~km, and $C$
-then rises slowly at long $u$. Low mountains do not decide between an exponential ($\ell=\EllExpLM$~km) and a power law
-($\beta=\BetaPowerLM$). High mountains are exponential over 2.9--11.7~km, with $\ell=\EllExpHM$~km (Alps \EllExpAlps~km,
-Pyrenees \EllExpPyr~km), and beyond a few tens of kilometres $C$ turns negative, the lobe of the flights that come home.
-$C$ at 10~km is \CPooledOneZeroKmLL, \CPooledOneZeroKmLM{} and \CPooledOneZeroKmHM, and at 60~km \CPooledSixZeroKmLL,
-\CPooledSixZeroKmLM{} and \CPooledSixZeroKmHM{} (\LL, \LM, \HM). The fits describe the window only, and we draw no
-asymptote from them. Routes of fixed length, 40--80~km, give the same order (Fig.~\ref{f:memcoh}).
+Over all flights of a terrain, whatever their $\rho$, $C$ at 10~km is \CPooledOneZeroKmLL, \CPooledOneZeroKmLM{} and
+\CPooledOneZeroKmHM, and at 60~km \CPooledSixZeroKmLL, \CPooledSixZeroKmLM{} and \CPooledSixZeroKmHM{} (\LL, \LM, \HM;
+Fig.~\ref{f:mempooled}). In high mountains $C$ turns negative beyond a few tens of kilometres, the lobe of the flights
+that come home. The fit windows of \ref{m:memory} (0.6--13.6, 3.4--13.6 and 2.9--11.7~km) span about one decade or
+less, too short to fix a law, so we quote $C$ and draw no asymptote. The exponential lengths, \EllExpLL, \EllExpLM{} and
+\EllExpHM~km, only set the memory walks. Routes of fixed length, 40--80~km, give the same order (Fig.~\ref{f:memcoh}).
 Open routes alone follow neither one power law nor one exponential beyond the fit window, and their $C$ rises at long
 $u$, where only routes that ended far away remain (Fig.~\ref{f:loglog}, \ref{s:endless}).
 \begin{figure}[h]\centering
@@ -1404,9 +1407,10 @@ $\alpha^*=\vb{AlphaOutwardRetTwoSevenSixZeroLL}$, \vb{AlphaOutwardRetTwoSevenSix
 \vb{AlphaOutwardRetTwoSevenSixZeroHM} at 2760~s (\LL, \LM, \HM; \HM{} on a 20\% sample of the pieces) (Fig.~\ref{f:selection}a).
 
 \emph{Way out and way back against open flights.} On every returned flight (\num{\NRetFlightsLL}, \num{\NRetFlightsLM} and \num{\NRetFlightsHM}), each part has its own chained
-$\alpha^*(\tau)$ (Fig.~\ref{f:outback}). Both stay above $\frac12$ up to 2.6~h; only at their last lags, with about 200
-flights, do their bands reach it (way back below $\frac12$ from \num{\OutBackBackBelowHalfLagLM}~s in \LM{} and
-\num{\OutBackBackBelowHalfLagHM}~s in \HM). Neither part spreads like an open flight. In high mountains they are close
+$\alpha^*(\tau)$ (Fig.~\ref{f:outback}). Both decay with the lag. In the lowland both stay near 0.8 up to their last
+lag. In \LM{} the way back is below $\frac12$ from \num{\OutBackBackBelowHalfLagLM}~s, while the way out ends above it.
+In \HM{} both stay above $\frac12$ at 2.6~h and reach it at their last lag, \num{\OutBackBackBelowHalfLagHM}~s, with
+about 200 flights. Neither part spreads like an open flight. In high mountains they are close
 up to about 1.5~h (at 2760~s open \vb{OutBackOpenTwoSevenSixZeroHM}, way out \vb{OutBackOutTwoSevenSixZeroHM}, way back
 \vb{OutBackBackTwoSevenSixZeroHM}) and lie below open flights at 2.6~h (open \vb{OutBackOpenNineThreeFiveZeroHM}, way out
 \vb{OutBackOutNineThreeFiveZeroHM}, way back \vb{OutBackBackNineThreeFiveZeroHM}). In the lowland and low mountains both
@@ -2056,8 +2060,8 @@ of returns, 95\% bands.}\label{f:outcome}
 \Supp{s:regions}{Regions inside high mountains}
 The Alps and the Pyrenees have $\alpha^*=\AlphaFlightOneZeroZeroZeroAlps$ and \AlphaFlightOneZeroZeroZeroPyr{} at 1000~s and
 \vb{AlphaFlightNineThreeFiveZeroAlps} and \vb{AlphaFlightNineThreeFiveZeroPyr} at 9350~s: the Alps fall below
-$\frac12$, while the Pyrenean band reaches both 0 and $\frac12$. Their memory lengths are
-\EllExpAlps{} and \EllExpPyr~km, and $C$ at 10~km is \CPooledOneZeroKmAlps{} and \CPooledOneZeroKmPyr. The retrace excess at
+$\frac12$, while the Pyrenean band reaches both 0 and $\frac12$. Their $C$ at 10~km is
+\CPooledOneZeroKmAlps{} and \CPooledOneZeroKmPyr. The retrace excess at
 1~km is $+$\vb{RetraceOneDiffAllPyr} in the Pyrenees, a band that reaches 0 and overlaps the Alpine one
 ($+$\vb{RetraceOneDiffAllAlps}), so the two ranges are not distinguishable there. At 1000~s the route
 term carries the difference: \vb{TermTopologyOneZeroZeroZeroPyr} against \vb{TermTopologyOneZeroZeroZeroAlps}, while the
