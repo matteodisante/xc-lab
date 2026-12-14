@@ -271,13 +271,13 @@ def stage_figure():
                 ax.text(11, y + 0.015, text, fontsize=size - 1, color="0.35", va="bottom", ha="left")
             ax.set_xscale("log")
             ax.set_xlim(10, 3e4)
-            ax.set_ylim(top=1.08)
+            ax.set_ylim(0.1, 1.08)
             ax.set_xlabel(r"lag $\tau$ (s)")
             fv.plain_log_ticks(ax.xaxis)
             ax.set_title(LONG[t], color=col, fontsize=size + 1)
         axes[0].set_ylabel(r"$\alpha^*(\tau)$")
         handles = [Line2D([], [], color="0.2", ls=styles[p][0], lw=1.8, label=styles[p][1]) for p in PARTS]
-        legend_ax.legend(handles=handles, loc="lower left", frameon=False, fontsize=size - 0.5, handlelength=2.6)
+        legend_ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, -0.02), frameon=False, fontsize=size - 0.5, handlelength=2.6)
 
     with plt.rc_context(fs.rc(7.5)):
         fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.5), sharey=True)
