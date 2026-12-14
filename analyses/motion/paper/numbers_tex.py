@@ -1190,6 +1190,20 @@ def air_calibrated():
         put(name("SpeedToFlyFAt", K), J("deciding_wind_calibration.json")["speed_to_fly_climb_sensitivity"][f"climb_{k}"], 2, f"deciding_wind_calibration.json:speed_to_fly_climb_sensitivity/climb_{k}")
 
 
+def out_back():
+    """Way out and way back of the returned flights against the open flights (relief80dep_out_back.json): alpha* at 1000 and 2760 s of the open flights (OutBackOpen<lag><terrain>),
+    the way out (OutBackOut...) and the way back (OutBackBack...) of the returned flights, with band ends, and the first lag where the way back falls below 1/2 (OutBackBackBelowHalfLag<terrain>, s)."""
+    R = J("relief80dep_out_back.json")["terrains"]
+    f = "relief80dep_out_back.json"
+    for long, tt in TERR.items():
+        for part, P in (("open", "Open"), ("way_out", "Out"), ("way_back", "Back")):
+            for lag, L in (("1000", "OneZeroZeroZero"), ("2760", "TwoSevenSixZero")):
+                q = R[long][part]["at"][lag]
+                if q is not None:
+                    put(name("OutBack", P, L, tt), q["value"], 2, f"{f}:terrains/{long}/{part}/at/{lag}/value", q["band"])
+        put(name("OutBackBackBelowHalfLag", tt), R[long]["way_back"]["below_half_lag_s"], 0, f"{f}:terrains/{long}/way_back/below_half_lag_s")
+
+
 def words_zone(z):
     """Name of an exclusion zone given in metres (key of the JSON): 2000 -> Two, 5000 -> Five (kilometres, spelled out)."""
     return words(int(z) // 1000)
@@ -1198,7 +1212,7 @@ def words_zone(z):
 def build():
     MACROS.clear()
     for f in (populations, alpha_terrain, classes, selection, uncut_checks, rates_and_legs, flown, retrace, wind, wind_share, first_passage, regime_and_departure, same_pilots, detector_null, radius, referee_null, referee_rolled, referee_tails, referee_misc, crests, uncut_more, endless, leg_correlation, between_check, between_variant, rho_by_label, main_figures, pooled_vs_chained, diffusivity, si_extra, regions_terms, air_legs,
-              deciding_wind_scale, deciding_detector_sens, deciding_returned_duration, deciding_takeoff_cluster, deciding_crest_match, air_calibrated):
+              deciding_wind_scale, deciding_detector_sens, deciding_returned_duration, deciding_takeoff_cluster, deciding_crest_match, air_calibrated, out_back):
         f()
     return MACROS
 
