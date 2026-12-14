@@ -286,6 +286,9 @@ def test_alpha_interaction_is_the_difference_of_the_terciles_and_of_the_quintile
                 i = node["interaction"][kind]
                 a, b = (node["strata"][sa][kind], node["strata"][sb][kind])
                 assert i["net_speed"]["value"] == pytest.approx(a["net_speed"]["value"] - b["net_speed"]["value"]), (key, kind)
+                if i["alpha"] is None:  # too few flights for alpha* of one side
+                    assert a["alpha"] is None or b["alpha"] is None
+                    continue
                 for o in fr.v4.OBJ_NAMES:
                     assert i["alpha"][o]["value"] == pytest.approx(a["alpha"]["gap"][o]["value"] - b["alpha"]["gap"][o]["value"]), (key, kind, o)
                     assert i["alpha"][o]["b983"][0] <= i["alpha"][o]["b95"][0] and i["alpha"][o]["b983"][1] >= i["alpha"][o]["b95"][1]
@@ -340,3 +343,29 @@ def test_relief_contrast_sources_and_the_report_percentages():
     assert f"{i:.3f}" in text and f"{100 * i / abs(rc_a):.0f}% of contrast" in text
     qi = c["control_quintiles"]["interaction"]["GP"]["net_speed"]["value"]
     assert f"{qi:.3f}" in text and "declared, not pre-registered" in text
+
+
+FROZEN_ALPHA = fr.OUT_ALPHA.name == "freedom_alpha.json" and fr.OUT_ALPHA.exists()
+
+
+@pytest.mark.skipif(not FROZEN_ALPHA, reason="needs the frozen JSON: XC_FREEZE=1 pytest")
+def test_frozen_numbers_the_slide_quotes():
+    """The numbers of the freedom slide (HM and LM, L = 2000 s, D = 600 s, freedom_alpha.json of the freeze, three-factor 95% bands), key object flight, key lag 1500 s."""
+    c = acells()["2000/high/600"]
+    ap = lambda v, lo, hi, q: (q["value"] == pytest.approx(v, abs=6e-6) and q["b95"] == pytest.approx([lo, hi], abs=6e-6))
+    assert ap(0.00999, 0.0004, 0.01826, alpha_gap(c, "t1", "GA")) and ap(-0.00177, -0.01256, 0.01729, alpha_gap(c, "t3", "GA"))
+    assert ap(0.00417, -0.01418, 0.02285, alpha_gap(c, "t1", "GP")) and ap(0.00625, -0.0119, 0.02592, alpha_gap(c, "t3", "GP"))
+    assert ap(0.01175, -0.01188, 0.02556, c["interaction"]["GA"]["alpha"]["flight"]) and ap(-0.00209, -0.03047, 0.02489, c["interaction"]["GP"]["alpha"]["flight"])
+    assert c["relief_contrast"]["alpha"]["value"] == pytest.approx(0.17487, abs=1e-4)
+    assert 100 * c["interaction"]["GA"]["alpha"]["flight"]["value"] / c["relief_contrast"]["alpha"]["value"] == pytest.approx(6.7, abs=0.1)
+    q = c["control_quintiles"]
+    ns = lambda v, lo, hi, x: x["value"] == pytest.approx(v, abs=1e-3) and x["b95"] == pytest.approx([lo, hi], abs=1e-3)
+    assert ns(0.9027, -0.9446, 1.571, q["interaction"]["GA"]["net_speed"]) and ns(0.621, -1.9319, 2.1258, q["interaction"]["GP"]["net_speed"])
+    assert ap(0.00716, -0.02192, 0.02378, q["interaction"]["GA"]["alpha"]["flight"]) and ap(-0.00066, -0.04534, 0.04341, q["interaction"]["GP"]["alpha"]["flight"])
+    assert q["cuts"] == pytest.approx([0.3903, 0.7092], abs=1e-3) and q["mean_S"]["q1"] == pytest.approx(0.292, abs=1e-3) and q["mean_S"]["q5"] == pytest.approx(0.773, abs=1e-3)
+    assert [q["counts"][s]["P"]["flights"] for s in ("q1", "q5")] == [3253, 3478] and [q["counts"][s]["P"]["windows"] for s in ("q1", "q5")] == [7254, 8602]
+    assert [q["counts"][s][k]["flights"] for s in ("q1", "q5") for k in ("G", "A")] == [15129, 11762, 17407, 8407]
+    assert [c["counts"][s]["P"]["flights"] for s in fr.TERCILES] == [4787, 5720, 5455]
+    lm = acells()["2000/low/600"]
+    assert ap(-0.00086, -0.04011, 0.03899, lm["interaction"]["GA"]["alpha"]["flight"]) and lm["interaction"]["GP"]["alpha"] is None  # too few P flights per tercile for alpha* of G - P
+    assert [lm["control_quintiles"]["counts"][s]["P"]["flights"] for s in ("q1", "q5")] == [95, 94]
