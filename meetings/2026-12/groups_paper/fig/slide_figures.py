@@ -51,7 +51,7 @@ def fits(fig, name, frac):
 
 # ---------------------------------------------------------------- design ladder
 LADDER_ROWS = (("d1c", "t20", "design 1, $\\geq$ 20 min"), ("d2", "tstar", "design 2, $\\geq$ 38.1 min"))
-# light deck (groups_paper_slides_light.tex): the same rows named for a listener who has not met "design 1/2"
+# main deck (groups_paper_slides.tex, formerly the light deck): the same rows named for a listener who has not met "design 1/2"
 LADDER_ROWS_LIGHT = (("d2", "tstar", None),)  # only the November group label (a contact lasting tau*); the frame's key names it
 LADDER_XLIM = (-16, 53)
 
