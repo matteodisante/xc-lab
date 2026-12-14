@@ -8,7 +8,8 @@ and pigeonhole draws (pilot x day, 1000 draws, 95% band) as the frozen decomposi
 that keep 100 flights.
 
 Output out/freeze/relief80dep_pooled_vs_chained.json:
-  <terrain>: {lags, chained: {value, band} (alpha* of the flight, from decomposition.json), pooled: {value, band}, pieces_at_lag, msd_first_lag: {chained, pooled} (equal by construction),
+  <terrain>: {lags, chained: {value, band} (alpha* of the flight, from decomposition.json), pooled: {value, band}, pooled_msd: {value, band} (the pooled MSD in m^2, same draws; used by
+              diffusivity.py for the pooled D(tau) = MSD / 4 tau), pieces_at_lag, msd_first_lag: {chained, pooled} (equal by construction),
               max_abs_diff: {value, lag_s} (largest |pooled - chained| of the point estimates over the lags), at_lag: {"1000"|"3000"|"9350": {lag_s, chained, pooled (each [value, [lo, hi]]),
               diff (pooled - chained)}} (the nearest lags of the grid)}
 and figures/pooled_vs_chained.pdf/png.
@@ -84,7 +85,7 @@ def one(terrain):
     logs = np.log10(R[:, :K] / R[:, K:])[:, :nl, None]  # pooled log10 MSD, (rows, lags, 1)
     pooled = ag.alpha_of(logs)[:, :, 0]
     chained = dec["chain"]["alpha"]["flight"]
-    res = {"lags": lags.tolist(), "chained": chained, "pooled": twoway.quote(pooled), "pieces_at_lag": dec["chain"]["pieces"][:nl],
+    res = {"lags": lags.tolist(), "chained": chained, "pooled": twoway.quote(pooled), "pooled_msd": twoway.quote(10 ** logs[:, :, 0]), "pieces_at_lag": dec["chain"]["pieces"][:nl],
            "msd_first_lag": {"chained": dec["chain"]["msd"]["flight"]["value"][0], "pooled": float(10 ** logs[0, 0, 0])}}
     d = np.array(pooled[0]) - np.array(chained["value"])
     res["max_abs_diff"] = {"value": float(np.abs(d).max()), "lag_s": int(lags[int(np.abs(d).argmax())])}
