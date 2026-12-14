@@ -202,6 +202,25 @@ the lag grows. Inside high mountains the Pyrenees spread less
 than the Alps at intermediate lags (\vb{AlphaFlightOneZeroZeroZeroPyr} against \vb{AlphaFlightOneZeroZeroZeroAlps} at
 1000~s; \ref{s:regions}).
 
+Persistence gives the shape of the spread; its size needs a second number. The prefactor of a power law,
+$\MSD^*=K\tau^{2\alpha^*}$, does not serve: its units, m$^2$\,s$^{-2\alpha^*}$, change with the lag, and in high
+mountains $K$ spans \KSpanDecadesHM{} decades only because $\alpha^*$ moves (Fig.~\ref{f:diff}a). We use the
+diffusivity at the scale $\tau$,
+\begin{equation}
+D(\tau)=\frac{\MSD^*(\tau)}{4\tau},
+\label{e:diff}
+\end{equation}
+which keeps the units m$^2$/s at every lag, is flat where the motion diffuses and grows as $\tau$ where it is ballistic
+(\ref{m:diff}). At 60~s it is close on every terrain, \DiffAllSixZeroHM--\DiffAllSixZeroLL${}\times10^3$~m$^2$/s. At 2.6~h all flights give \vb{DiffAllNineThreeFiveZeroLL}, \vb{DiffAllNineThreeFiveZeroLM} and
+\vb{DiffAllNineThreeFiveZeroHM}${}\times10^3$~m$^2$/s (Fig.~\ref{f:diff}b), and open flights
+\vb{DiffOpenNineThreeFiveZeroLL}, \vb{DiffOpenNineThreeFiveZeroLM} and \vb{DiffOpenNineThreeFiveZeroHM}
+(Fig.~\ref{f:diff}c). No curve flattens within the lags that 100 flights reach. In high mountains $D$ peaks at
+\vb{DiffAllMaxHM}${}\times10^3$~m$^2$/s near \num{\DiffAllMaxLagHM}~s and falls to \vb{DiffAllLastHM} at the last lag,
+where the displacement shrinks with the lag. A flight therefore has no single diffusivity, and we quote $D$ at a stated
+scale, as we do $\alpha^*$. On the chain the level of $D$ at long lags is the first-lag level of all pieces, carried by
+the growth of the pieces that last; a pooled mean would set it from the long pieces alone (\ref{m:diff},
+\ref{s:pooledchained}).
+
 The shape of the displacement distribution also differs between terrains. Rescaled by their rms, the displacements at
 300 and 3600~s nearly collapse in the mountains, with a Kolmogorov--Smirnov distance of \ZetaKsPairLM{} in \LM{} and
 \ZetaKsPairHM{} in \HM, and they do not collapse in the lowland (\ZetaKsPairLL; \ref{s:zeta}). We therefore read
@@ -222,6 +241,14 @@ $C(u)$ of returned flights on a linear axis, with its negative lobe. 95\% bands.
 order with a small gap. $\alpha^*(\tau)$ per terrain from departure: (a) all flights, with the value at 9350~s written at
 the end of each curve; (b) open flights ($\rho>0.8$) on a zoomed $y$ axis. 95\% bands; each curve ends at its last lag
 with 100 flights. Dashed lines at 1 (ballistic) and $\frac12$ (diffusion).}\label{f:alpha}
+\end{figure*}
+\begin{figure*}[t]\centering
+\IncFig{0.85\textwidth}{diffusivity_dep}
+\caption{No terrain reaches a constant diffusivity within a flight. (a) The prefactor $K=\MSD^*/\tau^{2\alpha^*}$ of all
+flights per terrain, point estimates: its units, m$^2$\,s$^{-2\alpha^*}$, change with $\alpha^*$, so its jumps are not
+motion (\ref{m:diff}). (b) $D(\tau)=\MSD^*/4\tau$ of all flights and (c) of open flights ($\rho>0.8$), on the chained
+MSD; dashed guides: slope 1 (ballistic) and flat (diffusion); dotted line at 9350~s. 95\% bands; each curve ends at its
+last lag with 100 flights.}\label{f:diff}
 \end{figure*}
 
 % =====================================================================================
@@ -857,6 +884,21 @@ $\alpha^*$ climbs by selection. The chain takes each step $\tau_k\to\tau_{k+1}$ 
 both lags.}\label{f:chain}
 \end{figure}
 
+\Method{m:diff}{Diffusivity at a scale}
+\emph{What.} The size of the spread at each lag, beside its shape $\alpha^*$.
+\emph{How.} $D(\tau)=\MSD^*(\tau)/4\tau$, Eq.~(\ref{e:diff}), with $\MSD^*$ the chained MSD of Eq.~(\ref{e:chain}); the
+factor 4 is twice the dimension. Its band is the band of $\MSD^*$ divided by $4\tau$, which is exact for a percentile
+band. The prefactor $K(\tau)=\MSD^*(\tau)/\tau^{2\alpha^*(\tau)}$ is drawn as point estimates only (Fig.~\ref{f:diff}a).
+\Why $D$ keeps the units m$^2$/s at every lag. Where the motion diffuses it is flat, and the plateau is the diffusivity
+of a random walk; where the motion is ballistic it grows as $\tau$. The prefactor $K$ of a power law
+$\MSD^*=K\tau^{2\alpha^*}$ is the other common choice. Its units, m$^2$\,s$^{-2\alpha^*}$, change wherever $\alpha^*$
+changes, so two lags, or two terrains with a different $\alpha^*$, give numbers that cannot be compared: in high
+mountains $K$ spans \KSpanDecadesHM{} decades over the lags (\KSpanDecadesLL{} in the lowland, where $\alpha^*$ stays
+near 1) only because $\alpha^*$ moves. The chain matters more for $D$ than for $\alpha^*$. $\alpha^*$ uses only the
+ratios of Eq.~(\ref{e:chain}); $D$ uses the level too. That level is the first-lag mean over all pieces, carried to long
+lags by the growth of the pieces that reach them: it is the diffusivity of a typical piece that grows like the long
+ones. A pooled mean would set it from the long pieces alone, which are faster (\ref{s:pooledchained}).
+
 % -------------------------------------------------------------------------------------
 \Method{m:fact}{Factorization and its four terms}
 \emph{What.} The split of $-\ln\alpha^*$ of the flight into route, clock, breaks and a remainder, Eq.~(\ref{e:split}).
@@ -1308,6 +1350,17 @@ their entry to the motion.
 \caption{Pooling the pieces at each lag inflates $\alpha^*$ at long lags. $\alpha^*(\tau)$ of the flight per terrain,
 chained on the same pieces (solid, the measure of the paper) and pooled over the pieces that reach each lag (dashed),
 95\% bands.}\label{f:pooledchained}
+\end{figure}
+The level of the diffusivity $D=\MSD/4\tau$ (\ref{m:diff}) is hit harder than $\alpha^*$, because it uses the MSD itself
+and not only its ratios (Fig.~\ref{f:diffpooled}). At 9350~s the pooled $D$ is \vb{DiffPooledNineThreeFiveZeroLL},
+\vb{DiffPooledNineThreeFiveZeroLM} and \vb{DiffPooledNineThreeFiveZeroHM}${}\times10^3$~m$^2$/s, against
+\vb{DiffAllNineThreeFiveZeroLL}, \vb{DiffAllNineThreeFiveZeroLM} and \vb{DiffAllNineThreeFiveZeroHM} chained, a ratio of
+\DiffPooledOverChainedLL, \DiffPooledOverChainedLM{} and \DiffPooledOverChainedHM. In high mountains the pooled $D$ keeps
+rising where the chained $D$ falls: at long lags the pooled mean is set by the long pieces alone.
+\begin{figure}[h]\centering
+\IncFig{0.75\textwidth}{diffusivity_pooled}
+\caption{Pooling the pieces at each lag inflates the diffusivity at long lags. $D(\tau)=\MSD/4\tau$ of all flights per
+terrain, chained (solid) and pooled (dashed), 95\% bands.}\label{f:diffpooled}
 \end{figure}
 
 % -------------------------------------------------------------------------------------

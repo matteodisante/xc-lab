@@ -175,13 +175,14 @@ with 100 flights. Dashed lines at 1 (straight-line motion) and $\frac12$ (diffus
   \item[Measures] MSD is the mean squared displacement over a lag $\tau$, $\Delta\theta$ the heading change between two
         route points $u$ apart in arc length, $s$ the arc length travelled:
         \begin{gather*}
-        \alpha^*(\tau)=\frac12\,\frac{d\ln\MSD}{d\ln\tau},\qquad C(u)=\langle\cos\Delta\theta(u)\rangle,\\
+        \alpha^*(\tau)=\frac12\,\frac{d\ln\MSD}{d\ln\tau},\qquad D(\tau)=\frac{\MSD}{4\tau},\\
+        C(u)=\langle\cos\Delta\theta(u)\rangle,\\
         \frac{d\MSD}{ds}=2I(s),\quad I(s)=\int_0^sC(u)\,du ,
         \end{gather*}
-        the last for a walker at constant speed~\cite{taylor1922}. The form of $C$ sets the long-time spread: exponential
+        the last for a walker at constant speed~\cite{taylor1922}. $D(\tau)$ is the diffusivity at the scale $\tau$ in two
+        dimensions: flat for diffusion, growing as $\tau$ for straight-line motion. The form of $C$ sets the long-time spread: exponential
         decay over a length $\ell$ gives diffusion beyond $\ell$~\cite{furth1920,goldstein1951,kac1974};
-        $C\sim u^{-\beta}$ with $0<\beta<1$ gives $\alpha^*\to1-\beta/2$; heavy-tailed steps, a Lévy
-        walk~\cite{zaburdaev2015}.
+        $C\sim u^{-\beta}$ with $0<\beta<1$ gives $\alpha^*\to1-\beta/2$.
   \item[Route and clock] Glides alternate with breaks (search for lift, climb), as in intermittent search~\cite{benichou2011}. A flight is a route run by a clock (Box~1); a clock with finite mean phase time drops
         out at long lags (Methods, \ref{m:clock}), leaving the route alone.
 \end{skeleton}
@@ -217,6 +218,28 @@ routes, semilog-$y$. (c) $C(u)$ of returned routes, linear axis, with its negati
 \end{skeleton}
 \begin{skeleton}
   \item[Deduction] The large gap sits in flights that do not land far away.
+\end{skeleton}
+\begin{figure*}[t]\centering
+\IncFig{0.85\textwidth}{diffusivity_dep}
+\caption{No terrain reaches a constant diffusivity within a flight. (a) The prefactor $K=\MSD^*/\tau^{2\alpha^*}$ of all
+flights, point estimates: its units change with $\alpha^*$, so its jumps are not motion (\ref{m:diff}). (b) $D(\tau)=\MSD^*/4\tau$
+of all flights and (c) of open flights, on the chained MSD; dashed guides: slope 1 (ballistic) and flat (diffusion).
+95\% bands; each curve ends at its last lag with 100 flights.}\label{f:diff}
+\end{figure*}
+\begin{skeleton}
+  \item[Tool] $D(\tau)=\MSD^*/4\tau$ on the same chained MSD (Fig.~\ref{f:diff}; \ref{m:diff}). The prefactor $K$ of
+        $\MSD^*=K\tau^{2\alpha^*}$ is not used: its units change with $\alpha^*$, and in high mountains it spans
+        \KSpanDecadesHM{} decades only because $\alpha^*$ moves (Fig.~\ref{f:diff}a).
+  \item[What it shows] At 60~s $D$ is about \DiffAllSixZeroHM--\DiffAllSixZeroLL${}\times10^3$~m$^2$/s on every terrain.
+        At 2.6~h, all flights (Fig.~\ref{f:diff}b, $10^3$~m$^2$/s):
+        \begin{itemize}[itemsep=2pt]
+          \item lowland \vb{DiffAllNineThreeFiveZeroLL}, low mountains \vb{DiffAllNineThreeFiveZeroLM}, high mountains \vb{DiffAllNineThreeFiveZeroHM};
+          \item open flights: \vb{DiffOpenNineThreeFiveZeroLL}, \vb{DiffOpenNineThreeFiveZeroLM}, \vb{DiffOpenNineThreeFiveZeroHM} (Fig.~\ref{f:diff}c).
+        \end{itemize}
+        No curve flattens. High mountains peak at \DiffAllMaxHM${}\times10^3$~m$^2$/s near \num{\DiffAllMaxLagHM}~s, then
+        fall where the displacement shrinks with the lag.
+  \item[Deduction] A flight never reaches a diffusive regime, so it has no single diffusivity: $D$ is a number of the
+        scale, quoted at 2.6~h.
 \end{skeleton}
 \AlsoFound{Lowland flights mostly land far away (open \ShareOpenLL\%); high-mountain flights split between open
 (\ShareOpenHM\%) and returned (\ShareRetHM\%) (Fig.~\ref{f:opening}a). Pyrenean flights spread less than Alpine ones, and
@@ -551,6 +574,12 @@ out (\ref{m:pops}).}\label{f:map}
 pooled mean switches to long, fast pieces at long lags.}\label{f:chain}
 \end{figure}
 \begin{enumerate}[label=M\arabic*,resume]
+  \item \label{m:diff}\textbf{Diffusivity at a scale.} $D(\tau)=\MSD^*(\tau)/4\tau$, in m$^2$/s at every lag; its band
+        is the band of $\MSD^*$ over $4\tau$. It is flat only where the motion diffuses, and that plateau is the diffusivity
+        of a random walk. The alternative, $K=\MSD^*/\tau^{2\alpha^*}$, has units m$^2$\,s$^{-2\alpha^*}$ that change with
+        the lag and the terrain, so neither two lags nor two terrains can be compared. On the chain the level of $D$ at a
+        long lag is the first-lag mean of all pieces carried by the growth of the pieces that reach that lag; a pooled
+        mean would set it from the long pieces alone (\ref{s:pooledchained}).
   \item \label{m:fact}\textbf{The four parts of $-\ln\alpha^*$.} With the persistence of the flight, of the route run by
         the clock, of the route and of the clock, the split is an exact identity at every lag where all four are
         positive. The product rule holds for a self-similar clock. In the rolled-clock test each piece's clock is shifted
@@ -706,10 +735,14 @@ publication. \todo{Matteo: confirm deposit and licence} Every number is a macro 
         averages all pieces at each lag, agrees with the chained one up to about \PooledAgreeMaxLagHM~s in high
         mountains (\PooledAgreeMaxLagLL~s in the lowland). Beyond, it credits the entry of long, fast pieces to the
         motion: at 2.6~h in high mountains pooled \AlphaPooledNineThreeFiveZeroHM, chained
-        \AlphaChainedNineThreeFiveZeroHM.
+        \AlphaChainedNineThreeFiveZeroHM. The level of $D$ is hit harder (Fig.~\ref{f:diffpooled}): at 2.6~h the pooled
+        $D$ is \DiffPooledOverChainedLL, \DiffPooledOverChainedLM{} and \DiffPooledOverChainedHM{} times the chained one
+        (\LL, \LM, \HM), and in high mountains it keeps rising where the chained $D$ falls.
 \end{enumerate}
 \begin{figure*}[t]\centering\IncFig{0.75\textwidth}{pooled_vs_chained}
 \caption{$\alpha^*$ chained (solid) and pooled (dashed) per terrain.}\label{f:pooledchained}\end{figure*}
+\begin{figure*}[t]\centering\IncFig{0.75\textwidth}{diffusivity_pooled}
+\caption{$D(\tau)=\MSD/4\tau$ chained (solid) and pooled (dashed) per terrain, all flights, 95\% bands.}\label{f:diffpooled}\end{figure*}
 \begin{enumerate}[label=S\arabic*,resume]
   \item \label{s:pooled}\textbf{Heading memory of all flights per terrain} (Fig.~\ref{f:mempooled}, \ref{f:memcoh}).
         \begin{itemize}
