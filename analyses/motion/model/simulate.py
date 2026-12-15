@@ -76,7 +76,14 @@ def draw_leg(u, legx, legS, P):
 
 @njit(cache=True)
 def simulate(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y):
-    """Ground positions x, y (m) and glide flag at every second 0..n of a flight, n <= T (earlier if it lands): returns (x, y, glide, n).
+    """The simulation with a uniform initial course (see `simulate_phi0`)."""
+    return simulate_phi0(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, np.nan)
+
+
+@njit(cache=True)
+def simulate_phi0(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, phi0):
+    """phi0: initial course (rad, direction of the stub and of the first leg); NaN: uniform (the uniform draw is made in both cases, so the random stream does not depend on phi0).
+    Ground positions x, y (m) and glide flag at every second 0..n of a flight, n <= T (earlier if it lands): returns (x, y, glide, n).
     t_dep: departure time (s); w_wx, w_wy: window winds from window index w_k0 (NaN: no estimate, the fallback vector fb is used); shift: file clock offset of the flight."""
     np.random.seed(seed)
     N = int(T)
@@ -84,6 +91,8 @@ def simulate(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x
     y = np.zeros(N + 1)
     glide = np.ones(N + 1, np.bool_)
     phi = np.random.uniform(0.0, 2 * np.pi)
+    if not np.isnan(phi0):
+        phi = phi0
     nd = max(int(t_dep), 1)
     for i in range(1, N + 1):
         if i <= nd:
