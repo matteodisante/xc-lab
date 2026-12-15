@@ -1,0 +1,50 @@
+% Q3 take-home: (1) a way moves like an open flight when it turns back as often; (2) that holds only in high mountains, plausibly because the crests force
+% the turns; (3) a turn-back is a near full reversal, left and right alike; (4) wind removes turn-backs, the relief keeps its order.
+\begin{tikzpicture}[>={Stealth[length=6pt]},line cap=round,line join=round]
+\newcommand{\lab}[2]{\node[font=\large\bfseries,align=center,text width=4.8cm,anchor=north] at (#1,-1.55) {#2};}
+\input{fig/takehome/common}
+\tikzset{tb/.style={circle,fill=red!75!black,inner sep=1.6pt}}
+% (1) same turn-back rate -> same motion
+\draw[ink,line width=1.5pt,->] (-2.0,0.6)--(-1.0,0.95)--(-1.4,0.5)--(0.0,0.85)--(-0.4,0.4)--(1.0,0.7);
+\foreach \p in {(-1.0,0.95),(-1.4,0.5),(0.0,0.85),(-0.4,0.4)} \node[tb] at \p {};
+\node[font=\normalsize,anchor=west] at (1.05,0.7) {open};
+\draw[ink,line width=1.5pt,dash pattern=on 4pt off 2pt,->] (-2.0,-0.55)--(-1.0,-0.2)--(-1.4,-0.65)--(0.0,-0.3)--(-0.4,-0.75)--(1.0,-0.45);
+\foreach \p in {(-1.0,-0.2),(-1.4,-0.65),(0.0,-0.3),(-0.4,-0.75)} \node[tb] at \p {};
+\node[font=\normalsize,anchor=west] at (1.05,-0.45) {one way};
+\node[font=\Large\bfseries,text=answer] at (-0.5,0.12) {$=$};
+\lab{-0.2}{Turns back as often,\\similar $\alpha^*(\tau)$}
+% (2) high mountains: one crest, the open flight (solid) and the way (dashed) both follow its bends; lowland: no crest, the open flight goes straight,
+% the way zigzags (the pilot heading home turns)
+\begin{scope}[xshift=5.3cm]
+\draw[black!22,line width=9pt] (-2.2,-0.25)--(-1.65,0.75)--(-1.1,-0.25)--(-0.55,0.75);
+\draw[terrHM,line width=1.6pt,->] (-2.2,0.3)--(-1.65,1.3)--(-1.1,0.3)--(-0.55,1.3);
+\draw[terrHM,line width=1.6pt,dash pattern=on 4pt off 2pt,->] (-2.2,-0.8)--(-1.65,0.2)--(-1.1,-0.8)--(-0.55,0.2);
+\node[font=\small,text=black!55,anchor=west] at (-0.45,0.75) {crest};
+\draw[terrLL!80!black,line width=1.6pt,->] (0.35,1.1)--(1.95,1.1);
+\draw[terrLL!80!black,line width=1.4pt,dash pattern=on 4pt off 2pt,->] (0.3,-0.45)--(0.8,0.3)--(1.0,-0.45)--(1.5,0.3)--(1.7,-0.45)--(1.95,0.0);
+
+\node[font=\normalsize\bfseries,text=terrHM] at (-1.35,1.7) {high mtn.};
+\node[font=\normalsize\bfseries,text=terrLL!80!black] at (1.15,1.7) {lowland};
+\lab{0}{Only in high mtn.\\(plausibly the crests)}
+\end{scope}
+% (3) a turn-back: a near full reversal, left and right alike
+\begin{scope}[xshift=10.5cm]
+\draw[ink,line width=1.5pt] (-1.9,0)--(0.6,0);
+\draw[ink,line width=1.5pt,->] (0.6,0) arc[start angle=-90,end angle=90,radius=0.3] -- (-1.6,0.6);
+\draw[ink,line width=1.5pt,->] (0.6,0) arc[start angle=90,end angle=-90,radius=0.3] -- (-1.6,-0.6);
+\node[tb] at (0.6,0) {};
+\node[font=\normalsize,anchor=south] at (-0.5,0.62) {left \textbf{50\%}};
+\node[font=\normalsize,anchor=north] at (-0.5,-0.62) {right \textbf{50\%}};
+\node[font=\normalsize,anchor=west] at (0.95,0) {$\approx180^\circ$};
+\lab{-0.3}{Near full reversals,\\left and right alike}
+\end{scope}
+% (4) turn-backs fall with the wind, at every wind high mountains > low mountains > lowland (a schematic trend)
+\begin{scope}[xshift=15.6cm]
+\draw[->,line width=0.8pt] (-1.7,-0.9)--(1.9,-0.9) node[below,font=\small,inner sep=2pt] {wind};
+\draw[->,line width=0.8pt] (-1.7,-0.9)--(-1.7,1.3) node[above,font=\small,inner sep=1pt] {turn-backs};
+\draw[terrHM,line width=1.8pt] (-1.5,1.0) -- (1.6,0.35) node[right,font=\small\bfseries] {\HM};
+\draw[terrLM,line width=1.8pt] (-1.5,0.35) -- (1.6,-0.3) node[right,font=\small\bfseries] {\LM};
+\draw[terrLL!80!black,line width=1.8pt] (-1.5,-0.2) -- (1.6,-0.75) node[right,font=\small\bfseries] {\LL};
+\lab{0}{Wind: fewer turn-backs,\\same order}
+\end{scope}
+\end{tikzpicture}

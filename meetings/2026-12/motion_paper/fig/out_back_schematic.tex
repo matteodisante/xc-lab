@@ -1,49 +1,63 @@
 % Schematic: open route (top) and returned route (way out above, way back below, joined by the turn home)
 % per terrain. Red dots: turn-backs; black star: the turn home at the farthest fix.
-% Turn-back density drawn to the measured ratios (rates per 100 km, 5 km around the farthest fix excluded).
+% Turn-back density roughly to the measured ratios (rates per 100 km, 5 km around the farthest fix excluded).
+% The returned route is stretched along x (scope xscale) so that its farthest point sits where the open route ends:
+% the sketch does not suggest that returned flights go less far. Nodes (dots, star) do not scale with the scope.
 \begin{tikzpicture}[x=1cm,y=2cm,
   tb/.style={circle,fill=outReturn,inner sep=0pt,minimum size=4pt},
-  home/.style={circle,fill=ink2,inner sep=0pt,minimum size=4.5pt},
+  home/.style={star,star points=5,fill=black,inner sep=0pt,minimum size=6pt},
   lab/.style={font=\scriptsize,color=ink2,anchor=east},
   num/.style={font=\scriptsize,color=ink2,align=center}]
-\newcommand{\panel}[6]{% #1 shift, #2 colour, #3 title, #4 open path, #5 way out path, #6 way back path
+% #1 shift, #2 colour, #3 title, #4 open path, #5 open dots, #6 xscale of the returned route, #7 way out path,
+% #8 way back path, #9 returned dots and star (in the stretched frame)
+\newcommand{\panel}[9]{%
   \begin{scope}[xshift=#1cm]
     \node[font=\small\bfseries,color=#2] at (1.7,1.45) {#3};
     \draw[#2,line width=1.4pt,-{Stealth[length=5pt]},line join=round] #4;
-    \draw[#2,line width=1.4pt,line join=round] #5;
-    \draw[#2,line width=1.4pt,dash pattern=on 4pt off 2pt,-{Stealth[length=5pt]},line join=round] #6;
+    \foreach \p in {#5} \node[tb] at \p {};
+    \begin{scope}[xscale=#6]
+      \draw[#2,line width=1.4pt,line join=round] #7;
+      \draw[#2,line width=1.4pt,dash pattern=on 4pt off 2pt,-{Stealth[length=5pt]},line join=round] #8;
+      #9
+    \end{scope}
   \end{scope}}
-% ---------------- lowland: open straight; returned zigzag on both ways
+% ---------------- lowland: open straight; returned zigzag along both whole ways (drawn at full length, no stretch);
+% 6 turn-backs out, 8 back (measured 4.4 and 5.6 per 100 km)
 \panel{0}{terrLL}{lowland}
-  {(0,1.1)--(3.4,1.1)}
-  {(0,0.5)--(0.8,0.43)--(0.45,0.36)--(1.25,0.29)--(0.9,0.22)--(1.7,0.15) to[out=0,in=0,looseness=1.6] (1.7,-0.15)}
-  {(1.7,-0.15)--(0.9,-0.22)--(1.25,-0.29)--(0.45,-0.36)--(0.8,-0.43)--(0,-0.5)}
-\foreach \p in {(0.8,0.43),(0.45,0.36),(1.25,0.29),(0.9,0.22),(0.9,-0.22),(1.25,-0.29),(0.45,-0.36),(0.8,-0.43)} \node[tb] at \p {};
-\node[star,star points=5,fill=black,inner sep=0pt,minimum size=6pt] at (1.92,0) {};
-% ---------------- low mountains: open one hook; returned zigzag with longer legs
+  {(0,1.1)--(3.4,1.1)}{}
+  {1}
+  {(0,0.5)--(1.0,0.45)--(0.6,0.39)--(1.9,0.33)--(1.5,0.27)--(2.8,0.2)--(2.4,0.14)--(3.2,0.12) to[out=0,in=90] (3.42,0)}
+  {(3.42,0) to[out=-90,in=0] (3.2,-0.12)--(2.4,-0.15)--(2.8,-0.19)--(1.8,-0.24)--(2.2,-0.29)--(1.2,-0.34)--(1.6,-0.39)--(0.6,-0.44)--(1.0,-0.49)--(0,-0.53)}
+  {\foreach \p in {(1.0,0.45),(0.6,0.39),(1.9,0.33),(1.5,0.27),(2.8,0.2),(2.4,0.14),
+                   (2.4,-0.15),(2.8,-0.19),(1.8,-0.24),(2.2,-0.29),(1.2,-0.34),(1.6,-0.39),(0.6,-0.44),(1.0,-0.49)} \node[tb] at \p {};
+   \node[home] at (3.42,0) {};}
+% ---------------- low mountains: open one hook; returned zigzag with longer legs (2.62 -> 3.4)
 \panel{4.4}{terrLM}{low mountains}
-  {(0,1.0)--(2.0,1.07)--(1.6,1.14)--(3.4,1.21)}
-  {(0,0.5)--(1.1,0.41)--(0.75,0.32)--(1.85,0.23)--(1.5,0.15)--(2.4,0.15) to[out=0,in=0,looseness=1.6] (2.4,-0.15)}
-  {(2.4,-0.15)--(1.5,-0.15)--(1.85,-0.23)--(0.75,-0.32)--(1.1,-0.41)--(0,-0.5)}
-\begin{scope}[xshift=4.4cm]
-\foreach \p in {(2.0,1.07),(1.6,1.14),(1.1,0.41),(0.75,0.32),(1.85,0.23),(1.5,0.15),(1.5,-0.15),(1.85,-0.23),(0.75,-0.32),(1.1,-0.41)} \node[tb] at \p {};
-\node[star,star points=5,fill=black,inner sep=0pt,minimum size=6pt] at (2.62,0) {};
-\end{scope}
-% ---------------- high mountains: same hooks on open, way out and way back; one turn home
+  {(0,1.0)--(2.0,1.07)--(1.6,1.14)--(3.4,1.21)}{(2.0,1.07),(1.6,1.14)}
+  {1.30}
+  {(0,0.5)--(1.1,0.41)--(0.75,0.32)--(1.85,0.23)--(1.5,0.15)--(2.4,0.15) to[out=0,in=90] (2.62,0)}
+  {(2.62,0) to[out=-90,in=0] (2.4,-0.15)--(1.5,-0.15)--(1.85,-0.23)--(0.75,-0.32)--(1.1,-0.41)--(0,-0.5)}
+  {\foreach \p in {(1.1,0.41),(0.75,0.32),(1.85,0.23),(1.5,0.15),(1.5,-0.15),(1.85,-0.23),(0.75,-0.32),(1.1,-0.41)} \node[tb] at \p {};
+   \node[home] at (2.62,0) {};}
+% ---------------- high mountains: same hooks on open, way out and way back; one turn home (3.12 -> 3.4)
 \panel{8.8}{terrHM}{high mountains}
-  {(0,1.0)--(1.3,1.04)--(1.0,1.08)--(2.5,1.13)--(2.2,1.17)--(3.4,1.21)}
-  {(0,0.5)--(1.2,0.44)--(0.9,0.38)--(2.3,0.27)--(2.0,0.2)--(2.9,0.15) to[out=0,in=0,looseness=1.6] (2.9,-0.15)}
-  {(2.9,-0.15)--(2.0,-0.2)--(2.3,-0.27)--(0.9,-0.38)--(1.2,-0.44)--(0,-0.5)}
-\begin{scope}[xshift=8.8cm]
-\foreach \p in {(1.3,1.04),(1.0,1.08),(2.5,1.13),(2.2,1.17),(1.2,0.44),(0.9,0.38),(2.3,0.27),(2.0,0.2),(2.0,-0.2),(2.3,-0.27),(0.9,-0.38),(1.2,-0.44)} \node[tb] at \p {};
-\node[star,star points=5,fill=black,inner sep=0pt,minimum size=6pt] at (3.12,0) {};
-\end{scope}
+  {(0,1.0)--(1.3,1.04)--(1.0,1.08)--(2.5,1.13)--(2.2,1.17)--(3.4,1.21)}{(1.3,1.04),(1.0,1.08),(2.5,1.13),(2.2,1.17)}
+  {1.09}
+  {(0,0.5)--(1.2,0.44)--(0.9,0.38)--(2.3,0.27)--(2.0,0.2)--(2.9,0.15) to[out=0,in=90] (3.12,0)}
+  {(3.12,0) to[out=-90,in=0] (2.9,-0.15)--(2.0,-0.2)--(2.3,-0.27)--(0.9,-0.38)--(1.2,-0.44)--(0,-0.5)}
+  {\foreach \p in {(1.2,0.44),(0.9,0.38),(2.3,0.27),(2.0,0.2),(2.0,-0.2),(2.3,-0.27),(0.9,-0.38),(1.2,-0.44)} \node[tb] at \p {};
+   \node[home] at (3.12,0) {};}
 % ---------------- row labels and numbers
 \node[lab] at (-0.15,1.1) {open};
 \node[lab] at (-0.15,0.35) {way out};
 \node[lab] at (-0.15,-0.35) {way back};
 \foreach \x/\o/\a/\b in {0/0.12/4.4/5.6, 4.4/0.96/2.3/3.1, 8.8/2.25/1.8/2.0}
-  \node[num] at (\x+1.7,-0.8) {turn-backs per 100 km\\open \o{} \,\textperiodcentered\, out \a{} \,\textperiodcentered\, back \b};
+  \node[num] at (\x+1.7,-0.8) {turn-backs per 100 km\\{\footnotesize\bfseries\color{ink}open \o{} \,\textperiodcentered\, out \a{} \,\textperiodcentered\, back \b}};
+% ---------------- answers under the panels: lowland + low mountains, high mountains
+\draw[decorate,decoration={brace,mirror,amplitude=6pt},ink2,thick] (-0.1,-1.12) -- (7.9,-1.12)
+  node[midway,below=8pt,font=\normalsize,text=ink,align=center]{both ways \textbf{zigzag}:\\2--50$\times$ the turn-backs of an open flight};
+\draw[decorate,decoration={brace,mirror,amplitude=6pt},ink2,thick] (8.7,-1.12) -- (12.3,-1.12)
+  node[midway,below=8pt,font=\normalsize,text=ink,align=center]{like an open flight,\\plus \textbf{one} turn, the turn home};
 % ---------------- legend
 \node[font=\scriptsize,color=ink2,anchor=west] at (12.6,0.9) {\tikz\node[circle,fill=outReturn,inner sep=0pt,minimum size=4pt]{}; turn-back};
 \node[font=\scriptsize,color=ink2,anchor=west] at (12.6,0.45) {\tikz\node[star,star points=5,fill=black,inner sep=0pt,minimum size=6pt]{}; turn home};

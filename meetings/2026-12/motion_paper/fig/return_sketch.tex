@@ -1,0 +1,25 @@
+% Why a returned flight falls, drawn for a straight out and back: distance from the take-off against time. A short lag
+% pairs two points of the way out: the displacement grows with the lag. A lag near t_return pairs one point of each way,
+% at similar distances: the displacement stops growing (alpha* ~ 0). A sketch, not data.
+\begin{tikzpicture}[x=2.3cm,y=2.6cm,>={Stealth[length=5pt]},font=\small,line cap=round]
+  \draw[->,black!60] (0,0) -- (2.15,0) node[below left,font=\small,black] {time};
+  \draw[->,black!60] (0,0) -- (0,1.25) node[above,font=\small,black,align=center] {distance from\\take-off};
+  \draw[ink,line width=1.4pt] (0,0) -- (1,1);
+  \draw[ink,line width=1.4pt,dash pattern=on 4pt off 2pt] (1,1) -- (2,0);
+  \node[star,star points=5,fill=black,inner sep=1.5pt] at (1,1) {};
+  \draw[black!45,dashed] (1,1) -- (1,0) node[below,black,font=\small] {$t_\mathrm{return}$};
+  \node[anchor=south,font=\small] at (1,1.03) {farthest point};
+  \node[font=\small,anchor=east] at (0.55,0.72) {way out};
+  \node[font=\small,anchor=west] at (1.45,0.72) {way back};
+  % short lag: both points on the way out
+  \fill[steel] (0.12,0.12) circle (1.8pt); \fill[steel] (0.42,0.42) circle (1.8pt);
+  \draw[steel,|-|] (0.12,0.04) -- (0.42,0.04);
+  \draw[steel,<->,line width=1.1pt] (0.47,0.12) -- (0.47,0.42);
+  % lag = t_return: one point on each way
+  \fill[outReturn] (0.42,0.42) circle (1.8pt); \fill[outReturn] (1.42,0.58) circle (1.8pt);
+  \draw[outReturn,densely dotted,line width=1pt] (0.42,0.42) -- (1.42,0.58);
+  \draw[outReturn,<->,line width=1.1pt] (1.5,0.42) -- (1.5,0.58);
+  \draw[black!30,thin] (0.42,0.42) -- (1.55,0.42);
+  \node[font=\small,align=left,text=steel,anchor=north west] at (-0.15,-0.2) {short lag: same way, displacement grows};
+  \node[font=\small,align=left,text=outReturn,anchor=north west] at (-0.15,-0.42) {lag $\approx t_\mathrm{return}$: one point on each way,\\displacement stops growing: $\alpha^*\approx0$};
+\end{tikzpicture}

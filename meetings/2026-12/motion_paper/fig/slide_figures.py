@@ -20,6 +20,7 @@ split.pdf          terms of -ln alpha* per terrain (route, clock, breaks; factor
 crests.pdf         crest lines: share of route length near a crest against the null; C(u) of routes and crest paths (two panels, 14 pt)
 legs_air_ground.pdf  survival of the legs, air against ground, lowland and high mountains (two panels, 14 pt)
 regime.pdf         regime map: alpha*(tau) by terrain and opening class with the crossover scales (as paper/regime_map.py)
+alpha_rescaled.pdf alpha*(tau / t_return) of returned flights per terrain, lag in units of each flight's own t_return, 95% bands (paper/out/returned_rescaled.json)
 (every file is written as <name>_slide.pdf)
 """
 
@@ -109,6 +110,167 @@ def alpha_class():
     plt.close(fig)
 
 
+def alpha_pair():
+    """(a) alpha*(tau) of all flights per terrain; (b) open (solid) and returned (dashed) flights, with an inset that
+    zooms on the open curves (same data as alpha_terrain and alpha_class)."""
+    S = load("relief80dep_summary.json")["terrains"]
+    d = load("relief80dep_opening.json")["alpha"]
+    arr = lambda xs: np.array([np.nan if x is None else x for x in xs], float)  # noqa: E731
+    fig, (a, b) = plt.subplots(1, 2, figsize=(10.4, 3.6), sharey=True, gridspec_kw={"wspace": 0.08})
+    for (t, c, lab), short in zip(TERR, ("lowland", "low", "high")):
+        al = S[short]["alpha"]
+        s = al["series"]["flight"]
+        lags = np.array(al["lags"], float)
+        a.fill_between(lags, arr(s["band"][0]), arr(s["band"][1]), color=c, alpha=0.25, lw=0)
+        a.plot(lags, arr(s["value"]), color=c, lw=2.4, label=lab)
+    ins = b.inset_axes([0.09, 0.08, 0.42, 0.34])
+    for t, c, lab in TERR:
+        for cls, ls in (("open", "-"), ("returned", "--")):
+            x = d[f"{t}/{cls}"]
+            lags = np.array(x["lags"], float)
+            ok = (np.array(x["flights_at_lag"]) >= 100)
+            s = x["alpha_series"]["flight"]
+            v, lo, hi = arr(s["value"]), arr(s["band"][0]), arr(s["band"][1])
+            ok &= np.isfinite(v)
+            b.fill_between(lags[ok], lo[ok], hi[ok], color=c, alpha=0.25, lw=0)
+            b.plot(lags[ok], v[ok], color=c, ls=ls, lw=2.0)
+            if cls == "open":
+                ins.fill_between(lags[ok], lo[ok], hi[ok], color=c, alpha=0.25, lw=0)
+                ins.plot(lags[ok], v[ok], color=c, lw=1.6)
+    for ax in (a, b):
+        ax.axhline(1, color="#52514e", lw=0.7, ls=":")
+        ax.axhline(0.5, color="#52514e", lw=0.9, ls=":")
+        ax.text(12, 0.53, "diffusion", color="#52514e", fontsize=SIZE - 1)
+        ax.text(12, 1.02, "ballistic", color="#52514e", fontsize=SIZE - 1)
+        ax.axvline(3600, color="#b8b8b8", lw=0.7, ls=":")
+        ax.text(3600 * 1.08, -1.0, "1 h", color="#777777", fontsize=SIZE - 1)
+        ax.set(xscale="log", xlabel=r"lag $\tau$ (s)", ylim=(-1.08, 1.1), xlim=(10, 3e4))
+    a.set_ylabel(r"$\alpha^*(\tau)$")
+    a.set_title("(a) all flights", fontsize=SIZE + 2, fontweight="bold", loc="left", pad=6)
+    b.set_title("(b) open and returned flights", fontsize=SIZE + 2, fontweight="bold", loc="left", pad=6)
+    a.legend(frameon=False, loc="lower left")
+    b.legend([plt.Line2D([], [], color="k", lw=1.6, ls="-"), plt.Line2D([], [], color="k", lw=1.6, ls="--")],
+             [r"open ($\rho>0.8$)", r"returned ($\rho<0.2$)"], frameon=False, loc="center left", bbox_to_anchor=(0.0, 0.58), handlelength=2.2)
+    ins.set(xscale="log", xlim=(10, 3e4), ylim=(0.8, 1.0))
+    ins.set_yticks([0.8, 0.9, 1.0])
+    ins.tick_params(labelsize=SIZE - 3, length=2, pad=1)
+    ins.set_xticks([10, 1000], ["10", "10³"])
+    ins.minorticks_off()
+    ins.set_title("open, zoom", fontsize=SIZE - 2, pad=2)
+    fig.savefig(HERE / "alpha_pair_slide.pdf")
+    plt.close(fig)
+
+
+DECOMP = ROOT / "analyses/motion/decomposition/out/relief80dep3km_freeze"
+OPENING = Path("/Volumes/SSD_DATA/xc-lab/motion/relief80_extra/opening_decomposition_dep3km_freeze")
+CLASSES = (("all", "-", "o"), ("open", "-", "^"), ("returned", "--", "s"))
+
+
+def chain(short, cls):
+    """The chained MSD* and alpha* of one terrain and class (all flights from the decomposition, open/returned from the
+    opening decomposition), cut where fewer than 100 flights remain, as alpha_class."""
+    p = DECOMP / short / "decomposition.json" if cls == "all" else OPENING / f"{short}_{cls}.json"
+    c = json.loads(p.read_text())["chain"]
+    arr = lambda xs: np.array([np.nan if x is None else x for x in xs], float)  # noqa: E731
+    ok = np.array(c["flights"]) >= 100
+    lags = np.array(c["lags"], float)[ok]
+    out = {"lags": lags}
+    for k in ("msd", "alpha"):
+        q = c[k]["flight"]
+        out[k] = (arr(q["value"])[ok], arr(q["band"][0])[ok], arr(q["band"][1])[ok])
+    return out
+
+
+def msd_pair():
+    """MSD*(tau) in log-log: (a) all flights per terrain, (b) open (solid) and returned (dashed); guides tau^2, tau."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(10.4, 3.6), sharey=True, gridspec_kw={"wspace": 0.08})
+    for (t, c, lab), short in zip(TERR, ("lowland", "low", "high")):
+        for ax, classes in ((a, ("all",)), (b, ("open", "returned"))):
+            for cls in classes:
+                ch = chain(short, cls)
+                v, lo, hi = (x / 1e6 for x in ch["msd"])
+                ls = "--" if cls == "returned" else "-"
+                ax.fill_between(ch["lags"], lo, hi, color=c, alpha=0.25, lw=0)
+                ax.plot(ch["lags"], v, color=c, ls=ls, lw=2.2, label=lab if cls == "all" else None)
+    for ax in (a, b):
+        x = np.array([10, 600.0])
+        ax.plot(x, 2.5e-3 * (x / 10) ** 2, color="#52514e", lw=0.9, ls=":")
+        ax.text(650, 2.5e-3 * 60 ** 2, r"$\propto\tau^2$ ballistic", color="#52514e", fontsize=SIZE - 1, va="center")
+        x = np.array([1500, 25000.0])
+        ax.plot(x, 4.0 * (x / 1500), color="#52514e", lw=0.9, ls=":")
+        ax.text(1500, 4.0 * 0.35, r"$\propto\tau$ diffusive", color="#52514e", fontsize=SIZE - 1)
+        ax.axvline(3600, color="#b8b8b8", lw=0.7, ls=":")
+        ax.set(xscale="log", yscale="log", xlabel=r"lag $\tau$ (s)", xlim=(10, 3e4), ylim=(1e-3, 1e5))
+    a.set_ylabel(r"MSD$^*(\tau)$ (km$^2$)")
+    a.set_title("(a) all flights", fontsize=SIZE + 2, fontweight="bold", loc="left", pad=6)
+    b.set_title("(b) open and returned flights", fontsize=SIZE + 2, fontweight="bold", loc="left", pad=6)
+    a.legend(frameon=False, loc="upper left")
+    b.legend([plt.Line2D([], [], color="k", lw=1.6, ls="-"), plt.Line2D([], [], color="k", lw=1.6, ls="--")],
+             [r"open ($\rho>0.8$)", r"returned ($\rho<0.2$)"], frameon=False, loc="upper left", handlelength=2.2)
+    fig.savefig(HERE / "msd_pair_slide.pdf")
+    plt.close(fig)
+
+
+def hurst_forest():
+    """Local Hurst exponent H = alpha*(tau) with its 95% band at three lags, one row per terrain x class."""
+    lags = ((580, "10 min"), (3380, "1 h"), (9350, "2.6 h"))
+    rows = [(short, t, c, cls, ls, mk) for (t, c, _), short in zip(TERR, ("lowland", "low", "high")) for cls, ls, mk in CLASSES]
+    chains = {(r[0], r[3]): chain(r[0], r[3]) for r in rows}
+    fig, axes = plt.subplots(1, 3, figsize=(10.4, 3.6), sharey=True, gridspec_kw={"wspace": 0.08})
+    for ax, (lag, name) in zip(axes, lags):
+        for i, (short, t, c, cls, ls, mk) in enumerate(rows):
+            y = len(rows) - 1 - i - (i // 3) * 0.6
+            ch = chains[(short, cls)]
+            hit = np.flatnonzero(ch["lags"] == lag)
+            if not len(hit) or not np.isfinite(ch["alpha"][0][hit[0]]):
+                ax.text(-0.4, y, "no data", fontsize=SIZE - 3, color="#888888", va="center")
+                continue
+            v, lo, hi = (x[hit[0]] for x in ch["alpha"])
+            ax.plot([lo, hi], [y, y], color=c, lw=2.2)
+            ax.plot(v, y, marker=mk, color=c, mfc=c if cls != "returned" else "white", mec=c, ms=7, mew=1.4)
+        for xv, lab in ((0.5, "diffusion"), (1.0, "ballistic")):
+            ax.axvline(xv, color="#52514e", lw=0.8, ls=":")
+        ax.set(xlim=(-0.5, 1.1), xlabel=r"$H=\alpha^*$")
+        ax.set_title(rf"$\tau$ = {name}", fontsize=SIZE + 1, fontweight="bold")
+    ys = [len(rows) - 1 - i - (i // 3) * 0.6 for i in range(len(rows))]
+    axes[0].set_yticks(ys, [f"{t.replace(' mountains', ' mtn.')}: {cls}" for _, t, _, cls, _, _ in rows], fontsize=SIZE - 1)
+    for ax in axes:
+        ax.tick_params(axis="y", length=0)
+    fig.savefig(HERE / "hurst_forest_slide.pdf")
+    plt.close(fig)
+
+
+def return_scaling():
+    """alpha* of returned flights at tau = 0.5, 1, 2 x t_return (time of the farthest point), one line per t_return
+    cohort, one panel per terrain (deciding_returned_duration.json): if the fall is the turn home, the cohorts collapse."""
+    d = load("deciding_returned_duration.json")["treturn"]
+    cohorts = (("0.75-1.25h", "0.75–1.25 h", 0.45), ("1.25-2h", "1.25–2 h", 0.7), ("2-3.5h", "2–3.5 h", 1.0))
+    fig, axes = plt.subplots(1, 3, figsize=(8.6, 3.0), sharey=True, gridspec_kw={"wspace": 0.08})
+    for ax, (t, col, lab), key in zip(axes, TERR, ("LL", "LM", "HM")):
+        for k, (b, blab, shade) in enumerate(cohorts):
+            x = d[b][key]["alpha_at_fraction_of_t_return"]
+            fr = [f for f in ("0.5", "1", "2") if x.get(f) and x[f].get("value") is not None]
+            xs = np.array([float(f) for f in fr]) * (1 + 0.04 * (k - 1))
+            v = np.array([x[f]["value"] for f in fr])
+            lo = np.array([x[f]["band"][0] for f in fr])
+            hi = np.array([x[f]["band"][1] for f in fr])
+            ax.errorbar(xs, v, yerr=[v - lo, hi - v], color=col, alpha=shade, marker="o", ms=5, lw=1.6, capsize=2,
+                        label=blab)
+        ax.axhline(0.5, color="#52514e", lw=0.9, ls=":")
+        ax.axhline(0, color="#b8b8b8", lw=0.7)
+        ax.axvline(1, color="#b8b8b8", lw=0.7, ls="--")
+        ax.text(12 / 10, 1.0, "turn home", color="#777777", fontsize=SIZE - 2, va="top")
+        ax.set(xscale="log", xlim=(0.4, 2.5), ylim=(-1.05, 1.05), xlabel=r"$\tau\,/\,t_\mathrm{return}$")
+        ax.set_xticks([0.5, 1, 2], ["0.5", "1", "2"])
+        ax.minorticks_off()
+        ax.set_title(lab, fontsize=SIZE + 1, fontweight="bold", color=col)
+        ax.legend(frameon=False, loc="lower left", fontsize=SIZE - 2, title=r"$t_\mathrm{return}$", title_fontsize=SIZE - 2)
+    axes[0].set_ylabel(r"$\alpha^*$, returned flights")
+    axes[0].text(0.42, 0.53, "diffusion", color="#52514e", fontsize=SIZE - 2)
+    fig.savefig(HERE / "return_scaling_slide.pdf")
+    plt.close(fig)
+
+
 def same_pilots():
     d = load("relief80dep_same_pilots_rho.json")["pairs"]
     pairs = [("lowland|low mountains", "lowland → low mountains"), ("low mountains|high mountains", "low → high mountains"),
@@ -152,7 +314,7 @@ def retrace():
     axes[0].set_ylabel("share of the way back\nwithin 1 km of the way out")
     axes[0].set_ylim(0, 0.62)
     hs = [plt.Line2D([], [], color="#c08a3e", marker="o", mec="black", ls="", ms=9), plt.Line2D([], [], color=NULL, marker="s", ls="", ms=7)]
-    axes[0].legend(hs, ["data", "detector null"], frameon=False, loc="upper left")
+    axes[0].legend(hs, ["data", "null (legs reversed\nat random)"], frameon=False, loc="lower right")
     fig.tight_layout()
     fig.savefig(HERE / "retrace_slide.pdf")
     plt.close(fig)
@@ -318,11 +480,12 @@ def wind_share():
         a.plot([J[short]["median_wind"]["value"]], [1.03], marker="v", ms=7, color=col, mec="0.2", mew=0.4,
                transform=a.get_xaxis_transform(), clip_on=False)
     a.set(xlim=(0, edges[-1]), ylim=(0, None), xlabel="flight's wind (m/s)", ylabel="flights per 0.5 m/s (%)")
+    a.plot([], [], ls="none", marker="v", ms=7, color="0.5", mec="0.2", mew=0.4, label="median")
     a.legend(frameon=False, loc="upper right", fontsize=SIZE - 2)
     wind_points(b, {s: J[s]["come_home"] for s in SHORTS}, scale=100)
-    b.set(ylim=(0, 100), ylabel="flights not open, ρ ≤ 0.8 (%)")
-    a.set_title("(a) flight's wind", fontsize=SIZE - 1, loc="left", pad=14)
-    b.set_title("(b) flights not open", fontsize=SIZE - 1, loc="left")
+    b.set(ylim=(0, 100), ylabel="share of flights (%)")
+    a.set_title("(a) flight's wind", fontsize=SIZE + 1, fontweight="bold", loc="left", pad=14)
+    b.set_title("(b) flights not open (ρ ≤ 0.8)", fontsize=SIZE + 1, fontweight="bold", loc="left", pad=8)
     fig.savefig(HERE / "wind_share_slide.pdf")
     plt.close(fig)
 
@@ -386,11 +549,17 @@ def split():
     colors = {"topology": palette.TERM["topology"], "dynamics": palette.TERM["intermittency"], "breaks": palette.TERM["inside breaks"]}
     labels = {"topology": "route", "dynamics": "clock", "breaks": "breaks"}
     with big():
-        fig, axes = plt.subplots(1, 3, figsize=(5.9, 2.6), sharey=True)
+        fig, axes = plt.subplots(1, 3, figsize=(7.6, 2.5), sharey=True)
         for ax, (short, (_, _, lab)) in zip(axes, zip(("lowland", "low", "high"), TERR)):
             tm, al = S[short]["terms"], S[short]["alpha"]
             ok = np.array([v is not None and v >= 0.05 for v in al["series"]["flight"]["value"]])  # -ln alpha* undefined as alpha* -> 0
             lags = np.array(al["lags"], float)[ok]
+            fl = al["series"]["flight"]  # the total, -ln alpha*_F; its band flips under -ln
+            tot = -np.log(np.array([np.nan if v is None else v for v in fl["value"]], float)[ok])
+            flo = np.array([np.nan if b is None else b for b in fl["band"][1]], float)[ok]
+            fhi = np.array([np.nan if b is None else b for b in fl["band"][0]], float)[ok]
+            ax.fill_between(lags, -np.log(np.clip(flo, 1e-9, None)), -np.log(np.clip(fhi, 1e-9, None)), color="black", alpha=0.15, lw=0)
+            ax.plot(lags, tot, color="black", lw=2.0, label="total")
             for k in ("topology", "dynamics", "breaks"):
                 s = tm["series"][k]
                 p = np.array([np.nan if v is None else v for v in s["value"]], float)[ok]
@@ -401,7 +570,7 @@ def split():
                     ax.fill_between(lags, lo, hi, color=colors[k], alpha=0.25, lw=0)
                 ax.plot(lags, p, color=colors[k], lw=2.4, label=labels[k])
             err = np.abs(np.array([np.nan if v is None else v for v in tm["series"]["composition"]["value"]], float)[ok])
-            ax.plot(lags, err, color="black", lw=1.2, ls="--", label="|factorization error|")
+            ax.plot(lags, err, color="black", lw=1.2, ls="--", label="|fact. error|")
             ax.set(xscale="log", yscale="log", xlim=(10, 2.5e4), ylim=(1e-3, 5))
             ax.grid(True, which="major", axis="y", color="#e0e0e0", lw=0.6)
             ax.set_xticks([10, 1000], ["10", "10³"])
@@ -411,7 +580,7 @@ def split():
             ax.set_xlabel(r"$\tau$ (s)")
         axes[0].set_ylabel(r"$-\ln\alpha^*$")
         h, lb = axes[0].get_legend_handles_labels()
-        fig.legend(h, lb, loc="upper center", ncol=4, frameon=False, handlelength=1.3, columnspacing=1.0, handletextpad=0.4, bbox_to_anchor=(0.52, 1.12))
+        fig.legend(h, lb, loc="upper center", ncol=5, frameon=False, handlelength=1.1, columnspacing=0.7, handletextpad=0.3, bbox_to_anchor=(0.52, 1.1))
         fig.tight_layout(w_pad=0.5)
         fig.savefig(HERE / "split_slide.pdf", bbox_inches="tight")
         plt.close(fig)
@@ -466,6 +635,107 @@ def crests_share():
         ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
         ax.legend(frameon=False, loc="lower right", handlelength=1.4)
         fig.savefig(HERE / "crests_share_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def crest_memory():
+    """Heading memory C(u) of the open high-mountain routes against that of the crest paths (relief80dep_crests.json, memory/open), semilog-y, 95% bands;
+    dots at u = 1, 3, 10 km (the quoted scales), the 3-10 km window shaded."""
+    mem = load("relief80dep_crests.json")["memory"]["open"]
+    c_route, c_crest = palette.TERRAIN["high"], palette.REGION["pyrenees"]
+    with big():
+        fig, ax = plt.subplots(figsize=(5.6, 3.0))
+        u = np.array(mem["u_m"], float) / 1e3
+        ax.axvspan(3, 21.5, color="#e8e8e8", zorder=0)
+        ax.text(12, 0.93, "same shape as the crests", ha="center", va="top", fontsize=SIZE - 1, color="#52514e")
+        for q, col, lab in ((mem["paths"], c_crest, "crest paths"), (mem["route"], c_route, "open routes, high mountains")):
+            ax.fill_between(u, q["band"][0], q["band"][1], color=col, alpha=0.25, lw=0)
+            ax.plot(u, q["value"], color=col, lw=2.4, label=lab)
+            for x in (1, 3, 20):
+                ax.plot(x, np.interp(x, u, q["value"]), "o", color=col, ms=5, mec="black", mew=0.5)
+        ax.set(yscale="log", xlabel="distance along the line u (km)", ylabel="heading memory C(u)", xlim=(0, 22), ylim=(0.15, 1.0))
+        ax.set_yticks([0.2, 0.3, 0.5, 0.7, 1], ["0.2", "0.3", "0.5", "0.7", "1"])
+        ax.minorticks_off()
+        ax.legend(frameon=False, loc="lower left", handlelength=1.4)
+        fig.savefig(HERE / "crest_memory_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def crest_geometry():
+    """Geometry of the crest paths alone, no flight data (crests/out/geometry.json, the crest paths of the paper): (a) persistence alpha*_crest(s), (b) heading memory
+    C_crest(u), semilog-y, (c) box dimension D(r) of the paths of the longest length class, with 1/alpha*_crest and the watershed of the Alps of Fehr et al. 2009 (1.10)."""
+    g = json.loads((ROOT / "analyses/motion/crests/out/geometry.json").read_text())
+
+    def vb(q):
+        return (np.array(q["value"], float), *(np.array(b, float) for b in q["band"])) if isinstance(q, dict) else (np.array(q, float), None, None)
+
+    with big():
+        fig, (a, b, c) = plt.subplots(1, 3, figsize=(8.4, 3.0))
+        for r, lab in (("alps", "Alps"), ("pyrenees", "Pyrenees")):
+            col, x = palette.REGION[r], g[r]
+            for ax, xs, q in ((a, np.array(x["s"], float) / 1e3, x["alpha"]), (b, np.array(x["u"], float) / 1e3, x["cos"])):
+                v, lo, hi = vb(q)
+                if lo is not None:
+                    ax.fill_between(xs, lo, hi, color=col, alpha=0.25, lw=0)
+                ax.plot(xs, v, color=col, lw=2.2, label=lab)
+            box = x["box"][max(x["box"], key=float)]
+            eps = np.array(box["eps"], float) / 1e3
+            for q, ls in ((box["D"], "-"), (box["inv_alpha_cohort"], "--")):
+                v, lo, hi = vb(q)
+                if lo is not None:
+                    c.fill_between(eps, lo, hi, color=col, alpha=0.2, lw=0)
+                c.plot(eps, v, color=col, lw=2.2, ls=ls)
+        c.axhline(1.10, color="#7b2d8e", lw=1.2, ls=":")
+        c.text(0.21, 1.103, "Alps watershed, Fehr et al. 2009", color="#7b2d8e", fontsize=SIZE - 2.5, va="bottom")
+        a.set(xscale="log", xlabel="s (km)", ylabel=r"$\alpha^*_\mathrm{crest}(s)$")
+        a.set_title("(a) persistence", loc="left", fontsize=SIZE, fontweight="bold")
+        a.legend(frameon=False, loc="lower left")
+        b.set(yscale="log", xlabel="u (km)", ylabel=r"$C_\mathrm{crest}(u)$", ylim=(0.15, 1.0))
+        b.set_yticks([0.2, 0.3, 0.5, 0.7, 1], ["0.2", "0.3", "0.5", "0.7", "1"])
+        b.set_title("(b) heading memory", loc="left", fontsize=SIZE, fontweight="bold")
+        c.set(xscale="log", xlabel="box size r (km)", ylabel=r"$D(r)$", xticks=[0.2, 0.5, 1, 2, 4], xticklabels=["0.2", "0.5", "1", "2", "4"])
+        c.set_title("(c) fractal dimension", loc="left", fontsize=SIZE, fontweight="bold")
+        c.plot([], [], color="black", lw=2.2, label="box counting")
+        c.plot([], [], color="black", lw=2.2, ls="--", label=r"$1/\alpha^*_\mathrm{crest}$")
+        c.legend(frameon=False, loc="upper left", fontsize=SIZE - 2)
+        for ax in (a, b, c):
+            ax.minorticks_off()
+        fig.tight_layout(w_pad=1.0)
+        fig.savefig(HERE / "crest_geometry_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def dur_laws():
+    """Which of the five laws fits the glide and break durations best (durations/out/relief80dep3km/<terrain>/durations.json, censored MLE conditional on x > 15 s, the
+    fits of the paper): AIC gap of each law to the best, per relief, log scale (gap + 1); a ring marks the law that wins on the tail score (likelihood above the tail point)."""
+    laws = ("exponential", "gamma", "weibull", "lognormal", "lomax")
+    names = {"exponential": "exponential", "gamma": "gamma", "weibull": "Weibull", "lognormal": "lognormal", "lomax": "Lomax (power tail)"}
+    D = {t: json.loads((ROOT / f"analyses/motion/durations/out/relief80dep3km/{t}/durations.json").read_text())["phases"] for t in ("lowland", "low", "high")}
+    with big():
+        fig, axes = plt.subplots(1, 2, figsize=(8.0, 3.0), sharey=True)
+        for ax, ph, title in zip(axes, ("glide", "break"), ("(a) glides", "(b) breaks")):
+            for j, ((t, col, lab), short) in enumerate(zip(TERR, ("lowland", "low", "high"))):
+                f = D[short][ph]["fits"]["15"]
+                y = np.arange(len(laws)) + (j - 1) * 0.22
+                gap = np.array([f["laws"][n]["daic"] for n in laws]) + 1.0
+                ax.scatter(gap, y, color=col, s=42, edgecolor="black", linewidth=0.5, zorder=3, label=lab)
+                bt = f["best_tail"]
+                if bt == "lomax" and f["laws"]["lomax"]["params"][0] >= 1000:  # Lomax at its bound (mu -> infinity) is the exponential
+                    bt = "exponential"
+                k = laws.index(bt)
+                ax.scatter(gap[k], y[k], s=150, facecolor="none", edgecolor=col, linewidth=1.6, zorder=2)
+            ax.axvline(1, color="#999999", lw=0.8, zorder=0)
+            ax.set(xscale="log", xlim=(0.5, 2e5), xlabel="AIC gap to the best + 1")
+            ax.set_title(title, loc="left", fontsize=SIZE, fontweight="bold")
+            ax.minorticks_off()
+        axes[0].set_yticks(range(len(laws)), [names[n] for n in laws])
+        axes[0].invert_yaxis()
+        h, l = axes[0].get_legend_handles_labels()
+        h.append(plt.Line2D([], [], marker="o", ls="", ms=10, mfc="none", mec="0.3", mew=1.4))
+        l.append("best on the tail")
+        fig.legend(h, l, frameon=False, loc="lower center", ncol=4, fontsize=SIZE - 1.5, bbox_to_anchor=(0.55, -0.02))
+        fig.tight_layout(w_pad=1.0, rect=(0, 0.1, 1, 1))
+        fig.savefig(HERE / "dur_laws_slide.pdf", bbox_inches="tight")
         plt.close(fig)
 
 
@@ -561,6 +831,231 @@ def regime():
     plt.close(fig)
 
 
+def alpha_rescaled():
+    """alpha* of the returned flights against tau / t_return (lag in units of the flight's own t_return), per terrain, 95% bands (paper/returned_rescaled.py)."""
+    R = json.loads((ROOT / "analyses/motion/paper/out/returned_rescaled.json").read_text())["terrains"]
+    fig, (am, aa) = plt.subplots(2, 1, figsize=(4.8, 4.4), sharex=True, gridspec_kw=dict(hspace=0.28))
+    for (t, c, lab), short in zip(TERR, ("lowland", "low", "high")):
+        r = R[short]
+        f = np.array(r["f"], float)
+        v = np.array(r["alpha"]["value"], float)
+        lo, hi = (np.array(b, float) for b in r["alpha"]["band"])
+        aa.fill_between(f, lo, hi, color=c, alpha=0.25, lw=0)
+        aa.plot(f, v, color=c, lw=2.4)
+        m = np.array(r["msd"]["value"], float)  # MSD in units of its own maximum, so the three reliefs share one axis
+        mlo, mhi = (np.array(b, float) for b in r["msd"]["band"])
+        top = np.nanmax(m)
+        am.fill_between(f, mlo / top, mhi / top, color=c, alpha=0.25, lw=0)
+        am.plot(f, m / top, color=c, lw=2.4, label=f"{lab} ({r['flights']:,})")
+    for a in (am, aa):
+        a.axvline(1, color=NULL, lw=1.0, ls="--")
+    aa.text(1.06, 0.95, "turn home", color="#777777", fontsize=SIZE - 1, va="center", ha="left")
+    am.set(xscale="log", yscale="log", ylim=(0.01, 1.6), ylabel="MSD* / its maximum")
+    am.set_title("(a) displacement", loc="left", fontsize=SIZE, fontweight="bold")
+    am.legend(frameon=False, loc="lower right", title="flights", title_fontsize=SIZE - 1, alignment="left", fontsize=SIZE - 1.5)
+    aa.axhline(0.5, color="#52514e", lw=0.9, ls=":")
+    aa.axhline(0.0, color="#52514e", lw=0.6)
+    aa.text(0.021, 0.53, "diffusion", color="#52514e", fontsize=SIZE - 1)
+    aa.text(0.021, 0.03, "MSD* stops growing", color="#52514e", fontsize=SIZE - 1)
+    aa.set_title(r"(b) its local slope $\alpha^*$", loc="left", fontsize=SIZE, fontweight="bold")
+    aa.set(xlim=(0.02, 2.5), ylim=(-0.7, 1.1), xlabel=r"lag $\tau\,/\,t_\mathrm{return}$", ylabel=r"$\alpha^*$")
+    aa.set_xticks([0.02, 0.05, 0.1, 0.2, 0.5, 1, 2], ["0.02", "0.05", "0.1", "0.2", "0.5", "1", "2"])
+    aa.minorticks_off()
+    fig.savefig(HERE / "alpha_rescaled_slide.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+DIAG_AIR = ROOT / "analyses/motion/model/out/icrw_open/diag_air.json"  # model chat, commit 886273a (diag_air.py): 3000 open flights per terrain, 90% flight bootstrap
+TCODE = [("LL", T["lowland"], "lowland"), ("LM", T["low"], "low mount."), ("HM", T["high"], "high mount.")]
+
+
+def _eb(ax, x, d, **kw):
+    v, lo, hi = d["value"], d["lo"], d["hi"]
+    ax.errorbar(x, v, yerr=[[v - lo], [hi - v]], capsize=3, lw=1.3, **kw)
+
+
+def tb_angle():
+    """Signed turn-back angle (turn mod 360, < 180 left, > 180 right) of the ground turn-backs after the departure, share per 10 deg bin, all flights per terrain,
+    95% bands (relief80dep_leg_correlation.json, reversal/signed_*)."""
+    c = load("relief80dep_leg_correlation.json")["cells"]
+    fig, ax = plt.subplots(figsize=(7.6, 3.2))
+    w = 2.6
+    for k, (t, col, lab) in enumerate(TERR):
+        r = c[f"{t}/all"]["reversal"]
+        e = np.array(r["signed_edges_deg"]); h = np.array(r["signed_share"]); lo, hi = (np.array(b) for b in r["signed_band"])
+        x = 0.5 * (e[1:] + e[:-1]) + (k - 1) * w
+        ax.bar(x, h, width=w, color=col, edgecolor="black", lw=0.5, label=lab)
+        ax.errorbar(x, h, yerr=[h - lo, hi - h], fmt="none", ecolor="black", elinewidth=0.9, capsize=2)
+    ax.axvline(180, color=NULL, lw=1.0, ls="--", zorder=0)
+    ax.set_xticks(e[::2], [f"{v:.0f}\u00b0" for v in e[::2]])
+    ax.set_xlim(119, 241)
+    ax.set_xlabel("turn-back angle (turn mod 360\u00b0)")
+    ax.set_ylabel("share of turn-backs")
+    top = ax.get_ylim()[1]
+    ax.text(150, top * 0.97, "\u2190 turn left", ha="center", va="top", fontsize=SIZE - 0.5)
+    ax.text(210, top * 0.97, "turn right \u2192", ha="center", va="top", fontsize=SIZE - 0.5)
+    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 0.88))
+    fig.tight_layout()
+    fig.savefig(HERE / "tb_angle_slide.pdf")
+    plt.close(fig)
+
+
+def air_breaks():
+    """Air frame, open flights (diag_air.json): share of air turn-backs whose +-3 km window is mostly in breaks, against the share of flight time in breaks."""
+    r = json.loads(DIAG_AIR.read_text())["terrains"]
+    fig, ax = plt.subplots(figsize=(4.6, 3.2))
+    for i, (code, col, lab) in enumerate(TCODE):
+        d = r[code]["all"]["data"]
+        _eb(ax, i - 0.13, d["tb_share_window_mostly_break"], fmt="o", color=col, mec="black", mew=0.6, ms=9)
+        _eb(ax, i + 0.13, d["route_break_time_share"], fmt="s", color="white", mec="black", mew=0.8, ecolor="black", ms=7)
+    ax.set_xticks(range(3), [lab for *_, lab in TCODE])
+    ax.set_ylim(0.3, 0.9)
+    ax.set_xlim(-0.5, 2.5)
+    ax.set_ylabel("share")
+    hs = [plt.Line2D([], [], color="#c08a3e", marker="o", mec="black", ls="", ms=9), plt.Line2D([], [], color="white", marker="s", mec="black", ls="", ms=7)]
+    ax.legend(hs, ["turn-backs at a break", "flight time in breaks"], frameon=False, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(HERE / "air_breaks_slide.pdf")
+    plt.close(fig)
+
+
+def downwind():
+    """Air frame, open flights (diag_air.json): time-weighted mean cos between the glide heading and downwind. (a) first 5 km of air route, whole flight, after 20 km;
+    (b) whole flight by the day's wind class."""
+    r = json.loads(DIAG_AIR.read_text())["terrains"]
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.2), sharey=True, gridspec_kw=dict(wspace=0.08))
+    parts = [("glide_cos_downwind_first5km", "first 5 km"), ("glide_cos_downwind_timeweighted", "whole flight"), ("glide_cos_downwind_after20km", "after 20 km")]
+    winds = ["0-2", "2-3", "3-4", ">4"]
+    for code, col, lab in TCODE:
+        for ax, xs, keys in ((axes[0], range(3), [(k, "all") for k, _ in parts]), (axes[1], range(4), [("glide_cos_downwind_timeweighted", w) for w in winds])):
+            v = [r[code][c]["data"][k] for k, c in keys]
+            ax.plot(list(xs), [d["value"] for d in v], "-", color=col, lw=1.3)
+            for x, d in zip(xs, v):
+                _eb(ax, x, d, fmt="o", color=col, mec="black", mew=0.6, ms=8)
+    axes[0].set_xticks(range(3), [l for _, l in parts])
+    axes[1].set_xticks(range(4), ["0\u20132", "2\u20133", "3\u20134", "> 4"])
+    axes[1].set_xlabel("day's wind (m/s)")
+    axes[0].set_title("(a) along the flight", fontsize=SIZE)
+    axes[1].set_title("(b) by the day's wind", fontsize=SIZE)
+    axes[0].set_ylabel("cos(glide heading, downwind)")
+    for ax in axes:
+        ax.axhline(0, color=NULL, lw=0.8)
+        ax.set_ylim(-0.05, 0.8)
+    axes[0].set_xlim(-0.4, 2.4)
+    hs = [plt.Line2D([], [], color=col, marker="o", mec="black", ls="-", ms=8) for _, col, _ in TCODE]
+    axes[1].legend(hs, [l for *_, l in TCODE], frameon=False, loc="upper left")
+    fig.savefig(HERE / "downwind_slide.pdf")
+    plt.close(fig)
+
+
+def dur_survival():
+    """Survival of glide and break durations per terrain with the censored-MLE exponential (dashed) and Lomax (dotted) fits from 15 s, as panel (b) of
+    paper/main_figures.clock_main (relief80dep_referee_tails.json, durations/out/relief80dep3km/<terrain>/durations.json), slide size."""
+    from common import laws
+    Tt = load("relief80dep_referee_tails.json")
+    LONG = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
+    D = {t: json.loads((ROOT / f"analyses/motion/durations/out/relief80dep3km/{t}/durations.json").read_text())["phases"] for t in LONG}
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.5), sharey=True, gridspec_kw=dict(wspace=0.06))
+    for ax, ph, ttl in ((axes[0], "glide", "glides"), (axes[1], "break", "breaks")):
+        for t, lab in LONG.items():
+            d = Tt["durations"][lab][ph]
+            x, Sv = np.array(d["x_s"]), np.array(d["S"])
+            k = x <= d["x_end_s"]
+            ax.plot(x[k], Sv[k], color=T[t], lw=2.0, label=lab)
+            fit = D[t][ph]["fits"]["15"]
+            x0 = fit["x0"]
+            s0 = np.interp(x0, D[t][ph]["curve"]["x"], D[t][ph]["curve"]["survival"])
+            xx = np.linspace(x0, d["x_end_s"], 300)
+            for law, ls in (("exponential", (0, (4, 2))), ("lomax", (0, (1, 1.5)))):
+                prm = fit["laws"][law]["params"]
+                ax.plot(xx, s0 * np.exp(laws.logsf(law, prm, xx) - laws.logsf(law, prm, x0 + 0.5)), color="black", lw=0.9, ls=ls, zorder=4)
+        ax.set_title(ttl, fontsize=SIZE)
+        ax.set_xlabel("duration x (s)")
+        ax.set_xlim(0, 1700)
+    axes[0].set(yscale="log", ylim=(8e-4, 1.3))
+    axes[0].set_ylabel("S(x) = P(duration > x)")
+    hs = [plt.Line2D([], [], color=T[t], lw=2.0) for t in LONG] + [plt.Line2D([], [], color="black", lw=0.9, ls=(0, (4, 2))), plt.Line2D([], [], color="black", lw=0.9, ls=(0, (1, 1.5)))]
+    axes[1].legend(hs, list(LONG.values()) + ["exponential fit", "power-tail fit (Lomax)"], frameon=False, loc="upper right", fontsize=SIZE - 2)
+    fig.savefig(HERE / "dur_survival_slide.pdf")
+    plt.close(fig)
+
+
+def rate_matched():
+    """alpha*(tau) of open flights (solid), way out (dashed) and way back (dotted) of returned flights grouped by their own turn-back rate per 100 km,
+    rows = relief, columns = rate band, 95% bands (analyses/motion/paper/out/rate_matched.json, lab run, 200 draws)."""
+    r = json.loads((ROOT / "analyses/motion/paper/out/rate_matched.json").read_text())
+    cells, bands = r["cells"], r["params"]["bands"]
+    rel = [("lowland", T["lowland"], "lowland"), ("low", T["low"], "low mount."), ("high", T["high"], "high mount.")]
+    ls = {"open": "-", "out": "--", "back": ":"}
+    fig, axes = plt.subplots(3, 4, figsize=(12.0, 4.9), sharex=True, sharey=True, gridspec_kw=dict(wspace=0.05, hspace=0.14))
+    for i, (rk, col, lab) in enumerate(rel):
+        for b in range(4):
+            ax = axes[i, b]
+            for cl in ("open", "out", "back"):
+                c = cells.get(f"{rk}/{cl}/b{b}")
+                if not c:
+                    continue
+                x = np.array(c["lags"]); ax.plot(x, c["value"], ls[cl], color=col, lw=1.8)
+                ax.fill_between(x, c["lo"], c["hi"], color=col, alpha=0.2, lw=0)
+            ax.axhline(0.5, color=NULL, lw=0.7, ls=(0, (1, 2)))
+            ax.set_xscale("log"); ax.set_ylim(0.25, 1.02); ax.set_xlim(10, 2.5e4)
+            ax.set_xticks([1e1, 1e2, 1e3, 1e4])
+            if i == 0:
+                ax.set_title(f"{bands[b]} per 100 km", fontsize=SIZE)
+            if b == 0:
+                ax.set_ylabel(f"{lab}\n\u03b1*(\u03c4)", fontsize=SIZE - 1)
+            if i == 2:
+                ax.set_xlabel("lag \u03c4 (s)")
+    hs = [plt.Line2D([], [], color="0.3", ls=ls[k], lw=1.8) for k in ls]
+    fig.legend(hs, ["open", "way out", "way back"], frameon=False, loc="upper right", ncol=3, bbox_to_anchor=(0.9, 1.04))
+    fig.savefig(HERE / "rate_matched_slide.pdf")
+    plt.close(fig)
+
+
+def dur_best():
+    """Per relief and phase: survival of the durations (Kaplan-Meier, relief80dep_referee_tails.json) with the best law by AIC (black) and the exponential
+    (dotted), both censored MLE conditional on x > 15 s (durations/out/relief80dep3km/<terrain>/durations.json); the winner and its tail written in the panel."""
+    from common import laws
+    Tt = load("relief80dep_referee_tails.json")
+    LONG = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
+    NAME = {"exponential": "exponential", "gamma": "gamma", "weibull": "Weibull", "lognormal": "lognormal", "lomax": "Lomax"}
+    D = {t: json.loads((ROOT / f"analyses/motion/durations/out/relief80dep3km/{t}/durations.json").read_text())["phases"] for t in LONG}
+    fig, axes = plt.subplots(2, 3, figsize=(12.0, 4.6), sharex=True, sharey=True, gridspec_kw=dict(wspace=0.06, hspace=0.12))
+    for i, (ph, phn) in enumerate((("glide", "glides"), ("break", "breaks"))):
+        for j, (t, lab) in enumerate(LONG.items()):
+            ax = axes[i, j]
+            d = Tt["durations"][lab][ph]
+            x, Sv = np.array(d["x_s"]), np.array(d["S"])
+            k = x <= d["x_end_s"]
+            ax.plot(x[k], Sv[k], color=T[t], lw=3.2, alpha=0.9)
+            fit = D[t][ph]["fits"]["15"]
+            x0 = fit["x0"]
+            s0 = np.interp(x0, D[t][ph]["curve"]["x"], D[t][ph]["curve"]["survival"])
+            xx = np.linspace(x0, d["x_end_s"], 300)
+            best = fit["best_aic"]
+            for law, st, lw in ((best, "-", 1.2), ("exponential", (0, (1, 1.5)), 1.1)):
+                if law == "exponential" and best == "exponential":
+                    continue
+                prm = fit["laws"][law]["params"]
+                ax.plot(xx, s0 * np.exp(laws.logsf(law, prm, xx) - laws.logsf(law, prm, x0 + 0.5)), color="black", lw=lw, ls=st, zorder=4)
+            mu = fit["laws"]["lomax"]["params"][0]
+            bt = fit["best_tail"]
+            tail = f"tail: power, \u03bc = {mu:.0f}" if (bt == "lomax" and mu < 1000) else "tail: exponential"
+            ax.text(0.97, 0.95, NAME[best], transform=ax.transAxes, ha="right", va="top", fontsize=SIZE + 3, fontweight="bold")
+            ax.text(0.97, 0.78, tail, transform=ax.transAxes, ha="right", va="top", fontsize=SIZE - 1)
+            ax.set_yscale("log"); ax.set_ylim(8e-4, 1.3); ax.set_xlim(0, 1700)
+            if i == 0:
+                ax.set_title(lab, fontsize=SIZE, color=T[t] if t != "lowland" else "#5a8a3a", fontweight="bold")
+            if j == 0:
+                ax.set_ylabel(f"{phn}\nS(x)")
+            if i == 1:
+                ax.set_xlabel("duration x (s)")
+    hs = [plt.Line2D([], [], color="0.5", lw=3.2), plt.Line2D([], [], color="black", lw=1.2), plt.Line2D([], [], color="black", lw=1.1, ls=(0, (1, 1.5)))]
+    fig.legend(hs, ["data", "best law (AIC)", "exponential"], frameon=False, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.06))
+    fig.savefig(HERE / "dur_best_slide.pdf")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     style()
     alpha_terrain()
@@ -578,6 +1073,16 @@ if __name__ == "__main__":
     split()
     crests()
     crests_share()
+    crest_memory()
+    crest_geometry()
+    dur_laws()
     legs_air_ground()
     regime()
+    alpha_rescaled()
+    tb_angle()
+    air_breaks()
+    downwind()
+    dur_survival()
+    rate_matched()
+    dur_best()
     print("drawn: all *_slide.pdf")

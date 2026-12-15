@@ -1,0 +1,35 @@
+% Q2 take-home: the heading is lost sooner with relief; returned flights fall below diffusion because they come home; D depends on the lag.
+\begin{tikzpicture}[>={Stealth[length=6pt]},line cap=round,line join=round]
+\input{fig/takehome/common}
+\tikzset{tb/.style={circle,fill=red!75!black,inner sep=1.4pt}}
+% (1) the straight run before the heading is lost shortens with relief
+\draw[terrLL!80!black,line width=1.5pt,->] (-1.9,0.85)--(1.0,0.85)--(1.9,0.6);
+\draw[terrLM,line width=1.5pt,->] (-1.9,0.0)--(-0.2,0.0)--(0.6,0.35)--(1.3,-0.15)--(1.9,0.1);
+\draw[terrHM,line width=1.5pt,->] (-1.9,-0.85)--(-1.2,-0.85)--(-0.6,-0.5)--(-0.2,-1.05)--(0.5,-0.6)--(0.9,-1.05)--(1.9,-0.8);
+\draw[|<->|,black!60] (-1.9,1.15) -- (1.0,1.15);
+\draw[|<->|,black!60] (-1.9,-0.55) -- (-1.2,-0.55);
+\node[font=\small,anchor=south] at (-0.45,1.2) {heading kept};
+\lab{0}{Heading lost\\sooner with relief}
+% (2) out and back: long lags pair the way out with the way back
+\begin{scope}[xshift=5.2cm]
+\draw[ink,line width=1.6pt] (-1.7,-0.8) .. controls (-0.6,0.2) and (0.6,0.8) .. (1.5,0.8);
+\draw[ink,line width=1.6pt,dash pattern=on 5pt off 3pt,->] (1.5,0.8) .. controls (1.2,0.0) and (-0.5,-0.4) .. (-1.4,-1.0);
+\node[star,star points=5,fill=black,inner sep=1.6pt] at (1.5,0.8) {};
+\node[regular polygon,regular polygon sides=3,draw=black,fill=white,inner sep=1.5pt] at (-1.7,-0.8) {};
+\fill[outReturn] (-0.025,0.375) circle (2pt); \fill[outReturn] (0.275,-0.175) circle (2pt);
+\draw[outReturn,densely dotted,line width=1.1pt] (-0.025,0.375) -- (0.275,-0.175);
+\node[outReturn,font=\small,anchor=north west,align=left] at (0.5,-0.2) {lag $t_\mathrm{return}$:\\one point\\on each way};
+\node[font=\small] at (1.5,1.15) {farthest point, at $t_\mathrm{return}$};
+\lab{0}{Coming home:\\$\alpha^*\approx0$ at $\tau\approx t_\mathrm{return}$}
+\end{scope}
+% (3) D read at three lags gives three values
+\begin{scope}[xshift=10.4cm]
+\foreach \x/\a/\t in {-1.3/140/10 min,0/95/1 h,1.3/55/3 h} {
+  \draw[black!60,line width=1pt] (\x,-0.2) ++(180:0.55) arc (180:0:0.55);
+  \draw[red!75!black,line width=1.6pt,->] (\x,-0.2) -- ++(\a:0.48);
+  \fill (\x,-0.2) circle (1.5pt);
+  \node[font=\small,below] at (\x,-0.3) {\t};}
+\node[font=\large] at (0,0.85) {$D(\tau)$};
+\lab{0}{$D$ changes with the lag:\\no single diffusivity}
+\end{scope}
+\end{tikzpicture}
