@@ -1,0 +1,113 @@
+% Closing model slides of the motion deck, \input from motion_paper_slides.tex before the appendix.
+% Source: analyses/motion/model/icrw_open.py -> analyses/motion/model/out/icrw_open/icrw_open.json (lab run, open flights, 90% bands pilot x day),
+% calibration_c_{LL,LM,HM}.json, diag_air.json. Figures: fig/model_figures.py (icrw_alpha_slide, icrw_C_slide).
+
+\progress{0}
+\divider{A minimal model}{can a correlated random walk with drift reproduce $\alpha^*$ of open flights, with and without wind?}
+
+\begin{frame}{Model \textperiodcentered{} Goal and rules}
+\tgt{m:goal}
+\vspace*{-2mm}
+{\small\renewcommand{\arraystretch}{1.35}\begin{tabular}{@{}p{0.2\textwidth}p{0.76\textwidth}@{}}
+\textbf{Target} & $\alpha^*(\tau)$ of the \textbf{open} flights in the three reliefs, from 10~s to 5~h\\
+& twice: on the \textbf{ground} (as flown, with wind) and in the \textbf{air} (wind removed)\\
+\textbf{Model} & a walker that alternates glides and breaks, keeps its heading with a finite memory,\\
+& turns back now and then, prefers downwind, and is carried by the wind\\
+\textbf{Rule} & every input is \textbf{measured on the air tracks}; the few free parameters are calibrated\\
+& on other air measurements; $\alpha^*$ and every ground quantity are \textbf{tests only}\\
+\textbf{Simulation} & each real open flight once: its own duration, departure, relief and hourly winds;\\
+& read by the \textbf{same estimators} as the data\\
+\end{tabular}\par}
+\take{\textbf{Why open flights.} No way home to model: the walk alone has to produce $\alpha^*$.}
+\end{frame}
+
+\begin{frame}{Model \textperiodcentered{} What does ``without wind'' mean?}
+\tgt{m:air}
+\meas{each flight, separately: subtract the distance the air mass has carried it}{}
+\begin{columns}[T]
+\begin{column}{0.54\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.58,>=stealth]
+\draw[->,thick,steel](0.2,2.6)--(2.2,2.6)node[right,font=\footnotesize]{wind $W$};
+\coordinate(G0)at(0,0);\coordinate(G1)at(2.5,0.9);\coordinate(G2)at(5,0.1);\coordinate(G3)at(7.5,1.0);\coordinate(G4)at(10,0.3);
+\coordinate(A1)at(0.5,0.9);\coordinate(A2)at(1,0.1);\coordinate(A3)at(1.5,1.0);\coordinate(A4)at(2,0.3);
+\draw[very thick,ink](G0)--(G1)--(G2)--(G3)--(G4);
+\draw[very thick,orangeJ](G0)--(A1)--(A2)--(A3)--(A4);
+\foreach \i in {1,2,3,4}{\draw[->,dashed,greyJ](A\i)--(G\i);\fill[ink](G\i)circle(1.6pt);\fill[orangeJ](A\i)circle(1.6pt);}
+\fill(G0)circle(1.6pt);
+\node[ink,font=\footnotesize,anchor=west]at(6.2,1.55){ground track $X(t)$};
+\node[orangeJ,font=\footnotesize,anchor=north]at(1.2,-0.3){air track $X(t)-D(t)$};
+\node[greyJ,font=\footnotesize,anchor=north]at(8.4,-0.3){dashed: carried distance $D(t)$};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.44\textwidth}\small
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Cut the flight into \textbf{1~h windows}.
+\item Wind $W_k$ of a window = how fast the \textbf{climbs drift} in it.\wi[t:windest]
+\item Carried distance $D(t)=\sum_k W_k\,\Delta t_k$ up to $t$.
+\item \textbf{Air track} = every fix $-\,D(t)$, glides and climbs alike.
+\item \textbf{Same estimators} as on the ground.
+\end{enumerate}
+\end{column}
+\end{columns}
+\take{\textbf{Meaning.} The path the pilot steered relative to the air.\vspace{-2mm}
+\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}\setlength{\parskip}{0pt}
+\item Assumed: wind uniform within the hour, same at every height.
+\item A 1~m/s wind error adds up to 17\% air turn-backs (\LL); a wind of random direction barely changes the route.
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{Model \textperiodcentered{} The wind straightens the route}
+\tgt{m:C}
+\meas{heading memory $C(u)=\langle\cos\Delta\theta(u)\rangle$ of open flights, ground and air track\wi}{}
+\fig[0.50\textheight]{icrw_C_slide}
+\take{\textbf{Answer.} Two memories, one per frame.\vspace{-2mm}
+\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}\setlength{\parskip}{0pt}
+\item $C(10~\text{km})$, ground $\to$ air: 0.83 $\to$ 0.50 (\LL), 0.62 $\to$ 0.36 (\LM), 0.39 $\to$ 0.29 (\HM).
+\item The model is calibrated on the \textbf{air} memory only; its ground memory (black, solid) is a test.
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{Model \textperiodcentered{} How the walk is built}
+\tgt{m:model}
+\vspace*{-3mm}
+{\small
+\[\dot X=v_\sigma\,\mathbf e(\theta)+W(t),\qquad \theta=\phi+\delta,\qquad
+\mathrm d\delta=-\frac{\sin\delta}{\ell_d}\,\mathrm ds+\sqrt{\frac{2\,\mathrm ds}{\kappa\,\ell_d}}\;\xi\]
+\[\mathrm d\phi=-\frac{\sin(\phi-\phi_W)}{\ell_w}\,\mathrm ds\quad+\quad\text{turn-backs: }\phi\to\phi\pm(\pi-\varepsilon)\]
+\par}
+\vspace{-2mm}
+{\centering\scriptsize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}p{0.2\textwidth}p{0.34\textwidth}p{0.4\textwidth}@{}}\toprule
+piece & \textbf{taken from the data} (air tracks) & \textbf{calibrated} (free) $\to$ on which air measurement\\\midrule
+clock $\sigma$: glide / break & durations: Weibull / gamma, max.\ likelihood; speeds $v_f$, $v_s$ & --\\
+heading wiggle $\delta$ & -- & $\kappa$, $\ell_d$ $\to$ $C_0(u)$ at 1, 3, 10~km\\
+turn-backs & leg-length law & rate $\to$ air turn-back rate; $\varepsilon$ $\to$ mean cosine\\
+downwind bias & -- & $\ell_w$ per wind class $\to$ glide $\langle\cos\rangle$ with the wind\\
+drift $W(t)$ & hourly wind of the real flight & --\\
+start & heading vs wind, first 5~km & --\\\bottomrule
+\end{tabular}\par}
+\vspace{1mm}
+{\scriptsize\textbf{Tests} (never used to set anything): $\alpha^*(\tau)$ ground and air; ground $C(u)$; ground turn-back rate; turn-back angles.\par}
+\take{\textbf{Why the bias.} In the air, pilots fly downwind all flight (glide $\langle\cos\rangle$ 0.69 in \LL, also after 20~km); without $\ell_w$ the walk drops to 0.31. Calibrated $\ell_w\approx$ 6~km (strong wind) to 20~km (calm), \LL.}
+\end{frame}
+
+\begin{frame}{Model \textperiodcentered{} The walk reproduces $\alpha^*$ of open flights at long lags}
+\tgt{m:alpha}
+\meas{$\alpha^*(\tau)$ of open flights; grey dashed: walk without the downwind bias; vertical line: $\tau=2.6$~h}{}
+\fig[0.60\textheight]{icrw_alpha_slide}
+\take{\textbf{Answer} at 2.6~h. Ground: inside the data band in \LM{} and \HM, just below in \LL{} (0.976 against [0.978, 0.984]). Air: removing the wind lowers $\alpha^*$ by 0.03--0.06; the walk follows within 0.02. \lnk{m:limits}{what it misses}}
+\end{frame}
+
+\begin{frame}{Model \textperiodcentered{} What the walk does not reproduce}
+\tgt{m:limits}
+\vspace*{-2mm}
+{\small\renewcommand{\arraystretch}{1.3}\begin{tabular}{@{}p{0.3\textwidth}p{0.3\textwidth}p{0.34\textwidth}@{}}\toprule
+problem & data / model & likely reason\\\midrule
+$\alpha^*$ below 100~s & 0.90 / 0.98 & no spirals inside the breaks (by design)\\
+air dip at 5--15~min, \LL & 0.82 / 0.87 & real air turn-backs sit in breaks: 80\% / 40\%\\
+ground turn-backs, \LL & 0.12 / 0.26 per 100~km & same: the drift does not erase them\\
+turn-back angles within 10\textdegree{} of 180\textdegree & 37--57\% / 27--32\% & $\varepsilon$ stuck at its bound: reversals too blunt\\
+air $\alpha^*$ at 2.6~h, \LL & 0.941 [0.934, 0.947] / 0.924 & slightly too diffusive\\\bottomrule
+\end{tabular}\par}
+\take{\textbf{Tried and dropped.} Breaks that turn the heading as in the data (20\% go backward) deepen the air dip (0.87 $\to$ 0.84, \LL), but the short memory $C_0$ can no longer be matched: the ingredient does not pay its way.}
+\end{frame}
