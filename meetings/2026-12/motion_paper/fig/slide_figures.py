@@ -1040,7 +1040,10 @@ def dur_best():
                 ax.plot(xx, s0 * np.exp(laws.logsf(law, prm, xx) - laws.logsf(law, prm, x0 + 0.5)), color="black", lw=lw, ls=st, zorder=4)
             mu = fit["laws"]["lomax"]["params"][0]
             bt = fit["best_tail"]
-            tail = f"tail: power, \u03bc = {mu:.0f}" if (bt == "lomax" and mu < 1000) else "tail: exponential"
+            if bt == "lomax" and mu < 1000:
+                tail = f"tail: power, \u03bc = {mu:.0f}"
+            else:
+                tail = "tail: " + ("exponential" if bt in ("exponential", "lomax") else NAME[bt])
             ax.text(0.97, 0.95, NAME[best], transform=ax.transAxes, ha="right", va="top", fontsize=SIZE + 3, fontweight="bold")
             ax.text(0.97, 0.78, tail, transform=ax.transAxes, ha="right", va="top", fontsize=SIZE - 1)
             ax.set_yscale("log"); ax.set_ylim(8e-4, 1.3); ax.set_xlim(0, 1700)
