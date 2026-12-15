@@ -2,6 +2,8 @@
 % Colours: popS blue = solo (own sight), popG orange = company (social sight), gold = thermals. Text: \footnotesize and \small (titles, formula).
 % In (a) only R/r = 6 is to scale; W and L are not (stated in the figure). Natural size about 17.5 x 6.6 cm.
 % Needs the libraries calc, arrows.meta, decorations.pathreplacing, shapes.geometric.
+% Parts: \ChShowA, \ChShowB, \ChShowC = 1 draw (a), (b), (c). Both default to 1 (the papers); the deck draws them on two slides.
+\ifdefined\ChShowA\else\def\ChShowA{1}\fi\ifdefined\ChShowB\else\def\ChShowB{1}\fi\ifdefined\ChShowC\else\def\ChShowC{1}\fi\ifdefined\ChLetters\else\def\ChLetters{1}\fi\ifdefined\ChKey\else\def\ChKey{1}\fi
 \providecolor{thermal}{HTML}{F4C56A}\providecolor{thermalEdge}{HTML}{C98A10}
 \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,line width=0.5pt,>={Stealth[length=1.8mm]},
   th/.style={circle,fill=thermal,draw=thermalEdge,line width=0.4pt,inner sep=0pt,minimum size=0.17cm},
@@ -9,8 +11,9 @@
   gl/.style={regular polygon,regular polygon sides=3,inner sep=1.5pt}]
 
 %% ---------------- (a) top view ----------------
+\ifnum\ChShowA=1
 \begin{scope}
-  \node[anchor=south west,font=\small\bfseries] at (-0.9,5.95) {(a)\enspace Top view of the strip};
+  \node[anchor=south west,font=\small\bfseries] at (-0.9,5.95) {\ifnum\ChLetters=1 (a)\enspace\fi Top view of the strip};
   % legend row
   \draw[->,line width=0.8pt] (0,5.45) -- (1.0,5.45);
   \node[anchor=west,inner sep=2pt] at (1.0,5.45) {wind $u$};
@@ -31,7 +34,7 @@
   \draw[popS,line width=0.9pt,fill=popS!12] (F) circle (0.4cm);
   \coordinate (A) at ($(F)+(0.18,0.27)$);   % in K_own, reachable
   \coordinate (C) at ($(F)+(-0.22,-0.2)$);  % in K_own, behind (Dx < 0)
-  \coordinate (B) at ($(F)+(1.55,0.5)$);    % in N: under a climbing companion
+  \coordinate (B) at ($(F)+(1.55,0.5)$);    % known only through company: under a climbing companion
   \node[th] at (A) {}; \node[th] at (C) {}; \node[th] at (B) {};
   % climbing companion over B
   \draw[popG,line width=0.7pt,domain=0:620,samples=60,smooth,variable=\q]
@@ -44,20 +47,28 @@
   % labels
   \node[popS,anchor=east,inner sep=1pt] at ($(F)+(-0.46,0.0)$) {own sight $r$};
   \node[popG,anchor=north,inner sep=1pt] at ($(F)+(0.2,-0.55)$) {social sight $R=6\,r$};
-  \node[anchor=north west,inner sep=1pt,align=left] (tg) at (5.75,2.5) {target $k^{*}$ (largest $\eta_k$)\\among known $k\in A(h)$};
-  \draw[black!70,line width=0.3pt] (5.7,2.35) -- ($(F)!0.55!(B)$);
-  \node[popG,anchor=south west,inner sep=1pt,align=left] at (5.45,3.45) {climbing companion;\\its thermal $\in N$, known\\only through company};
-  \draw[popG,line width=0.3pt] (5.45,3.55) -- (5.05,3.25);
-  \node[anchor=south east,inner sep=2pt,align=right] at (8.95,0.05) {if none: glide\\along $+x\ \rightarrow$};
+  % numbered marks in the strip, explained in the key below it (keeps the strip uncluttered)
+  \tikzset{mk/.style={circle,draw,line width=0.5pt,inner sep=0.6pt,minimum size=0.36cm,font=\scriptsize\bfseries,fill=white}}
+  \node[mk,draw=popG,text=popG] at (5.25,3.55) {1};
+  \node[mk] at (3.75,3.25) {2};
+  \draw[->,black!55,line width=0.6pt,dashed] (7.2,2.5) -- (8.6,2.5); \node[mk] at (6.9,2.5) {3};
   % foot line
   \node[anchor=north west,inner sep=1pt] at (0,-0.1) {gliders start at $x=0$};
   \node[anchor=north east,inner sep=1pt] at (9.0,-0.1) {goal, $x=L$};
   \node[anchor=north,inner sep=1pt,text=black!60] at (4.5,-0.1) {only $R/r$ to scale};
+  % key (\ChKey = 0: the deck writes it as slide text beside the figure)
+  \ifnum\ChKey=1
+  \node[mk,draw=popG,text=popG] at (0.15,-0.75) {1}; \node[anchor=west,inner sep=1pt,text=popG] at (0.4,-0.75) {climbing companion: its thermal is known only through company};
+  \node[mk] at (0.15,-1.25) {2}; \node[anchor=west,inner sep=1pt] at (0.4,-1.25) {target $k^{*}$: the known, reachable thermal with the best $\eta_k=\Delta x_k/(s\,t_k)$, progress per height};
+  \node[mk] at (0.15,-1.75) {3}; \node[anchor=west,inner sep=1pt] at (0.4,-1.75) {no thermal known: glide straight along $+x$};
+  \fi
 \end{scope}
+\fi
 
 %% ---------------- (b) side view ----------------
+\ifnum\ChShowB=1
 \begin{scope}[shift={(10.4,3.5)}]
-  \node[anchor=south west,font=\small\bfseries] at (-0.5,2.45) {(b)\enspace Side view of one flight};
+  \node[anchor=south west,font=\small\bfseries] at (-0.5,2.45) {\ifnum\ChLetters=1 (b)\enspace\fi Side view of one flight};
   \draw[->] (0,0) -- (6.4,0) node[anchor=north west,inner sep=1pt] {$x$};
   \draw[->] (0,0) -- (0,2.1) node[anchor=south,inner sep=1pt] {$h$};
   \draw[dashed,black!45,line width=0.4pt] (0,1.6) -- (6.0,1.6);
@@ -81,9 +92,11 @@
     node[midway,yshift=-0.45cm] {$\ell=h_{\max}V/s=\ChParRange\,r$ in still air};
 \end{scope}
 
+\fi
 %% ---------------- (c) outcome ----------------
+\ifnum\ChShowC=1
 \begin{scope}[shift={(9.9,0)}]
-  \node[anchor=south west,font=\small\bfseries] at (0,2.2) {(c)\enspace Outcome};
+  \node[anchor=south west,font=\small\bfseries] at (0,2.2) {\ifnum\ChLetters=1 (c)\enspace\fi Outcome};
   \node[anchor=north west,align=left,inner sep=1pt] at (0,2.1) {same thermals, same starts, flown twice:};
   \node[anchor=north west,align=left,inner sep=1pt] at (0.2,1.72)
     {{\color{popS}\textbf{solo}}: own sight only, known $K_{\rm own}$};
@@ -93,4 +106,5 @@
     {{\small$\displaystyle\Delta=\big\langle\ln\tfrac{x_{\rm fin}}{L}\big\rangle_{\!{\color{popG}\rm company}}-\big\langle\ln\tfrac{x_{\rm fin}}{L}\big\rangle_{\!{\color{popS}\rm solo}}$}};
   \node[anchor=north west,inner sep=1pt,text=black!60] at (0,0.2) {$x_{\rm fin}=L$ if the glider reaches the goal};
 \end{scope}
+\fi
 \end{tikzpicture}

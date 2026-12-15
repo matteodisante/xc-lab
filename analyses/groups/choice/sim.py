@@ -169,7 +169,7 @@ def simulate(field, y0, p, u, social, rec=None, rec_soc=None):
             m2 = hit & (et == 2)
             state[m2] = 4; xfin[m2] = x[m2]
         if rec is not None:
-            rec.append((x[0].copy(), y[0].copy(), state[0].copy()))
+            rec.append((x[0].copy(), y[0].copy(), state[0].copy(), h[0].copy()))
         # ---- climbing
         cl = state == 2
         if cl.any():

@@ -138,6 +138,35 @@ def pick_gain(kind, lam):
     return best[1], best[2]
 
 
+def solo_climbs(f, y0, p, j):
+    """Distinct thermals the solo glider j climbs in (positions where it is in state 2)."""
+    rec = []
+    simulate(f, y0, p, 0.0, False, rec=rec)
+    return len({(round(float(q[0][j]), 6), round(float(q[1][j]), 6)) for q in rec if q[2][j] == 2})
+
+
+def pick_poisson_example(lam=2.5, min_climbs=2, verbose=True):
+    """Poisson example of the tracks slide: the solo run climbs at least `min_climbs` distinct thermals, then lands
+    with 15 <= x_solo <= 40, and the company run gets at least 15 farther (or arrives); largest gain wins."""
+    cand = []
+    for seed in range(60):   # the same 60 fields as pick_gain
+        f, y0, p, a, b = run_case('poisson', seed, lam)
+        for j in range(p['N']):
+            xs, xc = a['xfin'][0, j], b['xfin'][0, j]
+            if a['arrived'][0, j] or not (15 <= xs <= 40) or xc < xs + 15:
+                continue
+            n = solo_climbs(f, y0, p, j)
+            if n >= min_climbs:
+                cand.append((xc - xs, seed, j, n, xs, xc))
+    if verbose:
+        print(f'pick_poisson_example: {len(cand)} candidates qualify (>= {min_climbs} solo climbs, 15 <= x_solo <= 40, '
+              f'company >= x_solo + 15)')
+    if not cand:
+        raise RuntimeError('no qualifying example')
+    best = max(cand)
+    return best[1], best[2]
+
+
 def pick_same(kind, lam):
     """First seed in which a glider that does not arrive has identical solo and company tracks; among the
     gliders of that seed the one that gets farthest."""
@@ -164,10 +193,11 @@ def track_data(kind, lam, seed, j):
     tx, ty, valid = f[:3]
     d = dict(tx=tx[0][valid[0]], ty=ty[0][valid[0]], xs=a['xfin'][0, j], xc=b['xfin'][0, j],
              arr_s=bool(a['arrived'][0, j]), arr_c=bool(b['arrived'][0, j]), seed=seed, j=j,
-             sy0=f[3][0][0] if len(f) > 3 else None, S=S_TR, N=p['N'])
+             sy0=f[3][0][0] if len(f) > 3 else None, S=S_TR, N=p['N'], hmax=p['hmax'])
     path = lambda r, i: (np.array([q[0][i] for q in r]), np.array([q[1][i] for q in r]))
     d['solo'] = path(r0, j); d['comp'] = path(r1, j)
     d['others'] = [path(r1, i) for i in range(p['N']) if i != j]
+    d['h_solo'] = np.array([q[3][j] for q in r0]); d['h_comp'] = np.array([q[3][j] for q in r1])
     d['land_s'] = r0[-1][2][j] == 4; d['land_c'] = r1[-1][2][j] == 4
     ks = sorted({k for (t, jj, ii, k) in soc if jj == j})
     # thermals learned from a companion AND then climbed in (glider in climbing state at the thermal)
@@ -176,10 +206,34 @@ def track_data(kind, lam, seed, j):
     d['learned'] = [(tx[0, k], ty[0, k]) for k in ks]
     d['climbed'] = [(tx[0, k], ty[0, k]) for k in ks
                     if np.any((st == 2) & (np.abs(X - tx[0, k]) < 1e-9) & (np.abs(Y - ty[0, k]) < 1e-9))]
+    # the recording starts after the first step: put the start (x = 0, y0, full height) in front of every path
+    d['start'] = (0.0, float(y0[0, j]))
+    pre = lambda X, Y, i: (np.r_[0.0, X], np.r_[y0[0, i], Y])
+    d['solo'] = pre(*d['solo'], j); d['comp'] = pre(*d['comp'], j)
+    d['others'] = [pre(*o, i) for o, i in zip(d['others'], [i for i in range(p['N']) if i != j])]
+    d['h_solo'] = np.r_[p['hmax'], d['h_solo']]; d['h_comp'] = np.r_[p['hmax'], d['h_comp']]
+    for key, land in (('h_solo', d['land_s']), ('h_comp', d['land_c'])):
+        if land:
+            d[key][-1] = 0.0  # the landing point is on the ground
     return d
 
 
-def draw_track(ax, d, big=False):
+def _arrow(ax, X, Y, frac, col, big):
+    """One arrowhead on the path at a fraction of its arc length, pointing along the motion."""
+    seg = np.hypot(np.diff(X), np.diff(Y))
+    cum = np.r_[0.0, np.cumsum(seg)]
+    i0 = int(np.searchsorted(cum, frac * cum[-1]))
+    i1 = int(np.searchsorted(cum, cum[i0] + 0.8))
+    i1 = min(i1, len(X) - 1)
+    if i1 <= i0:
+        i0, i1 = max(i1 - 1, 0), len(X) - 1
+    ax.annotate('', xy=(X[i1], Y[i1]), xytext=(X[i0], Y[i0]), zorder=7,
+                arrowprops=dict(arrowstyle='-|>', color=col, lw=0, shrinkA=0, shrinkB=0,
+                                mutation_scale=34 if big else 9))
+
+
+def draw_track(ax, d, big=False, hax=None):
+    """Ground track on ax; with hax, the height of the focal glider along x on the second axes."""
     lw1, lw2, lwo = (7.0, 2.4, 1.2) if big else (3.4, 1.0, 0.5)
     ms = 90 if big else 8
     if d['sy0'] is not None:
@@ -187,17 +241,27 @@ def draw_track(ax, d, big=False):
             yy = d['sy0'] + k * d['S']
             if abs(yy) <= YWIN + 1:
                 ax.axhline(yy, color='#8f8f8f', lw=2 if big else 0.8, ls=':', zorder=0)
-    for X, Y in d['others']:
-        ax.plot(X, Y, color='#cfcfcf', lw=lwo, zorder=1)
+                if big and abs(yy) <= YWIN - 0.6:
+                    ax.text(59.6, yy + 0.25, 'street', ha='right', va='bottom', color='#555555', zorder=1,
+                            bbox=dict(facecolor='white', edgecolor='none', alpha=0.8, pad=1.0))
+    for X, Y in d['others']:  # the company: the other gliders of the company run
+        ax.plot(X, Y, color='#9c9c9c' if big else '#cfcfcf', lw=1.6 if big else lwo, zorder=1)
     ax.scatter(d['tx'], d['ty'], s=ms, facecolor=GOLD, edgecolor=GOLD_EDGE, lw=1.0 if big else 0.4, zorder=2)
     X, Y = d['solo']
     ax.plot(X, Y, color=BLUE, lw=lw1, alpha=0.4, zorder=3, solid_capstyle='round')
     X2, Y2 = d['comp']
     ax.plot(X2, Y2, color=ORANGE, lw=lw2, zorder=4, solid_capstyle='round')
+    _arrow(ax, X, Y, 0.33, BLUE, big)
+    _arrow(ax, X2, Y2, 0.62, ORANGE, big)
     for (XX, YY), col, land, m, w in ((d['solo'], BLUE, d['land_s'], 14 if big else 6.5, 4.0 if big else 2.0),
                                       (d['comp'], ORANGE, d['land_c'], 10 if big else 4.5, 2.4 if big else 1.0)):
         if land:
             ax.plot(XX[-1], YY[-1], 'x', color=col, ms=m, mew=w, zorder=6)
+    sx, sy = d['start']
+    ax.scatter([sx], [sy], s=170 if big else 22, color='k', zorder=8, clip_on=False)
+    if big:
+        ax.text(sx + 1.0, sy + 0.6, 'start', ha='left', va='bottom', zorder=8,
+                bbox=dict(facecolor='white', edgecolor='none', alpha=0.8, pad=1.0))
     if d['climbed']:
         lx, ly = zip(*d['climbed'])
         ax.scatter(lx, ly, s=ms * (3.2 if big else 4.0), facecolor='none', edgecolor=ORANGE, lw=2.4 if big else 0.9,
@@ -205,13 +269,27 @@ def draw_track(ax, d, big=False):
     ax.set_xlim(0, 60); ax.set_ylim(-YWIN, YWIN)
     ax.set_aspect('equal', adjustable='box')
     ax.set_yticks([-5, 0, 5])
+    if hax is not None:
+        hm = d['hmax']
+        for (XX, _), hh, col, lw, alpha, z in ((d['solo'], d['h_solo'], BLUE, lw1, 0.4, 3),
+                                               (d['comp'], d['h_comp'], ORANGE, lw2, 1.0, 4)):
+            hax.plot(XX, hh / hm, color=col, lw=lw, alpha=alpha, zorder=z, solid_capstyle='round')
+        for (XX, _), col, land, m, w in ((d['solo'], BLUE, d['land_s'], 14 if big else 6.5, 4.0 if big else 2.0),
+                                         (d['comp'], ORANGE, d['land_c'], 10 if big else 4.5, 2.4 if big else 1.0)):
+            if land:
+                hax.plot(XX[-1], 0.0, 'x', color=col, ms=m, mew=w, zorder=6, clip_on=False)
+        hax.set_xlim(0, 60); hax.set_ylim(-0.06, 1.06)
+        hax.set_yticks([0, 0.5, 1]); hax.set_yticklabels(['0', '0.5', '1'])
+        ax.tick_params(labelbottom=False)
 
 
 def track_handles(big=False, street=False, ring=True):
     h = [Line2D([], [], color=BLUE, lw=7 if big else 3.4, alpha=0.4, label='solo'),
          Line2D([], [], color=ORANGE, lw=2.4 if big else 1.0, label='with company')]
+    h.append(Line2D([], [], color='#9c9c9c' if big else '#cfcfcf', lw=1.6 if big else 0.9,
+                    label='companions (other gliders)' if big else 'other gliders'))
     if not big:
-        h.append(Line2D([], [], color='#cfcfcf', lw=0.9, label='other gliders'))
+        h.append(Line2D([], [], marker='o', ls='', color='k', ms=4.5, label='start'))
     h.append(Line2D([], [], marker='o', ls='', mfc=GOLD, mec=GOLD_EDGE, ms=10 if big else 3.5, label='thermal'))
     if ring:
         h.append(Line2D([], [], marker='o', ls='', mfc='none', mec=ORANGE, mew=2.4 if big else 0.9,
@@ -230,7 +308,7 @@ ROWS = [('poisson', 2.5, r'\textbf{(a)} random thermals', 'random thermals'),
 def fig_choice_tracks():
     lam_c = lam_snap()
     seeds = {}
-    seeds['poisson'] = pick_gain('poisson', 2.5)
+    seeds['poisson'] = pick_poisson_example(2.5)
     seeds['street'] = pick_gain('street', 2.5)
     seeds['snap'] = pick_same('snap', lam_c)
     data = {}
@@ -244,24 +322,26 @@ def fig_choice_tracks():
               f"arrived solo/company={d['arr_s']}/{d['arr_c']} learned={len(d['learned'])} "
               f"rings(learned and climbed)={len(d['climbed'])} focal y range=[{ys.min():.1f}, {ys.max():.1f}]")
     with plt.rc_context(PAPER):
-        Wf, Hf = 7.0, 6.6
-        left, wax = 0.55, 6.35
+        Wf, Hf = 7.0, 9.1
+        left, wax = 0.7, 6.2
         hax = wax * 2 * YWIN / 60.0
-        gap = 0.2
+        hh = 0.4 * hax
+        gp = 0.07   # track panel to height panel
+        rowgap = 0.38  # room for the tick labels of the height panel
         ytop = Hf - 0.12
         fig = plt.figure(figsize=(Wf, Hf))
-        axs = []
         for i, (kind, lam, lab, _) in enumerate(ROWS):
-            y1 = ytop - i * (hax + gap) - hax
-            ax = fig.add_axes([left / Wf, y1 / Hf, wax / Wf, hax / Hf])
-            draw_track(ax, data[kind])
+            ytr = ytop - i * (hax + gp + hh + rowgap) - hax
+            ax = fig.add_axes([left / Wf, ytr / Hf, wax / Wf, hax / Hf])
+            yh = ytr - gp - hh
+            hx = fig.add_axes([left / Wf, yh / Hf, wax / Wf, hh / Hf], sharex=ax)
+            draw_track(ax, data[kind], hax=hx)
             ax.text(0.008, 0.965, lab, transform=ax.transAxes, ha='left', va='top', zorder=10,
                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.85, pad=1.5))
             ax.set_ylabel('$y/r$')
-            if i < 2:
-                ax.tick_params(labelbottom=False)
-            axs.append(ax)
-        axs[-1].set_xlabel(r'$x/r$ (goal and wind direction $\rightarrow$)')
+            hx.set_ylabel(r'height $h/h_{\max}$')
+            if i == len(ROWS) - 1:
+                hx.set_xlabel(r'$x/r$ (goal and wind direction $\rightarrow$)')
         fig.legend(handles=track_handles(street=True), loc='lower center', ncol=4, handlelength=1.8,
                    columnspacing=1.4, handletextpad=0.5, bbox_to_anchor=(0.5, 0.0))
         save(fig, 'choice_tracks')
@@ -270,18 +350,153 @@ def fig_choice_tracks():
                             ('snap', 'choice_tracks_slide_known', 'known street: solo and company identical')):
         with plt.rc_context(SLIDE):
             Wf, Hf = SLIDE_SIZE
-            left, wax = 0.95, 11.6
+            left, wax = 1.35, 10.5
             hax = wax * 2 * YWIN / 60.0
+            hh = 0.42 * hax
+            ybot = 1.62  # bottom of the height panel: room for tick labels, x label and the 2-row legend
             fig = plt.figure(figsize=SLIDE_SIZE)
-            ax = fig.add_axes([left / Wf, 1.75 / Hf, wax / Wf, hax / Hf])
+            hx = fig.add_axes([left / Wf, ybot / Hf, wax / Wf, hh / Hf])
+            ax = fig.add_axes([left / Wf, (ybot + hh + 0.12) / Hf, wax / Wf, hax / Hf], sharex=hx)
             d = data[kind]
-            draw_track(ax, d, big=True)
-            ax.set_title(ttl, loc='left', fontsize=20, pad=8)
-            ax.set_xlabel(r'$x/r$ (goal and wind direction $\rightarrow$)'); ax.set_ylabel('$y/r$')
-            h = track_handles(True, street=d['sy0'] is not None, ring=bool(d['climbed']))
+            draw_track(ax, d, big=True, hax=hx)
+            ax.set_title(ttl, loc='left', fontsize=20, pad=6)
+            hx.set_xlabel(r'$x/r$ (goal and wind direction $\rightarrow$)', labelpad=2)
+            ax.set_ylabel('$y/r$'); hx.set_ylabel('height\n$h/h_{\\max}$')
+            h = track_handles(True, street=False, ring=bool(d['climbed']))
             fig.legend(handles=h, loc='lower center', ncol=3, bbox_to_anchor=(0.5, 0.0), columnspacing=1.6,
                        handletextpad=0.5)
-            save(fig, name)
+            fig.savefig(OUT / f'{name}.pdf', bbox_inches='tight', pad_inches=0.05); plt.close(fig)  # tight: larger on the slide
+
+
+# ------------------------------------------------------------------ one decision step by step (slide)
+def step_facts(kind='poisson', lam=2.5):
+    """The recorded example of the tracks slide: the first social learning of the focal glider that turns it
+    toward the thermal a companion climbs in. rec[k] is the state after step k (time k dt), so the state at
+    which the glider senses and decides in step k is rec[k - 1]."""
+    seed, j = pick_poisson_example(lam)
+    f, y0, p = build(kind, seed, lam)
+    r0, r1, soc = [], [], []
+    simulate(f, y0, p, 0.0, False, rec=r0)
+    simulate(f, y0, p, 0.0, True, rec=r1, rec_soc=soc)
+    tx, ty, valid = f[:3]
+    dt = p['dt']
+    pos = lambda r, i, k: (float(r[k][0][i]), float(r[k][1][i]))
+    ev = None
+    for (t, jj, ii, kk) in soc:
+        if jj != j:
+            continue
+        k = int(round(t / dt))
+        a, b = pos(r1, j, k - 1), pos(r1, j, k)
+        v = np.array(b) - np.array(a)
+        w = np.array([tx[0, kk], ty[0, kk]]) - np.array(a)
+        if r1[k - 1][2][j] == 1 and np.linalg.norm(v) > 0 and abs(v[1]) > 1e-6 \
+                and v @ w / (np.linalg.norm(v) * np.linalg.norm(w)) > 0.999:   # this step turns it toward the thermal
+            ev = (t, k, ii, kk)
+            break
+    t, k, comp, th = ev
+    kfirst = int(np.nonzero([q[2][j] > 0 for q in r1])[0][0])
+    k1 = min(kfirst + 6, k - 2)   # before the event: gliding with nothing known (here the glide has just started)
+    k3 = next(q for q in range(k, len(r1)) if r1[q][2][j] == 2)   # first step of the climb at the thermal
+    dist = np.hypot(*(np.array(pos(r1, j, k - 1)) - np.array(pos(r1, comp, k - 1))))
+    return dict(seed=seed, j=j, p=p, f=f, y0=y0, r0=r0, r1=r1, t=t, k=k, comp=comp, th=th,
+                dist=dist, kfirst=kfirst, ks=(k1, k - 1, k3))
+
+
+def fig_choice_step():
+    S = step_facts()
+    j, p, r0, r1, f = S['j'], S['p'], S['r0'], S['r1'], S['f']
+    tx, ty, valid = f[:3]
+    r, R, hm, dt = p['r'], p['R'], p['hmax'], p['dt']
+    th = (tx[0, S['th']], ty[0, S['th']])
+    x0e, y0e = r1[S['ks'][1]][0][j], r1[S['ks'][1]][1][j]   # window around the event
+    XL, YL = (x0e - 3.85, x0e + 9.15), (y0e - 5.3, y0e + 5.1)
+    S1, S2, S3 = S['ks']
+    # a straight glide up to the event, with no thermal within own sight along it
+    seg = [(r1[q][0][j], r1[q][1][j]) for q in range(S['kfirst'], S['k'])]
+    assert np.allclose([y for _, y in seg], seg[0][1])
+    assert not any(np.hypot(tx[0][valid[0]] - x, ty[0][valid[0]] - y).min() <= r for x, y in seg)
+    fx = lambda q: (float(r1[q][0][j]), float(r1[q][1][j]), float(r1[q][3][j]) / hm)
+    print(f"choice_step seed={S['seed']} glider={j + 1} event t={S['t']} (step {S['k']}), companion={S['comp'] + 1}, "
+          f"thermal idx={S['th']} at ({th[0]:.2f}, {th[1]:.2f}), distance to companion={S['dist']:.2f}")
+    for nm, q in zip(('1', '2 (sensing)', '3'), S['ks']):
+        x, y, hh = fx(q)
+        print(f'choice_step panel {nm}: t={q * dt}, focal ({x:.2f}, {y:.2f}), h/hmax={hh:.3f}')
+    print('choice_step solo at event:', (float(r0[S2][0][j]), float(r0[S2][1][j])), 'final x', float(r0[-1][0][j]),
+          'state', int(r0[-1][2][j]))
+    with plt.rc_context(SLIDE):
+        Wf, Hf = SLIDE_SIZE
+        w = 4.02; gap = 0.2; left = (Wf - 3 * w - 2 * gap) / 2
+        h = w * (YL[1] - YL[0]) / (XL[1] - XL[0])
+        ybot = 1.3
+        fig = plt.figure(figsize=SLIDE_SIZE)
+        axs = [fig.add_axes([(left + i * (w + gap)) / Wf, ybot / Hf, w / Wf, h / Hf]) for i in range(3)]
+        titles = ['1 · glide: nothing known ahead →\nstraight downwind',
+                  '2 · a companion climbs within $R$ →\nits thermal is known → choose again',
+                  '3 · thermal reached → climb to\n$h_{\\max}$ → choose again']
+        mask = valid[0]
+        for ax, q, ttl in zip(axs, S['ks'], titles):
+            ax.set_xlim(*XL); ax.set_ylim(*YL); ax.set_aspect('equal', adjustable='box')
+            ax.set_xticks([]); ax.set_yticks([])
+            for sp in ax.spines.values():
+                sp.set_visible(True); sp.set_color('#cccccc'); sp.set_linewidth(1.2)
+            ax.set_title(ttl, fontsize=15, loc='left', pad=6)
+            ax.scatter(tx[0][mask], ty[0][mask], s=130, facecolor=GOLD, edgecolor=GOLD_EDGE, lw=1.0, zorder=2)
+            X = [0.0] + [float(r1[i][0][j]) for i in range(S['kfirst'], q + 1)]
+            Y = [float(S['y0'][0, j])] + [float(r1[i][1][j]) for i in range(S['kfirst'], q + 1)]
+            ax.plot(X, Y, color=ORANGE, lw=3.2, zorder=4, solid_capstyle='round')
+            ax.scatter([0], [S['y0'][0, j]], s=70, color='k', zorder=8)
+            fxq, fyq, hq = fx(q)
+            for i in range(p['N']):   # companions that have started
+                if i == j or r1[q][2][i] == 0:
+                    continue
+                cx, cy = float(r1[q][0][i]), float(r1[q][1][i])
+                ax.scatter([cx], [cy], s=150, color='#8a8a8a', zorder=5, edgecolor='white', lw=1.0)
+                if r1[q][2][i] == 2 and ax is not axs[0]:
+                    ax.annotate('', xy=(cx, cy + 1.45), xytext=(cx, cy + 0.35), zorder=7,
+                                arrowprops=dict(arrowstyle='-|>', color='#555555', lw=2.4, mutation_scale=20))
+            ax.scatter([fxq], [fyq], s=240, color=ORANGE, zorder=9, edgecolor='white', lw=1.2)
+            ax.text(0.5, -0.045, f'$h$ = {hq:.2f} $h_{{\\max}}$', transform=ax.transAxes, ha='center', va='top',
+                    fontsize=19, fontweight='bold', color=INK)
+        # panel 1: own sight, straight downwind
+        ax = axs[0]
+        x1, y1, _ = fx(S1)
+        ax.add_patch(plt.Circle((x1, y1), r, fill=False, ls='--', lw=2.2, color=ORANGE, zorder=6))
+        ax.annotate('', xy=(x1 + 3.6, y1), xytext=(x1 + 1.25, y1), zorder=7,
+                    arrowprops=dict(arrowstyle='-|>', color=ORANGE, lw=3.2, mutation_scale=26))
+        ax.text(x1 + 0.3, y1 - 1.7, 'own sight $r$', color=ORANGE, ha='center', va='top', fontsize=16)
+        # panel 2: social sight, new target, solo run
+        ax = axs[1]
+        x2, y2, _ = fx(S2)
+        # social sight R as a filled orange disc (like the own-sight circle): the glider is aware of what lies in it
+        ax.add_patch(plt.Circle((x2, y2), R, facecolor=ORANGE, alpha=0.07, edgecolor='none', zorder=0))
+        ax.add_patch(plt.Circle((x2, y2), R, fill=False, ls='-', lw=2.2, color=ORANGE, alpha=0.75, zorder=1))
+        ax.add_patch(plt.Circle((x2, y2), r, fill=False, ls='--', lw=2.0, color=ORANGE, zorder=6))
+        ax.text(XL[1] - 0.2, YL[0] + 0.55, 'social sight $R$', color=ORANGE, ha='right', va='center', fontsize=16,
+                bbox=dict(facecolor='white', edgecolor='none', alpha=0.8, pad=1.0), zorder=3)
+        ax.scatter([th[0]], [th[1]], s=520, facecolor='none', edgecolor=ORANGE, lw=3.2, zorder=6)
+        ax.annotate('', xy=(th[0] - 0.12, th[1] - 0.62), xytext=(x2 + 0.13, y2 + 0.33), zorder=8,
+                    arrowprops=dict(arrowstyle='-|>', color=ORANGE, lw=3.4, mutation_scale=28, shrinkA=0, shrinkB=0))
+        ax.text(x2 + 1.2, (y2 + th[1]) / 2 + 0.7, 'new target', color=ORANGE, ha='right', va='center', fontsize=16,
+                fontweight='bold', bbox=dict(facecolor='white', edgecolor='none', alpha=0.85, pad=1.0), zorder=9)
+        # the same glider in the solo run: it sees nothing and keeps its heading until it lands
+        sx = [float(r0[q][0][j]) for q in range(S['kfirst'], len(r0))]
+        sy = [float(r0[q][1][j]) for q in range(S['kfirst'], len(r0))]
+        ax.plot([0.0] + sx, [float(S['y0'][0, j])] + sy, color=BLUE, lw=7, alpha=0.4, zorder=3, solid_capstyle='round')
+        ax.scatter([float(r0[S2][0][j])], [float(r0[S2][1][j])], s=520, color=BLUE, zorder=8, edgecolor='white', lw=1.2)
+        if r0[-1][2][j] == 4:
+            ax.plot(sx[-1], sy[-1], 'x', color=BLUE, ms=14, mew=4.0, zorder=6)
+        ax.text(x2 + 0.6, y2 - 2.3, 'solo: sees nothing,\nglides on', color=BLUE, ha='left', va='top', fontsize=16,
+                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85, pad=1.0),
+                zorder=9)
+        # panel 3: the climb
+        ax = axs[2]
+        x3, y3, _ = fx(S3)
+        ax.scatter([x3], [y3], s=520, facecolor='none', edgecolor=ORANGE, lw=3.2, zorder=6)
+        ax.annotate('', xy=(x3, y3 + 1.75), xytext=(x3, y3 + 0.5), zorder=8,
+                    arrowprops=dict(arrowstyle='-|>', color=ORANGE, lw=3.0, mutation_scale=22))
+        ax.text(x3 + 0.75, y3 + 1.1, 'climb', color=ORANGE, ha='left', va='center', fontsize=16,
+                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85, pad=1.0), zorder=9)
+        fig.savefig(OUT / 'choice_step_slide.pdf', bbox_inches='tight', pad_inches=0.05); plt.close(fig)  # tight: no blank margin on the slide
 
 
 # ------------------------------------------------------------------ map
@@ -305,7 +520,7 @@ def n_own(lam, ell=P0['hmax'] * P0['V'] / P0['s'], r=P0['r']):
 
 def fig_choice_map():
     Ws, Ls, M, at = phase_arrays()
-    D = M(lambda p: p['dlog'][0]); E = M(lambda p: p['dlog'][1]); Fo = M(lambda p: p['frac_off'])
+    D = M(lambda p: p['dlog'][0]); E = M(lambda p: p['dlog'][1]); Ds = M(lambda p: -p['logoff'])  # solo shortfall D_solo: the gain cannot exceed it
     nW, nL = D.shape
     nodet = np.abs(D) <= Z95 * E  # <=: a cell where nobody arrives (D = SE = 0) is also 'no detectable gain'
     print('n_own per column:', [round(n_own(l), 2) for l in Ls])
@@ -321,10 +536,10 @@ def fig_choice_map():
         ii, jj = np.nonzero(nodet)
         ax.scatter(jj + (0.0 if big else 0.30), ii - (0.0 if big else 0.28), s=60 if big else 11, marker='o',
                    facecolor='#d8d8d8', edgecolor='k', lw=1.4 if big else 0.5, zorder=5)
-        ax.contour(np.arange(nL), np.arange(nW), Fo, levels=[0.5], colors='w', linewidths=4.5 if big else 1.6,
+        ax.contour(np.arange(nL), np.arange(nW), Ds, levels=[0.1], colors='w', linewidths=4.5 if big else 1.6,
                    zorder=4).set_path_effects(outlined())
         ax.set_xticks(range(nL)); ax.set_xticklabels([f'{l:g}' for l in Ls])
-        ax.set_yticks(range(nW)); ax.set_yticklabels([f'{w:g}' for w in Ws])
+        ax.set_yticks(range(nW)); ax.set_yticklabels([f'{w:g}' if w < max(Ws) else r'$40\approx\infty$' for w in Ws])  # top row: walls never reached (solo sideways spread <= 1.7 r), same as open field
         ax.set_xlabel(r'thermal spacing $\lambda/r$'); ax.set_ylabel(r'corridor width $W/r$')
         ax.set_xlim(-.5, nL - .5); ax.set_ylim(-.5, nW - .5)
         for s in ax.spines.values():
@@ -345,32 +560,29 @@ def fig_choice_map():
         ax.plot([xb, xb + .1, xb + .1, xb], [-.45, -.45, 1.45, 1.45], color=INK, lw=lw, clip_on=False)
         ax.text(xb + .2, 0.5, r'$W\leq r$:' + '\n' + 'one route', fontsize=f, va='center', ha='left', color=INK,
                 clip_on=False)
-        # first column: bracket above the n_own tick labels, text to its right
-        yb = nW - .5 + 0.62 if not big else nW - .5 + 0.55
-        ax.plot([-.45, -.45, .45, .45], [yb, yb + .12, yb + .12, yb], color=INK, lw=lw, clip_on=False)
-        ax.text(-.5, yb + .22, 'solo already arrives', fontsize=f, va='bottom', ha='left', color=INK, clip_on=False)
 
     def handles(big):
         return [Line2D([], [], marker='o', ls='', mfc='#d8d8d8', mec='k', mew=1.4 if big else .5, ms=10 if big else 4,
                        label='no detectable gain'),
-                (Line2D([], [], color='k', lw=7 if big else 3.4), Line2D([], [], color='w', lw=4 if big else 1.8))]
+                Line2D([], [], color='w', lw=4 if big else 1.8,
+                       path_effects=[pe.withStroke(linewidth=7 if big else 3.2, foreground='k')])]
 
     with plt.rc_context(PAPER):
         fig = plt.figure(figsize=(7.0, 3.7))
-        ax = fig.add_axes([0.075, 0.2, 0.66, 0.58]); cax = fig.add_axes([0.86, 0.2, 0.018, 0.58])
+        ax = fig.add_axes([0.115, 0.2, 0.62, 0.58]); cax = fig.add_axes([0.86, 0.2, 0.018, 0.58])
         im = draw(ax, False); annotate(ax, False)
         cb = fig.colorbar(im, cax=cax); cb.set_label(r'$\Delta$', rotation=0, labelpad=7); cb.outline.set_visible(False)
         cb.ax.tick_params(direction='out')
-        fig.legend(handles=handles(False), labels=['no detectable gain', r'solo arrival $50\%$'], loc='lower left',
+        fig.legend(handles=handles(False), labels=[r"gain not distinguishable from 0 (95\%)", r"$D_{\rm solo}=0.1$: left of it, $\Delta<0.1$"], loc='lower left',
                    ncol=2, bbox_to_anchor=(0.07, -0.01), columnspacing=2, handlelength=2.2,
                    handler_map={tuple: HandlerTuple(ndivide=None)})
         save(fig, 'choice_map')
     with plt.rc_context(SLIDE):
         fig = plt.figure(figsize=SLIDE_SIZE)
-        ax = fig.add_axes([0.075, 0.22, 0.66, 0.52]); cax = fig.add_axes([0.86, 0.22, 0.02, 0.52])
+        ax = fig.add_axes([0.12, 0.22, 0.615, 0.52]); cax = fig.add_axes([0.86, 0.22, 0.02, 0.52])
         im = draw(ax, True); annotate(ax, True)
         cb = fig.colorbar(im, cax=cax); cb.set_label(r'$\Delta$', rotation=0, labelpad=12); cb.outline.set_visible(False)
-        fig.legend(handles=handles(True), labels=['no detectable gain', r'solo arrival 50%'], loc='lower left',
+        fig.legend(handles=handles(True), labels=["gain not distinguishable from 0 (95%)", r"$D_\mathrm{solo}=0.1$: left of it, $\Delta<0.1$"], loc='lower left',
                    ncol=2, bbox_to_anchor=(0.06, -0.01), columnspacing=2.5, handlelength=2.2,
                    handler_map={tuple: HandlerTuple(ndivide=None)})
         save(fig, 'choice_map_slide')
@@ -383,7 +595,7 @@ def fig_si_speed_map():
     nW, nL = Z.shape
     with plt.rc_context(PAPER):
         fig = plt.figure(figsize=(7.0, 3.3))
-        ax = fig.add_axes([0.075, 0.18, 0.78, 0.78]); cax = fig.add_axes([0.9, 0.18, 0.018, 0.78])
+        ax = fig.add_axes([0.115, 0.18, 0.74, 0.78]); cax = fig.add_axes([0.9, 0.18, 0.018, 0.78])
         Zm = np.ma.masked_invalid(Z)
         im = ax.pcolormesh(np.arange(nL + 1) - .5, np.arange(nW + 1) - .5, Zm, cmap='cividis', shading='flat')
         ax.set_facecolor('#f2f2f2')
@@ -393,7 +605,7 @@ def fig_si_speed_map():
                     ax.text(j, i, f'{Z[i, j]:.1f}', ha='center', va='center', fontsize=8,
                             color='w' if Z[i, j] < 0.55 * np.nanmax(Z) else 'k')
         ax.set_xticks(range(nL)); ax.set_xticklabels([f'{l:g}' for l in Ls])
-        ax.set_yticks(range(nW)); ax.set_yticklabels([f'{w:g}' for w in Ws])
+        ax.set_yticks(range(nW)); ax.set_yticklabels([f'{w:g}' if w < max(Ws) else r'$40\approx\infty$' for w in Ws])  # top row: walls never reached (solo sideways spread <= 1.7 r), same as open field
         ax.set_xlabel(r'thermal spacing $\lambda/r$'); ax.set_ylabel(r'corridor width $W/r$'); ax.tick_params(length=0)
         for s in ax.spines.values():
             s.set_visible(False)
@@ -519,7 +731,7 @@ def blur_panel(ax, u, big, below=True):
             ha='left', va='top' if below else 'bottom')
     ax.axhline(0, color=INK, lw=1.2 if big else 0.5, zorder=1)
     ax.set_xticks(xs); ax.set_xticklabels(SF_LAB)
-    ax.set_xlabel(r'lateral jitter $\sigma/S$')
+    ax.set_xlabel(r'street blur $\sigma/S$')
     ax.set_xlim(-1.15 if not big else -1.1, len(SFS) - 0.6)
     return m, e
 
@@ -539,7 +751,7 @@ def fig_choice_streets():
                mew=2.2 if big else 0.9, label=lab, zorder=3)
         ax.axhline(0, color=INK, lw=1.2 if big else 0.5, zorder=1)
         ax.set_xticks(x); ax.set_xticklabels([f'{s:g}' for s in SF3])
-        ax.set_xlim(-0.55, 2.55); ax.set_xlabel(r'lateral jitter $\sigma/S$')
+        ax.set_xlim(-0.55, 2.55); ax.set_xlabel(r'street blur $\sigma/S$')
 
     ylab = r'gain $\Delta$'
     with plt.rc_context(PAPER):
@@ -565,7 +777,8 @@ def fig_choice_streets():
         fig, ax = plt.subplots(figsize=SLIDE_SIZE)
         blur_panel(ax, 0.0, True)
         ax.set_ylabel(ylab); ax.set_ylim(-0.04, 0.72)
-        fig.subplots_adjust(left=0.1, right=0.985, top=0.97, bottom=0.16)
+        fig.subplots_adjust(left=0.1, right=0.985, top=0.66, bottom=0.16)
+        blur_examples(fig, ax)
         save(fig, 'choice_streets_slide_blur')
         fig, axs = plt.subplots(1, 2, figsize=SLIDE_SIZE, sharey=True)
         for q, S in zip(axs, (6, 3)):
@@ -577,6 +790,36 @@ def fig_choice_streets():
         fig.legend(h, lab, loc='lower center', ncol=3, bbox_to_anchor=(0.5, 0.0), columnspacing=1.5)
         fig.subplots_adjust(left=0.1, right=0.985, top=0.96, bottom=0.26, wspace=0.08)
         save(fig, 'choice_streets_slide_known')
+
+
+def blur_examples(fig, ax, S=6.0, lam=2.5, seed=3):
+    """Illustration only (not a simulation output): one small field per x tick of the blur panel, showing what the
+    street blur sigma/S means. Thermals on lines y = kS, Poisson along each line with the density of random thermals
+    at spacing lam, each shifted sideways by a Gaussian of std sigma; 'iso' = uniform random thermals, same density."""
+    rng = np.random.default_rng(seed)
+    rho = lam ** -2; Lx, Ly = 12.0, 1.25 * S
+    fig.canvas.draw()
+    pos = ax.get_position(); x0, x1 = ax.get_xlim()
+    w = 0.115
+    for i, sf in enumerate(SFS):
+        xc = pos.x0 + (i - x0) / (x1 - x0) * pos.width
+        a = fig.add_axes([xc - w / 2, pos.y1 + 0.03, w, 0.2])
+        if sf >= 2:
+            n = rng.poisson(rho * Lx * 2 * Ly)
+            tx, ty = rng.uniform(0, Lx, n), rng.uniform(-Ly, Ly, n)
+        else:
+            tx, ty = [], []
+            for k in (-1, 0, 1):
+                n = rng.poisson(rho * S * Lx)
+                tx.append(rng.uniform(0, Lx, n)); ty.append(k * S + sf * S * rng.standard_normal(n))
+                a.axhline(k * S, color='#8f8f8f', lw=1, ls=':', zorder=0)
+            tx, ty = np.concatenate(tx), np.concatenate(ty)
+        a.scatter(tx, ty, s=26, facecolor=GOLD, edgecolor=GOLD_EDGE, lw=0.6, zorder=2)
+        a.set_xlim(0, Lx); a.set_ylim(-Ly, Ly); a.set_xticks([]); a.set_yticks([])
+        for s in a.spines.values():
+            s.set_visible(True); s.set_color('#bbbbbb')
+    fig.text(pos.x0, pos.y1 + 0.245, r'examples ($S=6\,r$): thermals (dots) scattered sideways by $\sigma$ around street lines (dotted)',
+             ha='left', va='bottom', fontsize=15, color=GREY)
 
 
 # ------------------------------------------------------------------ threshold
@@ -693,7 +936,7 @@ def fig_si_threshold_tau():
 FIGS = {'choice_tracks': fig_choice_tracks, 'choice_map': fig_choice_map, 'choice_freedom': fig_choice_freedom,
         'choice_streets': fig_choice_streets, 'choice_threshold': fig_choice_threshold,
         'si_speed_map': fig_si_speed_map, 'si_route_land': fig_si_route_land, 'si_F_fails': fig_si_F_fails, 'si_streets_wind': fig_si_streets_wind,
-        'si_threshold_tau': fig_si_threshold_tau}
+        'si_threshold_tau': fig_si_threshold_tau, 'choice_step': fig_choice_step}
 
 if __name__ == '__main__':
     name = sys.argv[1] if len(sys.argv) > 1 else 'all'
