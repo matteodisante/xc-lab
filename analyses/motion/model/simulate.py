@@ -82,7 +82,24 @@ def simulate(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x
 
 @njit(cache=True)
 def simulate_phi0(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, phi0):
-    """phi0: initial course (rad, direction of the stub and of the first leg); NaN: uniform (the uniform draw is made in both cases, so the random stream does not depend on phi0).
+    """The simulation with an initial course and exponential glide and break durations (see `simulate_dur`)."""
+    return simulate_dur(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, phi0, np.full((1, 1), np.nan))
+
+
+@njit(cache=True)
+def draw_dur(qrow, u):
+    """Duration with cdf value u from the tabulated quantile function qrow (values at u = k / (len - 1)), linear between the knots."""
+    n = len(qrow) - 1
+    x = min(max(u, 0.0), 1.0) * n
+    k = min(int(x), n - 1)
+    return qrow[k] + (x - k) * (qrow[k + 1] - qrow[k])
+
+
+@njit(cache=True)
+def simulate_dur(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, phi0, qtab):
+    """qtab: (1, 1) (NaN: exponential glide and break durations with the means P[T_F], P[T_S], as before) or (4, nq + 1): quantile functions of the glide duration, the break duration, and of the
+    residual life of the equilibrium renewal process of each (rows 2, 3; they draw the first interval of the flight, so that the start is stationary); the speeds and F_M stay as in P.
+    phi0: initial course (rad, direction of the stub and of the first leg); NaN: uniform (the uniform draw is made in both cases, so the random stream does not depend on phi0).
     Ground positions x, y (m) and glide flag at every second 0..n of a flight, n <= T (earlier if it lands): returns (x, y, glide, n).
     t_dep: departure time (s); w_wx, w_wy: window winds from window index w_k0 (NaN: no estimate, the fallback vector fb is used); shift: file clock offset of the flight."""
     np.random.seed(seed)
@@ -109,7 +126,10 @@ def simulate_phi0(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift,
     t_switch = 1e18
     if flags[CLOCK]:
         in_glide = np.random.uniform() < P[F_M]
-        t_switch = i0 + np.random.exponential(P[T_F] if in_glide else P[T_S])
+        if qtab.shape[1] > 1:
+            t_switch = i0 + draw_dur(qtab[2] if in_glide else qtab[3], np.random.uniform())
+        else:
+            t_switch = i0 + np.random.exponential(P[T_F] if in_glide else P[T_S])
     # legs
     age, leg = 0.0, 1e18
     zprev = 0.0
@@ -122,7 +142,10 @@ def simulate_phi0(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift,
     for i in range(i0 + 1, N + 1):
         if flags[CLOCK] and i > t_switch:
             in_glide = not in_glide
-            t_switch += np.random.exponential(P[T_F] if in_glide else P[T_S])
+            if qtab.shape[1] > 1:
+                t_switch += draw_dur(qtab[0] if in_glide else qtab[1], np.random.uniform())
+            else:
+                t_switch += np.random.exponential(P[T_F] if in_glide else P[T_S])
         v = (P[V_F] if in_glide else P[V_S]) if flags[CLOCK] else P[VBAR]
         glide[i] = in_glide if flags[CLOCK] else True
         ds = v

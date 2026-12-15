@@ -68,11 +68,17 @@ TERR = es.TERR
 TERR_LONG = {"lowland": 0, "low mountains": 1, "high mountains": 2}
 WIND_NAMES = ("0-2", "2-3", "3-4", ">4")
 RUNGS = ("A0", "A1", "B")
+RUNGS_S = ("A1s", "Bs")  # A1 and B with the fitted glide and break duration laws (clock_fit.py)
+SETS = {"base": (RUNGS, "sim"), "s": (RUNGS_S, "sim_s")}
+ALL_RUNGS = RUNGS + RUNGS_S
+LAG_SHORT = 500
 BATCH_DATA, BATCH_SIM = 100, 200
 KM_AT = (1, 3, 10, 30)
 NOBJ, K = es.NOBJ, len(es.LAGS)
 J_LAG = int(np.searchsorted(es.LAGS, LAG))
+J_SHORT = int(np.argmin(np.abs(es.LAGS - LAG_SHORT)))
 G = {}
+NOTAB = np.full((1, 1), np.nan)
 
 
 def cache_dir():
@@ -295,7 +301,8 @@ def draw_beta(pools, ti, wcls, own, fid):
 # ------------------------------------------------------------------------------------------------------------ stage sim
 def rung_flags():
     B, R, W, C, PR = ld.B, ld.R, ld.W, ld.C, ld.PR
-    return {"A0": ld.flags(B, R, W, C, PR), "A1": ld.flags(B, R, W, C, PR), "B": ld.flags(B, R, C, PR)}
+    a, b = ld.flags(B, R, W, C, PR), ld.flags(B, R, C, PR)
+    return {"A0": a, "A1": a, "B": b, "A1s": a, "Bs": b}
 
 
 def sim_flight(i, rung, beta):
@@ -311,29 +318,31 @@ def sim_flight(i, rung, beta):
         w = wind_at(wx, wy, k0, shift, fx, fy, max(int(t_dep), 1))
         phi0 = float(np.arctan2(w[1], w[0]) + beta)
     seed = int(np.random.SeedSequence([SEED0, ld.RUNGS["loo_home"][0], fid]).generate_state(1)[0])
-    x, y, g, n = sm.simulate_phi0(seed, T, t_dep, P, rung_flags()[rung], t["legx"], t["legS"], wx, wy, k0, shift, fx, fy, phi0)
+    qtab = G["qtabs"][TERR[ti]] if rung in RUNGS_S else NOTAB
+    x, y, g, n = sm.simulate_dur(seed, T, t_dep, P, rung_flags()[rung], t["legx"], t["legS"], wx, wy, k0, shift, fx, fy, phi0, qtab)
     st = es.flight_stats(x, y, g, n, t_dep, comeback=False)
     return st["cls"], st["alpha"], st["V"]
 
 
 def sim_chunk(job):
     k, idx = job
-    out = G["cache"] / "sim" / f"chunk_{k:05d}.npz"
+    rungs, sub = G["rungs"], G["subdir"]
+    out = G["cache"] / sub / f"chunk_{k:05d}.npz"
     if out.exists():
         return k, 0
     pop = G["pop"]
-    res = {r: [] for r in RUNGS}
-    Vs = np.zeros((len(RUNGS), 3, 2, 3, rl.NFEAT))
+    res = {r: [] for r in rungs}
+    Vs = np.zeros((len(rungs), 3, 2, 3, rl.NFEAT))
     for i in idx:
         ti, fid, own, wc = int(pop["ti"][i]), int(pop["fid"][i]), bool(pop["own"][i]), int(pop["wcls"][i])
         beta = draw_beta(G["pools"], ti, wc, own, fid)
-        for ri, r in enumerate(RUNGS):
+        for ri, r in enumerate(rungs):
             cls, alpha, V = sim_flight(i, r, None if r == "A0" else beta)
             res[r].append((fid, cls, alpha))
             if V is not None and cls >= 0:
                 Vs[ri, ti, int(own), cls] += V
     arr = {"V": Vs}
-    for r in RUNGS:
+    for r in rungs:
         has = [x for x in res[r] if x[2] is not None]
         arr[f"{r}_fid"] = np.array([x[0] for x in res[r]])
         arr[f"{r}_cls"] = np.array([x[1] for x in res[r]])
@@ -345,30 +354,40 @@ def sim_chunk(job):
     return k, len(idx)
 
 
-def stage_sim(workers, limit=None):
+def stage_sim(workers, limit=None, which="base"):
     setup()
     cache = G["cache"] = cache_dir()
+    G["rungs"], G["subdir"] = SETS[which]
+    if which == "s":
+        z = np.load(cache / "clock_tables.npz")
+        G["qtabs"] = {c: np.vstack([z[f"{c}_glide_q"], z[f"{c}_break_q"], z[f"{c}_glide_r"], z[f"{c}_break_r"]]) for c in TERR}
     fl, _ = read_data(cache)
     pop = G["pop"]
     m = fl.merge(G["fl"][["flight_id", "ti", "wcls"]], left_on="fid", right_on="flight_id")
     G["pools"] = beta_pools(m, m["ti"].to_numpy(), m["wcls"].to_numpy())
     ld.load_inputs()
-    (cache / "sim").mkdir(exist_ok=True)
+    (cache / G["subdir"]).mkdir(exist_ok=True)
     order = np.argsort(pop["fid"])
     jobs = [(k, order[a:a + BATCH_SIM]) for k, a in enumerate(range(0, len(order), BATCH_SIM))]
-    jobs = [j for j in jobs if not (cache / "sim" / f"chunk_{j[0]:05d}.npz").exists()]
+    jobs = [j for j in jobs if not (cache / G["subdir"] / f"chunk_{j[0]:05d}.npz").exists()]
     jobs = jobs[:limit] if limit else jobs
-    print(f"{len(order)} flights to simulate, {len(jobs)} chunks, pools {{(t, c): n}} {({k: len(v) for k, v in G['pools'].items()})}", flush=True)
+    print(f"{G['rungs']}: {len(order)} flights to simulate, {len(jobs)} chunks, pools {{(t, c): n}} {({k: len(v) for k, v in G['pools'].items()})}", flush=True)
     run_pool(sim_chunk, jobs, workers, "sim")
 
 
 def read_sim(cache):
-    """{rung: DataFrame fid, cls} and {rung: piece arrays}, and the flight-vector sums V (rungs, terrain, own, class, NFEAT)."""
-    fs = sorted((cache / "sim").glob("chunk_?????.npz"))
-    zs = [np.load(f) for f in fs]
-    flights = {r: pd.DataFrame({"fid": np.concatenate([z[f"{r}_fid"] for z in zs]), "cls": np.concatenate([z[f"{r}_cls"] for z in zs])}) for r in RUNGS}
-    pieces = {r: {k: np.concatenate([z[f"{r}_p{k}"] for z in zs]) for k in ("fid", "n", "s2", "T")} for r in RUNGS}
-    return flights, pieces, sum(z["V"] for z in zs)
+    """{rung: DataFrame fid, cls}, {rung: piece arrays} and {rung: flight-vector sums V (terrain, own, class, NFEAT)} of the rungs whose chunks exist."""
+    flights, pieces, Vs = {}, {}, {}
+    for rungs, sub in SETS.values():
+        fs = sorted((cache / sub).glob("chunk_?????.npz"))
+        if not fs:
+            continue
+        zs = [np.load(f) for f in fs]
+        for ri, r in enumerate(rungs):
+            flights[r] = pd.DataFrame({"fid": np.concatenate([z[f"{r}_fid"] for z in zs]), "cls": np.concatenate([z[f"{r}_cls"] for z in zs])})
+            pieces[r] = {k: np.concatenate([z[f"{r}_p{k}"] for z in zs]) for k in ("fid", "n", "s2", "T")}
+            Vs[r] = sum(z["V"][ri] for z in zs)
+    return flights, pieces, Vs
 
 
 # ------------------------------------------------------------------------------------------------------------ stage analysis
@@ -399,6 +418,8 @@ def curve(P, fids, Wfull, rowpos, min_flights):
     out = {"flights": int(len(fids)), "lags": lags.tolist(), "alpha": _l(al[0]), "lo": _l(lo), "hi": _l(hi), "flights_at_lag": nfl.tolist(), "at_lag": None}
     if len(lags) > J_LAG and lags[J_LAG] == LAG:
         out["at_lag"] = {"lag_s": LAG, "value": float(al[0, J_LAG]), "lo": float(lo[J_LAG]), "hi": float(hi[J_LAG])}
+    if len(lags) > J_SHORT:
+        out["at_short"] = {"lag_s": int(es.LAGS[J_SHORT]), "value": float(al[0, J_SHORT]), "lo": float(lo[J_SHORT]), "hi": float(hi[J_SHORT])}
     return out
 
 
@@ -441,8 +462,9 @@ def stage_analysis():
     ti, own, wc = fl["ti"].to_numpy(), fl["own"].to_numpy(), fl["wcls"].to_numpy()
     has_air = set(fl_d["fid"][fl_d["has_air"]].tolist())
     in_air = np.array([f in has_air for f in fl["flight_id"]])
-    open_sim = {r: set(flights[r]["fid"][flights[r]["cls"] == 0].tolist()) for r in RUNGS}
-    all_sim = {r: set(flights[r]["fid"].tolist()) for r in RUNGS}
+    done = [r for r in ALL_RUNGS if r in flights]
+    open_sim = {r: set(flights[r]["fid"][flights[r]["cls"] == 0].tolist()) for r in done}
+    all_sim = {r: set(flights[r]["fid"].tolist()) for r in done}
     res = {"definition": __doc__.split("\n\n")[0], "lags_s": es.LAGS.tolist(), "lag_s": LAG, "terrains": {}}
 
     def cell(cm, min_f):
@@ -451,16 +473,16 @@ def stage_analysis():
         out = {"flights_open_data": int(cm.sum()), "flights_with_wind": int((cm & in_air).sum())}
         g_all = curve(pc["g"], base, Wfull, rowpos, min_f)
         own_ids = fid_of(cm & in_air)
-        out["g"] = {"data": g_all, "A0": curve(pieces["A0"], np.array(sorted(open_sim["A0"] & set(base.tolist()))), Wfull, rowpos, min_f),
-                    "A1": curve(pieces["A1"], np.array(sorted(open_sim["A1"] & set(base.tolist()))), Wfull, rowpos, min_f),
-                    "A1_all_sim": curve(pieces["A1"], np.array(sorted(all_sim["A1"] & set(base.tolist()))), Wfull, rowpos, min_f)}
-        out["g_own"] = {"data": curve(pc["g"], own_ids, Wfull, rowpos, min_f), "A0": curve(pieces["A0"], np.array(sorted(open_sim["A0"] & set(own_ids.tolist()))), Wfull, rowpos, min_f),
-                        "A1": curve(pieces["A1"], np.array(sorted(open_sim["A1"] & set(own_ids.tolist()))), Wfull, rowpos, min_f)}
-        out["a"] = {"data": curve(pc["a"], own_ids, Wfull, rowpos, min_f), "B": curve(pieces["B"], np.array(sorted(open_sim["B"] & set(own_ids.tolist()))), Wfull, rowpos, min_f),
-                    "B_all_sim": curve(pieces["B"], np.array(sorted(all_sim["B"] & set(own_ids.tolist()))), Wfull, rowpos, min_f)}
-        out["pass"] = {"g_A1": inside(out["g"]["A1"], out["g"]["data"]), "g_A0": inside(out["g"]["A0"], out["g"]["data"]), "a_B": inside(out["a"]["B"], out["a"]["data"]),
-                       "g_own_A1": inside(out["g_own"]["A1"], out["g_own"]["data"])}
-        out["sim_open_share"] = {r: float(len(open_sim[r] & set(base.tolist())) / max(len(base), 1)) for r in RUNGS}
+        def sim(r, ids, pool=open_sim):
+            return curve(pieces[r], np.array(sorted(pool[r] & set(ids.tolist()))), Wfull, rowpos, min_f)
+
+        out["g"] = {"data": g_all, **{r: sim(r, base) for r in ("A0", "A1", "A1s") if r in done}, "A1_all_sim": sim("A1", base, all_sim)}
+        out["g_own"] = {"data": curve(pc["g"], own_ids, Wfull, rowpos, min_f), **{r: sim(r, own_ids) for r in ("A0", "A1", "A1s") if r in done}}
+        out["a"] = {"data": curve(pc["a"], own_ids, Wfull, rowpos, min_f), **{r: sim(r, own_ids) for r in ("B", "Bs") if r in done}, "B_all_sim": sim("B", own_ids, all_sim)}
+        out["pass"] = {f"g_{r}": inside(out["g"].get(r), out["g"]["data"]) for r in ("A0", "A1", "A1s")}
+        out["pass"].update({f"a_{r}": inside(out["a"].get(r), out["a"]["data"]) for r in ("B", "Bs")})
+        out["pass"]["g_own_A1"] = inside(out["g_own"]["A1"], out["g_own"]["data"])
+        out["sim_open_share"] = {r: float(len(open_sim[r] & set(base.tolist())) / max(len(base), 1)) for r in done}
         return out
 
     for t, code in enumerate(TERR):
@@ -502,10 +524,12 @@ def c_u_block(Vs, fl):
         for lab, key in (("data_g", f"{names[t]}|open|g"), ("data_a", f"{names[t]}|open|a")):
             c = z[key]
             b[lab] = c_block(np.array(c["u_m"]), np.array(c["C_all"], float), c["flights"])
-        for lab, ri in (("A1_g", 1), ("B_a", 2)):
-            s = heading_summary(Vs[ri, t, 1, 0])  # open flights with a wind estimate (the cohort of the data)
+        for lab, ri in (("A1_g", "A1"), ("B_a", "B"), ("A1s_g", "A1s"), ("Bs_a", "Bs")):
+            if ri not in Vs:
+                continue
+            s = heading_summary(Vs[ri][t, 1, 0])  # open flights with a wind estimate (the cohort of the data)
             b[lab] = c_block(np.array(s[0]), np.array(s[1], float), s[2]) if s else None
-            s = heading_summary(Vs[ri, t, 0, 0] + Vs[ri, t, 1, 0])
+            s = heading_summary(Vs[ri][t, 0, 0] + Vs[ri][t, 1, 0])
             b[lab + "_allflights"] = c_block(np.array(s[0]), np.array(s[1], float), s[2]) if s else None
         out[code] = b
     return out
@@ -531,15 +555,16 @@ def stage_figure(res=None):
     fig, axs = plt.subplots(2, 3, figsize=(11, 6.2), sharex=True, sharey=True)
     for j, code in enumerate(TERR):
         T = res["terrains"][code]["all"]
-        for i, (fr, mod) in enumerate((("g", ("A0", "A1")), ("a", ("B",)))):
+        for i, (fr, mod) in enumerate((("g", ("A1", "A1s")), ("a", ("B", "Bs")))):
             ax = axs[i, j]
             d = T[fr]["data"]
             lags = np.array(d["lags"])
             ax.fill_between(lags, [np.nan if v is None else v for v in d["lo"]], [np.nan if v is None else v for v in d["hi"]], color=tcol[j], alpha=0.35, lw=0)
             put(ax, d, color=tcol[j], lw=2.2, label="data")
             for m in mod:
-                put(ax, T[fr][m], color="0.15" if m != "A0" else "0.6", ls="-" if m != "A0" else "--", lw=1.6 if m != "A0" else 1.2,
-                    label={"A0": "ICRW, uniform start", "A1": "ICRW + start from beta", "B": "ICRW + start from beta, no wind"}[m])
+                fit = m.endswith("s")
+                put(ax, T[fr].get(m), color="#b0303a" if fit else "0.15", lw=1.6, ls="-",
+                    label={"A1": "ICRW + start from beta", "B": "same, no wind", "A1s": "+ fitted durations", "Bs": "+ fitted durations"}[m])
             ax.axhline(1.0, color=pal.REF["ballistic"], lw=0.6, ls=":")
             ax.axhline(0.5, color=pal.REF["diffusive"], lw=0.6, ls=":")
             ax.set_xscale("log")
@@ -559,21 +584,24 @@ def stage_figure(res=None):
         fig.savefig(OUT / f"icrw_open.{ext}", dpi=160)
     plt.close(fig)
 
-    fig, axs = plt.subplots(1, 3, figsize=(11, 3.4), sharey=True)
+    fig, axs = plt.subplots(2, 3, figsize=(11, 6.2), sharex=True, sharey=True)
     for j, code in enumerate(TERR):
-        ax = axs[j]
         C = res["C_u"][code]
-        for lab, style in (("data_g", dict(color=tcol[j], lw=2.2, label="data, ground")), ("data_a", dict(color=tcol[j], lw=2.2, ls="--", label="data, air")),
-                           ("A1_g", dict(color="0.15", lw=1.5, label="ICRW A1, ground")), ("B_a", dict(color="0.15", lw=1.5, ls="--", label="ICRW B, air"))):
-            if C[lab]:
-                ax.plot(np.array(C[lab]["u_m"]) / 1e3, [np.nan if v is None else v for v in C[lab]["C"]], **style)
-        ax.set_xscale("log")
-        ax.axhline(0, color="0.6", lw=0.5)
-        ax.set_title(names[j])
-        ax.set_xlabel(r"$u$ (km)")
-        if j == 0:
-            ax.set_ylabel(r"$C(u)$")
-            ax.legend(frameon=False, fontsize=7.5)
+        for i, (dl, mods) in enumerate((("data_g", (("A1_g", "ICRW A1", "0.15"), ("A1s_g", "+ fitted durations", "#b0303a"))), ("data_a", (("B_a", "ICRW B", "0.15"), ("Bs_a", "+ fitted durations", "#b0303a"))))):
+            ax = axs[i, j]
+            ax.plot(np.array(C[dl]["u_m"]) / 1e3, [np.nan if v is None else v for v in C[dl]["C"]], color=tcol[j], lw=2.2, label="data, " + ("ground" if i == 0 else "air"))
+            for lab, text, col in mods:
+                if C.get(lab):
+                    ax.plot(np.array(C[lab]["u_m"]) / 1e3, [np.nan if v is None else v for v in C[lab]["C"]], color=col, lw=1.5, label=text)
+            ax.set_xscale("log")
+            ax.axhline(0, color="0.6", lw=0.5)
+            if i == 0:
+                ax.set_title(names[j])
+            if i == 1:
+                ax.set_xlabel(r"$u$ (km)")
+            if j == 0:
+                ax.set_ylabel(r"$C(u)$, ground" if i == 0 else r"$C(u)$, air frame")
+                ax.legend(frameon=False, fontsize=7.5)
     fig.tight_layout()
     for ext in ("pdf", "png"):
         fig.savefig(OUT / f"icrw_open_C.{ext}", dpi=160)
@@ -595,12 +623,13 @@ def main():
     ap.add_argument("--stage", choices=("data", "sim", "analysis", "figure"), required=True)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, help="chunks to do (benchmark)")
+    ap.add_argument("--rungs", choices=tuple(SETS), default="base", help="sim: base (A0, A1, B) or s (A1s, Bs: fitted duration laws, needs clock_fit.py --stage fit)")
     a = ap.parse_args()
     t0 = time.time()
     if a.stage == "data":
         stage_data(a.workers, a.limit)
     elif a.stage == "sim":
-        stage_sim(a.workers, a.limit)
+        stage_sim(a.workers, a.limit, a.rungs)
     elif a.stage == "analysis":
         stage_analysis()
     else:

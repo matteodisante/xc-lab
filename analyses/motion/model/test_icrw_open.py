@@ -18,6 +18,7 @@ from analyses.motion.model import numbers as nb
 from analyses.motion.model import simulate as sm
 
 JSON = io.OUT / "icrw_open.json"
+needs_s = pytest.mark.skipif(not (io.OUT / "clock_fit.json").exists(), reason="clock_fit run is not there")
 needs_run = pytest.mark.skipif(not JSON.exists() or not io.cache_dir().exists() or not io.AIR_C0.exists(), reason="icrw_open run or its disks are not there")
 
 
@@ -187,7 +188,7 @@ def test_alpha_values_of_the_json_recompute_from_the_caches(res, cached, code):
     T = res["terrains"][code]["all"]
     assert T["g"]["data"]["at_lag"]["value"] == pytest.approx(alpha_point(pc["g"], base, io.MIN_FLIGHTS), abs=1e-9)
     assert T["a"]["data"]["at_lag"]["value"] == pytest.approx(alpha_point(pc["a"], own, io.MIN_FLIGHTS), abs=1e-9)
-    for r, key, fr, ids in (("A0", "A0", "g", base), ("A1", "A1", "g", base), ("B", "B", "a", own)):
+    for r, key, fr, ids in (("A0", "A0", "g", base), ("A1", "A1", "g", base), ("B", "B", "a", own), ("A1s", "A1s", "g", base), ("Bs", "Bs", "a", own)):
         op = cached["flights"][r]
         op = op["fid"][op["cls"] == 0]
         want = alpha_point(pieces[r], np.intersect1d(op, ids), io.MIN_FLIGHTS)
@@ -215,7 +216,7 @@ def test_wind_class_cells_recompute_and_have_enough_flights(res, cached):
 def test_pass_flags_follow_the_bands(res):
     for code in io.TERR:
         T = res["terrains"][code]["all"]
-        for key, (fr, m) in {"g_A1": ("g", "A1"), "g_A0": ("g", "A0"), "a_B": ("a", "B")}.items():
+        for key, (fr, m) in {"g_A1": ("g", "A1"), "g_A0": ("g", "A0"), "a_B": ("a", "B"), "g_A1s": ("g", "A1s"), "a_Bs": ("a", "Bs")}.items():
             v, d = T[fr][m]["at_lag"], T[fr]["data"]["at_lag"]
             assert T["pass"][key] == bool(d["lo"] <= v["value"] <= d["hi"])
         assert T["g"]["data"]["at_lag"]["lo"] <= T["g"]["data"]["at_lag"]["value"] <= T["g"]["data"]["at_lag"]["hi"]
@@ -269,10 +270,39 @@ def test_C_of_u(res, cached, code):
         assert C[lab]["at_km"]["10"] == pytest.approx(float(np.interp(1e4, c["u_m"], c["C_all"])), abs=1e-12)
         assert abs(C[lab]["at_km"]["10"] - c["C_all_at_km"]["10"]) < 0.02  # air_c0's own reading of 10 km
         assert abs(C[lab]["at_km"]["3"] - c["C_all_at_km"]["3"]) < 0.02
-    for lab, ri in (("A1_g", 1), ("B_a", 2)):
-        s = io.heading_summary(cached["Vs"][ri, t, 1, 0])
+    for lab, ri in (("A1_g", "A1"), ("B_a", "B"), ("A1s_g", "A1s"), ("Bs_a", "Bs")):
+        s = io.heading_summary(cached["Vs"][ri][t, 1, 0])
         assert C[lab]["at_km"]["10"] == pytest.approx(io.c_at(np.array(s[0]), np.array(s[1], float), 10), abs=1e-12)
         assert C[lab]["flights"] == s[2]
         assert -1 <= C[lab]["at_km"]["10"] <= 1
     # the simulated flights are the real open flights with a wind estimate; those the model classes open are a share of them (the open share of the model is in sim_open_share)
     assert 0.7 < C["A1_g"]["flights"] / C["data_g"]["flights"] <= 1.0
+
+
+@needs_run
+@pytest.mark.parametrize("code", io.TERR)
+def test_short_lag_values_recompute(res, cached, code):
+    """alpha* at the lag nearest 500 s (data, A1, A1s, B, Bs) from the caches."""
+    t = io.TERR.index(code)
+    fl, pc, pieces = cached["fl"], cached["pc"], cached["pieces"]
+    base = fl["flight_id"].to_numpy()[fl["ti"].to_numpy() == t]
+    own = np.intersect1d(base, cached["fl_d"]["fid"][cached["fl_d"]["has_air"]])
+    T = res["terrains"][code]["all"]
+    assert T["g"]["data"]["at_short"]["lag_s"] == int(io.es.LAGS[io.J_SHORT])
+    from analyses.motion.decomposition import aggregate as agg
+
+    def at(P, ids):
+        sel = np.isin(P["fid"], ids)
+        acc = io.es.Acc()
+        acc.pieces = [(0, (P["n"][i], P["s2"][i], P["T"][i])) for i in np.flatnonzero(sel)]
+        acc.close()
+        fl_ = np.array([np.unique(P["fid"][sel][(P["n"][sel] > 0)[:, j] & (P["T"][sel] >= io.es.LAGS[j] / agg.SUPPORT)]).size for j in range(io.K)])
+        al = agg.alpha_of(agg.chain(acc.M[[0]], fl_, io.MIN_FLIGHTS, io.NOBJ))[0, :, 0]
+        return float(al[io.J_SHORT])
+
+    assert T["g"]["data"]["at_short"]["value"] == pytest.approx(at(pc["g"], base), abs=1e-9)
+    assert T["a"]["data"]["at_short"]["value"] == pytest.approx(at(pc["a"], own), abs=1e-9)
+    for r, fr, ids in (("A1", "g", base), ("A1s", "g", base), ("B", "a", own), ("Bs", "a", own)):
+        op = cached["flights"][r]
+        op = np.intersect1d(op["fid"][op["cls"] == 0], ids)
+        assert T[fr][r]["at_short"]["value"] == pytest.approx(at(pieces[r], op), abs=1e-9), (code, r)
