@@ -287,7 +287,7 @@ def stage_figure():
         fig.subplots_adjust(wspace=0.08)
         fv.save(fig, "out_back")
     with plt.rc_context(fs.rc(11)):
-        fig, axes = plt.subplots(1, 3, figsize=(8.8, 3.0), sharey=True)
+        fig, axes = plt.subplots(1, 3, figsize=(8.8, 4.0), sharey=True)
         draw(fig, axes, 11, axes[0])
         fig.subplots_adjust(wspace=0.08)
         SLIDE.parent.mkdir(parents=True, exist_ok=True)

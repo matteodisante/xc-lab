@@ -154,10 +154,10 @@ def main():
         med, (i,) = picks[(t, "open")]
         slide_title = {"lowland": "lowland", "low mountains": "low mountains", "high mountains": "high mountains"}[t]
         draw_cell(ax[c], i, med)
-    big = [plt.Line2D([], [], marker="o", ls="", color=rf.OUTC["resume"], mec=rf.INK, ms=8, label="detour"), plt.Line2D([], [], marker="o", ls="", color=rf.OUTC["return"], mec=rf.INK, ms=8, label="return"),
+    big = [plt.Line2D([], [], marker="o", ls="", color=rf.OUTC["resume"], mec=rf.INK, ms=8, label="detour"),  # open routes: no return turn-back, farthest point at the landing
            plt.Line2D([], [], marker="o", ls="", color=rf.OUTC["other"], mec=rf.INK, ms=8, label="other turn-back"), plt.Line2D([], [], marker="D", ls="", color="#ffd23f", mec=rf.INK, ms=7, label="departure"),
-           plt.Line2D([], [], marker="^", ls="", color="white", mec=rf.INK, ms=8, label="take-off"), plt.Line2D([], [], marker="s", ls="", color=rf.INK, ms=7, label="landing"), plt.Line2D([], [], marker="x", ls="", color=rf.INK, mew=1.2, ms=8, label="farthest point")]
-    fig.legend(handles=big, loc="lower center", ncol=4, frameon=False, fontsize=11, handletextpad=0.2, columnspacing=1.2)
+           plt.Line2D([], [], marker="^", ls="", color="white", mec=rf.INK, ms=8, label="take-off"), plt.Line2D([], [], marker="s", ls="", color=rf.INK, ms=7, label="landing")]
+    fig.legend(handles=big, loc="lower center", ncol=5, frameon=False, fontsize=11, handletextpad=0.2, columnspacing=1.2)
     fig.tight_layout(rect=(0, 0.2, 1, 1), w_pad=0.5)
     fig.savefig(OUT / "turnback_gallery_v2_slide.pdf")
     plt.close(fig)

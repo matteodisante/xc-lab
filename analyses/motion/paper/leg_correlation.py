@@ -50,6 +50,7 @@ N_BOOT = fz.nboot(200)
 PAIRS = ("complete", "out_back", "out_back_cens", "last_cens", "lag2", "lag3")
 CLASSES = ("all",) + opening.CLASSES
 REVERSAL_EDGES = np.arange(120.0, 181.0, 10.0)  # deg
+SIGNED_EDGES = np.arange(120.0, 241.0, 10.0)  # deg, the signed turn mod 360: < 180 a left turn, > 180 a right turn (angles positive to the left)
 STATS = ("pearson", "spearman", "pearson_log", "ratio_median", "ratio_q25", "ratio_q75")
 MIN_PAIRS = 30
 
@@ -167,6 +168,7 @@ class Cell:
         ang, fa = data["angles"]
         self.ang, self.af = ang[mask[fa]], fa[mask[fa]]
         self.abs_deg = np.degrees(np.abs(self.ang))
+        self.mod_deg = np.mod(np.degrees(self.ang), 360.0)
 
     def draw(self, wf):
         """All the statistics of the cell for the flight weights wf: {name: float or array}."""
@@ -181,7 +183,8 @@ class Cell:
         if wa.sum() > 0:
             c, s = (wa @ np.cos(self.ang)) / wa.sum(), (wa @ np.sin(self.ang)) / wa.sum()
             out.update({"mean_cos": c, "mean_sin": s, "mean_abs_deg": (wa @ self.abs_deg) / wa.sum(),
-                        "hist": np.array([(wa * ((self.abs_deg >= a) & (self.abs_deg < b + (b == 180))) ).sum() for a, b in zip(REVERSAL_EDGES[:-1], REVERSAL_EDGES[1:])]) / wa.sum()})
+                        "hist": np.array([(wa * ((self.abs_deg >= a) & (self.abs_deg < b + (b == 180))) ).sum() for a, b in zip(REVERSAL_EDGES[:-1], REVERSAL_EDGES[1:])]) / wa.sum(),
+                        "hist_signed": np.histogram(self.mod_deg, bins=SIGNED_EDGES, weights=wa)[0] / wa.sum()})
             if w.sum() > 0:
                 out["I_axis_km"], out["I_inf_2d_km"] = (v / 1e3 for v in ipred(m1, m2, c + 1j * s))
                 rhos = [out.get(f"pairs/{n}", [np.nan])[0] for n in ("complete", "lag2", "lag3")]
@@ -213,6 +216,9 @@ def summarize(cell, draws, n_flights):
         h = np.array([d["hist"] for d in draws])
         res["reversal"] = {"mean_cos": vb(draws, "mean_cos"), "mean_sin": vb(draws, "mean_sin"), "mean_abs_deg": vb(draws, "mean_abs_deg"),
                            "hist_edges_deg": REVERSAL_EDGES.tolist(), "hist_share": h[0].tolist(), "hist_band": fz.lo_hi(h[1:], axis=0)}
+        hs = np.array([d["hist_signed"] for d in draws])
+        res["reversal"].update({"signed_edges_deg": SIGNED_EDGES.tolist(), "signed_convention": "signed turn mod 360: < 180 left, > 180 right",
+                                "signed_share": hs[0].tolist(), "signed_band": fz.lo_hi(hs[1:], axis=0)})
     if "I_axis_km" in d0:
         res["prediction"] = {"I_axis_km": vb(draws, "I_axis_km"), "I_inf_2d_km": vb(draws, "I_inf_2d_km"), "memory_factor": vb(draws, "memory_factor"), "I_axis_memory_km": vb(draws, "I_axis_memory_km"),
                              "formula": "I_inf = (E[L^2] + 2 E[L]^2 Re(z/(1-z))) / (2 E[L]), z = E exp(i theta); I_axis = Var(L) / (2 E[L]); I_axis_memory = I_axis * max(0, 1 + 2 sum_(m=1..3) (-1)^m rho_m), rho_m = Pearson of legs at lag m"}
