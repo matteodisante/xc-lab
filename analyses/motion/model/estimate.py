@@ -69,13 +69,14 @@ def flight_stats(x, y, glide, n, t_dep, comeback=False, rng=None):
     chord, dmax = float(d[-1]), float(d.max())
     rho = min(chord / dmax, 1.0) if dmax > 0 else np.nan
     out = {"rho": rho, "cls": int(CLS.index(str(opening.classify(rho)))) if np.isfinite(rho) else -1, "dmax": dmax, "n": n,
-           "reach50": bool(np.isfinite(fpr.route_times(pt, px, py, (50,))[0])), "alpha": None, "V": None, "n_after": 0, "L_after": 0.0, "comeback": None}
+           "reach50": bool(np.isfinite(fpr.route_times(pt, px, py, (50,))[0])), "alpha": None, "V": None, "n_after": 0, "L_after": 0.0, "ang_after": np.zeros(0), "comeback": None}
     i = int(np.searchsorted(pt, t_dep, side="right"))
     s_dep = None
     if 0 < i < len(pt):
         f = (t_dep - pt[i - 1]) / (pt[i] - pt[i - 1]) if pt[i] > pt[i - 1] else 0.0
         s_dep = s[i - 1] + f * (s[i] - s[i - 1])
         out["n_after"] = int((pt[idx] >= t_dep).sum())
+        out["ang_after"] = np.degrees(np.abs(np.asarray(ang)[pt[idx] >= t_dep]))  # |angle| (deg) of the detected turn-backs after the departure
         out["L_after"] = float(s[-1] - s_dep)
         cut = rl.cut_route(s, px, py, s_tb, ang, s_dep)
         if cut is not None:

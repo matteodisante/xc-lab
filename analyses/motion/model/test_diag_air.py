@@ -62,12 +62,14 @@ def test_departure_cut_wind_threshold_and_arc_split():
 def test_stats_weighted_median_and_shares():
     assert da.wmedian(np.array([10.0, 20.0, 170.0]), np.array([1.0, 1.0, 5.0])) == 170.0
     rec = {"fid": 1, "n_tb": 2, "tb_win": np.array([0.9, 0.2]), "tb_piv": np.array([1.0, 0.0]), "break_time_share": 0.4, "time_s": 1000.0, "b_ang": np.array([30.0, 150.0]),
-           "b_cos": np.array([0.5, -0.5]), "b_len": np.array([100.0, 300.0]), "g_dur": np.array([100.0, 300.0]), "g_cos": np.array([1.0, 0.0]), "g_arc": np.array([1000.0, 30000.0]), "g_rel": np.zeros(2)}
+           "b_cos": np.array([0.5, -0.5]), "b_len": np.array([100.0, 300.0]), "g_dur": np.array([100.0, 300.0]), "g_cos": np.array([1.0, 0.0]), "g_arc": np.array([1000.0, 30000.0]), "g_rel": np.zeros(2),
+           "b_sang": np.array([30.0, -150.0]), "b_next_break": np.array([-30.0, 150.0]), "b_next_prev": np.array([0.0, 10.0])}
     s = da.stats([rec])
     assert s["tb_share_window_mostly_break"] == 0.5 and s["route_break_time_share"] == 0.4
     assert s["break_share_backward"] == 0.5 and s["break_share_backward_chordweighted"] == 0.75
     assert s["break_cos_wind_mean"] == 0.0 and s["break_cos_wind_mean_chordweighted"] == pytest.approx(-0.25)
     assert s["glide_cos_downwind_timeweighted"] == pytest.approx(0.25) and s["glide_cos_downwind_first5km"] == 1.0 and s["glide_cos_downwind_after20km"] == 0.0
+    assert s["n_breaks_with_next_glide"] == 2 and s["next_glide_closer_to_break_share"] == 0.0 and s["next_glide_vs_previous_glide_median_abs_deg"] == 5.0 and s["next_glide_vs_break_median_abs_deg"] == 90.0
 
 
 @needs
@@ -110,3 +112,24 @@ def test_values_in_range_and_histograms_normalised():
                 assert 0 <= J["break_angle_median_deg"]["value"] <= 180 and -1 <= J["glide_cos_downwind_timeweighted"]["value"] <= 1
         H = res["hist"][code]
         assert sum(H["break_angle_share"]) == pytest.approx(1.0) and sum(H["break_angle_share_chordweighted"]) == pytest.approx(1.0) and sum(H["glide_rel_share_timeweighted"]) == pytest.approx(1.0)
+
+
+def test_signed_break_angle_and_next_glide_statistics():
+    # glide east, break north-east (+45 deg), next glide east again: the break angle is +45, the next glide returns to the preceding glide
+    xy, g = track([(400, 10.0, 0, True), (100, 4.0, 4.0, False), (400, 10.0, 0, True)])
+    r = da.analyse_track([(0.0, xy, g)], 0.0, lambda t: (0.0, 0.0))
+    assert r["b_sang"][0] == pytest.approx(45.0, abs=1.0) and r["b_ang"][0] == pytest.approx(abs(r["b_sang"][0]))
+    assert r["b_next_prev"][0] == pytest.approx(0.0, abs=1.0) and r["b_next_break"][0] == pytest.approx(-45.0, abs=1.0)
+
+
+@needs
+def test_jump_quantiles_and_the_wind_classes_of_the_json():
+    res = json.loads(JSON.read_text())
+    for code in io.TERR:
+        q = np.array(res["hist"][code]["jump_quantiles_deg"])
+        assert len(q) == 1001 and np.all(np.diff(q) >= 0) and -180 <= q[0] and q[-1] <= 180 and abs(q[500]) < 10  # median near 0: forwards and backwards symmetric
+        assert res["hist"][code]["n_jump_angles"] > 1000
+        for name in ("all", "0-2", "2-3", "3-4", ">4"):
+            J = res["terrains"][code][name]["data"]
+            assert J["next_glide_vs_previous_glide_median_abs_deg"]["value"] < J["next_glide_vs_break_median_abs_deg"]["value"]  # the next glide goes back to the preceding glide
+            assert J["next_glide_closer_to_break_share"]["value"] < 0.5

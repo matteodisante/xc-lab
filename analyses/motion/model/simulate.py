@@ -97,7 +97,22 @@ def draw_dur(qrow, u):
 
 @njit(cache=True)
 def simulate_dur(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, phi0, qtab):
-    """qtab: (1, 1) (NaN: exponential glide and break durations with the means P[T_F], P[T_S], as before) or (4, nq + 1): quantile functions of the glide duration, the break duration, and of the
+    """The simulation with tabulated glide and break durations and no downwind bias, hazard factor or break jumps (see `simulate_c`)."""
+    return simulate_c(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, phi0, qtab, np.full((1, 1), np.nan))
+
+
+# optional entries of P (a P with 16 entries has none: the old behaviour)
+L_W, HAZ, JUMP_RESET, JUMP_MIN_S = 17, 18, 19, 20
+
+
+@njit(cache=True)
+def simulate_c(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, fb_x, fb_y, phi0, qtab, jtab):
+    """Extra ingredients, all off by default (P with at most 17 entries, jtab (1, 1) NaN):
+    P[L_W] > 0: the course relaxes toward the downwind direction of the current window, d phi = -sin(phi - phi_w) / l_w ds (the wind vector gives the direction even when flags[WIND] is off: no drift);
+    P[HAZ] > 0: the leg lengths of the reversals are divided by it (the true reversal hazard is that factor times the hazard of the measured legs);
+    jtab (1, nq + 1): quantile function of the signed jump (rad) of the course at the start of a break lasting at least P[JUMP_MIN_S]; P[JUMP_RESET] > 0.5: the next glide returns to the course before
+    the jump, else it goes on from the break direction.
+    qtab: (1, 1) (NaN: exponential glide and break durations with the means P[T_F], P[T_S], as before) or (4, nq + 1): quantile functions of the glide duration, the break duration, and of the
     residual life of the equilibrium renewal process of each (rows 2, 3; they draw the first interval of the flight, so that the start is stationary); the speeds and F_M stay as in P.
     phi0: initial course (rad, direction of the stub and of the first leg); NaN: uniform (the uniform draw is made in both cases, so the random stream does not depend on phi0).
     Ground positions x, y (m) and glide flag at every second 0..n of a flight, n <= T (earlier if it lands): returns (x, y, glide, n).
@@ -137,15 +152,32 @@ def simulate_dur(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, 
         u = np.random.uniform()
         zprev = _ndtri(u)
         leg = draw_leg(u, legx, legS, P)
+    haz = P[HAZ] if (len(P) > HAZ and P[HAZ] > 0) else 1.0
+    lw = P[L_W] if len(P) > L_W else 0.0
+    use_jump = jtab.shape[1] > 1
+    jumped, phi_pre = False, 0.0
+    if flags[REV] and haz != 1.0:
+        leg = leg / haz
     homing = False
     n = i0
     for i in range(i0 + 1, N + 1):
         if flags[CLOCK] and i > t_switch:
             in_glide = not in_glide
             if qtab.shape[1] > 1:
-                t_switch += draw_dur(qtab[0] if in_glide else qtab[1], np.random.uniform())
+                dur = draw_dur(qtab[0] if in_glide else qtab[1], np.random.uniform())
             else:
-                t_switch += np.random.exponential(P[T_F] if in_glide else P[T_S])
+                dur = np.random.exponential(P[T_F] if in_glide else P[T_S])
+            t_switch += dur
+            if use_jump:
+                if not in_glide:
+                    jumped = dur >= P[JUMP_MIN_S]
+                    if jumped:
+                        phi_pre = phi
+                        phi += draw_dur(jtab[0], np.random.uniform())
+                else:
+                    if jumped and P[JUMP_RESET] > 0.5:
+                        phi = phi_pre
+                    jumped = False
         v = (P[V_F] if in_glide else P[V_S]) if flags[CLOCK] else P[VBAR]
         glide[i] = in_glide if flags[CLOCK] else True
         ds = v
@@ -156,6 +188,15 @@ def simulate_dur(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, 
             delta += -np.sin(delta) / P[ELL_D] * ds + np.sqrt(2.0 * ds / (kap * P[ELL_D])) * np.random.normal()
             if P[ELL_PHI] < 1e17 and not homing:
                 phi += np.sqrt(2.0 * ds / P[ELL_PHI]) * np.random.normal()
+        wx, wy = 0.0, 0.0
+        if flags[WIND] or lw > 0:
+            k = int(np.floor((i + shift) / 3600.0)) - w_k0
+            if 0 <= k < len(w_wx) and not np.isnan(w_wx[k]):
+                wx, wy = w_wx[k], w_wy[k]
+            else:
+                wx, wy = fb_x, fb_y
+        if lw > 0 and not homing:
+            phi += -np.sin(phi - np.arctan2(wy, wx)) / lw * ds
         if homing:
             phi = np.arctan2(-y[i - 1], -x[i - 1])
         elif flags[REV]:
@@ -174,15 +215,10 @@ def simulate_dur(seed, T, t_dep, P, flags, legx, legS, w_wx, w_wy, w_k0, shift, 
                 else:
                     u = np.random.uniform()
                     zprev = _ndtri(u)
-                leg = draw_leg(u, legx, legS, P)
+                leg = draw_leg(u, legx, legS, P) / haz
         th = phi + delta
-        wx, wy = 0.0, 0.0
-        if flags[WIND]:
-            k = int(np.floor((i + shift) / 3600.0)) - w_k0
-            if 0 <= k < len(w_wx) and not np.isnan(w_wx[k]):
-                wx, wy = w_wx[k], w_wy[k]
-            else:
-                wx, wy = fb_x, fb_y
+        if not flags[WIND]:
+            wx, wy = 0.0, 0.0
         x[i] = x[i - 1] + v * np.cos(th) + wx
         y[i] = y[i - 1] + v * np.sin(th) + wy
         n = i

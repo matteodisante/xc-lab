@@ -306,3 +306,134 @@ def test_short_lag_values_recompute(res, cached, code):
         op = cached["flights"][r]
         op = np.intersect1d(op["fid"][op["cls"] == 0], ids)
         assert T[fr][r]["at_short"]["value"] == pytest.approx(at(pieces[r], op), abs=1e-9), (code, r)
+
+
+# ------------------------------------------------------------------------------------------------------------ C1 and C2: toy pieces
+def test_ratio_band_and_inside_short():
+    rng = np.random.default_rng(0)
+    r = io.ratio_band([1.0, 2.0, 3.0, 4.0], [2.0, 2.0, 2.0, 2.0], rng, 100)
+    assert r["value"] == pytest.approx(10.0 / 8.0) and r["lo"] <= r["value"] <= r["hi"] and r["flights"] == 4
+    assert io.ratio_band([], [], rng, 10) is None
+    band = {"at_short": {"lo": 0.8, "hi": 0.9}}
+    assert io.inside_short({"at_short": {"value": 0.85}}, band) is True and io.inside_short({"at_short": {"value": 0.95}}, band) is False and io.inside_short(None, band) is None
+
+
+def test_rung_flags_of_the_c_rungs():
+    f = io.rung_flags()
+    assert f["C1"][sm.WIND] and f["C2"][sm.WIND] and not f["C1a"][sm.WIND] and not f["C2a"][sm.WIND]
+    assert all(f[r][sm.CLOCK] and f[r][sm.REV] and f[r][sm.PAIRED] and not f[r][sm.HOME] for r in io.RUNGS_C)
+
+
+# ------------------------------------------------------------------------------------------------------------ C1 and C2: the numbers of the JSON
+needs_c = pytest.mark.skipif(not JSON.exists() or not (io.OUT / "calibration_c_LL.json").exists() or not io.cache_dir().exists() or not (io.cache_dir() / "sim_c").exists(), reason="C1/C2 run is not there")
+
+
+def cohort(cached, code, rung, own=False, only_open=False):
+    f = cached["flights"][rung]
+    info = cached["fl"].set_index("flight_id")
+    d = f[f["fid"].map(info["ti"]) == io.TERR.index(code)]
+    d = d[d["cls"] == 0] if only_open else d
+    return d[d["fid"].map(info["own"]).astype(bool)] if own else d
+
+
+@needs_c
+@pytest.mark.parametrize("code", io.TERR)
+def test_turnback_rates_recompute(res, cached, code):
+    T = res["terrains"][code]["rates"]
+    M = nb.macros()
+    assert T["ground"]["data"]["value"] == M[f"RateTbOpen{code}"] and T["air"]["data"]["value"] == M[f"AirLegRateAir{code}"]
+    for fr, rungs in io.RATE_RUNGS.items():
+        for r in rungs:
+            for suffix, oo in (("", False), ("_simopen", True)):
+                d = cohort(cached, code, r, own=fr == "air", only_open=oo)
+                v = d["n_after"].sum() / (d["L_after"].sum() / 1e5)
+                got = T[fr][r + suffix]
+                assert got["value"] == pytest.approx(v, rel=1e-12) and got["flights"] == len(d) and got["lo"] <= v <= got["hi"], (code, r, suffix)
+                assert 0.0 < v < 20.0
+
+
+@needs_c
+@pytest.mark.parametrize("code", io.TERR)
+def test_turnback_angle_histograms(res, cached, code):
+    A = res["terrains"][code]["tb_angle"]
+    assert A["edges_deg"] == io.ANG_EDGES.tolist()
+    for sel in ("all", "open"):
+        D = A["data"][sel]
+        assert sum(D["hist_share"]) == pytest.approx(1.0) and 120 < D["mean_abs_deg"]["value"] < 180 and D["share_within_10deg_of_180"] == D["hist_share"][-1]
+    for r in io.RATE_RUNGS["ground"]:
+        d = cohort(cached, code, r)
+        h = np.array([d[f"ang{j}"].sum() for j in range(6)])
+        n = d["ang7"].sum()
+        assert n == d["n_after"].sum() and h.sum() == n  # every detected turn-back after the departure is in a bin of 120-180
+        got = A[r]
+        assert [x["value"] for x in got["hist_share"]] == pytest.approx((h / n).tolist(), rel=1e-12) and sum(x["value"] for x in got["hist_share"]) == pytest.approx(1.0)
+        assert got["mean_abs_deg"]["value"] == pytest.approx(d["ang6"].sum() / n, rel=1e-12) and 120.0 < got["mean_abs_deg"]["value"] < 180.0
+        assert got["share_within_10deg_of_180"]["value"] == pytest.approx(h[-1] / n, rel=1e-12)
+
+
+@needs_c
+@pytest.mark.parametrize("code", io.TERR)
+def test_air_diag_recompute(res, cached, code):
+    D = res["terrains"][code]["air_diag"]
+    info = cached["fl"].set_index("flight_id")
+    for name in ("all",) + io.WIND_NAMES:
+        for r in io.RATE_RUNGS["air"]:
+            d = cohort(cached, code, r, own=True)
+            d = d[d["g_time"].notna()]
+            if name != "all":
+                d = d[d["fid"].map(info["wcls"]) == io.WIND_NAMES.index(name)]
+            got = D[name][r]["glide_cos"]
+            assert got["value"] == pytest.approx(d["g_sum"].sum() / d["g_time"].sum(), rel=1e-12) and -1 <= got["value"] <= 1 and got["flights"] == len(d)
+            tb = D[name][r]["tb_share_in_break"]
+            assert tb["value"] == pytest.approx(d["tb_break"].sum() / d["tb_n"].sum(), rel=1e-12) and 0 <= tb["value"] <= 1
+    # the data numbers are those of diag_air.json
+    dj = json.loads((io.OUT / "diag_air.json").read_text())["terrains"][code]
+    assert D["all"]["data"]["glide_cos"] == dj["all"]["data"]["glide_cos_downwind_timeweighted"]["value"]
+
+
+@needs_c
+def test_calibrated_parameters_are_those_of_the_calibration_files(res):
+    for code in io.TERR:
+        for r in ("C1", "C2"):
+            f = json.loads((io.OUT / io.CAL_FILE.format(code)).read_text())[r]
+            assert res["calibration_c"][code][r]["params"] == f["params"]
+            p = f["params"]
+            assert len(p["l_w_m"]) == 4 and p["haz"] > 0 and 0.2 <= p["kappa"] <= 200
+            # residuals stored are model minus input
+            i = f["inputs"]
+            assert np.allclose(np.array(i["C0_at_km"]["model"]) - np.array(i["C0_at_km"]["target"]), i["C0_at_km"]["residual"])
+            assert i["air_turnback_rate_per_100km"]["residual_relative"] == pytest.approx(i["air_turnback_rate_per_100km"]["model"] / i["air_turnback_rate_per_100km"]["target"] - 1.0)
+
+
+@needs_c
+def test_c_params_use_the_calibration_and_the_class_of_the_flight(cached):
+    io.ld.load_inputs()
+    io.G["cal_c"] = io.load_cal_c()
+    io.G["jtab"] = {c: io.jump_table(c) for c in io.TERR}
+    pop = io.G["pop"]
+    for ti, code in enumerate(io.TERR):
+        i = int(np.flatnonzero((pop["ti"] == ti) & pop["own"] & (pop["wcls"] == 2))[0])
+        for r in io.RUNGS_C:
+            P, jt = io.c_params(r, ti, i)
+            q = io.G["cal_c"][code][r[:2]]
+            assert len(P) == 21 and P[sm.KAPPA] == q["kappa"] and P[sm.HAZ] == q["haz"] and P[sm.L_W] == q["l_w_m"][2] and P[sm.JUMP_RESET] == 1.0 and P[sm.T_H] == -1.0
+            assert (jt.shape[1] > 1) == (r[:2] == "C2")
+        assert io.wind_class_of(i) == 2
+
+
+@needs_c
+@pytest.mark.parametrize("code", io.TERR)
+def test_c_rungs_in_the_json(res, cached, code):
+    T = res["terrains"][code]["all"]
+    for fr, rungs in (("g", ("A1s", "C1", "C2")), ("a", ("Bs", "C1a", "C2a"))):
+        for r in rungs:
+            c = T[fr][r]
+            assert c and 0.4 < c["at_lag"]["value"] < 1.0 and 0.4 < c["at_short"]["value"] < 1.0
+            d = T[fr]["data"]
+            assert T["pass"][f"{fr}_{r}"] == bool(d["at_lag"]["lo"] <= c["at_lag"]["value"] <= d["at_lag"]["hi"])
+            assert T["pass_short"][f"{fr}_{r}"] == bool(d["at_short"]["lo"] <= c["at_short"]["value"] <= d["at_short"]["hi"])
+    # open shares as for A1s / Bs
+    assert all(0.5 < T["sim_open_share"][r] <= 1.0 for r in ("C1", "C2", "C1a", "C2a"))
+    C = res["C_u"][code]
+    for lab in ("C1_g", "C1a_a", "C2_g", "C2a_a"):
+        assert C[lab]["at_km"]["10"] is not None and -1 <= C[lab]["at_km"]["10"] <= 1

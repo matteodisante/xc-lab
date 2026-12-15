@@ -53,7 +53,7 @@ ARC_NEAR_M, ARC_FAR_M = 5000.0, 20000.0
 PIVOT_M = 1000.0
 N_BOOT = 200
 MIN_CELL = 30
-CLASSES = {"all": None, "0-2": 0, ">4": 3}
+CLASSES = {"all": None, "0-2": 0, "2-3": 1, "3-4": 2, ">4": 3}
 G = {}
 
 
@@ -92,6 +92,7 @@ def analyse_track(pieces, t_dep, wind_fn):
     cut = [c for c in (dp.cut_piece(t0, xy, g, t_dep) for t0, xy, g in pieces) if c is not None]
     tot = brk = 0.0
     bang, bcos, blen, gdur, gcos, garc, grel = [], [], [], [], [], [], []
+    bsang, bnb, bnp = [], [], []
     offset = 0.0
     for t0, xy, g in cut:
         tot += len(g)
@@ -114,12 +115,23 @@ def analyse_track(pieces, t_dep, wind_fn):
                 a0, b0, _ = L[j - 1]
                 cg = xy[b0] - xy[a0]
                 if b0 - a0 >= MIN_PREV_GLIDE_S and np.hypot(*cg) >= MIN_PREV_CHORD_M:
-                    bang.append(abs(float(np.degrees(wrap(np.arctan2(ch[1], ch[0]) - np.arctan2(cg[1], cg[0]))))))
+                    sa = float(np.degrees(wrap(np.arctan2(ch[1], ch[0]) - np.arctan2(cg[1], cg[0]))))
+                    bsang.append(sa)
+                    nb_, np_ = np.nan, np.nan
+                    if j + 1 < len(L):  # the next glide: its direction against the break and against the glide before the break
+                        a1, b1, g1 = L[j + 1]
+                        cn = xy[b1] - xy[a1]
+                        if g1 and b1 - a1 >= MIN_PREV_GLIDE_S and np.hypot(*cn) >= MIN_PREV_CHORD_M:
+                            nb_ = float(np.degrees(wrap(np.arctan2(cn[1], cn[0]) - np.arctan2(ch[1], ch[0]))))
+                            np_ = float(np.degrees(wrap(np.arctan2(cn[1], cn[0]) - np.arctan2(cg[1], cg[0]))))
+                    bnb.append(nb_)
+                    bnp.append(np_)
+                    bang.append(abs(sa))
                     blen.append(n)
                     bcos.append(float(ch @ w / (n * wn)) if wn >= MIN_WIND else np.nan)
         offset += cum[-1]
     out.update(break_time_share=(brk / tot if tot else np.nan), time_s=tot, b_ang=np.array(bang), b_cos=np.array(bcos), b_len=np.array(blen), g_dur=np.array(gdur, float), g_cos=np.array(gcos),
-               g_arc=np.array(garc), g_rel=np.array(grel))
+               g_arc=np.array(garc), g_rel=np.array(grel), b_sang=np.array(bsang), b_next_break=np.array(bnb), b_next_prev=np.array(bnp))
     return out
 
 
@@ -137,6 +149,11 @@ def sample_flights():
         rest = d[~d["flight_id"].isin(main["flight_id"])]
         for c in (0, 3):
             r = rest[rest["wcls"] == c]
+            parts.append(r.iloc[np.sort(rng.choice(len(r), min(EXTRA_CLASS, len(r)), replace=False))].assign(main=False))
+    have = set(pd.concat(parts)["flight_id"])
+    for t in range(3):  # classes 2-3 and 3-4 (added later: drawn after the others, so the earlier cells are unchanged)
+        for c in (1, 2):
+            r = fl[(fl["ti"] == t) & (fl["wcls"] == c) & ~fl["flight_id"].isin(have)]
             parts.append(r.iloc[np.sort(rng.choice(len(r), min(EXTRA_CLASS, len(r)), replace=False))].assign(main=False))
     return pd.concat(parts)[["flight_id", "ti", "wcls", "main"]].reset_index(drop=True)
 
@@ -242,6 +259,8 @@ def stats(recs):
     tot = sum(r["time_s"] for r in recs)
     brk = sum(r["break_time_share"] * r["time_s"] for r in recs if r["time_s"])
     ok = np.isfinite(cs)
+    nbk, npv = cat("b_next_break"), cat("b_next_prev")
+    both = np.isfinite(nbk) & np.isfinite(npv)
 
     def tmean(m):
         return float((gd[m] * gc[m]).sum() / gd[m].sum()) if gd[m].sum() > 0 else np.nan
@@ -262,6 +281,10 @@ def stats(recs):
         "glide_cos_downwind_timeweighted": tmean(np.ones(len(gd), bool)),
         "glide_cos_downwind_first5km": tmean(ga < ARC_NEAR_M),
         "glide_cos_downwind_after20km": tmean(ga >= ARC_FAR_M),
+        "n_breaks_with_next_glide": int(both.sum()),
+        "next_glide_vs_break_median_abs_deg": float(np.median(np.abs(nbk[both]))) if both.any() else np.nan,
+        "next_glide_vs_previous_glide_median_abs_deg": float(np.median(np.abs(npv[both]))) if both.any() else np.nan,
+        "next_glide_closer_to_break_share": float((np.abs(nbk[both]) < np.abs(npv[both])).mean()) if both.any() else np.nan,
         "n_glides": int(len(gd)), "n_glides_first5km": int((ga < ARC_NEAR_M).sum()), "n_glides_after20km": int((ga >= ARC_FAR_M).sum()),
     }
 
@@ -305,7 +328,8 @@ def stage_analysis():
         d = [r for r in recs if smp.loc[r["fid"], "ti"] == t and smp.loc[r["fid"], "main"]]
         ang, ln = np.concatenate([r["b_ang"] for r in d]), np.concatenate([r["b_len"] for r in d])
         rel, gd = np.concatenate([r["g_rel"] for r in d]), np.concatenate([r["g_dur"] for r in d])
-        H[code] = {"break_angle_bins_deg": list(np.linspace(0, 180, 19)), "break_angle_share": (np.histogram(ang, np.linspace(0, 180, 19))[0] / max(len(ang), 1)).tolist(),
+        sang = np.concatenate([r["b_sang"] for r in d])
+        H[code] = {"jump_quantiles_deg": np.quantile(sang, np.linspace(0, 1, 1001)).tolist(), "n_jump_angles": int(len(sang)), "break_angle_bins_deg": list(np.linspace(0, 180, 19)), "break_angle_share": (np.histogram(ang, np.linspace(0, 180, 19))[0] / max(len(ang), 1)).tolist(),
                    "break_angle_share_chordweighted": (np.histogram(ang, np.linspace(0, 180, 19), weights=ln)[0] / max(ln.sum(), 1)).tolist(),
                    "glide_rel_bins_deg": list(np.linspace(-180, 180, 37)), "glide_rel_share_timeweighted": (np.histogram(np.degrees(rel), np.linspace(-180, 180, 37), weights=gd)[0] / max(gd.sum(), 1)).tolist()}
     res["hist"] = H

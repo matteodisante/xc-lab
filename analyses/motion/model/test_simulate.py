@@ -128,3 +128,80 @@ def test_detours_have_the_von_mises_mean_cosine():
         h = np.arctan2(np.diff(y[200:n]), np.diff(x[200:n]))
         c.append(np.cos(h - np.angle(np.exp(1j * h).mean())).mean())
     assert np.mean(c) == pytest.approx(i1(4.0) / i0(4.0), abs=0.03)
+
+
+# ------------------------------------------------------------------------------------------------------------ simulate_c: downwind bias, hazard multiplier, break jumps
+NOTAB = np.full((1, 1), np.nan)
+
+
+def run_c(seed, P, flags, T=6000, t_dep=300, wind=(np.zeros(1), np.zeros(1), 0, 0.0, 1.0, 0.0), jtab=NOTAB, phi0=np.nan):
+    legx, legS = expo_table(1e4)
+    f = np.zeros(6, np.bool_)
+    for k in flags:
+        f[getattr(sm, k.upper())] = True
+    return sm.simulate_c(seed, T, t_dep, P, f, legx, legS, *wind, phi0, NOTAB, jtab)
+
+
+def test_simulate_c_without_extras_is_simulate_dur():
+    P = params(ell_phi=2e6)
+    f = np.zeros(6, np.bool_)
+    f[[sm.BEND, sm.REV, sm.CLOCK]] = True
+    legx, legS = expo_table(1e4)
+    a = sm.simulate_dur(5, 4000, 300, P, f, legx, legS, *NOWIND, np.nan, NOTAB)
+    b = sm.simulate_c(5, 4000, 300, np.r_[P, np.zeros(5)], f, legx, legS, *NOWIND, np.nan, NOTAB, NOTAB)
+    assert all(np.array_equal(u, v) for u, v in zip(a, b))
+
+
+def test_downwind_bias_aligns_the_course_without_drifting_it():
+    # no WIND flag: the wind gives the direction only; fallback wind to the east (1, 0)
+    P = np.r_[params(ell_phi=1e18), np.zeros(5)]
+    P[sm.L_W] = 500.0
+    cos = []
+    for s in range(30):
+        x, y, g, n = run_c(s, P, (), phi0=np.pi - 1.0)  # starts nearly upwind (exactly upwind is the unstable fixed point)
+        cos.append(x[n] / np.hypot(x[n], y[n]))
+    assert np.mean(cos) > 0.95  # relaxed to the downwind direction within a few l_w
+    # with l_w off the course stays
+    P[sm.L_W] = 0.0
+    x, y, g, n = run_c(1, P, (), phi0=np.pi - 1.0)
+    assert np.cos(np.arctan2(y[n], x[n]) - (np.pi - 1.0)) == pytest.approx(1.0)  # keeps its course
+    # the bias moves the course only: with the course already downwind (phi0 = 0) the track is a straight line to the east, with no extra drift
+    P[sm.L_W] = 500.0
+    x, y, g, n = run_c(1, P, (), phi0=0.0)
+    assert abs(y[n]) < 1e-6 * abs(x[n])
+
+
+def test_hazard_multiplier_shortens_the_legs():
+    P = np.r_[params(), np.zeros(5)]
+    d = {}
+    for h in (1.0, 4.0):
+        P[sm.HAZ] = h
+        e = []
+        for s in range(60):
+            x, y, g, n = run_c(s, P, ("rev",), T=6000)
+            e.append(np.hypot(x[n], y[n]))
+        d[h] = np.mean(e)
+    assert d[4.0] < 0.6 * d[1.0]  # four times the reversal rate: a much smaller net displacement
+
+
+def test_break_jumps_reset_or_continue():
+    P = np.r_[params(t_f=300.0, t_s=300.0, f_m=0.5, ell_phi=1e18), np.zeros(5)]
+    P[sm.JUMP_MIN_S] = 60.0
+    jt = np.full((1, 11), np.pi / 2)
+    for reset in (1.0, 0.0):
+        P[sm.JUMP_RESET] = reset
+        x, y, g, n = run_c(3, P, ("clock",), T=5000, wind=(np.zeros(1), np.zeros(1), 0, 0.0, 0.0, 0.0), jtab=jt, phi0=0.0)
+        head = np.arctan2(np.diff(y[:n + 1]), np.diff(x[:n + 1]))
+        gl = g[1:n + 1]
+        # the stub (to t_dep = 300 s) is a glide at the initial course 0; later steps: glide heading is 0 (reset) or grows by pi/2 at every long break (continue)
+        runs = np.flatnonzero(np.diff(np.r_[1, gl.astype(int), 1]) != 0)
+        segs = [(a, b) for a, b in zip(runs[:-1], runs[1:])]
+        gh = [(a, b, np.angle(np.exp(1j * head[a:b]).mean()), gl[a]) for a, b in segs if b > 301]
+        glide_h = [h for a, b, h, isg in gh if isg]
+        break_h = [(b - a, h) for a, b, h, isg in gh if not isg and a > 301]  # the break that may start the clock at the departure is not a jump
+        assert len(glide_h) >= 3
+        if reset > 0.5:
+            assert np.allclose(np.abs(np.angle(np.exp(1j * np.array(glide_h)))), 0.0, atol=1e-6)
+            assert all(abs(abs(h) - np.pi / 2) < 1e-6 for dur, h in break_h if dur >= 61)
+        else:
+            assert any(abs(h) > 0.5 for h in glide_h[1:])  # the course has moved away from 0 after some break
