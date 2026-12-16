@@ -2,7 +2,7 @@
 % before they read the full paper. Main line (13 frames after the title): the path, the data, then one numbered question per
 % frame (Q1 displacement, Q2 coming home in three frames, Q3 turn-backs, calm days, crests, Q4 route or clock, Q5 regimes), each with
 % one large figure, one measure line (terms: a few words and a "what is it" link to a technical slide) and an Answer box;
-% then "What we take home" (the path with its answers) and the open questions. Appendix: methods, then the checks of each
+% "What we take home" sits right after "The question and the path" (since 2026-12-16); the open questions close the main line. Appendix: methods, then the checks of each
 % section; frames moved out of the main line keep their labels and link back to the nearest main frame.
 % Numbers: macros of story/motion/motion_numbers.tex only. Figures: analyses/motion/paper/out/freeze/figures; fig/ holds
 % slide-size versions drawn from the same frozen JSON by fig/slide_figures.py.
@@ -138,19 +138,19 @@
 %% ================================================================== MAIN LINE (20 content frames: path, data, 16 body frames, take home, open questions)
 % The path of the paper as five rows: chip, question, and (mode 1) the answer in a few words.
 \newcommand{\pathrows}[2]{\par\centering\begin{tikzpicture}[>={Stealth[length=1.8mm]}]
- \def\pm{#1}\def\qw{#2}
+ \def\pm{#1}\def\qw{#2}\ifnum#1=1\relax\def\rs{1.5}\else\def\rs{1.1}\fi
  \foreach \i/\qq/\aa in {%
-  1/{Open or returned flights: a free choice of the pilot?}/{\textbf{Not only}: wind and relief weigh},%
-  2/{How does the displacement grow with lag in each relief?}/{High mountains \textbf{below diffusion}, carried by returned flights},%
+  1/{Open or returned flights: a free choice of the pilot?}/{\textbf{Not only}: wind carries lowland flights away; few landing fields plausibly call mountain pilots home},%
+  2/{How does the displacement grow with lag in each relief?}/{Returned flights fall \textbf{below diffusion} in every relief; mountains have more of them},%
   3/{How do the way out and the way back of a returned flight move?}/{\textbf{Like open only in high mountains}, set by the turn-back rate},%
-  4/{Does the relief difference sit in the route or the clock?}/{The \textbf{route}, the clock changes little},%
-  5/{What does a high-mountain route do differently?}/{Near \textbf{crest lines}, bending like them},%
-  6/{Which regime does a flight reach within its duration?\\ And beyond it?}/{\textbf{None} settles; beyond: air diffusive, ground ballistic (wind)}}{
-  \node[circle,fill=steel,text=white,inner sep=0pt,minimum size=7mm,font=\bfseries\normalsize] (c\i) at (0,-\i*1.1) {\i};
-  \node[anchor=west,text width=\qw,align=left,text=ink] at (0.62,-\i*1.1) {\qq};
+  4/{Does the relief difference sit in the route or the clock?}/{Long lags: the \textbf{route}; short lags: breaks and clock},%
+  5/{What does a high-mountain route do differently?}/{Near \textbf{crest lines}, with their \textbf{shape}},%
+  6/{Which regime does a flight reach within its duration?\\ And beyond it?}/{\textbf{None} settles; beyond: ground ballistic (wind), air diffusive only in high mountains}}{
+  \node[circle,fill=steel,text=white,inner sep=0pt,minimum size=7mm,font=\bfseries\normalsize] (c\i) at (0,-\i*\rs) {\i};
+  \node[anchor=west,text width=\qw,align=left,text=ink] at (0.62,-\i*\rs) {\qq};
   \ifnum\pm=1\relax
-    \draw[->,steel,thick] (6.45,-\i*1.1)--(6.85,-\i*1.1);
-    \node[anchor=west,text width=6.9cm,align=left,text=ink] at (7.0,-\i*1.1) {\aa};
+    \draw[->,steel,thick] (6.45,-\i*\rs)--(6.85,-\i*\rs);
+    \node[anchor=west,text width=8.6cm,align=left,text=ink] at (7.0,-\i*\rs) {\aa};
   \fi}
  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6} \draw[->,steel,thick] (c\i.south)--(c\j.north);
 \end{tikzpicture}\par}
@@ -198,9 +198,96 @@
 
 \begin{frame}{The question and the path}
 \tgt{story}
-{\large\textcolor{question}{\textbf{How the motion of soaring flight change with relief?}}\par}
+{\large\textcolor{question}{\textbf{How does the motion of soaring flight change with relief?}}\par}
 \vspace{1mm}
-{\large\pathrows{0}{12.8cm}}
+{\centering\adjustbox{max totalheight=0.66\textheight}{\large\pathrows{0}{12.8cm}}\par}%
+\begin{tikzpicture}[remember picture,overlay]\node[anchor=south east,inner sep=0pt,xshift=-7mm,yshift=6mm]at(current page.south east){\small\lnk{answers}{the answers}};\end{tikzpicture}
+\end{frame}
+
+
+
+% Results in brief: one frame per main result, the plot as protagonist and one or two short bullets with a link to the full section.
+% They repeat the main results of the full sections; a talk can show only these and jump to "What we take home".
+\begin{frame}{In brief \textperiodcentered{} Mountain flights come home more}
+\tgt{brief1}
+\fig[0.62\textheight]{rho_hist_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Returned: \ShareRetLL\% lowland, \ShareRetLM\% low, \ShareRetHM\% high mountains \hfill\lnk{b3}{Q1}
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Wind and relief decide who comes home}
+\tgt{brief1b}
+\fig[0.58\textheight]{wind_share_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Lowland days are \textbf{windier} (\WindMedianLL{} vs \WindMedianHM~m/s): the wind carries flights away \hfill\lnk{b3}{Q1}
+\item Same wind, more mountain flights come home: \textbf{relief} weighs too
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Flights that come home fall below diffusion}
+\tgt{brief2}
+\fig[0.62\textheight]{alpha_pair_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Returned flights: \textbf{below diffusion}, in every relief, because they come home \hfill\lnk{b4}{Q2}
+\item Open flights keep their heading
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Relief multiplies the turn-backs}
+\tgt{brief2b}
+\fig[0.52\textheight]{wind_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Open flights: \textbf{almost 20 times more} turn-backs in high mountains (2.25 vs 0.12 per 100~km) \hfill\lnk{t:rates}{rates}
+\item Wind removes them over the ground; in the air relief still orders them \hfill\lnk{b9}{Q3}
+\item In high mountains open and returned flights turn back alike, plausibly at the crests \hfill\lnk{b5h}{Q3}
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} In high mountains each way moves like an open flight}
+\tgt{brief3}
+\fig[0.62\textheight]{out_back_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Up to $\approx$1.5~h: it turns back as often as an open flight \hfill\lnk{b5o}{Q3}
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Relief acts on the route}
+\tgt{brief4}
+\vfill\tikzfig[0.50\textheight]{fig/takehome/q4}\vfill
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Long lags: the \textbf{route} carries the relief difference; short lags: the breaks \hfill\lnk{b6}{Q4}
+\item The clock is \textbf{not anomalous}: durations have exponential tails, finite mean \hfill\lnk{b13l}{Q4}
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} High-mountain routes follow the crests}
+\tgt{brief5}
+\fig[0.62\textheight]{crests_share_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Routes \textbf{closer to crests} than chance, at every distance \hfill\lnk{b12}{Q5}
+\item \textbf{Same shape} as the crests: same heading memory, 3--20~km \hfill\lnk{b12m}{Q5}
+\end{itemize}}
+\end{frame}
+
+
+\begin{frame}{In brief \textperiodcentered{} No flight reaches diffusion}
+\tgt{brief6}
+\fig[0.54\textheight]{regime_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Colour $=\alpha^*$: no row settles at $\tfrac12$ (black mark on the scale) within a flight \hfill\lnk{b14}{Q6}
+\item So \textbf{no single diffusivity} $D$ describes a flight \hfill\lnk{b4d}{Q2}
+\item Beyond a flight: \textbf{ballistic} over the ground (wind); through the air plausibly diffusive only in high mountains \hfill\lnk{b15}{Q6}
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Why: open flights end before they turn back often}
+\tgt{brief6b}
+\fig[0.60\textheight]{turnbacks_per_flight_slide}
+\take{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}
+\item Open: diffusion needs \textbf{many turn-backs}, a flight meets at most one or two \hfill\lnk{b14w}{Q6}
+\item Returned: they turn back more, but \textbf{toward home}: $\alpha^*$ falls through $\tfrac12$ to 0
+\end{itemize}}
 \end{frame}
 
 %% ---------------------------------------------------------------- Q1
@@ -362,30 +449,10 @@ $\bullet$ Lowland: the \textbf{pilot's plan} sets them: open barely turns, retur
 \end{itemize}}
 \end{frame}
 
-\begin{frame}{Q3 \textperiodcentered{} Back along the same track?}
-\tgt{b5b}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.29\textwidth}{\centering\small\textbf{1. the measure}\par\medskip}\tikzfig[0.40\textheight]{fig/retrace_sketch}\end{column}
-\begin{column}{0.30\textwidth}{\centering\small\textbf{2. the null}\par\medskip}\tikzfig[0.40\textheight]{fig/retrace_null_sketch}
-{\scriptsize\color{ink2}Each leg turned back or not by a coin toss, blind to the terrain. Its share is what turning back gives by geometry alone.\par}\end{column}
-\begin{column}{0.39\textwidth}{\centering\small\textbf{3. real against null}\par\medskip}\fig[0.50\textheight]{retrace_pair_slide}\end{column}
-\end{columns}
-\take{\textbf{Answer.} \textbf{Clearly only in the Alps}}
-\end{frame}
-
-\begin{frame}{Q3 \textperiodcentered{} Same climbs after turning back?}
-\tgt{b5c}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.37\textwidth}{\centering\small\textbf{the measure and the chance level}\par\medskip}\tikzfig[0.50\textheight]{fig/climbs_null_sketch}
-{\scriptsize\color{ink2}A route back on its track passes near earlier climbs by chance. Slid climbs keep the track, lose the places.\par}\end{column}
-\begin{column}{0.61\textwidth}\fig[0.56\textheight]{climbs_slide}\end{column}
-\end{columns}
-\take{\textbf{Answer.} \textbf{High mountains: yes}, \ThermalReuseDataHMExTwo\% against \ThermalReuseCorridorNullHMExTwo\% by chance. Other pilots on other days climb there too (\ThermalReuseOtherDayHMExTwo\%): mostly \textbf{fixed places}.}
-\end{frame}
-
 % Q3 take-home: two rows of drawings, the take-home text sits beside the second row (inside fig/takehome/q3.tex)
 \begin{frame}{Q3 \textperiodcentered{} How do the way out and the way back of a returned flight move?}
-\vfill\tikzfig[0.84\textheight]{fig/takehome/q3}\vfill
+\vfill\tikzfig[0.80\textheight]{fig/takehome/q3}\vfill
+{\hfill\footnotesize\lnk{b5b}{same track}\quad\lnk{b5c}{same climbs}\par}
 \end{frame}
 
 %% ---------------------------------------------------------------- Q3
@@ -487,14 +554,15 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 
 \begin{frame}{Q5 \textperiodcentered{} Do open routes bend like the crests?}
 \tgt{b12m}
-\meas{heading memory along the line, open high-mountain routes and crest paths; bands 95\%}{\lnk{t:crestlegs}{cut at turn-backs}}
+\meas{heading memory along the line, open high-mountain routes and crest paths; bands 95\%}{\lnk{t:crestlegs}{cut at turn-backs}\quad\lnk{t:crestalign}{along the crest}}
 \fig[0.54\textheight]{crest_memory_slide}
 \take{\textbf{Answer.} \textbf{Yes}, from 3 to 20~km. Below 3~km the routes bend a little more.\\
 \textbf{Deduction.} Near the crests and bending like them: open routes \textbf{run along the relief}. Closed routes: no clean test, their turn-backs dominate.}
 \end{frame}
 
 
-\takehome{5}{What does a high-mountain route do differently?}{\item High-mountain routes lie near \textbf{crest lines}, and open routes bend like them from 3~km on.}
+\takehome{5}{What does a high-mountain route do differently?}{\item High-mountain routes run \textbf{near crest lines}, more than chance.
+\item They have the \textbf{same shape} as the crests: the same heading memory from 3 to 20~km.}
 
 %% ---------------------------------------------------------------- Q5
 \progress{6}
@@ -503,7 +571,18 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 \tgt{b14}
 \meas{$\alpha^*(\tau)$ per class, with the time scales of each relief ($t_{\rm return}$: lab run)\wi[t:scales]}{}
 \fig[0.62\textheight]{regime_slide}
-\take{\textbf{Answer.} \textbf{None} settles at diffusion: turn-backs are too rare (one every \SpacingHHM--\SpacingHLL~h). Returned flights cross $\tfrac12$ at their $t_{\rm return}$.}
+\take{\textbf{Answer.} \textbf{None} settles at diffusion: open flights turn back too rarely (one every 27~h, 4~h, 1.9~h, $\blacktriangle$; flights last 2--3~h), returned flights turn toward home.}
+\end{frame}
+
+\begin{frame}{Q6 \textperiodcentered{} Why does no flight reach diffusion?}
+\tgt{b14w}
+\meas{per relief: mean flight duration (all flights) and a turn-back every mean spacing of open flights (\lnk{t:scales}{time scales})}{}
+\fig[0.49\textheight]{turnbacks_per_flight_slide}
+\take{\textbf{Answer.} \textbf{Flights are too short.}\vspace{-2mm}
+\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}\setlength{\parskip}{0pt}
+\item Open: diffusion needs \textbf{many turn-backs}, a flight meets at most one or two.
+\item Returned: they turn back more, but \textbf{toward home}: $\alpha^*$ falls through $\tfrac12$ to 0.
+\end{itemize}}
 \end{frame}
 
 
@@ -512,7 +591,7 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 \meas{$C(u)$: heading memory along open routes; bands 95\%\wi}{}
 \fig[0.56\textheight]{memory_fits_slide}
 \foot{open = $\rho>0.8$: $C$ cannot reach 0 within a flight}{}
-\take{\textbf{Answer.} \textbf{Shorter with relief}. Lowland, low mountains: \textbf{level off} (ballistic). High mountains: still falling at 30~km.}
+\take{\textbf{Answer.} \textbf{Shorter with relief}. Lowland levels off from 20~km (0.81), low mountains from 30~km (0.55). High mountains fall to 0.18 at 80~km, and level off only where $\rho>0.8$ holds $C$ up.}
 \end{frame}
 
 \begin{frame}{Q6 \textperiodcentered{} And at long times?}
@@ -524,10 +603,10 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 
 \begin{frame}{Q6 \textperiodcentered{} Would an endless flight diffuse in the air?}
 \tgt{b15}
-\meas{legs between turn-backs of open flights; through the air, nominal wind}{\lnk{b10}{wind scale}}
-\figalt[0.50\textheight]{legs_air_ground_slide}{legs_air_ground}
-\foot{solid: air, dashed: ground; censored at landing; thin: exponential fit}{}
-\take{\textbf{Answer.} \textbf{Plausibly}, as a hypothesis: legs have exponential tails and alternate long and short, so $I_\infty>0$, \textbf{if the heading forgets the wind}. Nearly in high mountains (cosine with downwind 0.17), not in the lowland (0.70) \lnk{t:downwind}{glides and wind}.}
+\meas{$C(u)$ of open flights, through the air (nominal wind) and over the ground; lab run, no bands}{\lnk{b10}{wind scale}\quad\lnk{t:airlegs}{legs in the air}}
+\fig[0.46\textheight]{air_memory_slide}
+\foot{diffusion needs $C\to0$; a level above 0 means ballistic}{}
+\take{\textbf{Answer.} \textbf{Only in high mountains}, plausibly: the air memory keeps falling (0.16 at 30~km, 0.11 at 60~km). Lowland levels at 0.45: glides stay downwind \lnk{t:downwind}{glides and wind}.}
 \end{frame}
 
 
@@ -544,18 +623,22 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 \end{frame}
 
 \takehome{6}{Which regime does a flight reach within its duration? And beyond it?}{\item No flight settles at diffusion.
-\item Beyond it: \textbf{ballistic} over the ground (wind). In the air plausibly \textbf{diffusive} in mountains; lowland glides keep a downwind bias.}
+\item Beyond it: \textbf{ballistic} over the ground (wind). In the air plausibly \textbf{diffusive} only in high mountains; lowland glides keep a downwind bias.}
 
 %% ---------------------------------------------------------------- closing
 \progress{7}
+% Take home: four messages, one card each (big word or number, one line, one small line); the answers per question are on frame "answers".
+\newcommand{\thcard}[6]{\node[fill=#3!12,draw=#3,line width=1.2pt,rounded corners=3mm,text width=6.4cm,minimum height=3.1cm,inner sep=2.5mm,align=left,anchor=north west] at (#1,#2)
+  {{\LARGE\bfseries\color{#3}#4}\\[1mm]{\normalsize\bfseries\color{ink}#5}\\[1.5mm]{\small\color{ink2}#6}};}
 \begin{frame}{What we take home}
 \tgt{b17}
-{\centering\adjustbox{max totalheight=0.55\textheight}{\small\pathrows{1}{6.0cm}}\par}
-\take{\textbf{Take home.}\vspace{-2mm}
-\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}\setlength{\parskip}{0pt}
-\item The \textbf{route} changes with relief, the clock barely does.
-\item Flights that come home carry the fall below diffusion.
-\end{itemize}}
+\vspace*{1mm}
+{\centering\begin{tikzpicture}
+\thcard{0}{0}{steel}{home}{flights that come home fall below diffusion}{in every relief; mountains have more of them (\ShareRetLL, \ShareRetLM, \ShareRetHM\%)}
+\thcard{7.1}{0}{terrHM}{route}{relief acts on the route}{through more frequent turn-backs; the clock barely changes}
+\thcard{0}{-3.35}{answer}{crests}{high-mountain routes follow the crest lines}{near them more than chance, with the same shape}
+\thcard{7.1}{-3.35}{orangeJ}{wind}{keeps lowland routes straight}{no flight settles at diffusion within its day}
+\end{tikzpicture}\par}
 \end{frame}
 
 \begin{frame}{Open questions}
@@ -570,12 +653,18 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 {\footnotesize\color{ink2}\lnk{b5c}{thermals}\quad\lnk{b10}{air frame}\quad\lnk{b15}{air legs}\quad\lnk{t:targets}{targets for a model}\par}
 \end{frame}
 
-\input{model_closing}
+% The model slides live in their own deck: meetings/2026-12/minimal_model/.
 
 %% ================================================================== APPENDIX
 \appendix
 \progress{0}
 \section{Appendix}
+\begin{frame}{The path and its answers}
+\tgt{answers}
+{\centering\adjustbox{max width=\linewidth,max totalheight=0.78\textheight}{\pathrows{1}{6.0cm}}\par}
+\foot{}{\backlink{story}}
+\end{frame}
+
 \begin{frame}{Do glides forget the wind?}
 \tgt{t:downwind}
 \meas{glides of open flights through the air at the nominal wind; cosine of the glide heading with downwind, time-weighted}{\lnk{b10}{wind scale}}
@@ -592,25 +681,84 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 \take{Between turn-backs, open and returned legs alike, and straighter than crest legs from 5~km (0.47--0.53 against 0.36 at 10~km). A hint that routes do not trace one crest end to end.}
 \end{frame}
 
+\begin{frame}{Near a crest, do routes run along it?}
+\tgt{t:crestalign}\backlink{b12m}
+\meas{where a route is within 250~m of a crest line: angle between route and crest; null as above (route turned and moved); lab run}{\lnk{b12m}{heading memory}}
+\fig[0.52\textheight]{crest_alignment}
+\take{\textbf{Answer.} \textbf{Yes}: 45\% of the near points run within 25\textdegree{} of the crest, against 29\% for the null (the level of random directions). Open and returned routes alike.\\
+\textbf{Deduction.} Near the crests and along them: \textbf{routes follow the relief}.}
+\end{frame}
+
+
+\begin{frame}{Back along the same track?}
+\tgt{b5b}
+\meas{returned flights ($\rho<0.2$) cut at the farthest point; lab run, 90\% bands}{\lnk{t:retracenull}{all cells}}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.30\textwidth}{\centering\small\textbf{1. the measure}\par\medskip}\tikzfig[0.30\textheight]{fig/retrace_whole_sketch}
+{\scriptsize\color{ink2}Share of the way back within 1~km of the way out.\par}\end{column}
+\begin{column}{0.30\textwidth}{\centering\small\textbf{2. the null}\par\medskip}\tikzfig[0.32\textheight]{fig/retrace_donor_sketch}
+{\scriptsize\color{ink2}The way back of another returned flight (same relief, similar reach), laid on the same two ends, random side. A real way back, blind to this way out.\par}\end{column}
+\begin{column}{0.38\textwidth}{\centering\small\textbf{3. real against null}\par\medskip}\figc[0.48\textheight]{0 0 3.2in 0}{retrace_whole}\end{column}
+\end{columns}
+\take{\textbf{Answer.} \textbf{A little, in mountains.} High mountains: 38\% against 30\% for another flight's way back (Alps $+9$ points, Pyrenees $+4$, low mountains $+4$). Lowland: slightly below ($-3$); its routes stay within about 1~km of the axis, so both score high.}
+\end{frame}
+
 \begin{frame}{The null of the track test}
 \tgt{t:retracenull}
 \begin{columns}[c,onlytextwidth]
-\begin{column}{0.46\textwidth}\tikzfig[0.54\textheight]{fig/retrace_null_sketch}\end{column}
-\begin{column}{0.52\textwidth}\par\vspace*{5mm}\footnotesize
-\textbf{How.} Cut the route at its turn-backs. Each leg keeps its shape and length, and is laid on the previous leg's heading or on its reverse, by a coin toss. So every leg lies on one axis, the axis of leg 1. The turn-backs are found again on the new route.\par\medskip
-\textbf{Why a null.} An exact reversal, blind to the terrain: its overlap is what turning back gives by geometry alone (real turn-backs, less exact, would get less). Data above it: the route comes back over the same ground.\par\medskip
-\fig[0.27\textheight]{retrace_slide}
+\begin{column}{0.40\textwidth}\tikzfig[0.50\textheight]{fig/retrace_donor_sketch}\end{column}
+\begin{column}{0.58\textwidth}\footnotesize
+\textbf{How.} Each returned flight ($\rho<0.2$) is cut at its farthest point from the take-off. The way back (every 100~m) is compared with the way out. Null: the way backs of 5 other returned flights of the same relief, reach within $\times0.75$--$1.33$, turned and scaled onto the same take-off and farthest point, random side.\par\smallskip
+\textbf{Why not the mirror.} It keeps the distance from the axis: a narrow route scores high in data and mirror alike, so it only tests the side.\par\medskip
+{\centering\renewcommand{\arraystretch}{1.15}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}lrcccc@{}}\toprule
+ & $N$ & data & null & data $-$ null & from axis\\\midrule
+lowland & 952 & 0.54 & 0.57 & $-0.03$ [$-0.05$, $-0.00$] & 0.8~km\\
+low mountains & 5080 & 0.43 & 0.39 & $+0.04$ [0.03, 0.05] & 1.1~km\\
+high/Alps & 37904 & 0.38 & 0.30 & $+0.09$ [0.08, 0.09] & 1.7~km\\
+high/Pyrenees & 2850 & 0.36 & 0.32 & $+0.04$ [0.02, 0.05] & 1.4~km\\\bottomrule
+\end{tabular}}\par}
 \end{column}
 \end{columns}
-\foot{right: data and null apart; the main slide shows data $-$ null}{\backlink{b5b}}
+\foot{share of the way back within 1~km of the way out; from axis: median distance of the way out from the line take-off--farthest point; lab run, 90\% bands pilots $\times$ days}{\backlink{b5b}}
+\end{frame}
+
+
+\begin{frame}{Same climbs after turning back?}
+\tgt{b5c}
+\meas{returned flights cut at the farthest point: way-back climbs within 500~m of a way-out climb; lab run, 90\% bands}{\lnk{t:climbsall}{all cells}}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.37\textwidth}{\centering\small\textbf{the measure and the chance level}\par\medskip}\tikzfig[0.29\textheight]{fig/climbs_null_sketch}
+{\scriptsize\color{ink2}A way back near its way out passes near earlier climbs by chance. Slid climbs keep the track, lose the places.\par}\end{column}
+\begin{column}{0.61\textwidth}\figc[0.36\textheight]{3.2in 0 0 0}{retrace_whole}\end{column}
+\end{columns}
+\take{\textbf{Answer.} \textbf{Mountains: a little.} High mountains 16\% against 12\% slid ($+4.5$), low mountains $+3$, lowland not distinguishable.\\
+Other pilots on other days climb there too (\ThermalReuseOtherDayHMExTwo\% vs \ThermalReuseDataHMExTwo\%, high mountains): mostly \textbf{fixed places} \lnk{t:climbsturn}{all the tests}.}
 \end{frame}
 
 \begin{frame}{The chance level of the climb test}
 \tgt{t:climbsall}
 \begin{columns}[c,onlytextwidth]
-\begin{column}{0.36\textwidth}\tikzfig[0.62\textheight]{fig/climbs_null_sketch}\end{column}
+\begin{column}{0.36\textwidth}\tikzfig[0.58\textheight]{fig/climbs_null_sketch}\end{column}
+\begin{column}{0.62\textwidth}\footnotesize
+\textbf{How.} Each way-out climb slides along the way-out track by 2--10~km, in a random direction (5 draws). The slid climbs keep the track and their number; only the places are lost.\par\medskip
+{\centering\renewcommand{\arraystretch}{1.15}\adjustbox{max width=\linewidth}{\begin{tabular}{@{}lrcc@{}}\toprule
+data $-$ slid & $N$ & within 500~m & within 1~km\\\midrule
+lowland & 868 & $+0.015$ [$-0.003$, 0.034] & 0.000 [$-0.020$, 0.020]\\
+low mountains & 4947 & $+0.029$ [0.021, 0.035] & $+0.028$ [0.019, 0.036]\\
+high/Alps & 36959 & $+0.044$ [0.042, 0.047] & $+0.042$ [0.039, 0.045]\\
+high/Pyrenees & 2785 & $+0.056$ [0.046, 0.070] & $+0.060$ [0.048, 0.071]\\\bottomrule
+\end{tabular}}\par}
+\end{column}
+\end{columns}
+\foot{share of way-back climbs near a way-out climb; lab run, 90\% bands pilots $\times$ days}{\backlink{b5c}}
+\end{frame}
+
+\begin{frame}{Climbs around the turn-backs: all the tests}
+\tgt{t:climbsturn}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.36\textwidth}\tikzfig[0.58\textheight]{fig/climbs_null_sketch}\end{column}
 \begin{column}{0.62\textwidth}\par\vspace*{5mm}\small
-\textbf{How.} Each climb before the turn-back slides along the same track by 2--10~km, in a random direction.\par\smallskip
+\textbf{How.} 20~km windows around the turn-backs. Each climb before the turn-back slides along the same track by 2--10~km, in a random direction.\par\smallskip
 \textbf{Why.} A route that runs back along its track passes near earlier climbs by chance. The slid climbs keep the track and their number. Only the exact places are lost.\par\medskip
 \figalt[0.36\textheight]{thermals_slide}{thermal_reuse}
 \end{column}
@@ -619,6 +767,14 @@ longest (km) & \crPathsMaxKmAlps & \crPathsMaxKmPyrenees\\\bottomrule
 \end{frame}
 
 \divider{Technical slides}{plots and tables cited by the main line}
+
+\begin{frame}{Legs between turn-backs, through the air}
+\tgt{t:airlegs}
+\meas{legs between turn-backs of open flights; through the air, nominal wind}{}
+\figalt[0.50\textheight]{legs_air_ground_slide}{legs_air_ground}
+\foot{solid: air, dashed: ground; censored at landing; thin: exponential fit}{\backlink{b15}}
+\take{Exponential tails: no long legs that would make the walk superdiffusive. Diffusion still needs the heading to forget the wind.}
+\end{frame}
 
 \begin{frame}{Heading memory of returned routes}
 \tgt{t:cret}\backlink{b5a}
@@ -923,7 +1079,7 @@ I & lag-one leg correlation, open, air & \AirLegSpearmanAirLL{} / \AirLegSpearma
 T & ground turn-backs per 100~km, open & \RateTbOpenLL{} / \RateTbOpenLM{} / \RateTbOpenHM\\
 T & $C$ at 10~km, open & \CAllOpenTenKmLL{} / \CAllOpenTenKmLM{} / \CAllOpenTenKmHM\\
 T & $\alpha^*$ at 9350~s, open & \AlphaOpenNineThreeFiveZeroLL{} / \AlphaOpenNineThreeFiveZeroLM{} / \AlphaOpenNineThreeFiveZeroHM\\
-T & retrace excess at 1~km (\LM, Alps) & -- / \RetraceOneDiffAllLM{} / \RetraceOneDiffAllAlps\\\bottomrule
+T & retrace at 1~km, minus another flight's (lab run) & $-0.03$ / $+0.04$ / $+0.09$ (Alps)\\\bottomrule
 \end{tabular}\par}
 \vspace{2mm}
 {\small I: input, T: target; a model takes the inputs and fits none of the targets. Full list in the paper's SI.\par}

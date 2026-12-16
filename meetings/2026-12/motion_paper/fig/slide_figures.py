@@ -21,6 +21,7 @@ crests.pdf         crest lines: share of route length near a crest against the n
 legs_air_ground.pdf  survival of the legs, air against ground, lowland and high mountains (two panels, 14 pt)
 regime.pdf         regime map: alpha*(tau) by terrain and opening class with the crossover scales (as paper/regime_map.py)
 alpha_rescaled.pdf alpha*(tau / t_return) of returned flights per terrain, lag in units of each flight's own t_return, 95% bands (paper/out/returned_rescaled.json)
+air_memory.pdf     C(u) of open flights in the air frame (solid) and on the ground (dashed) per terrain (icrw_open.json); air_memory_log: y log; also .png
 (every file is written as <name>_slide.pdf)
 """
 
@@ -877,7 +878,7 @@ def regime():
     R = load("regime_map.json")
     lag_min, lag_max, lo_hi = 10, 21600, (-0.2, 1.0)
     cmap, norm = plt.get_cmap("viridis"), Normalize(*lo_hi, clip=True)
-    marks = {"cycle_s": ("o", "one clock cycle"), "spacing_s": ("^", "time between turn-backs"), "flight_s": ("s", "mean flight")}
+    marks = {"cycle_s": ("o", "one clock cycle"), "spacing_s": ("^", "mean time between turn-backs (open)"), "flight_s": ("s", "mean flight")}
     fig, ax = plt.subplots(figsize=(7.4, 3.6))
     TRET = {t: json.loads((ROOT / "analyses/motion/paper/out/returned_rescaled.json").read_text())["terrains"][k]["median_t_return_s"]
             for t, k in (("lowland", "lowland"), ("low mountains", "low"), ("high mountains", "high"))}
@@ -1182,6 +1183,90 @@ def dur_best():
     plt.close(fig)
 
 
+ICRW_OPEN = ROOT / "analyses/motion/model/out/icrw_open/icrw_open.json"
+
+
+def air_memory(log=False):
+    """C(u) of open flights over the ground (dashed) and in the air frame, wind removed (solid), per terrain
+    (icrw_open.json, C_u.<LL|LM|HM>.data_g / data_a, lab run, no bands). Grey beyond the smallest selection start, where only
+    routes ending far away remain. Plateau above 0 = ballistic; decay to 0 = diffusive. log=True: y log (air_memory_log_slide)."""
+    J = json.loads(ICRW_OPEN.read_text())["C_u"]
+    rows = load("relief80dep_endless.json")["rows"]
+    sel = min(rows[f"{t}/open"]["selection_start_km"] for t, _, _ in TERR)
+    fig, ax = plt.subplots(figsize=(6.4, 2.9))
+    for (t, c, lab), short in zip(TERR, SHORTS):
+        for key, ls, lw in (("data_g", "--", 1.6), ("data_a", "-", 2.2)):
+            d = J[short][key]
+            u, C = np.array(d["u_m"]) / 1e3, np.array(d["C"], float)
+            k = (u >= 1) & (u <= 120)
+            ax.plot(u[k], C[k], color=c, ls=ls, lw=lw)
+            if key == "data_a":
+                i = int(np.argmin(abs(u - 30)))
+                ax.plot([u[i]], [C[i]], "o", ms=5, color=c, mec="0.2", mew=0.6, zorder=4)
+                tr = ax.get_yaxis_transform()
+                ax.plot([1.025], [C[i]], "o", ms=5, color=c, mec="0.2", mew=0.6, transform=tr, clip_on=False)
+                ax.text(1.05, C[i], f"{C[i]:.2f}", fontsize=SIZE - 1, va="center", ha="left", transform=tr)
+    ax.text(1.0, 1.02, "air, 30 km", fontsize=SIZE - 2, ha="left", va="bottom", transform=ax.transAxes)
+    ax.axvspan(sel, 120, color="0.9", zorder=-1, lw=0)
+    ax.text(sel * 1.06, 1.0 if log else 0.99, "ρ > 0.8 holds\nC up", fontsize=SIZE - 2, color="0.4", va="top")
+    ax.set_xscale("log")
+    ax.set_xlim(1, 120)
+    ax.set_xticks([1, 3, 10, 30, 100], ["1", "3", "10", "30", "100"])
+    ax.xaxis.set_minor_formatter(plt.NullFormatter())
+    if log:
+        ax.set_yscale("log")
+        ax.set_ylim(0.05, 1.05)
+        ax.set_yticks([0.05, 0.1, 0.2, 0.5, 1.0], ["0.05", "0.1", "0.2", "0.5", "1"])
+        ax.yaxis.set_minor_formatter(plt.NullFormatter())
+    else:
+        ax.axhline(0, color="0.3", lw=0.8)
+        ax.set_ylim(-0.03, 1.05)
+    ax.set(xlabel=r"path length $u$ (km)", ylabel=r"heading memory $C(u)$")
+    hs = [plt.Line2D([], [], color=c, lw=2.2) for _, c, _ in TERR]
+    hs += [plt.Line2D([], [], color="0.3", lw=2.2), plt.Line2D([], [], color="0.3", lw=1.6, ls="--")]
+    ax.legend(hs, [lab for _, _, lab in TERR] + ["air", "ground"], frameon=False, loc="lower left", ncol=2, fontsize=SIZE - 2,
+              handlelength=1.8, labelspacing=0.25, columnspacing=1.0, borderaxespad=0.2)
+    name = "air_memory_log_slide" if log else "air_memory_slide"
+    fig.savefig(HERE / f"{name}.pdf")
+    fig.savefig(HERE / f"{name}.png", dpi=200)
+    plt.close(fig)
+
+
+def air_memory_log():
+    air_memory(log=True)
+
+
+def turnbacks_per_flight():
+    """Why no flight reaches diffusion: per relief, the mean flight (bar, 0 to flight_s) and the turn-backs it would meet at the mean spacing
+    (triangles at k * spacing_s), from regime_map.json crossovers; the number per flight = flight_s / spacing_s is written at the right."""
+    R = load("regime_map.json")["crossovers"]
+    xmax = 6.0
+    fig, ax = plt.subplots(figsize=(7.4, 3.0))
+    for i, (t, col, lab) in enumerate(TERR):
+        y = 2 - i
+        fl, sp = R[t]["flight_s"] / 3600, R[t]["spacing_s"] / 3600
+        ax.barh(y, fl, height=0.45, color=col, alpha=0.85)
+        ax.text(-0.12, y, lab, ha="right", va="center")
+        k = 1
+        while k * sp <= xmax:
+            ax.plot([k * sp], [y + 0.42], marker="v", color="k", ms=9, ls="none")
+            k += 1
+        if sp > xmax:
+            ax.annotate(f"first turn-back at {sp:.0f} h", xy=(xmax, y + 0.42), xytext=(xmax - 2.4, y + 0.42), va="center", fontsize=SIZE - 1,
+                        arrowprops=dict(arrowstyle="->", color="k", lw=1.0))
+        ax.text(xmax + 0.15, y, f"{fl / sp:.1f} per flight" if fl / sp >= 0.1 else f"{fl / sp:.2f} per flight", va="center", fontsize=SIZE)
+    ax.set_xlim(0, xmax)
+    ax.set_ylim(-0.5, 2.8)
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("time since take-off (h)")
+    hs = [plt.Rectangle((0, 0), 1, 1, color="#999999"), plt.Line2D([], [], marker="v", color="k", ls="none", ms=9)]
+    ax.legend(hs, ["mean flight (all flights)", "when an open flight turns back, on average"], loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=2, frameon=False)
+    fig.savefig(HERE / "turnbacks_per_flight_slide.pdf")
+    fig.savefig(HERE / "turnbacks_per_flight_slide.png", dpi=200)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     style()
     alpha_terrain()
@@ -1211,4 +1296,6 @@ if __name__ == "__main__":
     dur_survival()
     rate_matched()
     dur_best()
+    air_memory()
+    air_memory_log()
     print("drawn: all *_slide.pdf")
