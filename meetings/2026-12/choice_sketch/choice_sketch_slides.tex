@@ -1,7 +1,7 @@
 % Meeting slides for the route-choice sketch (analyses/groups/choice; outline and prose in story/choice). Audience: the
 % supervisors. Same style as motion_paper: large figures, one measure line, an Answer box. Main line: the question and
 % the path, the model, what company does, then five questions with a divider each, the grid, take home, limits.
-% Since 2026-12-16 an "In brief" block follows the hook (model in 3 frames, one frame per result; notes in in_brief_script.md).
+% Since 2026-12-16 one version only: hook, known/new, model in 3 frames, the path, one frame per result (notes in speaker_notes.md).
 % Technical slides: rule and parameters, equal difficulty, speed, the solo spread F, streets in wind.
 % Numbers: macros of story/choice/choice_numbers.tex only. Figures: analyses/groups/choice/out/paper (paper_figures.py).
 \documentclass[11pt,aspectratio=169]{beamer}
@@ -67,7 +67,7 @@
   \begin{beamercolorbox}[wd=\paperwidth,ht=2.0mm,dp=0.7mm,center]{}%
   \ifnum\curstep>0\relax\ifnum\curstep<6\relax{\fontsize{5.5}{6}\selectfont\setlength{\fboxsep}{0.8pt}%
   \stepitem{1}{1\, walls}\stepsep\stepitem{2}{2\, density}\stepsep\stepitem{3}{3\, wind}\stepsep%
-  \stepitem{4}{4\, streets}\stepsep\stepitem{5}{5\, two factors}}\fi\fi
+  \stepitem{4}{4\, streets}\stepsep\stepitem{5}{5\, what sets it}}\fi\fi
   \end{beamercolorbox}}
 
 % Helpers: question line, key formula, take-home box, figures (optionally cropped), footer with links.
@@ -133,7 +133,7 @@
   2/{Does it help when thermals are dense, or rare?}/{Dense: \textbf{nothing to gain}; rare: \textbf{little shown}},%
   3/{Does wind make the flight one-dimensional?}/{\textbf{No}: it shifts the choice forward},%
   4/{Do thermal streets help company or replace it?}/{Unknown: \textbf{largest} gain; known: \textbf{little}},%
-  5/{What sets the value of company?}/{\textbf{Lift missed alone} $\times$ \textbf{solo shortfall}}}{
+  5/{What sets the value of company?}/{Lift \textbf{missed alone}; solo \textbf{lands short}}}{
   \node[circle,fill=steel,text=white,inner sep=0pt,minimum size=7mm,font=\bfseries\normalsize] (c\i) at (0,-\i*1.2) {\i};
   \node[anchor=west,text width=\qw,align=left,text=ink] at (0.62,-\i*1.2) {\qq};
   \ifnum\pm=1\relax
@@ -178,139 +178,188 @@
 \take{Known axis: \textbf{thermal density}. New axis: \textbf{constraints on motion}. We \textbf{cross} them.}
 \end{frame}
 
-%% ================================================================== IN BRIEF
-% The whole sketch in a few frames: the model (three frames), then one frame per result, the plot as protagonist
-% and one or two short bullets with a link to the full section. A short talk shows the hook, these frames and stops.
-% What to say on each frame: in_brief_script.md beside this file.
+%% ---------------------------------------------------------------- the model
+% One version (2026-12-16): model in three frames, then one frame per result with the plot as protagonist, a
+% one-line "what the plot measures" and one or two short bullets. What to say on each frame: speaker_notes.md.
 \newcommand{\mkb}[2]{\tikz[baseline=-0.65ex]\node[circle,draw=#1,text=#1,line width=0.7pt,inner sep=1.2pt,font=\small\bfseries]{#2};}
 \newcommand{\bul}[1]{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}#1\end{itemize}}
 
-\begin{frame}{In brief \textperiodcentered{} The model: a glider glides, climbs, lands}
-\tgt{brm1}
+\begin{frame}{The model: a glider glides, climbs, lands}
+\tgt{b1}
 \vspace{1mm}
 {\centering{\def\ChLetters{0}\def\ChShowA{0}\def\ChShowB{1}\def\ChShowC{0}\resizebox{!}{0.58\textheight}{\input{\figT/choice_model}}}\par}
 \take{\bul{
 \item Glides at speed $V$, \textbf{sinking} at rate $s$; a thermal \textbf{gives height back}; $h=0$: \textbf{lands}
-\item Aim: get as \textbf{far} as possible toward the goal \hfill\lnk{b1t}{one time step}
+\item Aim: get as \textbf{far} as possible toward the goal \hfill\lnk{t:step}{one time step}
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} What it sees: alone or in company}
-\tgt{brm2}
+\begin{frame}{What it sees: alone or in company}
+\tgt{b1a}
 \begin{columns}[c,onlytextwidth]
 \column{.64\textwidth}
-{\centering\def\ChLetters{0}\def\ChKey{0}\def\ChShowA{1}\def\ChShowB{0}\def\ChShowC{0}\adjustbox{max width=\linewidth,max totalheight=0.64\textheight}{\input{\figT/choice_model}}\par}
+{\centering\def\ChLetters{0}\def\ChKey{0}\def\ChShowA{1}\def\ChShowB{0}\def\ChShowC{0}\adjustbox{max width=\linewidth,max totalheight=0.61\textheight}{\input{\figT/choice_model}}\par}
 \column{.34\textwidth}
-\begin{itemize}\setlength{\itemsep}{0.8em}
+\begin{itemize}\setlength{\itemsep}{0.5em}
 \item[\mkb{popG}{1}] companion climbing: its thermal is known \textbf{only through company}
 \item[\mkb{black}{2}] bold arrow: the \textbf{target}, most progress per height lost. Here, the companion's thermal
 \item[\mkb{black}{3}] nothing known: glide \textbf{downwind}
 \end{itemize}
+{\scriptsize\lnk{t:model}{rule}\quad\lnk{t:zoom}{one decision, step by step}\par}
 \end{columns}
 \take{\bul{
 \item \solo: sees thermals within $r$
-\item \comp: also a thermal within $R$ \textbf{with a companion climbing in it} \hfill\lnk{t:model}{rule}
+\item \comp: also a thermal within $R$ \textbf{with a companion climbing in it}
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} Same thermals, flown twice}
-\tgt{brm3}
+\begin{frame}{Same thermals, flown twice}
+\tgt{b2}
 \fig[0.58\textheight]{choice_tracks_slide_poisson}
 \take{\bul{
 \item One \textbf{chosen} glider: $4\times$ farther. Over all gliders, only \nm{ChDensLandChangedLamTwoHalf}\% land elsewhere
-\item Gain $\Delta=\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm company}-\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm solo}$ over \textbf{all} gliders and fields: $\Delta=0.1\approx$ 10\% farther \hfill\lnk{b1s}{how}
+\item Gain $\Delta=\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm company}-\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm solo}$, mean over \textbf{all}: $0.1\approx$ 10\% farther \hfill\lnk{t:field}{how}
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} Narrow corridor: nothing is missed alone}
-\tgt{br1}
-\fig[0.60\textheight]{choice_freedom_slide_walls}
+\begin{frame}{Five questions to test the idea}
+\tgt{story}
+{\large\textcolor{question}{\textbf{When does seeing others climb help a glider go farther?}}\par}
+\vspace{1mm}
+{\large\pathrows{0}{12.8cm}}
+\end{frame}
+
+%% ---------------------------------------------------------------- Q1
+\progress{1}
+\begin{frame}{Q1 \textperiodcentered{} Narrow corridor: nothing is missed alone}
+\tgt{b3}
+\meas{gain $\Delta$ against corridor width $W$, in units of own sight $r$}{}
+\fig[0.55\textheight]{choice_freedom_slide_walls}
 \take{\bul{
-\item Corridor $W\le r$: walls lead the solo glider to \textbf{the same thermals}: $\Delta=\nm{ChCorrDlogWOne}$ \hfill\lnk{b3}{Q1}
+\item $W\le r$: walls lead the solo glider to \textbf{the same thermals}: $\Delta=\nm{ChCorrDlogWOne}$ \hfill\lnk{t:route}{routes vs landings}
 \item Wider than $8r$: a \textbf{plateau}, $\Delta\approx\nm{ChCorrPlateau}$
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} The gain peaks at medium thermal density}
-\tgt{br2}
-\fig[0.58\textheight]{choice_map_slide}
+%% ---------------------------------------------------------------- Q2
+\progress{2}
+\begin{frame}{Q2 \textperiodcentered{} The gain peaks at medium thermal density}
+\tgt{b4}
+\meas{gain $\Delta$ over corridor width $W$ and thermal spacing $\lambda$ (units of $r$)}{}
+\fig[0.56\textheight]{choice_map_slide}
 \take{\bul{
-\item Dense: solo arrives, \textbf{nothing to gain}. Rare: companions \textbf{seldom climb} in sight \hfill\lnk{b4}{Q2}
+\item Dense: solo arrives, \textbf{nothing to gain}. Rare: companions \textbf{seldom climb} in sight \hfill\lnk{t:speed}{speed}
 \item $W\ge8r$: rows \textbf{not distinguishable} (within 1 SE): walls that far are \textbf{never reached}
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} At equal difficulty, wind keeps the gain}
-\tgt{br3}
-\fig[0.60\textheight]{choice_freedom_slide_wind}
+%% ---------------------------------------------------------------- Q3
+\progress{3}
+\begin{frame}{Q3 \textperiodcentered{} Wind lowers the gain only by making the flight easier}
+\tgt{b5}
+\meas{gain $\Delta$ against wind $u$ / airspeed $V$ (wind blows toward the goal)}{}
+\fig[0.52\textheight]{choice_freedom_slide_wind}
 \take{\bul{
-\item Filled (thermals tuned to equal difficulty): $\Delta\approx0.1$ \textbf{at every wind} \hfill\lnk{b5}{Q3}
-\item Open (same thermals): it falls, because the drift brings \solo{} gliders home
+\item Open, same thermals: wind \textbf{pushes solo gliders home}, nothing left to gain
+\item Filled, thermals thinned to keep 40\% solo arrivals: $\Delta\approx0.1$ \textbf{at every wind} \hfill\lnk{t:match}{how}
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} Unknown thermal streets: company finds the street}
-\tgt{br4}
-\fig[0.62\textheight]{choice_tracks_slide_streets}
+%% ---------------------------------------------------------------- Q4
+\progress{4}
+\begin{frame}{Q4 \textperiodcentered{} Unknown thermal streets: company finds the street}
+\tgt{b6}
+\meas{thermal streets: rows along the wind, spacing $S=6\,r$}{Etling \& Brown 1993}
+\fig[0.57\textheight]{choice_tracks_slide_streets}
 \take{\bul{
-\item \solo: glides \textbf{between} the streets and lands. \comp: \textbf{joins} a street and arrives \hfill\lnk{b6}{Q4}
+\item \solo: glides \textbf{between} the streets and lands. \comp: \textbf{joins} a street and arrives
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} A known street leaves nothing to learn}
-\tgt{br5}
-\fig[0.60\textheight]{choice_streets_slide_known}
+\begin{frame}{Q4 \textperiodcentered{} The sharper the unknown streets, the larger the gain}
+\tgt{b7}
+\meas{gain $\Delta$ against street blur $\sigma/S$; curves: \textbf{spacing $S$ between streets}; grey band: random thermals}{}
+\fig[0.52\textheight]{choice_streets_slide_blur}
 \take{\bul{
-\item Unknown streets: $\Delta$ up to \nm{ChStrDlogSSixSigZero}, \textbf{six times} random thermals (\nm{ChPoisDlog}) \hfill\lnk{b8}{Q4}
-\item Known (start on one, or seen as cloud rows): $\Delta\lesssim\nm{ChMatDlogSnapSSixSigTenth}$, \textbf{nothing new}
+\item Sharp, $S=6r$: \textbf{six times} random thermals; blur brings it back \hfill\lnk{t:wind}{with wind}
+\item $S=3r$: street found \textbf{alone}. $S=12r$: companions on it \textbf{rarely in sight}
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} Company needs the glider ahead in sight}
-\tgt{br6}
-\fig[0.62\textheight]{choice_threshold_slide}
+\begin{frame}{Q4 \textperiodcentered{} A known street leaves nothing to learn}
+\tgt{b8}
+\meas{same solo difficulty: streets unknown, glider starts on one, or streets seen as cloud rows}{}
+\fig[0.55\textheight]{choice_streets_slide_known}
 \take{\bul{
-\item $\Delta=0$ up to $R\approx2r$; it \textbf{switches on} once the glider ahead ($\approx V\tau$ away) is in sight \hfill\lnk{b9a}{Q5}
+\item Known street: $\Delta\lesssim\nm{ChMatDlogSnapSSixSigTenth}$, \textbf{nothing new} \hfill\lnk{t:match}{equal difficulty}
+\item Close streets ($S=3r$): a \textbf{choice} again, the gain returns
 }}
 \end{frame}
 
-\begin{frame}{In brief \textperiodcentered{} What sets the gain}
-\tgt{br7}
+%% ---------------------------------------------------------------- Q5
+\progress{5}
+\begin{frame}{Q5 \textperiodcentered{} Company needs the glider ahead in sight}
+\tgt{b9a}
+\meas{gain $\Delta$ against social sight $R$; gliders start one every $\tau$, so the glider ahead is about $V\tau$ away}{}
+\fig[0.60\textheight]{choice_threshold_slide}
+\take{\bul{
+\item $\Delta=0$ up to $R\approx2r$; it \textbf{switches on} once the glider ahead is in sight \hfill\lnk{t:tau}{test}
+}}
+\end{frame}
+
+\begin{frame}{Q5 \textperiodcentered{} What sets the gain}
+\tgt{b9}
 \tikzfig[0.66\textheight]{tikz/choice_idea}
 \take{\bul{
-\item A gain needs lift \textbf{missed alone} and a solo glider that \textbf{lands short} \hfill\lnk{home}{take home}
+\item A gain needs lift \textbf{missed alone} and a solo glider that \textbf{lands short}
 }}
 \end{frame}
 
-\divider{In detail}{the model step by step, then five questions}
-
-\begin{frame}{One glider: glide, climb, land}
-\tgt{b1}
-\vspace{2mm}
-{\centering{\def\ChLetters{0}\def\ChShowA{0}\def\ChShowB{1}\def\ChShowC{0}\resizebox{!}{0.6\textheight}{\input{\figT/choice_model}}}\par}
+%% ---------------------------------------------------------------- closing
+\progress{0}
+\begin{frame}{What we take home}
+\tgt{home}
+{\large\pathrows{1}{5.7cm}}
 \vfill
-\take{Gliding at airspeed $V$ it \textbf{sinks} at rate $s$ (slope $s/V$); a thermal \textbf{gives it back} up to $h_{\max}$; at $h=0$ the glider \textbf{lands}. One full glide: $\ell=10\,r$.}
+{\small\color{ink2}Where there is no distance to gain, company acts on \textbf{speed} (\lnk{t:speed}{map}).\par}
 \end{frame}
 
-% circled number for the key of the top-view slide
-\begin{frame}{What it sees: alone or in company}
-\tgt{b1a}
-\begin{columns}[c,onlytextwidth]
-\column{.61\textwidth}
-{\def\ChLetters{0}\def\ChKey{0}\def\ChShowA{1}\def\ChShowB{0}\def\ChShowC{0}\resizebox{\linewidth}{!}{\input{\figT/choice_model}}}
-\column{.36\textwidth}
-\begin{itemize}\setlength{\itemsep}{1.1em}
-\item[\mkb{popG}{1}] \textcolor{popG}{\textbf{climbing companion}}: its thermal is known \textbf{only through company}
-\item[\mkb{black}{2}] \textbf{target}: the known, reachable thermal with the most progress per height,\\[1mm] $\eta_k=\Delta x_k/(s\,t_k)$
-\item[\mkb{black}{3}] nothing known: glide straight \textbf{downwind}
+\begin{frame}{Limits and next}
+\tgt{open}
+\begin{itemize}\setlength{\itemsep}{0.8em}
+\item \textbf{A sketch}: one rule, one metric, no competition for lift; start spread and $\tau$ fixed in most runs.
+\item What is missed alone must be read from \textbf{geometry}: the solo sideways spread fails (\lnk{t:F}{why}).
+\item \textbf{General hypothesis}: a searcher that copies others gains only what it would \textbf{miss alone}, and only if alone it \textbf{falls short}.
+\item Next: the condor study of Gatti \emph{et al.}; the two factors in the flight data.
 \end{itemize}
-{\scriptsize\lnk{t:model}{rule and parameters}\par}
-\end{columns}
-\take{\solo: thermals within $r$. \comp: also those under companions \textbf{climbing within $R$}.}
+\end{frame}
+
+%% ================================================================== TECHNICAL
+\divider{Technical slides}{model details and checks cited by the main line}
+
+\begin{frame}{One time step, for one glider}
+\tgt{t:step}\backlink{b1}
+
+\vspace{1mm}
+{\large\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}>{\color{steel}\bfseries}l@{\hspace{6mm}}l@{}}
+1\ \ see    & own sight: thermals within $r$\\
+            & \textcolor{popG}{company: the thermal under a companion climbing within $R$}\\
+2\ \ choose & no target, or a thermal just learned:\quad
+              $\displaystyle\text{target}=\arg\max_k\ \frac{\Delta x_k}{s\,t_k}$\\
+            & {\normalsize\color{ink2}over thermals \textbf{known} (seen or shown) and \textbf{ahead} ($\Delta x_k>0$)}\\
+            & {\normalsize\color{ink2}that are \textbf{reachable} ($s\,t_k<h$); none known: straight downwind}\\
+3\ \ move   & gliding: toward the target at airspeed $V$ (+ wind $u$),\ \ $\dot h=-s$\\
+            & climbing: $\dot h=+c$\\
+4\ \ switch & thermal reached $\to$ climb;\quad $h=h_{\max}\to$ glide and choose again\\
+            & $x=L$: \textbf{arrived};\quad $h=0$: \textbf{landed} at $x_{\rm fin}$\\
+\end{tabular}\par}
+\vfill
+\take{$\Delta x_k$: progress; $t_k$: glide time to $k$; $s\,t_k$: height it costs. Company changes \textbf{only step 1}.}
 \end{frame}
 
 \begin{frame}{How one field is simulated}
-\tgt{b1s}
+\tgt{t:field}\backlink{b2}
 \centering
 \begin{tikzpicture}[scale=0.82,transform shape,>={Stealth[length=2.4mm]},font=\large,
   st/.style={rounded corners=2mm,draw=steel,very thick,fill=white,minimum width=3.3cm,minimum height=1.25cm,align=center}]
@@ -341,151 +390,16 @@
 \take{\textbf{Gain} $\Delta=\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm company}-\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm solo}$ ($0.1\approx$ 10\% farther), over hundreds of fields.}
 \end{frame}
 
-\begin{frame}{One time step, for one glider}
-\tgt{b1t}
-\vspace{1mm}
-{\large\renewcommand{\arraystretch}{1.32}
-\begin{tabular}{@{}>{\color{steel}\bfseries}l@{\hspace{6mm}}l@{}}
-1\ \ see    & own sight: thermals within $r$\\
-            & \textcolor{popG}{company: the thermal under a companion climbing within $R$}\\
-2\ \ choose & no target, or a thermal just learned:\quad
-              $\displaystyle\text{target}=\arg\max_k\ \frac{\Delta x_k}{s\,t_k}$\\
-            & {\normalsize\color{ink2}over thermals \textbf{known} (seen or shown) and \textbf{ahead} ($\Delta x_k>0$)}\\
-            & {\normalsize\color{ink2}that are \textbf{reachable} ($s\,t_k<h$); none known: straight downwind}\\
-3\ \ move   & gliding: toward the target at airspeed $V$ (+ wind $u$),\ \ $\dot h=-s$\\
-            & climbing: $\dot h=+c$\\
-4\ \ switch & thermal reached $\to$ climb;\quad $h=h_{\max}\to$ glide and choose again\\
-            & $x=L$: \textbf{arrived};\quad $h=0$: \textbf{landed} at $x_{\rm fin}$\\
-\end{tabular}\par}
-\vfill
-\take{$\Delta x_k$: progress; $t_k$: glide time to $k$; $s\,t_k$: height it costs. Company changes \textbf{only step 1}.}
-\end{frame}
-
-\begin{frame}{When can company change a decision?}
-\tgt{b1b}
-\key{\Large$\displaystyle \text{target}=\arg\max_{\text{reachable thermals}}\ \frac{\text{progress}}{\text{height lost}}$}
-\vspace{2mm}
-{\centering\Large Company matters only if a thermal seen \textbf{only through company} is\par\vspace{4mm}
-\textbf{\textcolor{popG}{reachable}}\qquad and\qquad \textbf{\textcolor{popG}{better}} than what the glider sees itself\par}
-\vfill
-\take{The \textbf{distance} changes only if the new route avoids the \textbf{gap} where the solo glider lands.}
-\end{frame}
-
-\begin{frame}{What company does}
-\tgt{b2}
-\meas{one glider, \solo{} and \comp; companions leave one every $\tau$: they reach a thermal at other times}{}
-\fig[0.65\textheight]{choice_tracks_slide_poisson}
-\take{Company shows thermals \textbf{own sight would miss}; the glider goes \textbf{farther}.}
-\end{frame}
-
 \begin{frame}{Zoom on the first turn: one decision, three instants}
-\tgt{b2z}
+\tgt{t:zoom}\backlink{b1a}
 \meas{same field, start of the flight; grey: companions that left earlier}{recorded run}
 \fig[0.70\textheight]{choice_step_slide}
 \take{A \textbf{companion climbing within $R$} reveals a thermal: the glider \textbf{chooses again} and turns.}
 \end{frame}
 
-\begin{frame}{Five questions to test the idea}
-\tgt{story}
-{\large\textcolor{question}{\textbf{When does seeing others climb help a glider go farther?}}\par}
-\vspace{1mm}
-{\large\pathrows{0}{12.8cm}}
-\end{frame}
-
-%% ---------------------------------------------------------------- Q1
-\progress{1}
-\qdivider{1}{Does company help when walls leave one route?}{\item \textbf{No}: company changes the route, \textbf{not the landing}\item The gain returns within a few sight radii}
-\begin{frame}{Q1 \textperiodcentered{} Walls}
-\tgt{b3}
-\meas{gain $\Delta$ against corridor width $W$, in units of own sight $r$}{}
-\fig[0.64\textheight]{choice_freedom_slide_walls}
-\take{\textbf{Answer.} $W=r$: route changes for \nm{ChCorrRouteChangedWOne}\%, landing for \textbf{\nm{ChCorrLandChangedWOne}\%}. Wider than $8r$: a \textbf{plateau}, \nm{ChCorrPlateau}.}
-\end{frame}
-
-%% ---------------------------------------------------------------- Q2
-\progress{2}
-\qdivider{2}{Does it help when thermals are dense, or rare?}{\item Dense: the solo glider \textbf{already arrives}; company makes it \textbf{faster}\item Rare: companions \textbf{seldom climb} in sight\item The gain \textbf{peaks in between}}
-\begin{frame}{Q2 \textperiodcentered{} The gain peaks at intermediate thermal density}
-\tgt{b4}
-\meas{gain $\Delta$ over corridor width $W$ and thermal spacing $\lambda$ (units of $r$)}{}
-\fig[0.64\textheight]{choice_map_slide}
-\take{\textbf{Answer.} Lost three ways: \textbf{found alone anyway} ($W\le r$), \textbf{nothing to gain} (dense), \textbf{little shown} (rare).}
-\end{frame}
-
-%% ---------------------------------------------------------------- Q3
-\progress{3}
-\qdivider{3}{Does wind make the flight one-dimensional?}{\item \textbf{No}: it shifts the reachable disk forward\item At the same thermals the gain falls: the drift brings solo gliders home}
-\begin{frame}{Q3 \textperiodcentered{} Wind}
-\tgt{b5}
-\meas{gain $\Delta$ against wind $u$ / airspeed $V$; open: same thermals; filled: thermals tuned so 40\% of solo gliders arrive}{}
-\fig[0.64\textheight]{choice_freedom_slide_wind}
-\take{\textbf{Answer.} At equal difficulty the gain \textbf{stays}: \nm{ChWindMatDlogUZero} at $u=0$, \textbf{\nm{ChWindMatDlogUEightTenths}} at $u=0.8\,V$.}
-\end{frame}
-
-%% ---------------------------------------------------------------- Q4
-\progress{4}
-\qdivider{4}{Do thermal streets help company or replace it?}{\item Unknown streets: the \textbf{largest} gain, company finds the street\item Known streets: \textbf{little}, unless they are close}
-\begin{frame}{Q4 \textperiodcentered{} Unknown streets: company finds the street}
-\tgt{b6}
-\meas{thermal streets: rows along the wind, spacing $S=6\,r$}{Etling \& Brown 1993; Weckwerth \emph{et al.} 1997}
-\fig[0.66\textheight]{choice_tracks_slide_streets}
-\take{\solo: glides \textbf{between} the streets and lands. With company: \textbf{joins} a street and arrives.}
-\end{frame}
-
-\begin{frame}{Q4 \textperiodcentered{} The sharper the unknown streets, the larger the gain}
-\tgt{b7}
-\meas{gain $\Delta$ against street blur $\sigma/S$ (sideways scatter / spacing); grey band: random thermals}{\lnk{t:wind}{with wind}}
-\fig[0.64\textheight]{choice_streets_slide_blur}
-\take{Sharp streets: gain \textbf{\nm{ChStrDlogSSixSigZero}}, about \textbf{six times} random thermals; blur brings it back.}
-\end{frame}
-
-\begin{frame}{Q4 \textperiodcentered{} A known street leaves nothing to learn}
-\tgt{b8}
-\meas{same solo difficulty; streets unknown, glider starts on one, or streets seen as cloud rows}{\lnk{t:match}{equal difficulty}}
-\fig[0.64\textheight]{choice_streets_slide_known}
-\take{\textbf{Answer.} Unknown street: \nm{ChMatDlogRefSSixSigTenth}; known: \textbf{\nm{ChMatDlogSnapSSixSigTenth}}. Close streets ($S=3r$): a \textbf{choice} again.}
-\end{frame}
-
-%% ---------------------------------------------------------------- Q5
-\progress{5}
-\qdivider{5}{What sets the value of company?}{\item Lift \textbf{missed alone} $\times$ \textbf{solo shortfall}\item It switches on when the glider ahead is \textbf{in sight}}
-\begin{frame}{Q5 \textperiodcentered{} A threshold: the glider ahead must be in sight}
-\tgt{b9a}
-\meas{gain $\Delta$ against social sight $R$; gliders start one every $\tau$, so the glider ahead is about $V\tau$ away}{}
-\fig[0.64\textheight]{choice_threshold_slide}
-\take{\textbf{Answer.} Zero up to $R\approx2r$; \textbf{switches on} once the \textbf{glider ahead} is in sight (\lnk{t:tau}{test}).}
-\end{frame}
-
-\begin{frame}{Q5 \textperiodcentered{} What sets the gain}
-\tgt{b9}
-\tikzfig[0.70\textheight]{tikz/choice_idea}
-\take{\textbf{Answer.} Lift missed alone $\times$ solo shortfall: \textbf{either at zero gives zero}.}
-\end{frame}
-
-%% ---------------------------------------------------------------- closing
-\progress{0}
-\begin{frame}{What we take home}
-\tgt{home}
-{\large\pathrows{1}{6.0cm}}
-\vfill
-{\small\color{ink2}Where there is no distance to gain, company acts on \textbf{speed} (\lnk{t:speed}{map}).\par}
-\end{frame}
-
-\begin{frame}{Limits and next}
-\tgt{open}
-\begin{itemize}\setlength{\itemsep}{0.8em}
-\item \textbf{A sketch}: one rule, one metric, no competition for lift; start spread and $\tau$ fixed in most runs.
-\item What is missed alone must be read from \textbf{geometry}: the solo sideways spread fails (\lnk{t:F}{why}).
-\item \textbf{General hypothesis}: a searcher that copies others gains only what it would \textbf{miss alone}, and only if alone it \textbf{falls short}.
-\item Next: the condor study of Gatti \emph{et al.}; the two factors in the flight data.
-\end{itemize}
-\end{frame}
-
-%% ================================================================== TECHNICAL
-\divider{Technical slides}{model details and checks cited by the main line}
 
 \begin{frame}{Rule and parameters}
-\tgt{t:model}\backlink{b1}
+\tgt{t:model}\backlink{b1a}
 \key{$\displaystyle k^*=\arg\max_{k\ \text{known}}\frac{\Delta x_k}{s\,t_k},\quad \Delta x_k>0,\ s\,t_k<h$\qquad no thermal known: glide downwind}
 \vspace{2mm}
 {\centering\renewcommand{\arraystretch}{1.25}\begin{tabular}{@{}ll@{}}\toprule
