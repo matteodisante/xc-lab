@@ -1,0 +1,30 @@
+% Deck copy (2026-12-16) of story/choice/tikz/choice_idea.tex with the new terms. Columns: does company show lift the glider
+% would miss alone (over its whole solo flight, walls included)? Rows: does the solo glider land short of the goal?
+% Only the cell where both hold has a distance gain (popG); the others are grey. Two text sizes only.
+\ifdim\linewidth>10cm \def\ChIdeaZoom{1.7}\def\ChFs{\scriptsize}\def\ChSm{\footnotesize}\else\def\ChIdeaZoom{1}\def\ChFs{\footnotesize}\def\ChSm{\small}\fi
+\scalebox{\ChIdeaZoom}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\ChFs,line width=0.5pt,
+  cell/.style={draw=black!45,rounded corners=2pt,minimum width=4.4cm,minimum height=1.7cm,text width=4.25cm,align=center,inner sep=2pt,fill=black!6}]
+  % cells: column x (0 = nothing missed alone, 1 = shows lift missed alone), row y (0 = solo arrives, 1 = solo falls short)
+  \node[cell] (nn) at (0,0) {narrow corridor, dense thermals:\\ {\bfseries $\Delta{=}\ChMapDlogWHalfLamOneHalf$}\\[2pt]
+                            {\color{black!60}found alone, arrives alone}};
+  \node[cell] (nu) at (4.6,0) {dense thermals, wide sky:\\ {\bfseries $\Delta{=}\ChDensDlogLamOneHalf$}\\[2pt]
+                              {\color{black!60}only faster, $+\ChDensSpeedPairedLamOneHalf\%$}};
+  \node[cell] (un) at (0,1.85) {walls $W\le r$ {\bfseries $\ChCorrDlogWOne$} {\color{black!60}found anyway}\\
+                               known street {\bfseries $\ChMatDlogSnapSSixSigTenth$} {\color{black!60}known}\\
+                               rare {\bfseries $\ChMapDlogWFortyLamFifteen$} {\color{black!60}little shown}};
+  \node[cell,draw=popG,line width=1.1pt,fill=popG!14] (uu) at (4.6,1.85)
+       {random thermals: {\bfseries $\Delta{=}\ChPoisDlog$}\\
+        unknown streets: {\bfseries $\Delta{=}\ChMatDlogRefSSixSigZero$}\\[2pt]
+        {\color{popG}missed alone, lands short}};
+  % column headers
+  \node[font=\ChSm\bfseries,anchor=south] at (2.3,3.55) {Does company show lift the glider would miss alone?};
+  \node[anchor=south,text=black!65] at (2.3,3.2) {over its whole solo flight, walls included};
+  \node[anchor=south,font=\ChSm\bfseries] at (0,2.82) {no};
+  \node[anchor=south,font=\ChSm\bfseries] at (4.6,2.82) {yes};
+  % row headers
+  \node[rotate=90,anchor=center,align=center,inner sep=1pt] at (-3.05,0.925)
+       {{\ChSm\bfseries Does it land short alone?}\\[1pt] {\color{black!65}the solo glider misses the goal}};
+  \node[rotate=90,font=\ChSm\bfseries] at (-2.5,1.85) {yes};
+  \node[rotate=90,font=\ChSm\bfseries] at (-2.5,0) {no};
+\end{tikzpicture}}

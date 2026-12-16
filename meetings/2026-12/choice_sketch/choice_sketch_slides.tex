@@ -1,6 +1,7 @@
 % Meeting slides for the route-choice sketch (analyses/groups/choice; outline and prose in story/choice). Audience: the
 % supervisors. Same style as motion_paper: large figures, one measure line, an Answer box. Main line: the question and
 % the path, the model, what company does, then five questions with a divider each, the grid, take home, limits.
+% Since 2026-12-16 an "In brief" block follows the hook (model in 3 frames, one frame per result; notes in in_brief_script.md).
 % Technical slides: rule and parameters, equal difficulty, speed, the solo spread F, streets in wind.
 % Numbers: macros of story/choice/choice_numbers.tex only. Figures: analyses/groups/choice/out/paper (paper_figures.py).
 \documentclass[11pt,aspectratio=169]{beamer}
@@ -108,7 +109,7 @@
 \providecolor{thermal}{HTML}{F4C56A}
 \newcommand{\figT}{../../../story/choice/tikz}
 
-\hypersetup{pdftitle={Company helps only where the route is free and unknown},pdfauthor={Authors},colorlinks=true,urlcolor=steel,linkcolor=steel}
+\hypersetup{pdftitle={Company is worth only what a glider would miss alone},pdfauthor={Authors},colorlinks=true,urlcolor=steel,linkcolor=steel}
 
 \begin{document}
 
@@ -118,9 +119,7 @@
  \fill[steel](current page.south west)rectangle(current page.north east);
  \fill[steellight](current page.south west)rectangle([yshift=20mm]current page.south east);
  \node[text=white,align=center,text width=.86\paperwidth]at([yshift=12mm]current page.center)
-   {{\huge\bfseries Company helps only where the route is free and unknown}\\[5mm]
-    {\Large Value of social information $\approx$ new, needed information $\times$ freedom to use it}\\[2mm]
-    {\large a simulation sketch of soaring gliders, not fitted to flights}};
+   {{\huge\bfseries Company is worth only what a glider would miss alone}};
  \node[text=steel,align=center]at([yshift=10mm]current page.south)
    {{\normalsize Authors}\\[1.5mm]{\footnotesize 14 December 2026 \textperiodcentered{} groups, route-choice sketch, frozen run}};
 \end{tikzpicture}
@@ -131,10 +130,10 @@
  \def\pm{#1}\def\qw{#2}
  \foreach \i/\qq/\aa in {%
   1/{Does company help when walls leave one route?}/{\textbf{No}: routes change, landings do not},%
-  2/{Does it help when thermals are dense, or rare?}/{Dense: \textbf{no room}; rare: \textbf{little to see}},%
+  2/{Does it help when thermals are dense, or rare?}/{Dense: \textbf{nothing to gain}; rare: \textbf{little shown}},%
   3/{Does wind make the flight one-dimensional?}/{\textbf{No}: it shifts the choice forward},%
   4/{Do thermal streets help company or replace it?}/{Unknown: \textbf{largest} gain; known: \textbf{little}},%
-  5/{What sets the value of company?}/{\textbf{Room}, \textbf{new information}, \textbf{freedom}; thresholds}}{
+  5/{What sets the value of company?}/{\textbf{Lift missed alone} $\times$ \textbf{solo shortfall}}}{
   \node[circle,fill=steel,text=white,inner sep=0pt,minimum size=7mm,font=\bfseries\normalsize] (c\i) at (0,-\i*1.2) {\i};
   \node[anchor=west,text width=\qw,align=left,text=ink] at (0.62,-\i*1.2) {\qq};
   \ifnum\pm=1\relax
@@ -151,20 +150,149 @@
 
 \begin{frame}{A glider sees another climb: does that always help?}
 \tgt{hook}
-\tikzfig[0.72\textheight]{\figT/choice_intuition}
-\take{\textbf{Idea.} Company is worth something only if the information is \textbf{new and needed} and the glider is \textbf{free} to use it.}
+\tikzfig[0.72\textheight]{tikz/choice_intuition}
+\take{\textbf{Idea.} Company helps only with lift the glider would \textbf{miss alone}, and only if alone it \textbf{lands short} of the goal.}
 \end{frame}
+
+% What the literature has and what the sketch adds (web check 2026-12-16; the motion-constraint search was not systematic).
+\begin{frame}{What is known, what is new}
+\tgt{known}
+\begin{columns}[t,onlytextwidth]
+\column{.48\textwidth}
+\begin{tcolorbox}[colback=black!4,colframe=ink2,boxrule=0.6pt,arc=2mm,title={\large Known: where a group pays},coltitle=white,colbacktitle=ink2]
+\begin{itemize}\setlength{\itemsep}{0.4em}
+\item Copying others pays where solo search is \textbf{costly}: resources \textbf{sparse, patchy}
+\item Resources everywhere: \textbf{little to gain}
+\end{itemize}
+\vspace{1mm}{\tiny\color{ink2}Bhattacharya \& Vicsek 2014; Garg \emph{et al.} 2022\par}
+\end{tcolorbox}
+\column{.48\textwidth}
+\begin{tcolorbox}[colback=popG!10,colframe=popG,boxrule=0.9pt,arc=2mm,title={\large New here},coltitle=white,colbacktitle=popG]
+\begin{itemize}\setlength{\itemsep}{0.4em}
+\item How the \textbf{gain from company} grows or shrinks with \textbf{constraints on motion} (walls, known streets)
+\item How this \textbf{interacts} with thermal density
+\end{itemize}
+\vspace{1mm}{\scriptsize\color{ink2}constraints: not found in our (non-systematic) search\par}
+\end{tcolorbox}
+\end{columns}
+\take{Known axis: \textbf{thermal density}. New axis: \textbf{constraints on motion}. We \textbf{cross} them.}
+\end{frame}
+
+%% ================================================================== IN BRIEF
+% The whole sketch in a few frames: the model (three frames), then one frame per result, the plot as protagonist
+% and one or two short bullets with a link to the full section. A short talk shows the hook, these frames and stops.
+% What to say on each frame: in_brief_script.md beside this file.
+\newcommand{\mkb}[2]{\tikz[baseline=-0.65ex]\node[circle,draw=#1,text=#1,line width=0.7pt,inner sep=1.2pt,font=\small\bfseries]{#2};}
+\newcommand{\bul}[1]{\begin{itemize}\setlength{\itemsep}{-1pt}\setlength{\topsep}{0pt}#1\end{itemize}}
+
+\begin{frame}{In brief \textperiodcentered{} The model: a glider glides, climbs, lands}
+\tgt{brm1}
+\vspace{1mm}
+{\centering{\def\ChLetters{0}\def\ChShowA{0}\def\ChShowB{1}\def\ChShowC{0}\resizebox{!}{0.58\textheight}{\input{\figT/choice_model}}}\par}
+\take{\bul{
+\item Glides at speed $V$, \textbf{sinking} at rate $s$; a thermal \textbf{gives height back}; $h=0$: \textbf{lands}
+\item Aim: get as \textbf{far} as possible toward the goal \hfill\lnk{b1t}{one time step}
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} What it sees: alone or in company}
+\tgt{brm2}
+\begin{columns}[c,onlytextwidth]
+\column{.64\textwidth}
+{\centering\def\ChLetters{0}\def\ChKey{0}\def\ChShowA{1}\def\ChShowB{0}\def\ChShowC{0}\adjustbox{max width=\linewidth,max totalheight=0.64\textheight}{\input{\figT/choice_model}}\par}
+\column{.34\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.8em}
+\item[\mkb{popG}{1}] companion climbing: its thermal is known \textbf{only through company}
+\item[\mkb{black}{2}] bold arrow: the \textbf{target}, most progress per height lost. Here, the companion's thermal
+\item[\mkb{black}{3}] nothing known: glide \textbf{downwind}
+\end{itemize}
+\end{columns}
+\take{\bul{
+\item \solo: sees thermals within $r$
+\item \comp: also a thermal within $R$ \textbf{with a companion climbing in it} \hfill\lnk{t:model}{rule}
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Same thermals, flown twice}
+\tgt{brm3}
+\fig[0.58\textheight]{choice_tracks_slide_poisson}
+\take{\bul{
+\item One \textbf{chosen} glider: $4\times$ farther. Over all gliders, only \nm{ChDensLandChangedLamTwoHalf}\% land elsewhere
+\item Gain $\Delta=\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm company}-\langle\ln\frac{x_{\rm fin}}{L}\rangle_{\rm solo}$ over \textbf{all} gliders and fields: $\Delta=0.1\approx$ 10\% farther \hfill\lnk{b1s}{how}
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Narrow corridor: nothing is missed alone}
+\tgt{br1}
+\fig[0.60\textheight]{choice_freedom_slide_walls}
+\take{\bul{
+\item Corridor $W\le r$: walls lead the solo glider to \textbf{the same thermals}: $\Delta=\nm{ChCorrDlogWOne}$ \hfill\lnk{b3}{Q1}
+\item Wider than $8r$: a \textbf{plateau}, $\Delta\approx\nm{ChCorrPlateau}$
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} The gain peaks at medium thermal density}
+\tgt{br2}
+\fig[0.58\textheight]{choice_map_slide}
+\take{\bul{
+\item Dense: solo arrives, \textbf{nothing to gain}. Rare: companions \textbf{seldom climb} in sight \hfill\lnk{b4}{Q2}
+\item $W\ge8r$: rows \textbf{not distinguishable} (within 1 SE): walls that far are \textbf{never reached}
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} At equal difficulty, wind keeps the gain}
+\tgt{br3}
+\fig[0.60\textheight]{choice_freedom_slide_wind}
+\take{\bul{
+\item Filled (thermals tuned to equal difficulty): $\Delta\approx0.1$ \textbf{at every wind} \hfill\lnk{b5}{Q3}
+\item Open (same thermals): it falls, because the drift brings \solo{} gliders home
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Unknown thermal streets: company finds the street}
+\tgt{br4}
+\fig[0.62\textheight]{choice_tracks_slide_streets}
+\take{\bul{
+\item \solo: glides \textbf{between} the streets and lands. \comp: \textbf{joins} a street and arrives \hfill\lnk{b6}{Q4}
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} A known street leaves nothing to learn}
+\tgt{br5}
+\fig[0.60\textheight]{choice_streets_slide_known}
+\take{\bul{
+\item Unknown streets: $\Delta$ up to \nm{ChStrDlogSSixSigZero}, \textbf{six times} random thermals (\nm{ChPoisDlog}) \hfill\lnk{b8}{Q4}
+\item Known (start on one, or seen as cloud rows): $\Delta\lesssim\nm{ChMatDlogSnapSSixSigTenth}$, \textbf{nothing new}
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} Company needs the glider ahead in sight}
+\tgt{br6}
+\fig[0.62\textheight]{choice_threshold_slide}
+\take{\bul{
+\item $\Delta=0$ up to $R\approx2r$; it \textbf{switches on} once the glider ahead ($\approx V\tau$ away) is in sight \hfill\lnk{b9a}{Q5}
+}}
+\end{frame}
+
+\begin{frame}{In brief \textperiodcentered{} What sets the gain}
+\tgt{br7}
+\tikzfig[0.66\textheight]{tikz/choice_idea}
+\take{\bul{
+\item A gain needs lift \textbf{missed alone} and a solo glider that \textbf{lands short} \hfill\lnk{home}{take home}
+}}
+\end{frame}
+
+\divider{In detail}{the model step by step, then five questions}
 
 \begin{frame}{One glider: glide, climb, land}
 \tgt{b1}
 \vspace{2mm}
 {\centering{\def\ChLetters{0}\def\ChShowA{0}\def\ChShowB{1}\def\ChShowC{0}\resizebox{!}{0.6\textheight}{\input{\figT/choice_model}}}\par}
 \vfill
-\take{Gliding \textbf{loses height} at slope $s/V$; a thermal \textbf{gives it back} up to $h_{\max}$; at $h=0$ the glider \textbf{lands}. One full glide: $\ell=10\,r$.}
+\take{Gliding at airspeed $V$ it \textbf{sinks} at rate $s$ (slope $s/V$); a thermal \textbf{gives it back} up to $h_{\max}$; at $h=0$ the glider \textbf{lands}. One full glide: $\ell=10\,r$.}
 \end{frame}
 
 % circled number for the key of the top-view slide
-\newcommand{\mkb}[2]{\tikz[baseline=-0.65ex]\node[circle,draw=#1,text=#1,line width=0.7pt,inner sep=1.2pt,font=\small\bfseries]{#2};}
 \begin{frame}{What it sees: alone or in company}
 \tgt{b1a}
 \begin{columns}[c,onlytextwidth]
@@ -281,7 +409,7 @@
 \tgt{b4}
 \meas{gain $\Delta$ over corridor width $W$ and thermal spacing $\lambda$ (units of $r$)}{}
 \fig[0.64\textheight]{choice_map_slide}
-\take{\textbf{Answer.} Lost three ways: \textbf{one route} ($W\le r$), \textbf{no room} (dense), \textbf{little to see} (rare).}
+\take{\textbf{Answer.} Lost three ways: \textbf{found alone anyway} ($W\le r$), \textbf{nothing to gain} (dense), \textbf{little shown} (rare).}
 \end{frame}
 
 %% ---------------------------------------------------------------- Q3
@@ -320,7 +448,7 @@
 
 %% ---------------------------------------------------------------- Q5
 \progress{5}
-\qdivider{5}{What sets the value of company?}{\item \textbf{Room}, \textbf{new information}, \textbf{freedom}, together\item It switches on when the glider ahead is \textbf{in sight}}
+\qdivider{5}{What sets the value of company?}{\item Lift \textbf{missed alone} $\times$ \textbf{solo shortfall}\item It switches on when the glider ahead is \textbf{in sight}}
 \begin{frame}{Q5 \textperiodcentered{} A threshold: the glider ahead must be in sight}
 \tgt{b9a}
 \meas{gain $\Delta$ against social sight $R$; gliders start one every $\tau$, so the glider ahead is about $V\tau$ away}{}
@@ -328,10 +456,10 @@
 \take{\textbf{Answer.} Zero up to $R\approx2r$; \textbf{switches on} once the \textbf{glider ahead} is in sight (\lnk{t:tau}{test}).}
 \end{frame}
 
-\begin{frame}{Q5 \textperiodcentered{} Two factors}
+\begin{frame}{Q5 \textperiodcentered{} What sets the gain}
 \tgt{b9}
-\tikzfig[0.70\textheight]{\figT/choice_idea}
-\take{\textbf{Answer.} Room, new information, freedom: \textbf{any one at zero gives zero}.}
+\tikzfig[0.70\textheight]{tikz/choice_idea}
+\take{\textbf{Answer.} Lift missed alone $\times$ solo shortfall: \textbf{either at zero gives zero}.}
 \end{frame}
 
 %% ---------------------------------------------------------------- closing
@@ -340,15 +468,15 @@
 \tgt{home}
 {\large\pathrows{1}{6.0cm}}
 \vfill
-{\small\color{ink2}Where distance has no room, company acts on \textbf{speed} (\lnk{t:speed}{map}).\par}
+{\small\color{ink2}Where there is no distance to gain, company acts on \textbf{speed} (\lnk{t:speed}{map}).\par}
 \end{frame}
 
 \begin{frame}{Limits and next}
 \tgt{open}
 \begin{itemize}\setlength{\itemsep}{0.8em}
 \item \textbf{A sketch}: one rule, one metric, no competition for lift; start spread and $\tau$ fixed in most runs.
-\item Freedom must be read from \textbf{geometry}: the solo sideways spread fails (\lnk{t:F}{why}).
-\item \textbf{General hypothesis}: any searcher that can copy others gains where moves are free and the resource hidden and needed.
+\item What is missed alone must be read from \textbf{geometry}: the solo sideways spread fails (\lnk{t:F}{why}).
+\item \textbf{General hypothesis}: a searcher that copies others gains only what it would \textbf{miss alone}, and only if alone it \textbf{falls short}.
 \item Next: the condor study of Gatti \emph{et al.}; the two factors in the flight data.
 \end{itemize}
 \end{frame}
@@ -380,7 +508,7 @@ gain & $\Delta=\langle\ln(x_{\rm fin}/L)\rangle_{\rm company}-\langle\ln(x_{\rm 
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Where distance has no room, company acts on speed}
+\begin{frame}{No distance to gain: company acts on speed}
 \tgt{t:speed}\backlink{home}
 \meas{paired change in ground speed of gliders arriving in both runs, \% of solo}{}
 \fig[0.66\textheight]{si_speed_map}
@@ -401,7 +529,7 @@ gain & $\Delta=\langle\ln(x_{\rm fin}/L)\rangle_{\rm company}-\langle\ln(x_{\rm 
 \take{Larger $\tau$ or wider starts: the switch-on \textbf{moves to larger} $R$.}
 \end{frame}
 
-\begin{frame}{The solo sideways spread is not freedom}
+\begin{frame}{The solo sideways spread does not predict the gain}
 \tgt{t:F}\backlink{open}
 \meas{gain against $F$ = mean sideways distance of solo gliders at $x=20\,r$, every run}{}
 \fig[0.66\textheight]{si_F_fails}
