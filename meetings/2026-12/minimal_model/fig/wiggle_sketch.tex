@@ -1,0 +1,24 @@
+% Course and bounded wiggle: theta = phi + delta. delta is an angle to the course DIRECTION, not a distance to a line:
+% the heading is pulled back to phi, the position is not, so the track drifts slowly sideways.
+\begin{tikzpicture}[scale=0.65,>={Stealth[length=5pt]},font=\footnotesize]
+% course as a direction (compass arrow), not a line through the take-off
+\draw[->,greyJ,thick] (0,1.55) -- (1.3,1.55) node[right,greyJ,align=left]{course $\phi$\\(a direction)};
+% reference: straight line from the take-off along phi, to show the sideways drift
+\draw[dotted,greyJ] (0,0) -- (6.3,0);
+\fill[ink] (0,0) circle (2pt);
+\draw[ink,line width=1.6pt] plot[smooth,tension=0.7] coordinates {(0,0) (0.8,0.3) (1.6,0.15) (2.4,-0.15) (3.2,0.15) (4.0,0.55) (4.8,0.5) (5.6,0.8) (6.3,0.75)};
+% inset: heading theta vs course direction phi, angle delta
+\draw[dashed,greyJ,thick,->] (4.0,1.25) -- ++(1.9,0) node[right,greyJ]{$\phi$};
+\draw[->,orangeJ,thick] (4.0,1.25) -- ++(28:1.9) node[right,orangeJ]{$\theta$};
+\draw[orangeJ,thick] (4.0,1.25) ++(0:1.25) arc (0:28:1.25);
+\node[orangeJ] at (5.55,1.55) {$\delta$};
+\draw[decorate,decoration={brace,mirror,amplitude=3pt},ink2] (6.45,0) -- (6.45,0.75) node[midway,right=3pt,align=left]{slow\\drift};
+\begin{scope}[xshift=0.4cm,yshift=-2.9cm]
+\draw[->,ink2] (-0.2,0) -- (4.4,0) node[right]{$\delta$};
+\draw[steel,thick,domain=-3.1416:3.1416,samples=80,shift={(2.1,0)},xscale=0.62] plot(\x,{1.4*exp(1.6*(cos(\x r)-1))});
+\draw[orangeJ,thick,domain=-3.1416:3.1416,samples=80,shift={(2.1,0)},xscale=0.62] plot(\x,{1.4*exp(8*(cos(\x r)-1))});
+\node[ink2] at (0.0,-0.3) {$-\pi$};\node[ink2] at (2.1,-0.3) {$0$};\node[ink2] at (4.1,-0.3) {$\pi$};
+\node[orangeJ,anchor=east] at (1.75,1.25) {large $\kappa$};
+\node[steel,anchor=east] at (1.1,0.55) {small $\kappa$};
+\end{scope}
+\end{tikzpicture}

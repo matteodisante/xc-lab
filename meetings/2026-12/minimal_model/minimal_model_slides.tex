@@ -1,0 +1,252 @@
+% Didactic deck of the minimal model of soaring motion (lab run, not reviewed). Rebuilt 2026-12-16 from the final model.
+% Source: analyses/motion/model/minimal/ (README "Model (final)": K4-loiter; "Didactic"). Numbers: out/minimal/minimal_final_numbers.json,
+% out/minimal/didactic/didactic.json. Figures: out/minimal/didactic/*.pdf, out/minimal/minimal_alpha_final.pdf, minimal_ablation.pdf.
+% Lab run: 20% of the flights, one seed; model bands = bootstrap over simulated flights. Preamble copied from motion_story.
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{mathpazo}
+\usefonttheme{serif}
+\usepackage{amsmath,amssymb,booktabs,array,tabularx,graphicx,microtype}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\tikzset{role/.style={draw=#1,line width=1pt,rounded corners=3pt,text width=62mm,inner sep=3mm,align=left,font=\normalsize},
+  head/.style={fill=#1,text=white,rounded corners=2pt,inner sep=1.5mm,font=\bfseries}}
+
+\usetikzlibrary{shapes.geometric,decorations.pathreplacing}
+\graphicspath{{../../../analyses/motion/model/minimal/out/minimal/didactic/}{../../../analyses/motion/model/minimal/out/minimal/}{fig/}}
+% Sober palette: ink on white, one steel accent; questions purple, answers green as in the note.
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{steel}{RGB}{74,96,121}
+\definecolor{steellight}{RGB}{192,206,220}
+\definecolor{question}{HTML}{7B2D8E}
+\definecolor{answer}{HTML}{1E7B34}
+\definecolor{orangeJ}{HTML}{EB6834}
+\definecolor{greenJ}{HTML}{009E73}
+\definecolor{greyJ}{HTML}{777777}
+\definecolor{routeC}{HTML}{E69F00}
+
+\setbeamercolor{structure}{fg=steel}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=white,bg=steel}
+\setbeamercolor{takeaway}{fg=ink,bg=answer!9!white}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{steel}{\small$\bullet$}}
+\setbeamertemplate{itemize subitem}{\textcolor{steel}{\textendash}}
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.3em}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=7.4mm,dp=2.4mm,center]{frametitle}\large\insertframetitle\strut\end{beamercolorbox}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north east,text=white,inner sep=0pt,xshift=-2.3mm,yshift=-4.2mm] at(current page.north east){\small\insertframenumber};
+  \end{tikzpicture}}
+\setbeamertemplate{footline}{}
+
+% Helpers: take-home box, figures (optionally cropped), key formula, Obs./deduction lines, links.
+\newcommand{\take}[1]{\par\vfill\begin{beamercolorbox}[wd=\textwidth,sep=4pt]{takeaway}\small\textbf{\textcolor{answer}{Take home.}} #1\end{beamercolorbox}}
+\newcommand{\fig}[2][0.5\textheight]{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics{#2}}\par}
+\newcommand{\ans}[2]{\item[\textbf{\textcolor{question}{#1}}] #2}
+\newcommand{\figc}[3][50mm]{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\includegraphics[trim=#2,clip]{#3}}\par}
+\newcommand{\boxpanel}[2]{\begin{tikzpicture}[baseline=(im.south)]\node[inner sep=0,anchor=south west](im){\includegraphics[height=45mm,trim=#1,clip]{durations_survival.pdf}};\begin{scope}[x={(im.south east)},y={(im.north west)}]\node[anchor=south west,fill=white,draw=ink2,line width=0.3pt,inner sep=1.5pt,font=\scriptsize,align=left]at(0.21,0.21){#2};\end{scope}\end{tikzpicture}}
+\newcommand{\key}[1]{{\centering\Large #1\par}\vspace{1mm}}
+\newcommand{\obs}[1]{\par\vspace{1mm}{\small\textbf{\textcolor{steel}{Obs.}} #1\par}}
+\newcommand{\ded}[1]{\par{\small\textbf{\textcolor{steel}{$\Rightarrow$}} #1\par}}
+\newcommand{\tgt}[1]{\hypertarget{#1}{}}
+\newcommand{\lnk}[2]{\hyperlink{#1}{$\to$ #2}}
+\newcommand{\toplinks}[1]{\begin{tikzpicture}[remember picture,overlay]\node[anchor=north east,inner sep=0pt,xshift=-7mm,yshift=-11.5mm,align=right]at(current page.north east){#1};\end{tikzpicture}}
+\newcommand{\backlink}[1]{\toplinks{\hyperlink{#1}{\small$\leftarrow$ back}}}
+\newcommand{\foot}[2]{\par\vspace{0.5mm}{\fontsize{8}{9.5}\selectfont\color{ink2}#1\hfill#2\par}}
+\newcommand{\src}[1]{\par\vspace{1mm}{\fontsize{7}{8.3}\selectfont\color{ink2}#1\par}}
+
+\newcommand{\tikzfig}[2][0.5\textheight]{{\centering\adjustbox{max width=\linewidth,max totalheight=#1}{\input{#2}}\par}}
+\newcommand{\LL}{\textsc{ll}}\newcommand{\LM}{\textsc{lm}}\newcommand{\HM}{\textsc{hm}}
+% Build-up strip: pieces before #1 already in (steel), #1 added now (orange), later ones not yet (faint).
+\newcommand{\ladder}[1]{{\centering\begin{tikzpicture}[font=\scriptsize,inner sep=2pt]
+\foreach \n/\w in {1/clock,2/wiggle,3/flips,4/wind,5/home}{%
+\ifnum\n<#1\relax\node[draw=steel,fill=steellight,text=ink,rounded corners=1pt,minimum width=9mm] at (\n*1.08,0) {\w};%
+\else\ifnum\n=#1\relax\node[draw=orangeJ,fill=orangeJ,text=white,font=\scriptsize\bfseries,rounded corners=1pt,minimum width=9mm] at (\n*1.08,0) {\w};%
+\else\node[draw=greyJ!40,text=greyJ!60,rounded corners=1pt,minimum width=9mm] at (\n*1.08,0) {\w};\fi\fi}
+\foreach \n in {1,2,3,4}{\node[text=ink2] at (\n*1.08+0.54,0) {+};}
+\end{tikzpicture}\par}}
+\hypersetup{pdftitle={A minimal model of soaring motion},pdfauthor={Authors},colorlinks=true,urlcolor=steel,linkcolor=steel}
+
+\begin{document}
+
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \fill[steellight](current page.south west)rectangle([yshift=20mm]current page.south east);
+ \node[text=white,align=center,text width=.86\paperwidth]at([yshift=12mm]current page.center)
+   {{\huge\bfseries A minimal model of soaring motion}\\[4mm]{\Large five pieces, built one at a time}};
+ \node[text=steel,align=center]at([yshift=10mm]current page.south)
+   {{\normalsize Authors}\\[1.5mm]{\footnotesize 16 December 2026 \textperiodcentered{} lab run}};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{What should the model reproduce?}
+\key{$\alpha^*(\tau)=\dfrac12\,\dfrac{\mathrm d\ln \mathrm{MSD}}{\mathrm d\ln\tau}$}
+{\centering\small 1: straight \quad $\tfrac12$: diffusion \quad $<\tfrac12$: coming back\par}
+\fig[0.52\textheight]{target}
+\foot{data, 90\% bands; from 5~min: the short lags (circling) are left out}{}
+\take{Open flights stay \textbf{nearly straight}; all flights \textbf{fall} in the mountains.}
+\end{frame}
+
+\begin{frame}{The walk in five pieces}
+\vspace*{-2mm}
+{\centering\input{fig/minimal_model_sketch}\par}
+\vspace{2mm}
+\key{$\dot X=v_\sigma\,\mathbf e(\phi+\delta)+W$}
+\foot{every input measured on the tracks; 2 numbers per relief set on the heading memory; \textbf{nothing set on $\alpha^*$}}{\lnk{t:par}{parameters}}
+\take{Each next slide adds \textbf{one piece} and shows what it changes.}
+\end{frame}
+
+\begin{frame}{1 \textperiodcentered{} Start: the clock alone}
+\begin{columns}[c,onlytextwidth]
+\column{.38\textwidth}
+\ladder{1}\vspace{2mm}
+{\centering\input{fig/clock_sketch}\par}
+\vspace{3mm}
+{\centering\large $s(t)\simeq\bar v\,t$\par}
+\column{.60\textwidth}
+\fig[0.76\textheight]{step_B0}
+\end{columns}
+\take{Stop-and-go alone: \textbf{almost straight}, no fall at all.}
+\end{frame}
+
+\begin{frame}{2 \textperiodcentered{} + a wiggle around the course}
+\begin{columns}[c,onlytextwidth]
+\column{.38\textwidth}
+\ladder{2}\vspace{2mm}
+{\centering\input{fig/wiggle_sketch}\par}
+\vspace{2mm}
+{\centering $\mathrm d\delta=-\dfrac{\sin\delta}{\ell_d}\,\mathrm ds+\sqrt{\dfrac{2\,\mathrm ds}{\kappa\,\ell_d}}\,\xi$\par}
+\column{.60\textwidth}
+\fig[0.76\textheight]{step_B1}
+\end{columns}
+\take{A bounded wiggle \textbf{never forgets the course}: $\alpha^*$ barely moves.}
+\end{frame}
+
+\begin{frame}{3 \textperiodcentered{} + the course flips}
+\begin{columns}[c,onlytextwidth]
+\column{.38\textwidth}
+\ladder{3}\vspace{2mm}
+{\centering\input{fig/flip_sketch}\par}
+\vspace{3mm}
+{\centering $\phi\to\phi+\pi$ at rate $\lambda$ per km\\[1mm] mean leg $1/\lambda$\par}
+\column{.60\textwidth}
+\fig[0.76\textheight]{step_B2}
+\end{columns}
+\take{Flips make the route \textbf{forget}: open mountain flights now fit (\HM{} gap 0.12 $\to$ 0.04).}
+\end{frame}
+
+\begin{frame}{How $\kappa$ and $\lambda$ are set}
+\key{$C(u)=\langle\cos[\theta(s+u)-\theta(s)]\rangle=\underbrace{\langle(-1)^{N_u}\rangle}_{\text{flips}}\,\underbrace{\langle\cos\Delta\delta\rangle}_{\text{wiggle}}$}
+{\centering\small $N_u$: flips in $u$ km, Poisson$(\lambda u)$ $\Rightarrow$ $e^{-2\lambda u}$ \qquad $u\gg\ell_d$: $\langle\cos\Delta\delta\rangle\to m^2$, $m=\langle\cos\delta\rangle$ (set by $\kappa$)\par}
+\fig[0.45\textheight]{memory}
+\foot{open flights; circles: the two calibration points; also matched: turn-backs per 100~km}{\lnk{t:par}{values}}
+\take{Two points fix the curve: the rest follows within \textbf{0.06}.}
+\end{frame}
+
+\begin{frame}{4 \textperiodcentered{} + the wind carries}
+\begin{columns}[c,onlytextwidth]
+\column{.38\textwidth}
+\ladder{4}\vspace{2mm}
+{\centering\input{fig/wind_sketch}\par}
+\vspace{3mm}
+{\centering $\dot X=v_\sigma\,\mathbf e(\theta)+W$\par}
+\column{.60\textwidth}
+\fig[0.72\textheight]{step_B3}
+\end{columns}
+\foot{needed once home is in: without wind (recalibrated) the final \LM{} all gap goes 0.02 $\to$ 0.12}{\lnk{t:abl}{remove one piece}}
+\take{Here a \textbf{small} change: lowland gap 0.04 $\to$ 0.02; mountains still do not fall.}
+\end{frame}
+
+\begin{frame}{5 \textperiodcentered{} + home before the end}
+\begin{columns}[c,onlytextwidth]
+\column{.38\textwidth}
+\ladder{5}\vspace{2mm}
+{\centering\input{fig/home_sketch}\par}
+\vspace{2mm}
+{\centering turn when\\[1mm] $d\,(1-\rho)\ge u_h\,(T-t)$\par}
+\column{.60\textwidth}
+\fig[0.76\textheight]{step_B4}
+\end{columns}
+\take{A \textbf{deadline to get home} brings the fall (\HM{} all: gap 0.47 $\to$ 0.09).}
+\end{frame}
+
+\begin{frame}{All six curves, with bands}
+\fig[0.70\textheight]{minimal_alpha_final}
+\foot{model band: bootstrap over simulated flights; 20\% of the flights, one seed}{\lnk{t:abl}{remove one piece}}
+\take{Gap $\le$ \textbf{0.03} for open flights, \textbf{0.02--0.09} for all flights, from 5~min to 2.6~h.}
+\end{frame}
+
+\begin{frame}{Open, between, returned}
+\begin{columns}[c,onlytextwidth]
+\column{.46\textwidth}
+\fig[0.77\textheight]{classes}
+\column{.52\textwidth}
+\key{$\rho=\dfrac{\text{landing distance}}{\text{farthest distance}}$}
+{\small open $\rho>0.8$,\ between,\ returned $\rho<0.2$\par}
+\vspace{3mm}
+{\footnotesize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}lccc@{}}\toprule
+share, model / data & \LL & \LM & \HM\\\midrule
+open & .91 / .89 & .43 / .48 & .15 / .17\\
+between & .05 / .03 & .34 / .26 & .45 / .39\\
+returned & .03 / .08 & .23 / .27 & .40 / .43\\\bottomrule
+\end{tabular}\par}
+\vspace{2mm}
+{\footnotesize\color{ink2} $\rho$ is drawn from the real flights: the mix is an \textbf{input}; the model only decides who gets home by $T$\par}
+\end{columns}
+\take{\textbf{Open}: all fit. \textbf{Returned}: \LM{} fits, \HM{} falls too soon. \textbf{Between}: too low beyond 2~h.}
+\end{frame}
+
+\begin{frame}{What is given, what it misses}
+\vspace*{-1mm}
+{\small\renewcommand{\arraystretch}{1.35}\begin{tabular}{@{}p{0.45\textwidth}p{0.49\textwidth}@{}}\toprule
+\textbf{given, so not predicted} & \textbf{missed}\\\midrule
+share that returns ($\rho$ drawn) & below 5~min: no circling (by design)\\
+homing speed $u_h$ of real ways back & turn too early: $t/T$ 0.47 vs 0.53 (\HM)\\
+heading memory at 1 and 10~km & returned \HM{} and between: fall too soon\\
+& \LL{} turn-backs: 0.25 vs 0.12 per 100~km\\\bottomrule
+\end{tabular}\par}
+\vspace{3mm}
+{\small\textbf{Passed untouched}: \HM{} returned, way out / way back at 2.6~h: 0.63 / 0.65 against 0.67 / 0.63.\par}
+\take{Clock, flips, wind and a deadline give $\alpha^*$; the fall is \textbf{explained by the way home}, not predicted.}
+\end{frame}
+
+%% ------------------------------------------------------------------ technical
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[steel](current page.south west)rectangle(current page.north east);
+ \node[text=white]at(current page.center){\huge\bfseries Technical slides};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Parameters}
+\tgt{t:par}
+{\centering\footnotesize\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}lccc l@{}}\toprule
+ & \LL & \LM & \HM & source\\\midrule
+$v_g$ air (m/s) & 10.1 & 10.1 & 10.1 & 500 flights per relief\\
+$v_b$ air (m/s) & 1.50 & 1.77 & 1.92 & breaks $\ge60$~s\\
+mean glide / break (s) & 265 / 303 & 285 / 277 & 307 / 229 & measured\\
+$u_h$ (m/s) & 2.53 & 2.71 & 3.24 & real ways back\\
+$\ell_d$ (km) & \multicolumn{3}{c}{1.25} & fixed, common\\\midrule
+$\kappa$ & 37 & 2.8 & 1.6 & calibrated\\
+$\lambda$ (per 100~km) & 0 & 1.16 & 1.35 & calibrated, 0 in \LL\\
+turn-backs /100~km, model / data & 0.25 / 0.12 & 0.95 / 0.96 & 2.27 / 2.25 & calibration target\\\bottomrule
+\end{tabular}\par}
+\take{With relief the wiggle \textbf{widens} ($\kappa$ 37 $\to$ 1.6) and the course starts to \textbf{flip}.}
+\end{frame}
+
+\begin{frame}{Remove one piece}
+\tgt{t:abl}
+\fig[0.67\textheight]{minimal_ablation}
+\foot{final model against the same model without the wind or without the way home}{}
+\take{Without the way home \HM{} all stays at \textbf{0.80} (data 0.34); without wind \LM{} all drops to \textbf{0.54} (data 0.66).}
+\end{frame}
+
+\end{document}
