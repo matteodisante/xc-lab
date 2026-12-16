@@ -314,10 +314,76 @@ def retrace():
     axes[0].set_ylabel("share of the way back\nwithin 1 km of the way out")
     axes[0].set_ylim(0, 0.62)
     hs = [plt.Line2D([], [], color="#c08a3e", marker="o", mec="black", ls="", ms=9), plt.Line2D([], [], color=NULL, marker="s", ls="", ms=7)]
-    axes[0].legend(hs, ["data", "null (legs reversed\nat random)"], frameon=False, loc="lower right")
+    axes[0].legend(hs, ["data", "null (coin toss)"], frameon=False, loc="lower right")
     fig.tight_layout()
     fig.savefig(HERE / "retrace_slide.pdf")
     plt.close(fig)
+
+
+def retrace_excess():
+    """One marker per relief: share of the way back within 1 km of the way out, data minus the coin-toss null (relief80dep_comeback.json, idx1/diff, 95% band)."""
+    c = load("relief80dep_comeback.json")["cells"]
+    places = [("lowland", T["lowland"], "lowland"), ("low mountains", T["low"], "low mtn."),
+              ("high mountains/alps", T["high"], "Alps"), ("high mountains/pyrenees", T["high"], "Pyrenees")]
+    with big():
+        fig, ax = plt.subplots(figsize=(5.2, 3.4))
+        ax.axhline(0, color="#999999", lw=1.0)
+        for i, (p, col, lab) in enumerate(places):
+            v, (lo, hi) = c[f"{p}|all|return"]["idx1"]["diff"]
+            ax.errorbar(i, v, yerr=[[v - lo], [hi - v]], fmt="o", color=col, mec="black", mew=0.7, ms=12, capsize=4, lw=1.8, ecolor="black")
+        ax.set_xticks(range(len(places)), [lab for *_, lab in places])
+        ax.set(xlim=(-0.5, len(places) - 0.5), ylim=(-0.25, 0.25), ylabel="data $-$ null")
+        ax.set_title("share after the turn-back within 1 km\nof the route before", fontsize=SIZE + 2)
+        ax.set_yticks([-0.2, -0.1, 0, 0.1, 0.2])
+        ax.text(1.5, 0.012, "null level", ha="center", va="bottom", fontsize=SIZE + 1, color="#777777")
+        fig.savefig(HERE / "retrace_excess_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def retrace_pair():
+    """Per relief, share of the route after a homeward turn-back within 1 km of the route before: real routes and the coin-toss null
+    (relief80dep_comeback.json, idx1 data/null, 95% bands)."""
+    c = load("relief80dep_comeback.json")["cells"]
+    places = [("lowland", T["lowland"], "lowland"), ("low mountains", T["low"], "low mtn."),
+              ("high mountains/alps", T["high"], "Alps"), ("high mountains/pyrenees", T["high"], "Pyrenees")]
+    with big():
+        fig, ax = plt.subplots(figsize=(5.4, 3.8))
+        for i, (p, col, _) in enumerate(places):
+            cell = c[f"{p}|all|return"]["idx1"]
+            for k, dx, mk, fc, ms in (("data", -0.14, "o", col, 12), ("null", 0.14, "s", "white", 10)):
+                v, (lo, hi) = cell[k]
+                ax.errorbar(i + dx, v, yerr=[[v - lo], [hi - v]], fmt=mk, mfc=fc, mec="black", mew=1.0, ms=ms, capsize=3, lw=1.6, ecolor="black")
+        ax.set_xticks(range(len(places)), [lab for *_, lab in places])
+        ax.set(xlim=(-0.5, len(places) - 0.5), ylim=(0, 0.62), ylabel="share")
+        ax.set_yticks([0, 0.2, 0.4, 0.6])
+        ax.set_title("route after the turn-back within 1 km\nof the route before", fontsize=SIZE + 2)
+        hs = [plt.Line2D([], [], marker="o", mfc="#9a7a5a", mec="black", ls="", ms=11), plt.Line2D([], [], marker="s", mfc="white", mec="black", ls="", ms=10)]
+        ax.legend(hs, ["real routes", "null: blind reversal"], frameon=False, loc="lower right", fontsize=SIZE + 1, handletextpad=0.2)
+        fig.savefig(HERE / "retrace_pair_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def climbs_simple():
+    """Per relief, the share of way-back climbs within 500 m of a climb of a set (relief80dep_thermals.json, exclusion/2000, matched sets, 95% bands):
+    own way out, other pilots on other days, and chance (own way-out climbs shifted 2-10 km along the track)."""
+    d = load("relief80dep_thermals.json")["exclusion"]["2000"]["cells"]
+    places = [("low mountains", T["low"], "low mtn."), ("high mountains/alps", T["high"], "Alps"), ("high mountains/pyrenees", T["high"], "Pyrenees")]
+    kinds = [("own500", "o", "own climbs before", None), ("other_day500", "D", "other pilots' climbs, other days", "#bdbdbd"), ("shift_own500", "s", "chance: own climbs slid", "white")]
+    with big():
+        fig, ax = plt.subplots(figsize=(6.4, 3.4))
+        for i, (p, col, _) in enumerate(places):
+            m = d[p]["matched"]
+            for (k, mk, _, fc), dx in zip(kinds, (-0.22, 0, 0.22)):
+                v, (lo, hi) = m[k]
+                ax.errorbar(i + dx, 100 * v, yerr=[[100 * (v - lo)], [100 * (hi - v)]], fmt=mk, mfc=fc or col, mec="black", mew=0.8, ecolor="black",
+                            elinewidth=1.4, ms=11, capsize=3)
+        ax.set_xticks(range(len(places)), [lab for *_, lab in places])
+        ax.set(xlim=(-0.5, len(places) - 0.5), ylim=(0, 32), ylabel="%")
+        ax.set_title("climbs after the turn-back within 500 m\nof a climb of the set", fontsize=SIZE + 2)
+        hs = [plt.Line2D([], [], marker=mk, mfc=fc or "#777777", mec="black", ls="", ms=10) for _, mk, _, fc in kinds]
+        ax.legend(hs, [lb for _, _, lb, _ in kinds], frameon=False, loc="upper left", ncol=1, fontsize=SIZE + 1, handletextpad=0.2, labelspacing=0.3)
+        fig.savefig(HERE / "climbs_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
 
 
 def thermals():
@@ -432,7 +498,7 @@ def memory_fits():
         ax.text(u[i] + 2, v[i] * 1.04, f"{v[i]:.2f}", fontsize=SIZE - 1, va="bottom")
     ax.axvline(10, color="0.5", lw=0.8, ls=":", zorder=0)
     ax.axvspan(sel, 100, color="0.9", zorder=-1, lw=0)
-    ax.text(sel + 2, 0.38, "selected by the landing", fontsize=SIZE - 2, color="0.4")
+    ax.text(sel + 2, 0.38, "only the longest routes left", fontsize=SIZE - 2, color="0.4")
     ax.set_yscale("log")
     ax.set_ylim(0.1, 1.05)
     ax.set_yticks([0.1, 0.2, 0.5, 1.0], ["0.1", "0.2", "0.5", "1"])
@@ -549,8 +615,12 @@ def split():
     colors = {"topology": palette.TERM["topology"], "dynamics": palette.TERM["intermittency"], "breaks": palette.TERM["inside breaks"]}
     labels = {"topology": "route", "dynamics": "clock", "breaks": "breaks"}
     with big():
-        fig, axes = plt.subplots(1, 3, figsize=(7.6, 2.5), sharey=True)
+        fig, axes = plt.subplots(1, 3, figsize=(7.6, 3.3), sharey=True)
         for ax, (short, (_, _, lab)) in zip(axes, zip(("lowland", "low", "high"), TERR)):
+            # lag regimes: short (< 1 min, inside the breaks), intermediate (transient, 1-20 min), long (asymptotic, > 20 min)
+            for (a, b, txt, g) in ((10, 60, "short\nbreaks", "#ececec"), (60, 1200, "transient\n+ clock", "#f7f7f7"), (1200, 2.5e4, "asymptotic\nroute", "#ececec")):
+                ax.axvspan(a, b, color=g, zorder=0, lw=0)
+                ax.text(np.sqrt(a * b), 3.2, txt, ha="center", va="top", fontsize=7.5, color="0.3", linespacing=0.95)
             tm, al = S[short]["terms"], S[short]["alpha"]
             ok = np.array([v is not None and v >= 0.05 for v in al["series"]["flight"]["value"]])  # -ln alpha* undefined as alpha* -> 0
             lags = np.array(al["lags"], float)[ok]
@@ -571,9 +641,8 @@ def split():
                 ax.plot(lags, p, color=colors[k], lw=2.4, label=labels[k])
             err = np.abs(np.array([np.nan if v is None else v for v in tm["series"]["composition"]["value"]], float)[ok])
             ax.plot(lags, err, color="black", lw=1.2, ls="--", label="|fact. error|")
-            ax.set(xscale="log", yscale="log", xlim=(10, 2.5e4), ylim=(1e-3, 5))
-            ax.grid(True, which="major", axis="y", color="#e0e0e0", lw=0.6)
-            ax.set_xticks([10, 1000], ["10", "10³"])
+            ax.set(xscale="log", yscale="log", xlim=(10, 2.5e4), ylim=(1e-3, 4))
+            ax.set_xticks([10, 60, 1200, 1e4], ["10", "60", "1200", "10⁴"])
             ax.set_yticks([1e-3, 1e-2, 1e-1, 1], ["10⁻³", "10⁻²", "10⁻¹", "1"])
             ax.minorticks_off()
             ax.set_title(lab if short != "low" else "low mtn.", pad=3)
@@ -622,11 +691,11 @@ def crests():
 def crests_share():
     """Left panel of crests() alone (relief80dep_crests.json, share/all), legend without numbers."""
     sh = load("relief80dep_crests.json")["share"]["all"]
-    c_route, c_null = palette.TERRAIN["high"], "#8a8a8a"
+    c_route, c_null = "#E69F00", "#0072B2"  # why: the colours of the maps (null_maps.py)
     with big():
-        fig, ax = plt.subplots(figsize=(5.6, 3.0))
+        fig, ax = plt.subplots(figsize=(5.6, 3.4))
         d = np.array(sh["deltas_m"], float)
-        for q, col, lab, ls in ((sh["within_real"], c_route, "routes", "-"), (sh["within_null"], c_null, "null: routes turned and moved", "--")):
+        for q, col, lab, ls in ((sh["within_real"], c_route, "all routes", "-"), (sh["within_null"], c_null, "all their nulls", "--")):
             ax.fill_between(d, q["band"][0], q["band"][1], color=col, alpha=0.25, lw=0)
             ax.plot(d, q["value"], color=col, lw=2.4, ls=ls, label=lab)
         ax.axvline(250, color="#999999", lw=0.8, ls=":", zorder=0)
@@ -634,7 +703,35 @@ def crests_share():
         ax.set_xticks([250, 500, 1000])
         ax.set_yticks([0, 0.5, 1], ["0", "50%", "100%"])
         ax.legend(frameon=False, loc="lower right", handlelength=1.4)
+        ax.set_title("(c) cumulative: share of length within d", loc="left")
         fig.savefig(HERE / "crests_share_slide.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def crest_memory_two():
+    """Heading memory C(u), high mountains, 95% bands, semilog-y. (a) whole lines: open routes and crest paths (relief80dep_crests.json, memory/open).
+    (b) the same cut into legs at their turn-backs (W = 3 km, 120 deg, 500 m dropped each side): open legs, returned legs, crest legs
+    (lab run, analyses/motion/paper/out/crest_memory_legs.json)."""
+    mem = load("relief80dep_crests.json")["memory"]["open"]
+    L = json.loads((ROOT / "analyses/motion/paper/out/crest_memory_legs.json").read_text())
+    c_route, c_crest = palette.TERRAIN["high"], palette.REGION["pyrenees"]
+    with big():
+        fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.7), sharey=True, gridspec_kw=dict(wspace=0.06))
+        panels = [(axes[0], "(a) whole lines", np.array(mem["u_m"], float) / 1e3,
+                   [(mem["paths"], c_crest, "-", "crest paths"), (mem["route"], c_route, "-", "open routes")]),
+                  (axes[1], "(b) cut at turn-backs", np.array(L["u_m"], float) / 1e3,
+                   [(L["crest_legs"], c_crest, "-", "crest legs"), (L["open_legs"], c_route, "-", "open legs"), (L["returned_legs"], c_route, "--", "returned legs")])]
+        for ax, title, u, curves in panels:
+            for q, col, ls, lab in curves:
+                v, lo, hi = (np.array(x, float) for x in (q["value"], *q["band"]))
+                ax.fill_between(u, lo, hi, color=col, alpha=0.2, lw=0)
+                ax.plot(u, v, color=col, lw=2.4, ls=ls, label=lab)
+            ax.set(yscale="log", xlabel="distance along the line u (km)", xlim=(0, 22), ylim=(0.15, 1.0), title=title)
+            ax.set_yticks([0.2, 0.3, 0.5, 0.7, 1], ["0.2", "0.3", "0.5", "0.7", "1"])
+            ax.minorticks_off()
+            ax.legend(frameon=False, loc="lower left", handlelength=1.8)
+        axes[0].set_ylabel("heading memory C(u)")
+        fig.savefig(HERE / "crest_memory_two_slide.pdf", bbox_inches="tight")
         plt.close(fig)
 
 
@@ -661,6 +758,9 @@ def crest_memory():
         plt.close(fig)
 
 
+CREST_REG = {"alps": "#2166AC", "pyrenees": "#C51B7D"}  # deck only: two distinct colours for the crest-geometry slide (palette.REGION is grey)
+
+
 def crest_geometry():
     """Geometry of the crest paths alone, no flight data (crests/out/geometry.json, the crest paths of the paper): (a) persistence alpha*_crest(s), (b) heading memory
     C_crest(u), semilog-y, (c) box dimension D(r) of the paths of the longest length class, with 1/alpha*_crest and the watershed of the Alps of Fehr et al. 2009 (1.10)."""
@@ -672,7 +772,7 @@ def crest_geometry():
     with big():
         fig, (a, b, c) = plt.subplots(1, 3, figsize=(8.4, 3.0))
         for r, lab in (("alps", "Alps"), ("pyrenees", "Pyrenees")):
-            col, x = palette.REGION[r], g[r]
+            col, x = CREST_REG[r], g[r]
             for ax, xs, q in ((a, np.array(x["s"], float) / 1e3, x["alpha"]), (b, np.array(x["u"], float) / 1e3, x["cos"])):
                 v, lo, hi = vb(q)
                 if lo is not None:
@@ -685,19 +785,22 @@ def crest_geometry():
                 if lo is not None:
                     c.fill_between(eps, lo, hi, color=col, alpha=0.2, lw=0)
                 c.plot(eps, v, color=col, lw=2.2, ls=ls)
-        c.axhline(1.10, color="#7b2d8e", lw=1.2, ls=":")
-        c.text(0.21, 1.103, "Alps watershed, Fehr et al. 2009", color="#7b2d8e", fontsize=SIZE - 2.5, va="bottom")
-        a.set(xscale="log", xlabel="s (km)", ylabel=r"$\alpha^*_\mathrm{crest}(s)$")
+        c.axhline(1.10, color="black", lw=1.2, ls=":")
+        c.text(0.21, 1.103, "Fehr 2009, fit\n0.1-200 km", color="black", fontsize=SIZE - 2.5, va="bottom")
+        a.set(xscale="log", xlabel="s (km)", ylabel=r"$\alpha^*_\mathrm{crest}(s)$", xlim=(0.1, 20))
+        a.set_xticks([0.1, 0.5, 2, 10], ["0.1", "0.5", "2", "10"])
+        a.minorticks_off()
         a.set_title("(a) persistence", loc="left", fontsize=SIZE, fontweight="bold")
         a.legend(frameon=False, loc="lower left")
-        b.set(yscale="log", xlabel="u (km)", ylabel=r"$C_\mathrm{crest}(u)$", ylim=(0.15, 1.0))
+        b.set(yscale="log", xlabel="u (km)", ylabel=r"$C_\mathrm{crest}(u)$", ylim=(0.15, 1.0), xlim=(0, 15))
+        b.set_xticks([0, 3, 6, 9, 12, 15])
         b.set_yticks([0.2, 0.3, 0.5, 0.7, 1], ["0.2", "0.3", "0.5", "0.7", "1"])
         b.set_title("(b) heading memory", loc="left", fontsize=SIZE, fontweight="bold")
-        c.set(xscale="log", xlabel="box size r (km)", ylabel=r"$D(r)$", xticks=[0.2, 0.5, 1, 2, 4], xticklabels=["0.2", "0.5", "1", "2", "4"])
-        c.set_title("(c) fractal dimension", loc="left", fontsize=SIZE, fontweight="bold")
+        c.set(xscale="log", xlabel="box size r (km)", ylabel=r"$D(r)$", xticks=[0.2, 0.5, 1, 2, 4], xticklabels=["0.2", "0.5", "1", "2", "4"], ylim=(0.98, 1.24))
+        c.set_title("(c) box dimension\n(consistency check)", loc="left", fontsize=SIZE, fontweight="bold")
         c.plot([], [], color="black", lw=2.2, label="box counting")
         c.plot([], [], color="black", lw=2.2, ls="--", label=r"$1/\alpha^*_\mathrm{crest}$")
-        c.legend(frameon=False, loc="upper left", fontsize=SIZE - 2)
+        c.legend(frameon=False, loc="upper left", fontsize=SIZE - 2.5, ncol=2, handlelength=1.4, columnspacing=0.8)
         for ax in (a, b, c):
             ax.minorticks_off()
         fig.tight_layout(w_pad=1.0)
@@ -774,8 +877,10 @@ def regime():
     R = load("regime_map.json")
     lag_min, lag_max, lo_hi = 10, 21600, (-0.2, 1.0)
     cmap, norm = plt.get_cmap("viridis"), Normalize(*lo_hi, clip=True)
-    marks = {"cycle_s": ("o", "one clock cycle"), "spacing_s": ("^", "turn-back spacing / speed"), "flight_s": ("s", "mean flight")}
+    marks = {"cycle_s": ("o", "one clock cycle"), "spacing_s": ("^", "time between turn-backs"), "flight_s": ("s", "mean flight")}
     fig, ax = plt.subplots(figsize=(7.4, 3.6))
+    TRET = {t: json.loads((ROOT / "analyses/motion/paper/out/returned_rescaled.json").read_text())["terrains"][k]["median_t_return_s"]
+            for t, k in (("lowland", "lowland"), ("low mountains", "low"), ("high mountains", "high"))}
     row_h, strip_h, gap = 1.0, 0.75, 0.3
     y, ytick, ylab, group = 0.0, [], [], {}
     for t, col, lab in TERR:
@@ -795,6 +900,9 @@ def regime():
                     ax.add_patch(plt.Rectangle((x0, -(y + row_h)), x1 - x0, row_h, facecolor=cmap(norm(v)), edgecolor="none", lw=0))
             if row["half_edge_s"] is not None:
                 ax.plot([row["half_edge_s"]] * 2, [-y, -(y + row_h)], color="k", lw=2.0, solid_capstyle="butt")
+            if cls == "returned":  # median t_return of the returned flights (lab run, returned_rescaled.json): where alpha* crosses 1/2
+                tr = TRET[t]
+                ax.plot([tr], [-(y + row_h / 2)], marker="D", mfc="white", mec="k", mew=1.4, ms=8, ls="none", zorder=5)
             ytick.append(-(y + row_h / 2))
             ylab.append(cls)
             y += row_h
@@ -824,8 +932,9 @@ def regime():
     cb.ax.axhline(0.5, color="k", lw=2.0)
     cb.ax.set_title(r"$\alpha^*$", fontsize=SIZE)
     hs = [plt.Line2D([], [], marker=m, color="k", ls="none", ms=7) for m, _ in marks.values()]
+    hs += [plt.Line2D([], [], marker="D", mfc="white", mec="k", mew=1.4, ls="none", ms=7)]
     hs += [plt.Rectangle((0, 0), 1, 1, facecolor="white", edgecolor=palette.TERM["inside breaks"], hatch="////", lw=0)]
-    ax.legend(hs, [lab for _, lab in marks.values()] + ["inside breaks"], loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4,
+    ax.legend(hs, [lab for _, lab in marks.values()] + [r"$t_{\rm return}$ (median)", "inside breaks"], loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=5,
               frameon=False, fontsize=SIZE - 1.5, handletextpad=0.3, columnspacing=1.0)
     fig.savefig(HERE / "regime_slide.pdf")
     plt.close(fig)
@@ -937,9 +1046,10 @@ def downwind():
     axes[1].set_xlabel("day's wind (m/s)")
     axes[0].set_title("(a) along the flight", fontsize=SIZE)
     axes[1].set_title("(b) by the day's wind", fontsize=SIZE)
-    axes[0].set_ylabel("cos(glide heading, downwind)")
+    axes[0].set_ylabel("glides aligned downwind\n(mean cosine)")
     for ax in axes:
         ax.axhline(0, color=NULL, lw=0.8)
+        ax.text(0.98, 0.02, "0 = no preference", transform=ax.get_yaxis_transform() if False else ax.transAxes, ha="right", va="bottom", fontsize=SIZE - 1.5, color="0.4")
         ax.set_ylim(-0.05, 0.8)
     axes[0].set_xlim(-0.4, 2.4)
     hs = [plt.Line2D([], [], color=col, marker="o", mec="black", ls="-", ms=8) for _, col, _ in TCODE]
@@ -1012,6 +1122,17 @@ def rate_matched():
     plt.close(fig)
 
 
+def mean_residual(x, S, q=0.1):
+    """e(u_q) = E[x - u_q | x > u_q] from a survival curve S(x) on the grid x (Kaplan-Meier, up to its end), u_q where S first drops to q;
+    the part beyond the last point is an exponential with the slope of ln S on the last 20% of the curve."""
+    m = x >= x[0] + 0.8 * (x[-1] - x[0])
+    rate = -np.polyfit(x[m], np.log(S[m]), 1)[0]
+    seg = 0.5 * (S[1:] + S[:-1]) * np.diff(x)
+    cum = np.r_[np.cumsum(seg[::-1])[::-1], 0.0] + S[-1] / rate
+    i = int(np.argmax(S <= q))
+    return cum[i] / S[i]
+
+
 def dur_best():
     """Per relief and phase: survival of the durations (Kaplan-Meier, relief80dep_referee_tails.json) with the best law by AIC (black) and the exponential
     (dotted), both censored MLE conditional on x > 15 s (durations/out/relief80dep3km/<terrain>/durations.json); the winner and its tail written in the panel."""
@@ -1020,7 +1141,7 @@ def dur_best():
     LONG = {"lowland": "lowland", "low": "low mountains", "high": "high mountains"}
     NAME = {"exponential": "exponential", "gamma": "gamma", "weibull": "Weibull", "lognormal": "lognormal", "lomax": "Lomax"}
     D = {t: json.loads((ROOT / f"analyses/motion/durations/out/relief80dep3km/{t}/durations.json").read_text())["phases"] for t in LONG}
-    fig, axes = plt.subplots(2, 3, figsize=(12.0, 4.6), sharex=True, sharey=True, gridspec_kw=dict(wspace=0.06, hspace=0.12))
+    fig, axes = plt.subplots(2, 3, figsize=(8.4, 4.1), sharex=True, sharey=True, gridspec_kw=dict(wspace=0.05, hspace=0.10))
     for i, (ph, phn) in enumerate((("glide", "glides"), ("break", "breaks"))):
         for j, (t, lab) in enumerate(LONG.items()):
             ax = axes[i, j]
@@ -1028,6 +1149,7 @@ def dur_best():
             x, Sv = np.array(d["x_s"]), np.array(d["S"])
             k = x <= d["x_end_s"]
             ax.plot(x[k], Sv[k], color=T[t], lw=3.2, alpha=0.9)
+            e90 = mean_residual(x[k], Sv[k])
             fit = D[t][ph]["fits"]["15"]
             x0 = fit["x0"]
             s0 = np.interp(x0, D[t][ph]["curve"]["x"], D[t][ph]["curve"]["survival"])
@@ -1044,8 +1166,9 @@ def dur_best():
                 tail = f"tail: power, \u03bc = {mu:.0f}"
             else:
                 tail = "tail: " + ("exponential" if bt in ("exponential", "lomax") else NAME[bt])
-            ax.text(0.97, 0.95, NAME[best], transform=ax.transAxes, ha="right", va="top", fontsize=SIZE + 3, fontweight="bold")
-            ax.text(0.97, 0.78, tail, transform=ax.transAxes, ha="right", va="top", fontsize=SIZE - 1)
+            ax.text(0.97, 0.95, NAME[best], transform=ax.transAxes, ha="right", va="top", fontsize=SIZE + 3, fontweight="bold", bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.2), zorder=10)
+            ax.text(0.97, 0.78, tail, transform=ax.transAxes, ha="right", va="top", fontsize=SIZE - 1, bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.2), zorder=10)
+            ax.text(0.97, 0.64, f"e\u2089\u2080 = {e90:.0f} s", transform=ax.transAxes, ha="right", va="top", fontsize=SIZE, color="#b03a2e", fontweight="bold", bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.2), zorder=10)
             ax.set_yscale("log"); ax.set_ylim(8e-4, 1.3); ax.set_xlim(0, 1700)
             if i == 0:
                 ax.set_title(lab, fontsize=SIZE, color=T[t] if t != "lowland" else "#5a8a3a", fontweight="bold")
@@ -1054,8 +1177,8 @@ def dur_best():
             if i == 1:
                 ax.set_xlabel("duration x (s)")
     hs = [plt.Line2D([], [], color="0.5", lw=3.2), plt.Line2D([], [], color="black", lw=1.2), plt.Line2D([], [], color="black", lw=1.1, ls=(0, (1, 1.5)))]
-    fig.legend(hs, ["data", "best law (AIC)", "exponential"], frameon=False, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.06))
-    fig.savefig(HERE / "dur_best_slide.pdf")
+    axes[1, 0].legend(hs, ["data", "best law (AIC)", "exponential"], frameon=False, loc="lower left", fontsize=SIZE - 1.5, handlelength=1.6, labelspacing=0.2, borderaxespad=0.2)
+    fig.savefig(HERE / "dur_best_slide.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
