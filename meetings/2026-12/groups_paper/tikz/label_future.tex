@@ -1,0 +1,28 @@
+% Why the November label uses the future (deck of 2026-12-16): two pairs identical up to t; one stays together, one splits after t.
+% The November rule (G only if the contact lasts 38 min) gives them different labels AT t, set by what happens later (red arrows).
+\begin{tikzpicture}[x=1cm,y=1cm,font=\normalsize]
+  \tikzset{sm/.style={font=\small},lbl/.style={draw,rounded corners=2pt,inner sep=3pt,font=\bfseries}}
+  % known / not known
+  \fill[black!8] (0,-0.2) rectangle (4,4.2);
+  \node[sm,anchor=south,align=center] at (2,4.25) {before $t$: \textbf{known}};
+  \node[sm,anchor=south,align=center] at (8,4.25) {after $t$: \textbf{not yet known}};
+  \draw[dashed,line width=0.9pt] (4,-0.2) -- (4,4.7) node[above] {$t$};
+  % pair 1: stays together
+  \node[anchor=east,font=\bfseries] at (-0.2,3.2) {pair 1};
+  \draw[popG,line width=1.6pt] (0.3,3.32) -- (11.6,3.32);
+  \draw[black,line width=1.6pt] (0.3,3.08) -- (11.6,3.08);
+  \node[sm,anchor=west] at (7.0,3.65) {together 38 min};
+  % pair 2: splits after t
+  \node[anchor=east,font=\bfseries] at (-0.2,1.0) {pair 2};
+  \draw[popG,line width=1.6pt] (0.3,1.12) -- (11.6,1.12);
+  \draw[black,line width=1.6pt] (0.3,0.88) -- (6.0,0.88) .. controls (7.0,0.88) and (7.4,0.3) .. (8.2,-0.1);
+  \node[sm,anchor=west] at (8.3,0.05) {one pilot sinks: they split};
+  % labels at t, set by the future
+  \fill (4,3.2) circle (3.5pt);
+  \fill (4,1.0) circle (3.5pt);
+  \node[lbl,text=popG,draw=popG,fill=white] (g) at (4,2.45) {G};
+  \node[lbl,text=popA,draw=popA,fill=white] (a) at (4,0.2) {A};
+  \draw[oldlab,line width=1.1pt,-{Latex[length=6pt]}] (11.6,2.95) to[out=-150,in=0] (g.east);
+  \draw[oldlab,line width=1.1pt,-{Latex[length=6pt]}] (6.6,0.75) to[out=-160,in=0] (a.east);
+  \node[sm,text=oldlab,anchor=north] at (9.6,2.25) {label written back};
+\end{tikzpicture}

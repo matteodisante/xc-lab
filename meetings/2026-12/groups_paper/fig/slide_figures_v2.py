@@ -36,6 +36,7 @@ SIZE = 12
 LINE_W, TEXT_H = 415.4, 252.1  # pt: \linewidth and \textheight of groups_paper_slides.tex
 MS, LW = 6.0, 1.8
 GA, PA, GP, FL = f2.GA, f2.PA, f2.GP, f2.FL
+OLD_LAB, NEW_LAB = "#b30000", GP  # the November label (red!70!black) and the new label (gapGP), as in the deck
 MK = palette.GAP_MARKER
 MINUS = "\u2212"
 
@@ -236,3 +237,30 @@ if __name__ == "__main__":
     lead()
     thermal()
     glide()
+
+
+def survival_floor():
+    """(2026-12-16) The common lower end of the log y axis of survival_slide and survival_nov_slide: the decade below the smallest positive S of the group and
+    alone curves (high mountains) of both labels, so the two slides keep the same axes and every curve is drawn to the longest phase."""
+    import json
+    import math
+    from pathlib import Path
+    out = Path(__file__).resolve().parents[4] / "analyses" / "motion" / "group" / "out" / "v11_survival"
+    low = 1.0
+    for name in ("survival.json", "survival_lookahead.json"):
+        real = json.loads((out / name).read_text())["high"]["real"]["w"]
+        for k in ("glide", "search", "climb"):
+            for side in ("ref", "oth"):
+                v = [x for x in real[k]["S"][side]["value"] if x is not None and x > 0]
+                low = min(low, min(v))
+    return 10.0 ** math.floor(math.log10(low))
+
+
+def survival_yticks(axes, floor):
+    """Decade ticks from `floor` to 100%, labelled on the first panel only."""
+    import math
+    ticks = [10.0 ** e for e in range(int(round(math.log10(floor))), 1)]
+    labels = [f"{100 * t:g}%" for t in ticks]
+    axes[0].set_yticks(ticks, labels)
+    for ax in axes[1:]:
+        ax.set_yticks(ticks, [""] * len(ticks))

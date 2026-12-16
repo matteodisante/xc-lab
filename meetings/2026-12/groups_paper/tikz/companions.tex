@@ -1,0 +1,20 @@
+% Real and fake companion of pilot i (deck of 2026-12-16, slide "A fake companion gives a larger gain"), one row each, aligned with the
+% two rows of fig/ladder_slide. Real: j flies beside i at the same time. Fake: j passed the same points 20-60 min apart (drawn: 40 min);
+% i and j each fly alone, the November rule is applied as if j were with i.
+\begin{tikzpicture}[x=1cm,y=1cm,font=\normalsize]
+  \tikzset{trk/.style={line width=1.5pt,-{Latex[length=6pt]}},box/.style={rounded corners=3pt,fill=black!3,draw=black!20}}
+  \newcommand{\route}[2]{(#1+0.3,#2+0.35) .. controls (#1+1.4,#2+1.9) and (#1+2.5,#2+0.4) .. (#1+3.7,#2+1.75)}
+  \newcommand{\routeoff}[2]{(#1+0.45,#2+0.2) .. controls (#1+1.55,#2+1.75) and (#1+2.65,#2+0.25) .. (#1+3.85,#2+1.6)}
+  % ---------- real
+  \draw[box] (0,2.6) rectangle (4.2,4.7);
+  \draw[trk,black] \route{0}{2.6};
+  \draw[trk,popG] \routeoff{0}{2.6};
+  \node[font=\small,anchor=north west] at (0.05,4.68) {$i$ and $j$, \textbf{now}};
+  \node[anchor=west,align=left,text=gapGA] at (4.35,3.65) {\textbf{companion}\\[-1pt]\small together};
+  % ---------- fake
+  \draw[box] (0,0) rectangle (4.2,2.1);
+  \draw[trk,black] \route{0}{0};
+  \draw[trk,gapPA,dashed] \routeoff{0}{0};
+  \node[font=\small,anchor=north west] at (0.05,2.08) {$i$ now, \textcolor{gapPA}{$j$ 40 min apart}};
+  \node[anchor=west,align=left,text=gapPA] at (4.35,1.05) {\textbf{fake}\\[-1pt]\small each alone};
+\end{tikzpicture}

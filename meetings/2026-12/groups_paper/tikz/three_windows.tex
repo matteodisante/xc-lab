@@ -1,0 +1,35 @@
+% The three labels of a window of pilot i, drawn as map sketches (deck of 2026-12-16): G = same points with a companion beside,
+% P = same points, another pilot passed them 20-60 min apart (no companion), A = nobody passed. Below, what each difference isolates.
+% Colours: story/common/palette.tex (popG, gapPA, gapGP, gapGA).
+\begin{tikzpicture}[x=1cm,y=1cm,font=\normalsize]
+  \tikzset{trk/.style={line width=1.5pt,-{Latex[length=6pt]}},
+           box/.style={rounded corners=3pt,fill=black!3,draw=black!20}}
+  \newcommand{\route}[1]{(#1+0.35,0.45) .. controls (#1+1.6,2.5) and (#1+2.9,0.7) .. (#1+4.25,2.55)}
+  \newcommand{\routeoff}[1]{(#1+0.55,0.30) .. controls (#1+1.8,2.35) and (#1+3.1,0.55) .. (#1+4.45,2.40)}
+  % ---------- G
+  \draw[box] (0,0) rectangle (4.8,3.0);
+  \draw[trk,black] \route{0};
+  \draw[trk,popG] \routeoff{0};
+  \node[anchor=south] at (2.4,3.05) {\large\textbf{G}\enspace busy spot, \textbf{with} $j$};
+  \node[font=\small,align=center] at (2.4,-0.35) {$j$ flies \textbf{beside} $i$, now};
+  % ---------- P
+  \draw[box] (5.4,0) rectangle (10.2,3.0);
+  \draw[trk,black] \route{5.4};
+  \draw[trk,gapPA,dashed] \routeoff{5.4};
+  \node[font=\small,text=gapPA,anchor=west] at (5.5,2.75) {$j$ passed 40 min ago};
+  \node[anchor=south] at (7.8,3.05) {\large\textbf{P}\enspace busy spot, \textbf{alone}};
+  \node[font=\small,align=center] at (7.8,-0.35) {same points, \textbf{20--60 min} apart};
+  % ---------- A
+  \draw[box] (10.8,0) rectangle (15.6,3.0);
+  \draw[trk,black] \route{10.8};
+  \node[anchor=south] at (13.2,3.05) {\large\textbf{A}\enspace quiet spot, \textbf{alone}};
+  \node[font=\small,align=center] at (13.2,-0.35) {nobody passed within an hour};
+  \node[font=\small,anchor=north west] at (0.1,2.95) {pilot $i$};
+  % ---------- differences
+  \draw[decorate,decoration={brace,mirror,amplitude=5pt},line width=0.9pt,gapGP] (2.4,-0.75) -- (7.8,-0.75)
+     node[midway,below=6pt,font=\large] {\textbf{G$-$P} = company};
+  \draw[decorate,decoration={brace,mirror,amplitude=5pt},line width=0.9pt,gapPA] (7.9,-0.75) -- (13.2,-0.75)
+     node[midway,below=6pt,font=\large] {\textbf{P$-$A} = place};
+  \draw[decorate,decoration={brace,mirror,amplitude=5pt},line width=0.9pt,gapGA] (2.4,-1.75) -- (13.2,-1.75)
+     node[midway,below=6pt,font=\large] {\textbf{G$-$A} = place + company};
+\end{tikzpicture}
