@@ -1,0 +1,131 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usepackage{parskip}
+
+\title{The chained MSD and the chained exponent}
+\author{Authors}
+\date{17 December 2026}
+
+\newcommand{\avg}[2]{\left\langle #1 \right\rangle_{#2}}
+
+\begin{document}
+\maketitle
+
+The MSD of the open flights is a mean over many stretches of track of different lengths.
+At long lags only the long stretches can take part, so a plain mean at each lag compares
+different flights at different lags. The chained MSD removes that change of population. This note
+shows how it is built and how much it matters.
+
+\section*{1. One piece, one lag}
+
+The flight after the 3~km departure is cut into \emph{pieces}: stretches without gaps, on a 1~s
+grid, at least 30~s long. Piece $i$ has duration $T_i$ and positions $\mathbf{x}_i(t)$ in
+metres. Its time-averaged MSD at lag $\tau$ is
+\begin{equation}
+  \delta_i^2(\tau) = \frac{1}{n_i(\tau)} \sum_{t} \bigl|\mathbf{x}_i(t+\tau) - \mathbf{x}_i(t)\bigr|^2 ,
+\end{equation}
+where the sum runs over the $n_i(\tau)$ start times $t$ for which $t+\tau$ is still inside the piece.
+
+A piece takes part at lag $\tau$ only if it is clearly longer than the lag:
+\begin{equation}
+  P(\tau) = \{\, i : T_i \ge \tau / 0.8 \,\}.
+\end{equation}
+Close to $\tau = T_i$ a piece gives little more than its start-to-end displacement, one noisy
+number; the factor 0.8 keeps at least a fifth of the piece as start times. Because the condition
+is a threshold on $T_i$, a piece that takes part at a lag also takes part at every shorter lag:
+$P(\tau_{k+1}) \subset P(\tau_k)$.
+
+\section*{2. The naive MSD mixes two effects}
+
+The naive MSD averages, at each lag on its own, over all the pieces that take part:
+\begin{equation}
+  M(\tau_k) = \avg{\delta^2(\tau_k)}{k}, \qquad \avg{\,\cdot\,}{k} = \text{mean over } P(\tau_k).
+\end{equation}
+Its step from one lag to the next splits exactly into two terms:
+\begin{equation}
+  \log\frac{M(\tau_{k+1})}{M(\tau_k)}
+  = \underbrace{\log\frac{\avg{\delta^2(\tau_{k+1})}{k+1}}{\avg{\delta^2(\tau_k)}{k+1}}}_{\text{motion: same pieces, two lags}}
+  + \underbrace{\log\frac{\avg{\delta^2(\tau_k)}{k+1}}{\avg{\delta^2(\tau_k)}{k}}}_{\text{composition: same lag, fewer pieces}} .
+\end{equation}
+The first term is what we want: how the pieces spread as the lag grows. The second term does not
+involve the motion between the two lags. It compares, at the same lag, the pieces long enough for the
+next lag with all the pieces. It is positive when the long pieces cover more ground than the average
+piece, negative when they cover less, and it grows where the population thins out. The naive slope
+carries it; the chained slope does not.
+
+\begin{center}
+\begin{tikzpicture}[x=0.78cm,y=0.42cm]
+  % pieces as bars of their duration
+  \foreach \y/\T in {6/10.5, 5/8.8, 4/7.1, 3/5.9, 2/4.6, 1/3.2}{
+    \draw[line width=4pt, gray!35] (0,\y) -- (\T,\y);
+  }
+  \foreach \y/\T in {6/10.5, 5/8.8, 4/7.1}{
+    \draw[line width=4pt, blue!60] (0,\y) -- (\T,\y);
+  }
+  \draw[line width=4pt, red!55] (0,3) -- (5.9,3);
+  \draw[->] (0,0.2) -- (11.2,0.2) node[right] {$T_i$};
+  \draw[dashed] (5,0.2) -- (5,6.8) node[above left, inner sep=1pt] {$\tau_k/0.8$};
+  \draw[dashed] (6.6,0.2) -- (6.6,6.8) node[above right, inner sep=1pt] {$\tau_{k+1}/0.8$};
+  \node[anchor=west, align=left, font=\small] at (11.4,5) {\textcolor{blue!70}{in $P(\tau_{k+1})$}: the chain step\\ uses them at both lags};
+  \node[anchor=west, align=left, font=\small] at (11.4,3) {\textcolor{red!70}{in $P(\tau_k)$ only}: in the naive mean\\ at $\tau_k$, not in the chain step};
+  \node[anchor=west, font=\small] at (11.4,1.5) {\textcolor{gray}{too short for both lags}};
+\end{tikzpicture}
+\end{center}
+
+\section*{3. The chained MSD keeps only the motion term}
+
+The chain starts from the naive value at the first lag and then multiplies, step by step, only by
+the motion term:
+\begin{equation}
+  M^*(\tau_1) = \avg{\delta^2(\tau_1)}{1}, \qquad
+  M^*(\tau_{k+1}) = M^*(\tau_k)\,
+  \frac{\avg{\delta^2(\tau_{k+1})}{k+1}}{\avg{\delta^2(\tau_k)}{k+1}} .
+\end{equation}
+Each ratio is taken on one set of pieces, the ones long enough for the larger lag, so a piece that
+drops out never bends the curve. Every piece counts once in each mean. The chain stops at the last lag
+where at least 100 flights take part. The level of $M^*$ is fixed by the first lag; its shape, step by
+step, comes only from pieces that see both lags of the step.
+
+\section*{4. The chained exponent}
+
+The local exponent is half the log-log slope of $M^*$,
+\begin{equation}
+  \alpha^*(\tau) = \frac{1}{2}\,\frac{d \log M^*}{d \log \tau} ,
+\end{equation}
+so that $\alpha^* = 1$ is ballistic motion (straight line at constant speed) and $\alpha^* = 1/2$ is
+ordinary diffusion. In practice the slope at $\tau$ is a straight-line fit of $\log M^*$ against
+$\log\tau$ over the lags within $\pm 0.25$ decade of $\tau$ (at least the 3 nearest lags).
+Between two neighbouring lags it is simply
+\begin{equation}
+  \alpha^*_{k+\frac12} = \frac{1}{2}\,
+  \frac{\log\bigl(\avg{\delta^2(\tau_{k+1})}{k+1} / \avg{\delta^2(\tau_k)}{k+1}\bigr)}{\log(\tau_{k+1}/\tau_k)} ,
+\end{equation}
+the exponent of the pieces that see both lags. The naive exponent $\alpha$ is the same fit on $M$.
+
+Where $\alpha^*$ is flat we summarise it by one number, $\bar\alpha$, the mean of $\alpha^*(\tau)$
+over the lags from 500~s to the end of the curve. Bands on $M^*$, $\alpha^*$ and $\bar\alpha$ come from
+resampling the flights with replacement (200 draws) and redoing every step on each draw.
+
+\section*{5. How much it matters}
+
+Figure~\ref{fig:cvn} puts the two side by side on all open flights logged at 1~Hz (lowland, low and high
+mountains together, 31\,175 flights). The two MSDs start from the same value and look close on a log
+scale, but their exponents do not. Between about 700~s and 2\,000~s the naive exponent lies below
+the chained one (0.895 against 0.911 at 1\,000~s): there the composition term is negative. From about
+2\,500~s on it is positive and grows fast: the naive exponent passes 1 near 5\,000~s and reaches 1.43
+at 21\,000~s, faster than straight-line motion at constant speed. The chained exponent stays between
+0.91 and 0.94 over the same range and ends at 0.93. Everything that separates the two curves is the
+composition term of Section~2.
+
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=0.48\linewidth]{../chained_vs_naive.pdf}
+  \caption{Naive (red) and chained (blue) MSD and exponent, all open 1-Hz flights. Bands: 95\%, flights resampled.}
+  \label{fig:cvn}
+\end{figure}
+
+\end{document}
