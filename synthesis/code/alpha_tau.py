@@ -39,9 +39,9 @@ def main():
         lags = np.array(r["lags"], float)
         color = palette.TERRAIN[key]
         ax.fill_between(lags, *r["alpha"]["band"], color=color, alpha=0.25, lw=0)
-        ax.plot(lags, r["alpha"]["value"], color=color, lw=1.3, label=f"{r['short']} open ({r['flights']:,} flights)")
         alpha_draws = draws[f"{key}_alpha"]
         a_fit = fitted_alpha(alpha_draws, lags)
+        ax.plot(lags, r["alpha"]["value"], color=color, lw=1.3, label=rf"{r['short']} open ($\alpha$ = {a_fit[0]:.2f})")
         lo, hi = np.nanpercentile(a_fit[1:], PERCENTILES)
         fit["reliefs"][key] = {"name": r["name"], "short": r["short"], "alpha_fit": float(a_fit[0]), "band": [float(lo), float(hi)],
                                "fitted_lags": [TAU_FIT, int(lags[-1])]}
